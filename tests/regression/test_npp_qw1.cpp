@@ -12,6 +12,7 @@
 #include "core/textcodec.h"
 #include "syntax/languagemanager.h"
 #include "core/texttransforms.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/searchdialog.h"
@@ -411,7 +412,7 @@ private slots:
     {
         Document doc;
         Editor editor(&doc);
-        editor.setPlainText(QStringLiteral("a\nb\nc"));
+        setEditorText(&editor, QStringLiteral("a\nb\nc"));
         editor.goToLine(2);
         editor.insertBlankLine(true);
         QCOMPARE(editor.toPlainText(), QStringLiteral("a\n\nb\nc"));
@@ -421,7 +422,7 @@ private slots:
         QCOMPARE(editor.toPlainText(), QStringLiteral("a\n\nb\n\nc"));
         QCOMPARE(editor.currentLine(), 4);
         QVERIFY(doc.isModified());
-        editor.undo();
+        undo(&editor);
         QCOMPARE(editor.toPlainText(), QStringLiteral("a\n\nb\nc"));
     }
 
@@ -554,13 +555,13 @@ private slots:
         QVERIFY(trigger(mw, QStringLiteral("Current Dir. Path to Clipboard")));
         QCOMPARE(QGuiApplication::clipboard()->text(), tmp.filePath(QStringLiteral("sub")));
 
-        editor->moveCursor(QTextCursor::End);
+        moveTo(editor, editor->textLength());
         QVERIFY(trigger(mw, QStringLiteral("Date Time (long)")));
         const QString expectedDate = QLocale::system().toString(QDate::currentDate(), QLocale::LongFormat);
         QVERIFY2(editor->toPlainText().startsWith(QLatin1Char('x')), qPrintable(editor->toPlainText()));
         QVERIFY2(editor->toPlainText().endsWith(expectedDate), qPrintable(editor->toPlainText()));
         QVERIFY(editor->document()->isModified());
-        editor->undo();
+        undo(editor);
         QCOMPARE(editor->toPlainText(), QStringLiteral("x"));
     }
 
@@ -633,7 +634,7 @@ private slots:
         mw.show();
         Editor *editor = mw.currentEditor();
         QVERIFY(editor);
-        editor->setPlainText(QStringLiteral("abc"));
+        setEditorText(editor, QStringLiteral("abc"));
         QString shown;
         QTimer::singleShot(0, &mw, [&shown]() {
             auto *dialog = qobject_cast<QDialog *>(QApplication::activeModalWidget());
@@ -654,9 +655,9 @@ private slots:
         mw.show();
         Editor *editor = mw.currentEditor();
         QVERIFY(editor);
-        editor->setPlainText(QStringLiteral("not base64!"));
-        editor->selectAll();
-        textDoc(*editor)->setModified(false);
+        setEditorText(editor, QStringLiteral("not base64!"));
+        selectRange(editor, 0, editor->textLength());
+        editor->runSyncedEdit(SyncTarget::Clean, {});
         editor->document()->setModified(false);
         QVERIFY(trigger(mw, QStringLiteral("Base64 Decode")));
         QCOMPARE(editor->toPlainText(), QStringLiteral("not base64!"));
@@ -698,10 +699,8 @@ private slots:
         MainWindow mw;
         mw.show();
         Editor *editor = mw.currentEditor();
-        editor->setPlainText(QStringLiteral("foo bar Foo foo"));
-        QTextCursor cursor = editor->textCursor();
-        cursor.setPosition(1);
-        editor->setTextCursor(cursor);
+        setEditorText(editor, QStringLiteral("foo bar Foo foo"));
+        moveTo(editor, 1);
         QVERIFY(trigger(mw, QStringLiteral("Select and Find Next")));
         QCOMPARE(editor->textCursor().selectionStart(), 12);  // case-sensitive: skips "Foo"
         QCOMPARE(editor->textCursor().selectedText(), QStringLiteral("foo"));
@@ -717,10 +716,8 @@ private slots:
         MainWindow mw;
         mw.show();
         Editor *editor = mw.currentEditor();
-        editor->setPlainText(QStringLiteral("x(a(b)c)y"));
-        QTextCursor cursor = editor->textCursor();
-        cursor.setPosition(1);
-        editor->setTextCursor(cursor);
+        setEditorText(editor, QStringLiteral("x(a(b)c)y"));
+        moveTo(editor, 1);
         QVERIFY(trigger(mw, QStringLiteral("Select All between Matching Braces")));
         QCOMPARE(editor->textCursor().selectedText(), QStringLiteral("(a(b)c)"));
     }
@@ -729,7 +726,7 @@ private slots:
         MainWindow mw;
         mw.show();
         Editor *editor = mw.currentEditor();
-        editor->setPlainText(QStringLiteral("l1\nl2\nl3\nl4"));
+        setEditorText(editor, QStringLiteral("l1\nl2\nl3\nl4"));
         editor->setBookmarks({2, 4});
         QVERIFY(trigger(mw, QStringLiteral("Copy Bookmarked Lines")));
         QCOMPARE(QGuiApplication::clipboard()->text(), QStringLiteral("l2\nl4\n"));
@@ -738,7 +735,7 @@ private slots:
         QVERIFY(trigger(mw, QStringLiteral("Remove Unmarked Lines")));
         QCOMPARE(editor->toPlainText(), QStringLiteral("l1\nl3"));
         QCOMPARE(editor->bookmarks(), (QSet<int>{1, 2}));
-        editor->undo();
+        undo(editor);
         QCOMPARE(editor->toPlainText(), QStringLiteral("l1\nl2\nl3\nl4"));
 
         editor->setBookmarks({1, 3});
@@ -759,11 +756,8 @@ private slots:
         MainWindow mw;
         mw.show();
         Editor *editor = mw.currentEditor();
-        editor->setPlainText(QStringLiteral("a a\na a"));
-        QTextCursor cursor = editor->textCursor();
-        cursor.setPosition(4);
-        cursor.setPosition(7, QTextCursor::KeepAnchor);
-        editor->setTextCursor(cursor);
+        setEditorText(editor, QStringLiteral("a a\na a"));
+        selectRange(editor, 4, 7);
         SearchDialog *dialog = searchDialog(mw);
         QVERIFY(dialog);
         dialog->setSearchText(QStringLiteral("a"));
@@ -771,9 +765,9 @@ private slots:
         dialog->setInSelection(true);
         emit dialog->replaceAll();
         QCOMPARE(editor->toPlainText(), QStringLiteral("a a\nb b"));
-        editor->undo();
+        undo(editor);
         QCOMPARE(editor->toPlainText(), QStringLiteral("a a\na a"));
-        editor->selectAll();
+        selectRange(editor, 0, editor->textLength());
         dialog->setInSelection(false);
         emit dialog->replaceAll();
         QCOMPARE(editor->toPlainText(), QStringLiteral("b b\nb b"));
@@ -783,11 +777,8 @@ private slots:
         MainWindow mw;
         mw.show();
         Editor *editor = mw.currentEditor();
-        editor->setPlainText(QStringLiteral("a a\na a"));
-        QTextCursor cursor = editor->textCursor();
-        cursor.setPosition(0);
-        cursor.setPosition(3, QTextCursor::KeepAnchor);
-        editor->setTextCursor(cursor);
+        setEditorText(editor, QStringLiteral("a a\na a"));
+        selectRange(editor, 0, 3);
         SearchDialog *dialog = searchDialog(mw);
         dialog->showTab(3);
         dialog->setSearchText(QStringLiteral("a"));
@@ -808,7 +799,7 @@ private slots:
         MainWindow mw;
         mw.show();
         Editor *first = mw.currentEditor();
-        first->setPlainText(QStringLiteral("x1 x"));
+        setEditorText(first, QStringLiteral("x1 x"));
         Editor *second = mw.openFile(path);
         QVERIFY(second && second != first);
         SearchDialog *dialog = searchDialog(mw);
@@ -1011,18 +1002,18 @@ private slots:
         QVERIFY(editor);
         editor->setFocus();
         editor->setLanguage(QStringLiteral("C++"));
-        editor->setPlainText(QStringLiteral("abc def"));
+        setEditorText(editor, QStringLiteral("abc def"));
 
-        QTest::keyClick(editor, Qt::Key_K, Qt::ControlModifier);
+        keyChord(editor, Qt::Key_K, Qt::ControlModifier);
         QCOMPARE(editor->toPlainText(), QStringLiteral("// abc def"));
-        QTest::keyClick(editor, Qt::Key_Q, Qt::ControlModifier | Qt::ShiftModifier);
+        keyChord(editor, Qt::Key_Q, Qt::ControlModifier | Qt::ShiftModifier);
         QCOMPARE(editor->toPlainText(), QStringLiteral("/* // abc def */"));
-        editor->selectAll();
-        QTest::keyClick(editor, Qt::Key_U, Qt::AltModifier);
+        selectRange(editor, 0, editor->textLength());
+        keyChord(editor, Qt::Key_U, Qt::AltModifier);
         QCOMPARE(editor->toPlainText(), QStringLiteral("/* // Abc Def */"));
-        QTest::keyClick(editor, Qt::Key_I, Qt::ControlModifier | Qt::AltModifier);
+        keyChord(editor, Qt::Key_I, Qt::ControlModifier | Qt::AltModifier);
         QCOMPARE(editor->toPlainText(), QStringLiteral("/* // aBC dEF */"));
-        QTest::keyClick(editor, Qt::Key_Return, Qt::ControlModifier | Qt::AltModifier);
+        keyChord(editor, Qt::Key_Return, Qt::ControlModifier | Qt::AltModifier);
         QCOMPARE(editor->toPlainText(), QStringLiteral("\n/* // aBC dEF */"));
     }
 
@@ -1032,8 +1023,8 @@ private slots:
     {
         Document doc;
         Editor editor(&doc);
-        editor.setPlainText(QStringLiteral("a\n\nb\n\nc"));
-        textDoc(editor)->setModified(false);
+        setEditorText(&editor, QStringLiteral("a\n\nb\n\nc"));
+        editor.runSyncedEdit(SyncTarget::Clean, {});
         doc.setModified(false);
 
         QVERIFY(editor.applyTextTransform(TransformScope::LinesOrDocument,
@@ -1042,7 +1033,7 @@ private slots:
         QVERIFY(doc.isModified());
         QVERIFY(textDoc(editor)->isModified());
 
-        editor.undo();
+        undo(&editor);
         QCOMPARE(editor.toPlainText(), QStringLiteral("a\n\nb\n\nc"));
         QVERIFY(!textDoc(editor)->isUndoAvailable());
     }
@@ -1052,11 +1043,8 @@ private slots:
     {
         Document doc;
         Editor editor(&doc);
-        editor.setPlainText(QStringLiteral("  a\n  b\n  c\n  d"));
-        QTextCursor cursor = editor.textCursor();
-        cursor.setPosition(5);   // inside line 2
-        cursor.setPosition(12, QTextCursor::KeepAnchor);  // start of line 4
-        editor.setTextCursor(cursor);
+        setEditorText(&editor, QStringLiteral("  a\n  b\n  c\n  d"));
+        selectRange(&editor, 5, 12);  // from inside line 2 to the start of line 4
         QVERIFY(editor.applyTextTransform(TransformScope::LinesOrDocument, trimLeading));
         QCOMPARE(editor.toPlainText(), QStringLiteral("  a\nb\nc\n  d"));
     }
@@ -1064,8 +1052,8 @@ private slots:
     {
         Document doc;
         Editor editor(&doc);
-        editor.setPlainText(QStringLiteral("a\nb"));
-        textDoc(editor)->setModified(false);
+        setEditorText(&editor, QStringLiteral("a\nb"));
+        editor.runSyncedEdit(SyncTarget::Clean, {});
         doc.setModified(false);
         QVERIFY(!editor.applyTextTransform(TransformScope::LinesOrDocument,
                                            TextTransforms::removeEmptyLines));
@@ -1075,7 +1063,7 @@ private slots:
     {
         Document doc;
         Editor editor(&doc);
-        editor.setPlainText(QStringLiteral("a\n\nb"));
+        setEditorText(&editor, QStringLiteral("a\n\nb"));
         doc.setReadOnly(true);
         QVERIFY(!editor.applyTextTransform(TransformScope::LinesOrDocument,
                                            TextTransforms::removeEmptyLines));
@@ -1085,7 +1073,7 @@ private slots:
     {
         Document doc;
         Editor editor(&doc);
-        editor.setPlainText(QStringLiteral(" a "));
+        setEditorText(&editor, QStringLiteral(" a "));
         QVERIFY(!editor.applyTextTransform(TransformScope::Selection, trimBoth));
         QCOMPARE(editor.toPlainText(), QStringLiteral(" a "));
     }

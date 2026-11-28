@@ -7,6 +7,7 @@
 
 #include "core/document.h"
 #include "core/session.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 
@@ -91,8 +92,8 @@ private slots:
         editor->foldAt(0);
         QVERIFY(editor->isFoldedLine(0));
 
-        editor->moveCursor(QTextCursor::End);
-        QTest::keyClicks(editor, QStringLiteral("x"));
+        moveTo(editor, editor->textLength());
+        typeText(editor, QStringLiteral("x"));
         window.saveFile();
 
         QCOMPARE(regression::readBytes(path), (kSource + QLatin1Char('x')).toUtf8());
@@ -141,7 +142,8 @@ private slots:
         QVERIFY(!editor.isFoldedLine(0));
     }
 
-    // A programmatic QTextCursor::Down does land in a hidden block.
+    // A programmatic caret move (QTextCursor::Down before the facade port)
+    // does land in a hidden block.
     void cursorEnteringHiddenBlockUnfolds()
     {
         Document doc;
@@ -150,9 +152,7 @@ private slots:
         editor.show();
         editor.foldAt(0);
 
-        QTextCursor cursor(blockAt(&editor, 0));
-        cursor.movePosition(QTextCursor::Down);
-        editor.setTextCursor(cursor);
+        moveTo(&editor, editor.positionFromLine(2));
         QCOMPARE(editor.textCursor().block().text(), QStringLiteral("  foo();"));
         QVERIFY(editor.textCursor().block().isVisible());
         QVERIFY(allBlocksVisible(&editor));
@@ -166,15 +166,12 @@ private slots:
         editor.show();
         editor.foldAt(0);
 
-        QTextCursor header(blockAt(&editor, 0));
-        header.setPosition(4);
-        header.setPosition(7, QTextCursor::KeepAnchor); // "foo" on the header line
-        editor.setTextCursor(header);
+        selectRange(&editor, 4, 7); // "foo" on the header line
         editor.selectAllOccurrences();
         QVERIFY(editor.hasMultipleCursors());
         QVERIFY2(blockAt(&editor, 1).isVisible(), "a multi-cursor sits in hidden text");
 
-        QTest::keyClicks(&editor, QStringLiteral("q"));
+        typeText(&editor, QStringLiteral("q"));
         QCOMPARE(editor.rawText(), QStringLiteral("int q() {\n  q();\n  bar();\n}\nend\n"));
     }
 
@@ -187,8 +184,8 @@ private slots:
         editor.foldAt(1);
         QVERIFY(editor.isFoldedLine(1));
 
-        editor.setTextCursor(QTextCursor(blockAt(&editor, 1)));
-        QTest::keyClick(&editor, Qt::Key_Backspace); // joins the header onto "start"
+        moveTo(&editor, editor.positionFromLine(2));
+        keyChord(&editor, Qt::Key_Backspace); // joins the header onto "start"
 
         QCOMPARE(editor.rawText(), QStringLiteral("start") + kSource);
         QVERIFY2(allBlocksVisible(&editor), "the body of a removed header is still hidden");
@@ -202,16 +199,16 @@ private slots:
         editor.show();
         editor.foldAt(1);
 
-        editor.setTextCursor(QTextCursor(blockAt(&editor, 1)));
+        moveTo(&editor, editor.positionFromLine(2));
         editor.deleteLine();
 
         QCOMPARE(editor.rawText(), QStringLiteral("start\n  foo();\n  bar();\n}\nend\n"));
         QVERIFY2(allBlocksVisible(&editor), "the body of a deleted header is still hidden");
     }
 
-    // A command that edits through its own QTextCursor bypasses the cursor
-    // rule. Undoing its removal re-creates the hidden text, which must be
-    // visible and no longer folded.
+    // A command that edits through its own cursor (replaceRange) bypasses the
+    // cursor rule. Undoing its removal re-creates the hidden text, which must
+    // be visible and no longer folded.
     void undoRecreatingHiddenTextLeavesItVisible()
     {
         Document doc;
@@ -220,15 +217,12 @@ private slots:
         editor.show();
         editor.foldAt(0);
 
-        const QTextBlock header = blockAt(&editor, 0);
-        const QTextBlock last = blockAt(&editor, 3);
-        QTextCursor remover(textDocument(&editor));
-        remover.setPosition(header.position() + header.length() - 1);
-        remover.setPosition(last.position() + last.length() - 1, QTextCursor::KeepAnchor);
-        remover.removeSelectedText();
+        const int headerEnd = editor.positionFromLine(1) + editor.lineLength(1);
+        const int lastEnd = editor.positionFromLine(4) + editor.lineLength(4);
+        editor.replaceRange(headerEnd, lastEnd, QString(), false);
         QCOMPARE(editor.rawText(), QStringLiteral("int foo() {\nend\n"));
 
-        textDocument(&editor)->undo();
+        undo(&editor);
         QCOMPARE(editor.rawText(), kSource);
         QVERIFY2(allBlocksVisible(&editor), "undo re-created hidden text");
         QVERIFY(!editor.isFoldedLine(0));

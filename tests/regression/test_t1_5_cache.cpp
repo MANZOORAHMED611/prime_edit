@@ -5,6 +5,7 @@
 
 #include "core/document.h"
 #include "core/session.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/tabwidget.h"
@@ -179,7 +180,7 @@ void TestT15Cache::unreadableOriginalLandsInNewTab()
     dismissModalsWhileAlive(&window);
     Editor *active = window.currentEditor();
     QVERIFY(active);
-    active->setPlainText("active tab text");
+    setEditorText(active, "active tab text");
 
     Session::instance().restoreUnsavedDocuments(&window);
     ::chmod(QFile::encodeName(path).constData(), 0600);
@@ -215,11 +216,9 @@ void TestT15Cache::restoredDraftStaysModifiedAfterTypeAndUndo()
     QVERIFY(editor);
     QTextDocument *textDoc = editor->QPlainTextEdit::document();
 
-    QTextCursor cursor = editor->textCursor();
-    cursor.movePosition(QTextCursor::End);
-    editor->setTextCursor(cursor);
-    QTest::keyClick(editor, Qt::Key_X);
-    editor->undo();
+    moveTo(editor, editor->textLength());
+    keyChord(editor, Qt::Key_X);
+    undo(editor);
     QCOMPARE(editor->toPlainText(), QString("restored draft"));
     QVERIFY2(textDoc->isModified(), "undo made the restored draft look clean");
     QVERIFY(editor->document()->isModified());
@@ -250,7 +249,7 @@ void TestT15Cache::pane2UntitledDraftCachedOnQuit()
     window.newFile();
     Editor *editor = window.currentEditor();
     QVERIFY(editor);
-    editor->setPlainText("lives in pane two");
+    setEditorText(editor, "lives in pane two");
     QVERIFY(QMetaObject::invokeMethod(&window, "moveToOtherView"));
     QVERIFY(window.isSplit());
     QVERIFY(window.tabWidget()->indexOf(editor) < 0);
@@ -294,7 +293,7 @@ void TestT15Cache::writerKeepsUnrestoredEntriesWithoutTransientDirs()
     for (int i = 0; i < 10; ++i) {
         window.newFile();
         const QString text = QString("draft %1 ").arg(i) + QString(2000, QChar('a' + i));
-        window.currentEditor()->setPlainText(text);
+        setEditorText(window.currentEditor(), text);
         expected.append(text);
     }
     expected.append("draft restore never placed");

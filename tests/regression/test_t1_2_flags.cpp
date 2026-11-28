@@ -4,10 +4,9 @@
 #include "support.h"
 
 #include "core/document.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "utils/settings.h"
-
-#include <QTextCursor>
 
 #include <sys/stat.h>
 
@@ -17,14 +16,12 @@ namespace {
 // clean state and reports modificationChanged(false) to the Document.
 void typeAndUndo(Editor &editor)
 {
-    QTextCursor cursor = editor.textCursor();
-    cursor.movePosition(QTextCursor::End);
-    editor.setTextCursor(cursor);
+    moveTo(&editor, editor.textLength());
     // Editor::document() returns the Document; the text flag is on QTextDocument.
     QTextDocument *textDoc = editor.QPlainTextEdit::document();
-    QTest::keyClick(&editor, Qt::Key_X);
+    keyChord(&editor, Qt::Key_X);
     QVERIFY(textDoc->isModified());
-    editor.undo();
+    undo(&editor);
     QVERIFY(!textDoc->isModified());
 }
 
@@ -119,9 +116,9 @@ void TestT12Flags::emptyFileTypedLinesSaveAsLf()
     QCOMPARE(doc.lineEnding(), Document::Unix);
     Editor editor(&doc);
 
-    QTest::keyClick(&editor, Qt::Key_A);
-    QTest::keyClick(&editor, Qt::Key_Return);
-    QTest::keyClick(&editor, Qt::Key_B);
+    keyChord(&editor, Qt::Key_A);
+    keyChord(&editor, Qt::Key_Return);
+    keyChord(&editor, Qt::Key_B);
     editor.syncToDocument();
     QCOMPARE(doc.save(), SaveResult::Ok);
     QCOMPARE(regression::readBytes(path).toHex(' '), QByteArray("61 0a 62"));
@@ -185,7 +182,7 @@ void TestT12Flags::preserveAroundSyncFromDocumentLeavesFlagsAlone()
 
     editor.runSyncedEdit(SyncTarget::Preserve, [&editor]() {
         editor.syncFromDocument();
-        editor.textCursor().insertText("x");
+        editor.insertText("x");
     });
     QVERIFY(!doc.isModified());
     QVERIFY(!textDoc->isModified());

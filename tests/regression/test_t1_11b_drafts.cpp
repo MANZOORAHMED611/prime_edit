@@ -6,6 +6,7 @@
 
 #include "core/document.h"
 #include "core/session.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/notificationbar.h"
@@ -137,7 +138,7 @@ void typeUnsaved(MainWindow &window, const QString &text)
     Editor *editor = window.currentEditor();
     QVERIFY(editor);
     editor->setFocus();
-    QTest::keyClicks(editor, text);
+    typeText(editor, text);
     QVERIFY(editor->document()->isModified());
 }
 

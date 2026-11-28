@@ -5,6 +5,7 @@
 #include "support.h"
 
 #include "core/document.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 
@@ -38,9 +39,9 @@ private:
         Editor *editor = window.openFile(path);
         QVERIFY(editor);
 
-        editor->moveCursor(QTextCursor::Start);
-        QTest::keyClicks(editor, QStringLiteral("x"));
-        QTest::keyClick(editor, Qt::Key_Backspace);
+        moveTo(editor, 0);
+        typeText(editor, QStringLiteral("x"));
+        keyChord(editor, Qt::Key_Backspace);
         QVERIFY(editor->document()->isModified());
 
         window.saveFile();
@@ -77,8 +78,8 @@ private slots:
         Editor editor(&doc);
         editor.show();
 
-        editor.moveCursor(QTextCursor::End);
-        QTest::keyClicks(&editor, QStringLiteral("x"));
+        moveTo(&editor, editor.textLength());
+        typeText(&editor, QStringLiteral("x"));
         QVERIFY(doc.isModified());
 
         // A directory that does not exist fails for every user, including root.
@@ -91,9 +92,9 @@ private slots:
 
         // Typed away from "x", so Qt keeps it a separate undo step instead of
         // merging the two insertions; undo then leaves "x" in place.
-        editor.moveCursor(QTextCursor::Start);
-        QTest::keyClicks(&editor, QStringLiteral("y"));
-        textDocument(&editor)->undo();
+        moveTo(&editor, 0);
+        typeText(&editor, QStringLiteral("y"));
+        undo(&editor);
         QCOMPARE(editor.rawText(), QStringLiteral("original\nx"));
         QVERIFY2(textDocument(&editor)->isModified(), "undo after a failed save made the editor look clean");
         QVERIFY2(doc.isModified(), "undo after a failed save made the document look clean");

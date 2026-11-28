@@ -8,7 +8,6 @@
 #include <QTemporaryDir>
 #include <QFile>
 #include <QDir>
-#include <QTextCursor>
 #include <QScrollBar>
 #include <QKeyEvent>
 #include <QMouseEvent>
@@ -22,6 +21,7 @@
 #include <iostream>
 #include <functional>
 
+#include "../regression/editor_driver.h"
 #include "ui/mainwindow.h"
 #include "ui/editor.h"
 #include "ui/tabwidget.h"
@@ -149,7 +149,7 @@ int main(int argc, char *argv[])
             mw.newFile();
             Editor *e = getEditor(mw);
             if (e) {
-                e->setPlainText(QString("Content for tab %1\nLine 2\nLine 3").arg(i));
+                setEditorText(e, QString("Content for tab %1\nLine 2\nLine 3").arg(i));
                 // Mark unmodified to avoid save prompt in headless mode
                 e->document()->setModified(false);
             }
@@ -214,9 +214,9 @@ int main(int argc, char *argv[])
         Editor *e = getEditor(mw);
         if (!e) return;
 
-        e->findNext("test", QTextDocument::FindFlags());
-        e->findPrevious("test", QTextDocument::FindFlags());
-        e->replaceAll("a", "b", QTextDocument::FindFlags());
+        e->findNext("test");
+        e->findPrevious("test");
+        e->replaceAll("a", "b");
     });
 
     runTest("Bracket matching on empty document", []() {
@@ -296,7 +296,7 @@ int main(int argc, char *argv[])
         mw.show();
         mw.newFile();
         Editor *e = getEditor(mw);
-        if (e) e->setPlainText("int main() { return 0; }");
+        if (e) setEditorText(e, "int main() { return 0; }");
 
         QStringList themes = {"Notepad++", "Default Dark", "Default Light",
                               "Olive", "Monokai", "Dracula", "Nord",
@@ -324,7 +324,7 @@ int main(int argc, char *argv[])
         for (int i = 0; i < 5; ++i) {
             mw.newFile();
             Editor *e = getEditor(mw);
-            if (e) e->setPlainText(QString("Content %1\nLine 2").arg(i));
+            if (e) setEditorText(e, QString("Content %1\nLine 2").arg(i));
         }
         ThemeManager::instance().applyTheme("Dracula");
         QApplication::processEvents();
@@ -637,7 +637,7 @@ int main(int argc, char *argv[])
         Editor *e = getEditor(mw);
         if (!e) return;
         QString bigText(100000, 'X');
-        e->setPlainText(bigText);
+        setEditorText(e, bigText);
     });
 
     runTest("10,000 lines with bookmarks on each", []() {
@@ -649,7 +649,7 @@ int main(int argc, char *argv[])
         for (int i = 0; i < 10000; ++i) {
             text += QString("Line %1\n").arg(i);
         }
-        e->setPlainText(text);
+        setEditorText(e, text);
         for (int i = 1; i <= 100; ++i) {
             e->toggleBookmark(i * 100);
         }
@@ -664,7 +664,7 @@ int main(int argc, char *argv[])
         Editor *e = getEditor(mw);
         if (!e) return;
         QString longLine(1000000, 'A');
-        e->setPlainText(longLine);
+        setEditorText(e, longLine);
     });
 
     runTest("Unicode stress — mixed scripts", []() {
@@ -672,7 +672,7 @@ int main(int argc, char *argv[])
         mw.show();
         Editor *e = getEditor(mw);
         if (!e) return;
-        e->setPlainText(
+        setEditorText(e,
             "English text\n"
             "\xD8\xA8\xD8\xB3\xD9\x85 \xD8\xA7\xD9\x84\xD9\x84\xD9\x87\n"  // Arabic
             "\xE4\xB8\xAD\xE6\x96\x87\xE6\xB5\x8B\xE8\xAF\x95\n"            // Chinese
@@ -732,7 +732,7 @@ int main(int argc, char *argv[])
             MainWindow mw;
             mw.show();
             Editor *e = getEditor(mw);
-            if (e) e->setPlainText("This must survive the theme switch");
+            if (e) setEditorText(e, "This must survive the theme switch");
             QApplication::processEvents();
 
             ThemeManager::instance().applyTheme("Dracula");
@@ -781,7 +781,7 @@ int main(int argc, char *argv[])
             for (int i = 0; i < 10; ++i) {
                 mw.newFile();
                 Editor *e = getEditor(mw);
-                if (e) e->setPlainText(QString("Tab %1 content").arg(i));
+                if (e) setEditorText(e, QString("Tab %1 content").arg(i));
             }
             Session::instance().saveUnsavedDocuments(&mw);
         }
@@ -833,9 +833,9 @@ int main(int argc, char *argv[])
         mw.show();
         Editor *e = getEditor(mw);
         if (!e) return;
-        e->setPlainText("Hello World Hello World Hello World");
-        e->findNext("Hello", QTextDocument::FindFlags());
-        e->setPlainText("Changed content");
+        setEditorText(e, "Hello World Hello World Hello World");
+        e->findNext("Hello");
+        setEditorText(e, "Changed content");
     });
 
     runTest("Theme switch during text modification", []() {
@@ -843,9 +843,9 @@ int main(int argc, char *argv[])
         mw.show();
         Editor *e = getEditor(mw);
         if (!e) return;
-        e->setPlainText("int x = 42;");
+        setEditorText(e, "int x = 42;");
         ThemeManager::instance().applyTheme("Monokai");
-        e->setPlainText("let y = 43;");
+        setEditorText(e, "let y = 43;");
         ThemeManager::instance().applyTheme("Notepad++");
         QApplication::processEvents();
     });
