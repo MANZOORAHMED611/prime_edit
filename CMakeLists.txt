@@ -79,6 +79,8 @@ set(UI_SOURCES
     src/ui/tabwidget.cpp
     src/ui/editor.cpp
     src/ui/editor_transforms.cpp
+    src/ui/editor_facade.cpp
+    src/ui/editor_print.cpp
     src/ui/statusbar.cpp
     src/ui/searchdialog.cpp
     src/ui/searchresultspanel.cpp

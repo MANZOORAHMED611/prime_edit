@@ -10,13 +10,13 @@
 
 #include "core/searchengine.h"
 #include "core/lspclient.h"
-#include "core/largefile.h"
 #include "core/gitgutter.h"
 #include "ui/completionpopup.h"
 #include "ui/transformscope.h"
 #include "core/texttransforms.h"
 
 class QPainter;
+class QPrinter;
 struct Theme;
 class Document;
 class SyntaxHighlighter;
@@ -40,9 +40,47 @@ public:
 
     Document *document() const { return m_document; }
 
+    // Facade (spec §4.2, editor_facade.cpp). Callers outside the editor use
+    // these instead of QTextCursor/QTextDocument, so the Scintilla port only
+    // rewrites their bodies. Positions are UTF-16 code units from 0; lines
+    // are 1-based, except firstVisibleLine/setFirstVisibleLine, which are the
+    // 0-based scroll offset (today's vertical scroll bar value, and the value
+    // Session stores as scrollPosition).
+    int cursorPosition() const;
+    void setCursorPosition(int position);
+    bool hasSelection() const;
+    QPair<int, int> selectionRange() const;  // [start, end), start <= end
+    void select(int start, int end);         // anchor at start, caret at end
+    int selectionLength() const;             // UTF-16 units (status bar)
+    void insertText(const QString &text);    // replaces the selection
+    bool isEmpty() const;
+    bool isContentModified() const;
+    bool canUndo() const;
+    bool canRedo() const;
+    int lineCount() const;
+    int lineLength(int line) const;          // UTF-16 units, without the EOL
+    int firstVisibleLine() const;
+    void setFirstVisibleLine(int line);
+    int linesOnScreen() const;
+    QRect caretRect() const;
+    void ensureCaretVisible();
+    // Beyond the §4.2 table: members the UI callers need that it lacks.
+    int textLength() const;                  // UTF-16 units, without a final EOL
+    int lineFromPosition(int position) const;
+    int positionFromLine(int line) const;    // the line's first position
+    QString wordUnderCursor() const;
+    // Puts `with` at each position as one undo step; a surrogate pair counts
+    // once. Positions ascend. The caret only shifts with the edits.
+    void replaceCharacters(const QList<int> &positions, const QString &with);
+    // Prints with line numbers, a file-name header and page footers
+    // (editor_print.cpp).
+    void printPages(QPrinter *printer) const;
+
     // Line numbers
     int lineNumberAreaWidth() const;
     void lineNumberAreaPaintEvent(QPaintEvent *event);
+    // A click in the gutter; false when it is below the last line.
+    bool lineNumberAreaMousePress(const QPoint &pos);
     void setLineNumbersVisible(bool visible);
     bool lineNumbersVisible() const { return m_lineNumbersVisible; }
 
@@ -239,7 +277,6 @@ private:
     int m_baseFontSize;
 
     bool m_syncing = false;
-    qint64 m_largeFileOffset = 0;
 
     // Code folding (view-only: hidden blocks plus a header marker, spec D2)
     int findFoldEnd(int blockNumber) const;
@@ -308,12 +345,6 @@ private:
     void clearExtraCursors();
     void applyMultiCursorEdit(QKeyEvent *event);
     void updateMultiCursorSelections();
-    QString wordUnderCursor() const;
-
-    // Large file viewport loading
-    void loadViewportContent();
-    qint64 m_viewportStartLine = 0;
-    static constexpr int VIEWPORT_BUFFER = 500;
 
     // Arabic RTL support
     void updateTextDirection();
