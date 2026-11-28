@@ -114,3 +114,13 @@ The author applies R1-1 to R1-14 and dispositions R1-15 to R1-19 in the same com
 No reply came within the ~5-minute window, so under the governance default Umar's recommendation was taken: R2-1, R2-2 and the notes were applied in 2c6dd81, and the spec is **approved with no further review**. Mohammed did not override when he next wrote (13:26, asking for a status update and for PR #6 to be merged). He can still override on any later message.
 
 **Final verdict: approve** — spec at 2c6dd81. Brief header: `spec_verdict: docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.md — Umar round 2, verdict: approve`.
+
+## Round 3 — scoped amendment re-check (A4, A5, exemption), 2026-11-28
+
+Spec commit c9de32d (sha256 f8408ff4…). Scope: §5.4 rows A4, A5 and the exemption paragraph only. **Verdict: revise.**
+
+- A4: all ten pairs are exact Phase A equivalents (each facade body is the replaced expression); the closed pair list with operator/negation/expected value/message pinned cannot weaken a check. A5 correct for in-range lines.
+- **AM-1 (material):** SA3 DoD still said "exactly A1" → replaced with "exactly A1 and A4" plus an A5 DoD item.
+- **AM-2 (material):** `setEditorText` (writes the PieceTable) masked the T1.5 draft-cache bug. Measured: mutant passes 16/16 with the helper, fails 2/16 with a `setPlainText` body. → §4.3 now fixes the Phase A body to `editor->setPlainText(text);`.
+- Minors applied as notes: AM-3 (35 lines, not 38), AM-4 (table continuity), AM-5 (helpers deleted, `allBlocksVisible` rewritten), AM-6 (exemption cites SA3 DoD item 2), AM-7 (range contract; author chose false/empty out of range, as implemented in cc78d75, rather than Umar's "true"), AM-8 (new case `editOutsideCaretInsideFoldRevealsIt`; the undo case never exercised the edit rule on QPlainTextEdit — measured, pre-existing).
+- Umar's recommendation: apply AM-1 and AM-2 verbatim, minors as notes → **approve with no further review**. The author has no competing position (AM-7's out-of-range value is a minor note, decided by the author). Under the loop cap this goes to Mohammed.
