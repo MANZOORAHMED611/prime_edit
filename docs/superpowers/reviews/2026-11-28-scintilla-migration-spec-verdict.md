@@ -108,3 +108,9 @@ The author applies R1-1 to R1-14 and dispositions R1-15 to R1-19 in the same com
 **Probe output (preserved here because the scratchpad is not durable):** Qt 6.2.4, offscreen. `keyClick(Ctrl+End), keyClick(End): hits=2 global_ctrl=1 after=0`; `sendEvent only: hits=1 global_ctrl=1`.
 
 **Escalation:** under the loop cap this goes to Mohammed with both positions. The author applied every round-1 finding as worded and has no competing position on R2-1. Umar recommends: apply R2-1 (and R2-2 plus the notes) → **approve with no further review**. Phase A dispatch stays held until PR #6 merges.
+
+## Owner decision (2026-11-28)
+
+No reply came within the ~5-minute window, so under the governance default Umar's recommendation was taken: R2-1, R2-2 and the notes were applied in 2c6dd81, and the spec is **approved with no further review**. Mohammed did not override when he next wrote (13:26, asking for a status update and for PR #6 to be merged). He can still override on any later message.
+
+**Final verdict: approve** — spec at 2c6dd81. Brief header: `spec_verdict: docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.md — Umar round 2, verdict: approve`.

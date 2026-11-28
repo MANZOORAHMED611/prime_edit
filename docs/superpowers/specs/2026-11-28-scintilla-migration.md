@@ -1,6 +1,6 @@
 # Spec: editor core migration — QPlainTextEdit → Scintilla + Lexilla (S-programme)
 
-**Status:** round 2 fixes applied, pending owner decision under loop cap. Round 1 (470444c) and round 2 (3976255) verdicts are in `docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.md`. The resolutions are indexed in §11. Nothing dispatches before `approve`.
+**Status:** approved (Umar round 2 + owner default, 2026-11-28). Round 1 (470444c) and round 2 (3976255) verdicts and the owner decision are in `docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.md`. The resolutions are indexed in §11.
 **Tier:** T3. Replaces the buffer behind every save (the Phase-1-hardened save path), the `Document` ↔ widget sync, the load path, and the draft-cache text source; adds two vendored libraries and one package dependency.
 **Date:** 2026-11-28 · **Author:** Abu Bakr (architecture and breakdown).
 **Parent specs:** `2026-11-26-phase1-data-loss-fixes.md` (invariants I1–I5, D2, D3, D5, D7, D11, D12), `2026-11-27-pr5-review-data-safety.md` (P1.11), `2026-11-28-atomic-short-write.md` (P1.12).
