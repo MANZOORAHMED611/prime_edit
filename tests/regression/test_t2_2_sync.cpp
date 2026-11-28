@@ -9,17 +9,6 @@
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 
-#include <QTextDocument>
-
-namespace {
-
-QTextDocument *textDocument(Editor *editor)
-{
-    return editor->QPlainTextEdit::document();
-}
-
-} // namespace
-
 class TestT22Sync : public QObject
 {
     Q_OBJECT
@@ -48,7 +37,7 @@ private:
 
         QCOMPARE(regression::readBytes(path), bytes);
         QVERIFY(!editor->document()->isModified());
-        QVERIFY(!textDocument(editor)->isModified());
+        QVERIFY(!contentModified(editor));
     }
 
 private slots:
@@ -87,7 +76,7 @@ private slots:
         const QString unwritable = tmp.filePath(QStringLiteral("missing-dir/doc.txt"));
         QVERIFY(doc.saveAs(unwritable) != SaveResult::Ok);
 
-        QVERIFY2(textDocument(&editor)->isModified(), "syncToDocument cleared the editor flag before the save");
+        QVERIFY2(contentModified(&editor), "syncToDocument cleared the editor flag before the save");
         QVERIFY(doc.isModified());
 
         // Typed away from "x", so Qt keeps it a separate undo step instead of
@@ -96,7 +85,7 @@ private slots:
         typeText(&editor, QStringLiteral("y"));
         undo(&editor);
         QCOMPARE(editor.rawText(), QStringLiteral("original\nx"));
-        QVERIFY2(textDocument(&editor)->isModified(), "undo after a failed save made the editor look clean");
+        QVERIFY2(contentModified(&editor), "undo after a failed save made the editor look clean");
         QVERIFY2(doc.isModified(), "undo after a failed save made the document look clean");
         QCOMPARE(regression::readBytes(path), QByteArray("original\n"));
     }

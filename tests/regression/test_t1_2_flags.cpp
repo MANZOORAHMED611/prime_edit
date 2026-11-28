@@ -12,17 +12,15 @@
 
 namespace {
 
-// Types into the editor and undoes it, so the QTextDocument returns to its
+// Types into the editor and undoes it, so the editor's text returns to its
 // clean state and reports modificationChanged(false) to the Document.
 void typeAndUndo(Editor &editor)
 {
     moveTo(&editor, editor.textLength());
-    // Editor::document() returns the Document; the text flag is on QTextDocument.
-    QTextDocument *textDoc = editor.QPlainTextEdit::document();
     keyChord(&editor, Qt::Key_X);
-    QVERIFY(textDoc->isModified());
+    QVERIFY(contentModified(&editor));
     undo(&editor);
-    QVERIFY(!textDoc->isModified());
+    QVERIFY(!contentModified(&editor));
 }
 
 } // namespace
@@ -175,9 +173,8 @@ void TestT12Flags::preserveAroundSyncFromDocumentLeavesFlagsAlone()
     Document doc;
     QVERIFY(doc.load(path));
     Editor editor(&doc);
-    QTextDocument *textDoc = editor.QPlainTextEdit::document();
     QVERIFY(!doc.isModified());
-    QVERIFY(!textDoc->isModified());
+    QVERIFY(!contentModified(&editor));
     QSignalSpy spy(&doc, &Document::modifiedChanged);
 
     editor.runSyncedEdit(SyncTarget::Preserve, [&editor]() {
@@ -185,7 +182,7 @@ void TestT12Flags::preserveAroundSyncFromDocumentLeavesFlagsAlone()
         editor.insertText("x");
     });
     QVERIFY(!doc.isModified());
-    QVERIFY(!textDoc->isModified());
+    QVERIFY(!contentModified(&editor));
     QCOMPARE(spy.count(), 0);
 }
 

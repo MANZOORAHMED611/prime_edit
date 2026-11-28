@@ -8,16 +8,10 @@
 #include "ui/editor.h"
 
 #include <QClipboard>
-#include <QTextDocument>
 
 namespace {
 
 constexpr qint64 kMiB = 1024 * 1024;
-
-QTextDocument *textDocument(Editor *editor)
-{
-    return editor->QPlainTextEdit::document();
-}
 
 // Writes size bytes of lines, so the file is a normal (not minified) text file.
 bool writeLinesFile(const QString &path, qint64 size)
@@ -79,14 +73,14 @@ private:
         typeEditingKeys(editor);
         QCOMPARE(editor->rawText(), before);
         QVERIFY(!doc->isModified());
-        QVERIFY(!textDocument(editor)->isModified());
+        QVERIFY(!contentModified(editor));
 
         // Still readable from the keyboard: arrows move, Shift selects.
         moveTo(editor, 0);
         keyChord(editor, Qt::Key_Right);
-        QCOMPARE(editor->textCursor().position(), 1);
+        QCOMPARE(editor->cursorPosition(), 1);
         keyChord(editor, Qt::Key_Right, Qt::ShiftModifier);
-        QCOMPARE(editor->textCursor().selectedText().size(), 1);
+        QCOMPARE(editor->selectionLength(), 1);
     }
 
     void checkPartialView(const QString &path)

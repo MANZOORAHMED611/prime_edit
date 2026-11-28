@@ -1,5 +1,5 @@
-// T2.3 (spec D2): folding is view-only. A fold hides its body blocks with
-// QTextBlock::setVisible(false) and never removes or inserts text, so Save
+// T2.3 (spec D2): folding is view-only. A fold hides its body lines (today
+// QTextBlock::setVisible) and never removes or inserts text, so Save
 // writes the full file. Any cursor, selection, Find, Go to Line or multi-cursor
 // that reaches hidden text unfolds it first; removing a header shows its body;
 // undo that re-creates hidden text leaves it visible.
@@ -11,28 +11,15 @@
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 
-#include <QTextBlock>
-#include <QTextDocument>
-
 namespace {
 
 // Block 0 is the header; blocks 1-3 are its body; block 4 follows the fold.
 const QString kSource = QStringLiteral("int foo() {\n  foo();\n  bar();\n}\nend\n");
 
-QTextDocument *textDocument(Editor *editor)
-{
-    return editor->QPlainTextEdit::document();
-}
-
-QTextBlock blockAt(Editor *editor, int number)
-{
-    return textDocument(editor)->findBlockByNumber(number);
-}
-
 bool allBlocksVisible(Editor *editor)
 {
-    for (QTextBlock b = textDocument(editor)->begin(); b.isValid(); b = b.next()) {
-        if (!b.isVisible())
+    for (int line = 1; line <= editor->lineCount(); ++line) {
+        if (!editor->isLineVisible(line))
             return false;
     }
     return true;
@@ -64,12 +51,12 @@ private slots:
 
         QVERIFY(editor.isFoldedLine(0));
         QCOMPARE(editor.rawText(), kSource);
-        QVERIFY(blockAt(&editor, 0).isVisible());
-        QVERIFY(!blockAt(&editor, 1).isVisible());
-        QVERIFY(!blockAt(&editor, 3).isVisible());
-        QVERIFY(blockAt(&editor, 4).isVisible());
-        QVERIFY2(!textDocument(&editor)->isUndoAvailable(), "folding created an undo entry");
-        QVERIFY(!textDocument(&editor)->isModified());
+        QVERIFY(editor.isLineVisible(1));
+        QVERIFY(!editor.isLineVisible(2));
+        QVERIFY(!editor.isLineVisible(4));
+        QVERIFY(editor.isLineVisible(5));
+        QVERIFY2(!editor.canUndo(), "folding created an undo entry");
+        QVERIFY(!contentModified(&editor));
         QVERIFY(!doc.isModified());
 
         editor.unfoldAt(0);
@@ -109,7 +96,7 @@ private slots:
         editor.foldAt(0);
 
         QVERIFY(editor.findNext(QStringLiteral("bar()")));
-        QVERIFY2(blockAt(&editor, 2).isVisible(), "the Find match is still hidden");
+        QVERIFY2(editor.isLineVisible(3), "the Find match is still hidden");
         QVERIFY(!editor.isFoldedLine(0));
         editor.replaceSelection(QStringLiteral("baz()"));
         QCOMPARE(editor.rawText(), QString(kSource).replace(QStringLiteral("bar()"), QStringLiteral("baz()")));
@@ -124,7 +111,7 @@ private slots:
         editor.foldAt(0);
 
         QCOMPARE(editor.replaceAll(QStringLiteral("bar()"), QStringLiteral("baz()")), 1);
-        QVERIFY2(blockAt(&editor, 2).isVisible(), "Replace All edited hidden text");
+        QVERIFY2(editor.isLineVisible(3), "Replace All edited hidden text");
         QCOMPARE(editor.rawText(), QString(kSource).replace(QStringLiteral("bar()"), QStringLiteral("baz()")));
     }
 
@@ -137,8 +124,8 @@ private slots:
         editor.foldAt(0);
 
         editor.goToLine(3);
-        QCOMPARE(editor.textCursor().block().text(), QStringLiteral("  bar();"));
-        QVERIFY2(editor.textCursor().block().isVisible(), "Go to Line left the cursor in hidden text");
+        QCOMPARE(editor.lineText(editor.currentLine()), QStringLiteral("  bar();"));
+        QVERIFY2(editor.isLineVisible(editor.currentLine()), "Go to Line left the cursor in hidden text");
         QVERIFY(!editor.isFoldedLine(0));
     }
 
@@ -153,8 +140,8 @@ private slots:
         editor.foldAt(0);
 
         moveTo(&editor, editor.positionFromLine(2));
-        QCOMPARE(editor.textCursor().block().text(), QStringLiteral("  foo();"));
-        QVERIFY(editor.textCursor().block().isVisible());
+        QCOMPARE(editor.lineText(editor.currentLine()), QStringLiteral("  foo();"));
+        QVERIFY(editor.isLineVisible(editor.currentLine()));
         QVERIFY(allBlocksVisible(&editor));
     }
 
@@ -169,7 +156,7 @@ private slots:
         selectRange(&editor, 4, 7); // "foo" on the header line
         editor.selectAllOccurrences();
         QVERIFY(editor.hasMultipleCursors());
-        QVERIFY2(blockAt(&editor, 1).isVisible(), "a multi-cursor sits in hidden text");
+        QVERIFY2(editor.isLineVisible(2), "a multi-cursor sits in hidden text");
 
         typeText(&editor, QStringLiteral("q"));
         QCOMPARE(editor.rawText(), QStringLiteral("int q() {\n  q();\n  bar();\n}\nend\n"));
@@ -228,6 +215,22 @@ private slots:
         QVERIFY(!editor.isFoldedLine(0));
     }
 
+    // AM-8: an edit made away from the caret (replaceCharacters leaves the
+    // caret where it is) inside a fold must still reveal the edited text.
+    void editOutsideCaretInsideFoldRevealsIt()
+    {
+        Document doc;
+        bindSource(doc, kSource);
+        Editor editor(&doc);
+        editor.show();
+        editor.foldAt(0);
+
+        editor.replaceCharacters({14}, QStringLiteral("x")); // the 'f' of "  foo();"
+        QCOMPARE(editor.cursorPosition(), 0);
+        QVERIFY2(editor.isLineVisible(2), "an edit outside the caret left its text hidden");
+        QVERIFY(allBlocksVisible(&editor));
+    }
+
     // Session contract: foldedRegions() is the list of header block numbers,
     // and session restore re-applies each with foldAt().
     void sessionRoundTripKeepsFoldsAndText()
@@ -259,8 +262,8 @@ private slots:
         }
         QVERIFY(restored);
         QCOMPARE(restored->foldedRegions(), QList<int>({0, 5}));
-        QVERIFY(!blockAt(restored, 1).isVisible());
-        QVERIFY(!blockAt(restored, 6).isVisible());
+        QVERIFY(!restored->isLineVisible(2));
+        QVERIFY(!restored->isLineVisible(7));
         QCOMPARE(restored->rawText(), source);
     }
 };

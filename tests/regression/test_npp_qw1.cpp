@@ -25,7 +25,6 @@
 #include <QPlainTextEdit>
 #include <QScopeGuard>
 #include <QTemporaryDir>
-#include <QTextDocument>
 #include <QTimer>
 
 #include <atomic>
@@ -37,12 +36,6 @@ using namespace CodecTransforms;
 namespace {
 
 const QString kArabic = QStringLiteral("مرحبا");  // "marhaban"
-
-// The QTextDocument behind an Editor (Editor::document() is the Document).
-QTextDocument *textDoc(Editor &editor)
-{
-    return static_cast<QPlainTextEdit &>(editor).document();
-}
 
 // The Find dialog, created the way Search > Find creates it.
 SearchDialog *searchDialog(MainWindow &mw)
@@ -702,14 +695,14 @@ private slots:
         setEditorText(editor, QStringLiteral("foo bar Foo foo"));
         moveTo(editor, 1);
         QVERIFY(trigger(mw, QStringLiteral("Select and Find Next")));
-        QCOMPARE(editor->textCursor().selectionStart(), 12);  // case-sensitive: skips "Foo"
-        QCOMPARE(editor->textCursor().selectedText(), QStringLiteral("foo"));
+        QCOMPARE(editor->selectionRange().first, 12);  // case-sensitive: skips "Foo"
+        QCOMPARE(editor->selectedText(), QStringLiteral("foo"));
         QVERIFY(trigger(mw, QStringLiteral("Select and Find Previous")));
-        QCOMPARE(editor->textCursor().selectionStart(), 0);
+        QCOMPARE(editor->selectionRange().first, 0);
         // Backward wrap: from the first match, Previous goes round to the last.
         // Editor::findNext used to restart a backward search at position 0.
         QVERIFY(trigger(mw, QStringLiteral("Select and Find Previous")));
-        QCOMPARE(editor->textCursor().selectionStart(), 12);
+        QCOMPARE(editor->selectionRange().first, 12);
     }
     void selectAllBetweenMatchingBraces()
     {
@@ -719,7 +712,7 @@ private slots:
         setEditorText(editor, QStringLiteral("x(a(b)c)y"));
         moveTo(editor, 1);
         QVERIFY(trigger(mw, QStringLiteral("Select All between Matching Braces")));
-        QCOMPARE(editor->textCursor().selectedText(), QStringLiteral("(a(b)c)"));
+        QCOMPARE(editor->selectedText(), QStringLiteral("(a(b)c)"));
     }
     void bookmarkLineOperations()
     {
@@ -934,7 +927,7 @@ private slots:
         byPosition.position = 8;  // 0-based: "first\nse|cond"
         byPosition.column = 99;   // clamped to the line
         mw.applyOpenOptions(editor, byPosition);
-        QCOMPARE(editor->textCursor().position(), 8);
+        QCOMPARE(editor->cursorPosition(), 8);
         OpenOptions far;
         far.line = 99;
         far.column = 99;
@@ -1031,11 +1024,11 @@ private slots:
                                           TextTransforms::removeEmptyLines));
         QCOMPARE(editor.toPlainText(), QStringLiteral("a\nb\nc"));
         QVERIFY(doc.isModified());
-        QVERIFY(textDoc(editor)->isModified());
+        QVERIFY(contentModified(&editor));
 
         undo(&editor);
         QCOMPARE(editor.toPlainText(), QStringLiteral("a\n\nb\n\nc"));
-        QVERIFY(!textDoc(editor)->isUndoAvailable());
+        QVERIFY(!editor.canUndo());
     }
     // With a selection, line scope covers whole lines and ignores a final
     // line the selection only touches at column 0.

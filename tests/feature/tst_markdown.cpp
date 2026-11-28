@@ -231,7 +231,7 @@ void TestMarkdown::outlineClickGoesToHeadingLine()
         mw.findChild<QDockWidget *>("markdownOutlineDock")->widget());
     QTreeWidgetItem *b = outline->topLevelItem(0)->child(0);
     emit outline->itemClicked(b, 0);
-    QCOMPARE(mw.currentEditor()->textCursor().blockNumber() + 1, 4);
+    QCOMPARE(mw.currentEditor()->currentLine(), 4);
 }
 
 void TestMarkdown::escapeLeavesRenderedMode()

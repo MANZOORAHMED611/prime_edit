@@ -214,13 +214,12 @@ void TestT15Cache::restoredDraftStaysModifiedAfterTypeAndUndo()
     Session::instance().restoreUnsavedDocuments(&window);
     Editor *editor = editorWithText(window, "restored draft");
     QVERIFY(editor);
-    QTextDocument *textDoc = editor->QPlainTextEdit::document();
 
     moveTo(editor, editor->textLength());
     keyChord(editor, Qt::Key_X);
     undo(editor);
     QCOMPARE(editor->toPlainText(), QString("restored draft"));
-    QVERIFY2(textDoc->isModified(), "undo made the restored draft look clean");
+    QVERIFY2(contentModified(editor), "undo made the restored draft look clean");
     QVERIFY(editor->document()->isModified());
 }
 
