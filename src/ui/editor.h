@@ -69,6 +69,10 @@ public:
     int lineFromPosition(int position) const;
     int positionFromLine(int line) const;    // the line's first position
     QString wordUnderCursor() const;
+    // Amendment A5 (spec §5.4): fold-visibility reads for the A4 test ports.
+    // An out-of-range line is not visible and has no text.
+    bool isLineVisible(int line) const;
+    QString lineText(int line) const;        // without the EOL
     // Puts `with` at each position as one undo step; a surrogate pair counts
     // once. Positions ascend. The caret only shifts with the edits.
     void replaceCharacters(const QList<int> &positions, const QString &with);
