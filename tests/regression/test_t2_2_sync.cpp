@@ -99,6 +99,30 @@ private slots:
         QVERIFY2(doc.isModified(), "undo after a failed save made the document look clean");
         QCOMPARE(regression::readBytes(path), QByteArray("original\n"));
     }
+
+    // Spec §3.2 bridge, R1-17a: replaceContent is a copy, not an edit. On a
+    // clean document it installs the new text and leaves every modified flag,
+    // and the modifiedChanged signal, untouched.
+    void replaceContentLeavesCleanDocumentClean()
+    {
+        regression::TempDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString path = tmp.filePath(QStringLiteral("doc.txt"));
+        QVERIFY(regression::writeBytes(path, "original\n"));
+
+        Document doc;
+        QVERIFY(doc.load(path));
+        QVERIFY(!doc.isModified());
+        QSignalSpy modifiedSpy(&doc, &Document::modifiedChanged);
+
+        const QString replacement = QStringLiteral("replaced\nsecond line\n");
+        doc.replaceContent(replacement);
+
+        QCOMPARE(doc.text(), replacement);
+        QVERIFY(!doc.isModified());
+        QVERIFY(!doc.isFormatDirty());
+        QCOMPARE(modifiedSpy.count(), 0);
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestT22Sync)

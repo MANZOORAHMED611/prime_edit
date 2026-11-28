@@ -570,6 +570,11 @@ void Document::setText(const QString &text)
     emit contentsChanged();
 }
 
+void Document::replaceContent(const QString &text)
+{
+    Q_UNUSED(text);
+}
+
 void Document::insert(qint64 position, const QString &text)
 {
     m_content.insert(position, text);
