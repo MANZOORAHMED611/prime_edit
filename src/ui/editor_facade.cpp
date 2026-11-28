@@ -129,6 +129,20 @@ QString Editor::wordUnderCursor() const
     return cursor.selectedText();
 }
 
+// The validity check matters: QTextBlock::isVisible() reports true for an
+// invalid block, and an out-of-range line must read as not visible.
+bool Editor::isLineVisible(int line) const
+{
+    const QTextBlock block = QPlainTextEdit::document()->findBlockByNumber(line - 1);
+    return block.isValid() && block.isVisible();
+}
+
+QString Editor::lineText(int line) const
+{
+    const QTextBlock block = QPlainTextEdit::document()->findBlockByNumber(line - 1);
+    return block.isValid() ? block.text() : QString();
+}
+
 void Editor::replaceCharacters(const QList<int> &positions, const QString &with)
 {
     QTextDocument *text = QPlainTextEdit::document();
