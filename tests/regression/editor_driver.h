@@ -54,16 +54,12 @@ inline void redo(Editor *editor)
     editor->redo();
 }
 
-// Beyond §4.3: replaces the whole text the way QPlainTextEdit::setPlainText
-// always did for these suites. The undo history is cleared, the caret goes to
-// the start, and both modified flags end clean (setPlainText emitted
-// modificationChanged(true) then (false), which the Editor copied onto the
-// Document). The Document's text is updated too, where setPlainText left it
-// stale until the next syncToDocument.
+// Replaces the whole text exactly as QPlainTextEdit::setPlainText does
+// (spec §4.3): the undo history is cleared, the caret goes to the start, both
+// modified flags end clean, and the Document's text is left untouched until
+// the next syncToDocument. AM-2: a body that also writes the PieceTable hides
+// the T1.5 draft-cache bug, so this body is setPlainText and nothing else.
 inline void setEditorText(Editor *editor, const QString &text)
 {
-    editor->runSyncedEdit(SyncTarget::Clean, [editor, &text]() {
-        editor->document()->replaceContent(text);
-        editor->syncFromDocument();
-    });
+    editor->setPlainText(text);
 }
