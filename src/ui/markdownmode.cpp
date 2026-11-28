@@ -87,11 +87,11 @@ void MarkdownModeController::setActiveEditor(Editor *editor)
     disconnect(m_cursorConnection);
     m_active = editor;
     if (editor) {
-        m_textConnection = connect(editor, &QPlainTextEdit::textChanged,
+        m_textConnection = connect(editor, &Editor::textChanged,
                                    this, &MarkdownModeController::scheduleRender);
-        m_cursorConnection = connect(editor, &QPlainTextEdit::cursorPositionChanged, this, [this]() {
+        m_cursorConnection = connect(editor, &Editor::cursorPositionChanged, this, [this]() {
             if (m_active && m_outlineDock->isVisible()) {
-                m_outline->setCurrentLine(m_active->textCursor().blockNumber() + 1);
+                m_outline->setCurrentLine(m_active->currentLine());
             }
         });
     }
@@ -160,7 +160,7 @@ void MarkdownModeController::renderNow()
     const QString text = editor->toPlainText();
     if (m_outlineDock->isVisible()) {
         m_outline->setMarkdown(text);
-        m_outline->setCurrentLine(editor->textCursor().blockNumber() + 1);
+        m_outline->setCurrentLine(editor->currentLine());
     }
     if (modeOf(editor) == Mode::SideBySide) {
         m_sidePreview->render(text, baseDir);

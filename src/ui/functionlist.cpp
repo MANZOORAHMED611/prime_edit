@@ -6,7 +6,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
-#include <QTextBlock>
 
 FunctionListPanel::FunctionListPanel(QWidget *parent)
     : QWidget(parent)
@@ -43,7 +42,7 @@ void FunctionListPanel::setEditor(Editor *editor)
     m_editor = editor;
 
     if (m_editor) {
-        connect(m_editor, &QPlainTextEdit::textChanged,
+        connect(m_editor, &Editor::textChanged,
                 &m_debounceTimer, qOverload<>(&QTimer::start));
     }
 

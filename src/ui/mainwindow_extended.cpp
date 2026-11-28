@@ -20,8 +20,6 @@
 #include "core/lspmanager.h"
 #include "core/lspclient.h"
 #include <QMessageBox>
-#include <QTextBlock>
-#include <QTextCursor>
 #include <QRegularExpression>
 #include <QProcess>
 #include <QDesktopServices>
@@ -36,14 +34,31 @@
 #include <QToolTip>
 #include "columneditor.h"
 
+namespace {
+
+// The current line as Qt's "block under cursor" selection gave it: nothing when
+// the line is empty, otherwise preceded by U+2029 unless it is the first line.
+QString currentLineWithSeparator(const Editor *editor)
+{
+    const int line = editor->currentLine();
+    const int length = editor->lineLength(line);
+    if (length == 0)
+        return QString();
+    const int start = editor->positionFromLine(line);
+    QString text = editor->textInRange(line > 1 ? start - 1 : start, start + length);
+    text.replace(QLatin1Char('\n'), QChar::ParagraphSeparator);
+    return text;
+}
+
+} // namespace
+
 // Line operations
 void MainWindow::splitLines()
 {
     Editor *editor = currentEditor();
     if (!editor) return;
 
-    QTextCursor cursor = editor->textCursor();
-    cursor.insertText("\n");
+    editor->insertText(QStringLiteral("\n"));
 }
 
 // View operations
@@ -418,11 +433,10 @@ void MainWindow::showReopenNotice(Document *doc)
 MainWindow::UnmappableChoice MainWindow::askUnmappable(Editor *editor, const QString &encoding,
                                                        const QList<int> &positions, bool offerUtf8)
 {
-    const QTextDocument *text = static_cast<QPlainTextEdit*>(editor)->document();
     QStringList where;
     for (int i = 0; i < qMin(5, int(positions.size())); ++i) {
-        const QTextBlock block = text->findBlock(positions[i]);
-        where << QStringLiteral("%1:%2").arg(block.blockNumber() + 1).arg(positions[i] - block.position() + 1);
+        const int line = editor->lineFromPosition(positions[i]);
+        where << QStringLiteral("%1:%2").arg(line).arg(positions[i] - editor->positionFromLine(line) + 1);
     }
     QMessageBox box(QMessageBox::Warning, tr("Characters Cannot Be Encoded"),
                     tr("%1 cannot be written in %2. First positions (line:column): %3.")
@@ -442,19 +456,7 @@ MainWindow::UnmappableChoice MainWindow::askUnmappable(Editor *editor, const QSt
 // exactly what will be written. A surrogate pair becomes a single ?.
 void MainWindow::replaceUnmappable(Editor *editor, const QList<int> &positions)
 {
-    QTextDocument *text = static_cast<QPlainTextEdit*>(editor)->document();
-    QTextCursor cursor(text);
-    cursor.beginEditBlock();
-    for (auto it = positions.crbegin(); it != positions.crend(); ++it) {
-        const int pos = *it;
-        const QChar ch = text->characterAt(pos);
-        if (ch.isLowSurrogate() && text->characterAt(pos - 1).isHighSurrogate()) continue;
-        const int length = (ch.isHighSurrogate() && text->characterAt(pos + 1).isLowSurrogate()) ? 2 : 1;
-        cursor.setPosition(pos);
-        cursor.setPosition(pos + length, QTextCursor::KeepAnchor);
-        cursor.insertText(QStringLiteral("?"));
-    }
-    cursor.endEditBlock();
+    editor->replaceCharacters(positions, QStringLiteral("?"));
 }
 
 // Convert preflight: encode first, and change the encoding only when nothing
@@ -589,13 +591,13 @@ void MainWindow::toggleFold()
 void MainWindow::foldCurrentLevel()
 {
     Editor *e = currentEditor();
-    if (e) e->foldAt(e->textCursor().blockNumber());
+    if (e) e->foldAt(e->currentLine() - 1);
 }
 
 void MainWindow::unfoldCurrentLevel()
 {
     Editor *e = currentEditor();
-    if (e) e->unfoldAt(e->textCursor().blockNumber());
+    if (e) e->unfoldAt(e->currentLine() - 1);
 }
 
 // Document/Tab operations
@@ -702,8 +704,7 @@ void MainWindow::columnEditor()
     if (dialog.exec() != QDialog::Accepted) return;
 
     if (!editor->isColumnSelectionActive()) {
-        QTextCursor cursor = editor->textCursor();
-        if (!cursor.hasSelection()) {
+        if (!editor->hasSelection()) {
             statusBar()->showMessage(
                 tr("No column selection active. Use Alt+Click+Drag to select columns."), 3000);
             return;
@@ -817,9 +818,7 @@ void MainWindow::renameSymbol()
     Editor *e = currentEditor();
     if (!e || !e->document()) return;
 
-    QTextCursor cursor = e->textCursor();
-    cursor.select(QTextCursor::WordUnderCursor);
-    QString oldName = cursor.selectedText();
+    QString oldName = e->wordUnderCursor();
 
     bool ok = false;
     QString newName = QInputDialog::getText(
@@ -866,7 +865,7 @@ void MainWindow::evaluateSelection()
         m_evalResult->setParent(e);
     }
 
-    QRect selRect = e->cursorRect();
+    QRect selRect = e->caretRect();
     m_evalResult->move(selRect.left(), selRect.bottom() + 10);
     m_evalResult->resize(
         e->width() - selRect.left() - 20, 250);
@@ -887,10 +886,7 @@ void MainWindow::onEvalAccepted(const QString &result)
 {
     Editor *e = currentEditor();
     if (e) {
-        QTextCursor cursor = e->textCursor();
-        cursor.beginEditBlock();
-        cursor.insertText(result);
-        cursor.endEditBlock();
+        e->insertText(result);
     }
     if (m_evalResult) m_evalResult->hide();
 }
@@ -922,9 +918,7 @@ void MainWindow::validateHadith()
     // Get selected text or current line
     QString text = e->selectedText();
     if (text.isEmpty()) {
-        QTextCursor cursor = e->textCursor();
-        cursor.select(QTextCursor::BlockUnderCursor);
-        text = cursor.selectedText();
+        text = currentLineWithSeparator(e);
     }
 
     if (text.isEmpty()) return;
@@ -964,7 +958,7 @@ void MainWindow::onHadithValidated(const HadithValidation &result)
     Editor *e = currentEditor();
     if (e) {
         QToolTip::showText(
-            e->mapToGlobal(e->cursorRect().bottomLeft()),
+            e->mapToGlobal(e->caretRect().bottomLeft()),
             message, e, QRect(), 10000);
     }
     statusBar()->showMessage(message, 10000);
