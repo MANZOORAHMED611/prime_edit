@@ -2,6 +2,7 @@
 
 #include "test_isolation.h"
 
+#include "../regression/editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/markdownmode.h"
@@ -230,7 +231,7 @@ void TestMarkdown::outlineClickGoesToHeadingLine()
         mw.findChild<QDockWidget *>("markdownOutlineDock")->widget());
     QTreeWidgetItem *b = outline->topLevelItem(0)->child(0);
     emit outline->itemClicked(b, 0);
-    QCOMPARE(mw.currentEditor()->textCursor().blockNumber() + 1, 4);
+    QCOMPARE(mw.currentEditor()->currentLine(), 4);
 }
 
 void TestMarkdown::escapeLeavesRenderedMode()
@@ -254,8 +255,8 @@ void TestMarkdown::livePreviewUpdatesWhileTyping()
     auto *ctl = mw.findChild<MarkdownModeController *>();
     ctl->setMode(e, MarkdownModeController::Mode::SideBySide);
     auto *side = qobject_cast<MarkdownPreview *>(mw.findChild<QDockWidget *>("markdownPreviewDock")->widget());
-    e->moveCursor(QTextCursor::End);
-    e->insertPlainText("\n## Added live\n");
+    moveTo(e, e->textLength());
+    e->insertText("\n## Added live\n");
     QTRY_VERIFY_WITH_TIMEOUT(side->toPlainText().contains("Added live"), 2000);
 }
 

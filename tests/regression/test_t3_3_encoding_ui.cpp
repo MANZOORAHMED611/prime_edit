@@ -4,6 +4,7 @@
 
 #include "core/document.h"
 #include "core/documentmanager.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/notificationbar.h"
@@ -130,8 +131,8 @@ QAction *menuItem(QMenu *menu, const QString &label)
 void typeAtEnd(Editor *editor, const QString &text)
 {
     editor->setFocus();
-    editor->moveCursor(QTextCursor::End);
-    QTest::keyClicks(editor, text);
+    moveTo(editor, editor->textLength());
+    typeText(editor, text);
 }
 
 NotificationBar *bar(MainWindow &mw) { return mw.findChild<NotificationBar*>(); }
@@ -260,7 +261,7 @@ void TestT33EncodingUi::convertReplaceIsOneUndoableEditThatSaves()
     QCOMPARE(editor->document()->encoding(), QStringLiteral("ISO-8859-1"));
     mw.saveFile();
     QCOMPARE(regression::readBytes(file), QByteArray("abc ??\n"));
-    editor->undo();
+    undo(editor);
     QCOMPARE(editor->rawText(), QStringLiteral("abc مر\n"));
 }
 
@@ -354,8 +355,8 @@ void TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8()
     Editor *editor = mw.openFile(file);
     QVERIFY(editor);
     QCOMPARE(editor->document()->encoding(), QStringLiteral("ISO-8859-1"));
-    editor->moveCursor(QTextCursor::End);
-    editor->insertPlainText(QStringLiteral("م"));
+    moveTo(editor, editor->textLength());
+    editor->insertText(QStringLiteral("م"));
 
     {
         PromptAnswerer cancel(QMessageBox::Cancel);

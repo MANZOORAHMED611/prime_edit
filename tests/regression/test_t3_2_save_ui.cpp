@@ -4,6 +4,7 @@
 
 #include "core/document.h"
 #include "core/documentmanager.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/notificationbar.h"
@@ -101,8 +102,8 @@ QAction *actionNamed(MainWindow &mw, const QString &label)
 void typeAtEnd(Editor *editor, const QString &text)
 {
     editor->setFocus();
-    editor->moveCursor(QTextCursor::End);
-    QTest::keyClicks(editor, text);
+    moveTo(editor, editor->textLength());
+    typeText(editor, text);
 }
 
 QString notificationText(MainWindow &mw)
@@ -172,9 +173,9 @@ void TestT32SaveUi::failedSaveStaysModifiedAfterTypeAndUndo()
 
     // Type away from the first edit so undo removes only this one (adjacent
     // typing merges into a single undo step).
-    editor->moveCursor(QTextCursor::Start);
-    QTest::keyClicks(editor, QStringLiteral("y"));
-    editor->undo();
+    moveTo(editor, 0);
+    typeText(editor, QStringLiteral("y"));
+    undo(editor);
     QVERIFY(editor->rawText().endsWith(QLatin1Char('x')));
     QVERIFY2(editor->document()->isModified(), "type plus undo made a failed save look clean");
 }
@@ -238,7 +239,7 @@ void TestT32SaveUi::partialViewCtrlSAndConversionsLeaveBytesUnchanged()
     const QString encodingBefore = doc->encoding();
     const auto endingBefore = doc->lineEnding();
     PromptAnswerer dismiss(QMessageBox::Ok);
-    QTest::keyClick(editor, Qt::Key_S, Qt::ControlModifier);
+    keyChord(editor, Qt::Key_S, Qt::ControlModifier);
     mw.saveFile();
     mw.convertToUTF8BOM();
     mw.convertToWindows();

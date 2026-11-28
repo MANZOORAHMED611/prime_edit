@@ -7,6 +7,7 @@
 
 #include "core/document.h"
 #include "core/session.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "utils/fileutils.h"
@@ -277,14 +278,14 @@ void TestT112ShortWrite::draftCacheKeepsPreviousSet()
     MainWindow window;
     Editor *editor = window.currentEditor();
     QVERIFY(editor);
-    editor->setPlainText(QString(8000, QLatin1Char('a')));
+    setEditorText(editor, QString(8000, QLatin1Char('a')));
     QVERIFY(Session::instance().saveUnsavedDocuments(&window));
     const QMap<QString, QByteArray> previous = cacheSnapshot();
     QCOMPARE(previous.size(), 1);
     const qsizetype serialized = previous.first().size();
     QVERIFY2(serialized >= 4097 && serialized <= 16384, qPrintable(QString::number(serialized)));
 
-    editor->setPlainText(QString(8000, QLatin1Char('b')));
+    setEditorText(editor, QString(8000, QLatin1Char('b')));
     QCOMPARE(saveDraftsUnderLimit(window, kLimit), 0);
 
     QCOMPARE(cacheSnapshot(), previous);

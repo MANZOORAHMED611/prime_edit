@@ -6,6 +6,7 @@
 
 #include "core/document.h"
 #include "core/documentmanager.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/notificationbar.h"
@@ -30,8 +31,8 @@ bool showActive(QWidget &w)
 void typeAtEnd(Editor *editor, const QString &text)
 {
     editor->setFocus();
-    editor->moveCursor(QTextCursor::End);
-    QTest::keyClicks(editor, text);
+    moveTo(editor, editor->textLength());
+    typeText(editor, text);
 }
 
 NotificationBar *bar(MainWindow &mw) { return mw.findChild<NotificationBar*>(); }
@@ -148,9 +149,9 @@ void TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilentl
     visibleButton(mw, QStringLiteral("Reload (discard my changes)"))->click();
     QCOMPARE(editor->rawText(), QStringLiteral("theirs 2\n"));
     QVERIFY(!editor->document()->isModified());
-    editor->moveCursor(QTextCursor::Start);
-    QTest::keyClicks(editor, QStringLiteral("z"));
-    editor->undo();
+    moveTo(editor, 0);
+    typeText(editor, QStringLiteral("z"));
+    undo(editor);
     QVERIFY2(!editor->document()->isModified(), "type plus undo after a reload looks modified");
 }
 
@@ -206,7 +207,7 @@ void TestT34Reload::textCommandsKeepNoBreakSpace()
     QVERIFY(showActive(mw));
     Editor *editor = mw.currentEditor();
     QVERIFY(editor);
-    editor->insertPlainText(QStringLiteral("  a b\n\n\n\tc d e  \n        f g\n"));
+    editor->insertText(QStringLiteral("  a b\n\n\n\tc d e  \n        f g\n"));
 
     QVERIFY(QMetaObject::invokeMethod(&mw, slot.toLatin1().constData(), Qt::DirectConnection));
     const QString after = editor->rawText();
@@ -265,7 +266,7 @@ void TestT34Reload::saveAsDefaultsToARestoredDraftsOriginalPath()
     QVERIFY(showActive(mw));
     Editor *editor = mw.currentEditor();
     QVERIFY(editor);
-    editor->insertPlainText(QStringLiteral("draft"));
+    editor->insertText(QStringLiteral("draft"));
     editor->document()->setProperty("originalFilePath", original);
 
     QString offered;

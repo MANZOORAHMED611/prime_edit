@@ -4,19 +4,14 @@
 #include "support.h"
 
 #include "core/document.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 
 #include <QClipboard>
-#include <QTextDocument>
 
 namespace {
 
 constexpr qint64 kMiB = 1024 * 1024;
-
-QTextDocument *textDocument(Editor *editor)
-{
-    return editor->QPlainTextEdit::document();
-}
 
 // Writes size bytes of lines, so the file is a normal (not minified) text file.
 bool writeLinesFile(const QString &path, qint64 size)
@@ -53,15 +48,15 @@ bool writeMinifiedFile(const QString &path, qint64 size)
 void typeEditingKeys(Editor *editor)
 {
     QApplication::clipboard()->setText(QStringLiteral("pasted"));
-    editor->moveCursor(QTextCursor::Start);
-    QTest::keyClicks(editor, QStringLiteral("typed"));
-    QTest::keyClick(editor, Qt::Key_Return);
-    QTest::keyClick(editor, Qt::Key_Tab);
-    QTest::keyClicks(editor, QStringLiteral("("));
-    QTest::keyClick(editor, Qt::Key_Delete);
-    editor->moveCursor(QTextCursor::End);
-    QTest::keyClick(editor, Qt::Key_Backspace);
-    QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier);
+    moveTo(editor, 0);
+    typeText(editor, QStringLiteral("typed"));
+    keyChord(editor, Qt::Key_Return);
+    keyChord(editor, Qt::Key_Tab);
+    typeText(editor, QStringLiteral("("));
+    keyChord(editor, Qt::Key_Delete);
+    moveTo(editor, editor->textLength());
+    keyChord(editor, Qt::Key_Backspace);
+    keyChord(editor, Qt::Key_V, Qt::ControlModifier);
 }
 
 } // namespace
@@ -78,14 +73,14 @@ private:
         typeEditingKeys(editor);
         QCOMPARE(editor->rawText(), before);
         QVERIFY(!doc->isModified());
-        QVERIFY(!textDocument(editor)->isModified());
+        QVERIFY(!contentModified(editor));
 
         // Still readable from the keyboard: arrows move, Shift selects.
-        editor->moveCursor(QTextCursor::Start);
-        QTest::keyClick(editor, Qt::Key_Right);
-        QCOMPARE(editor->textCursor().position(), 1);
-        QTest::keyClick(editor, Qt::Key_Right, Qt::ShiftModifier);
-        QCOMPARE(editor->textCursor().selectedText().size(), 1);
+        moveTo(editor, 0);
+        keyChord(editor, Qt::Key_Right);
+        QCOMPARE(editor->cursorPosition(), 1);
+        keyChord(editor, Qt::Key_Right, Qt::ShiftModifier);
+        QCOMPARE(editor->selectionLength(), 1);
     }
 
     void checkPartialView(const QString &path)
@@ -134,8 +129,8 @@ private slots:
 
         doc.setReadOnly(false);
         QVERIFY2(!editor.isReadOnly(), "the editor stayed read-only after readOnlyChanged(false)");
-        editor.moveCursor(QTextCursor::Start);
-        QTest::keyClicks(&editor, QStringLiteral("x"));
+        moveTo(&editor, 0);
+        typeText(&editor, QStringLiteral("x"));
         QVERIFY(editor.rawText().startsWith(QLatin1Char('x')));
         QVERIFY(doc.isModified());
     }
