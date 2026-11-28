@@ -3,8 +3,6 @@
 #include "mainwindow.h"
 #include "theme.h"
 #include "core/document.h"
-#include <QPlainTextEdit>
-#include <QTextDocument>
 
 StatusBarWidget::StatusBarWidget(MainWindow *parent)
     : QStatusBar(parent)
@@ -137,8 +135,8 @@ void StatusBarWidget::updateFromEditor(Editor *editor)
     }
 
     setPosition(editor->currentLine(), editor->currentColumn(),
-                editor->selectedText().length(),
-                editor->textCursor().position());
+                editor->selectionLength(),
+                editor->cursorPosition());
 
     Document *doc = editor->document();
     if (doc) {
@@ -167,8 +165,8 @@ void StatusBarWidget::updateFromEditor(Editor *editor)
         QString lang = doc->language();
         setLanguage(lang.isEmpty() ? "Plain Text" : lang);
 
-        QTextDocument *qdoc = static_cast<QPlainTextEdit*>(editor)->document();
-        setLength(qdoc->characterCount(), qdoc->blockCount());
+        // characterCount() counted the final paragraph separator: keep the +1.
+        setLength(editor->textLength() + 1, editor->lineCount());
     }
 }
 

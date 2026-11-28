@@ -68,7 +68,7 @@ void MainWindow::blockComment()
 {
     if (Editor *editor = commentableEditor(true)) {
         const CommentSyntax syntax = editor->commentSyntax();
-        const TransformScope scope = editor->textCursor().hasSelection()
+        const TransformScope scope = editor->hasSelection()
                                          ? TransformScope::Selection
                                          : TransformScope::LinesOrCurrentLine;
         transformCurrent(scope, [syntax](const QString &t) { return TextTransforms::blockComment(t, syntax); });
@@ -81,8 +81,8 @@ void MainWindow::blockUncomment()
     if (!editor)
         return;
     const CommentSyntax syntax = editor->commentSyntax();
-    const TransformScope scope = editor->textCursor().hasSelection() ? TransformScope::Selection
-                                                                     : TransformScope::LinesOrCurrentLine;
+    const TransformScope scope = editor->hasSelection() ? TransformScope::Selection
+                                                        : TransformScope::LinesOrCurrentLine;
     bool wrapped = true;
     transformCurrent(scope, [syntax, &wrapped](const QString &t) {
         const std::optional<QString> inner = TextTransforms::blockUncomment(t, syntax);

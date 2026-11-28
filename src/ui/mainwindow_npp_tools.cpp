@@ -51,8 +51,8 @@ void MainWindow::insertDateTime(bool longFormat)
     }
     const QString stamp = TextTransforms::formatDateTime(QDateTime::currentDateTime(),
                                                          QLocale::system(), longFormat);
-    const QTextCursor cursor = editor->textCursor();
-    editor->replaceRange(cursor.selectionStart(), cursor.selectionEnd(), stamp, false);
+    const QPair<int, int> selection = editor->selectionRange();
+    editor->replaceRange(selection.first, selection.second, stamp, false);
 }
 
 // Tools > MD5 / SHA-1 / SHA-256 / SHA-512, MIME Tools and Converter. Notepad++
@@ -95,7 +95,7 @@ void MainWindow::applyCodec(const QString &command, const CodecFn &fn)
     Editor *editor = currentEditor();
     if (!editor)
         return;
-    if (!editor->textCursor().hasSelection()) {
+    if (!editor->hasSelection()) {
         showNotification(tr("%1: select the text to convert first.").arg(command));
         return;
     }
@@ -116,12 +116,12 @@ void MainWindow::showTextHash(const QString &name, CodecTransforms::HashAlgorith
     Editor *editor = currentEditor();
     if (!editor)
         return;
-    const QTextCursor cursor = editor->textCursor();
-    const QString text = cursor.hasSelection()
-                             ? editor->textInRange(cursor.selectionStart(), cursor.selectionEnd())
-                             : editor->rawText();
-    showHashResult(tr("%1 of %2").arg(name, cursor.hasSelection() ? tr("the selection")
-                                                                  : editor->document()->displayName()),
+    const bool hasSelection = editor->hasSelection();
+    const QPair<int, int> selection = editor->selectionRange();
+    const QString text = hasSelection ? editor->textInRange(selection.first, selection.second)
+                                      : editor->rawText();
+    showHashResult(tr("%1 of %2").arg(name, hasSelection ? tr("the selection")
+                                                         : editor->document()->displayName()),
                    CodecTransforms::hashText(text, algorithm));
 }
 

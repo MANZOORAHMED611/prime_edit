@@ -21,7 +21,7 @@ void MainWindow::ensureSearchDialog()
         Editor *e = currentEditor();
         if (!e || !m_searchDialog) return;
         if (!e->selectedText().isEmpty()) {
-            e->insertPlainText(m_searchDialog->replaceText());
+            e->insertText(m_searchDialog->replaceText());
         }
         findNext();
     });
@@ -43,7 +43,7 @@ void MainWindow::ensureSearchDialog()
 void MainWindow::fillSearchFromSelection()
 {
     Editor *e = currentEditor();
-    if (!e || !e->textCursor().hasSelection())
+    if (!e || !e->hasSelection())
         return;
     const QString selected = e->selectedText();
     if (selected.contains(QChar::ParagraphSeparator))
@@ -58,12 +58,12 @@ std::optional<QString> MainWindow::searchScopeText(Editor *e)
 {
     if (!m_searchDialog->inSelection())
         return e->rawText();
-    const QTextCursor cursor = e->textCursor();
-    if (!cursor.hasSelection()) {
+    if (!e->hasSelection()) {
         showNotification(tr("In selection is on, but nothing is selected."));
         return std::nullopt;
     }
-    return e->textInRange(cursor.selectionStart(), cursor.selectionEnd());
+    const QPair<int, int> selection = e->selectionRange();
+    return e->textInRange(selection.first, selection.second);
 }
 
 // Replaces every match within scope as one undo step; returns the count.
@@ -126,10 +126,10 @@ void MainWindow::markAllFromDialog()
     Editor *e = currentEditor();
     if (!e || !m_searchDialog || !searchScopeText(e))
         return;
-    const QTextCursor cursor = e->textCursor();
+    const QPair<int, int> selection = e->selectionRange();
     if (m_searchDialog->inSelection())
         e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions(),
-                   cursor.selectionStart(), cursor.selectionEnd());
+                   selection.first, selection.second);
     else
         e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions());
 }
