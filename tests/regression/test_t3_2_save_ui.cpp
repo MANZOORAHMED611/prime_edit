@@ -224,7 +224,7 @@ void TestT32SaveUi::partialViewCtrlSAndConversionsLeaveBytesUnchanged()
     QVERIFY(editor);
     Document *doc = editor->document();
     QVERIFY(doc->isPartialView());
-    QVERIFY2(notificationText(mw).contains(QStringLiteral("part of"), Qt::CaseInsensitive),
+    QVERIFY2(notificationText(mw).contains(QStringLiteral("read-only"), Qt::CaseInsensitive),
              qPrintable(QStringLiteral("no partial-view banner; bar says: ") + notificationText(mw)));
 
     for (const QString &label : {QStringLiteral("Save"), QStringLiteral("Save As..."), QStringLiteral("Save All")}) {

@@ -788,7 +788,9 @@ Editor *MainWindow::openFile(const QString &filePath)
         return existing;
     }
 
+    QApplication::setOverrideCursor(Qt::WaitCursor);  // spec 3.10: a large view loads for seconds
     Document *doc = DocumentManager::instance().openDocument(path);
+    QApplication::restoreOverrideCursor();
     if (!doc) {
         QMessageBox::warning(this, tr("Error"), tr("Could not open file: %1").arg(path));
         return nullptr;
@@ -966,8 +968,8 @@ void MainWindow::reportSaveFailure(Document *doc, SaveResult result)
     const QString name = doc->displayName();
     switch (result) {
     case SaveResult::PartialView:
-        showNotification(tr("Only part of '%1' is loaded, so it cannot be saved. "
-                            "The file on disk is unchanged.").arg(name));
+        showNotification(tr("%1, so it cannot be saved. The file on disk is unchanged.")
+                             .arg(partialViewReason(doc)));
         break;
     case SaveResult::ReadOnly:
         showNotification(tr("'%1' is read-only, so it cannot be saved. "
@@ -1263,33 +1265,6 @@ void MainWindow::dropEvent(QDropEvent *event)
             }
         }
     }
-}
-
-void MainWindow::onTabChanged(int index)
-{
-    Q_UNUSED(index);
-    updateWindowTitle();
-    updateStatusBar();
-    updateMenuState();
-
-    if (m_documentMap) {
-        m_documentMap->setEditor(currentEditor());
-    }
-
-    if (m_functionListDock && m_functionListDock->isVisible() && m_functionList) {
-        m_functionList->setEditor(currentEditor());
-    }
-
-    if (m_lspBridge) {
-        m_lspBridge->onEditorChanged(currentEditor());
-    }
-
-    if (m_markdownMode) {
-        m_markdownMode->setActiveEditor(currentEditor());
-    }
-
-    updateGitBranch();
-    showPendingReloadBar();
 }
 
 void MainWindow::onTabCloseRequested(int index)
@@ -2011,9 +1986,10 @@ Editor *MainWindow::createEditor(Document *document)
     connect(editor, &Editor::textChanged, this, []() {
         PluginManager::instance().broadcastTextChanged();
     });
+    // 3.8.8: no selection string for a LargeFile view, nor with no plugin.
     connect(editor, &Editor::selectionChanged, this, [editor]() {
-        PluginManager::instance().broadcastSelectionChanged(
-            editor->selectedText());
+        if (editor->document()->isPartialView() || PluginManager::instance().plugins().isEmpty()) return;
+        PluginManager::instance().broadcastSelectionChanged(editor->selectedText());
     });
 
     // Undo/redo state tracking

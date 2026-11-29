@@ -34,24 +34,6 @@
 #include <QToolTip>
 #include "columneditor.h"
 
-namespace {
-
-// The current line as Qt's "block under cursor" selection gave it: nothing when
-// the line is empty, otherwise preceded by U+2029 unless it is the first line.
-QString currentLineWithSeparator(const Editor *editor)
-{
-    const int line = editor->currentLine();
-    const int length = editor->lineLength(line);
-    if (length == 0)
-        return QString();
-    const int start = editor->positionFromLine(line);
-    QString text = editor->textInRange(line > 1 ? start - 1 : start, start + length);
-    text.replace(QLatin1Char('\n'), QChar::ParagraphSeparator);
-    return text;
-}
-
-} // namespace
-
 // Line operations
 void MainWindow::splitLines()
 {
@@ -134,8 +116,8 @@ Editor *MainWindow::convertibleEditor()
     Editor *e = currentEditor();
     if (!e || !e->document()) return nullptr;
     if (e->document()->isPartialView()) {
-        showNotification(tr("Only part of '%1' is loaded, so its encoding and line endings "
-                            "cannot be changed.").arg(e->document()->displayName()));
+        showNotification(tr("%1, so its encoding and line endings cannot be changed.")
+                             .arg(partialViewReason(e->document())));
         return nullptr;
     }
     if (!isConvertible(e->document())) {
@@ -233,14 +215,6 @@ bool MainWindow::anySaveableModified() const
         if (doc && doc->isModified() && !doc->isPartialView()) return true;
     }
     return false;
-}
-
-QString MainWindow::partialViewNotice(const Document *doc) const
-{
-    const qint64 mib = QFileInfo(doc->filePath()).size() / (1024 * 1024);
-    return tr("'%1' is large (%2 MB), so only part of it is loaded. It is read-only: "
-              "saving and encoding or line-ending changes are disabled.")
-        .arg(doc->displayName()).arg(mib);
 }
 
 // Encoding operations
@@ -638,6 +612,9 @@ void MainWindow::closeTabsToLeft()
     }
 }
 
+// The same Editor widget moves to the other pane: its Document, buffer and
+// undo history go with it (C6), and callers holding the Editor keep a valid
+// pointer, which test_t3_1_split and test_t3_2_save_ui rely on (SB5).
 void MainWindow::moveToOtherView()
 {
     TabWidget *source = activeTabWidget();
@@ -915,10 +892,11 @@ void MainWindow::validateHadith()
     Editor *e = currentEditor();
     if (!e) return;
 
-    // Get selected text or current line
+    // The selection, else the current line (without the U+2029 the old
+    // QTextBlock selection put before every line but the first).
     QString text = e->selectedText();
     if (text.isEmpty()) {
-        text = currentLineWithSeparator(e);
+        text = e->lineText(e->currentLine());
     }
 
     if (text.isEmpty()) return;
