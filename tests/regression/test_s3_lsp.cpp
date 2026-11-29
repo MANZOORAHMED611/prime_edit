@@ -158,15 +158,18 @@ bool allRanged(const QString &log, const QString &uri)
     return true;
 }
 
-// Points LSPManager's user config (in the suite's scratch profile) at the fake.
-bool configureFakeServer(const QString &log)
+// Points LSPManager's user config (in the suite's scratch profile) at the
+// fake, one server process for C++ and another for Python.
+bool configureFakeServers(const QString &cppLog, const QString &pythonLog)
 {
+    auto server = [](const QString &log) {
+        return QJsonObject{{"command", QCoreApplication::applicationFilePath()},
+                           {"args", QJsonArray{"--fake-lsp", log, "{\"openClose\":true,\"change\":2}"}}};
+    };
     const QString configDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    const QJsonObject server{{"command", QCoreApplication::applicationFilePath()},
-                             {"args", QJsonArray{"--fake-lsp", log, "{\"openClose\":true,\"change\":2}"}}};
+    const QJsonObject config{{"c++", server(cppLog)}, {"python", server(pythonLog)}};
     return QDir().mkpath(configDir)
-        && regression::writeBytes(configDir + QStringLiteral("/lsp-servers.json"),
-                                  QJsonDocument(QJsonObject{{"c++", server}}).toJson());
+        && regression::writeBytes(configDir + QStringLiteral("/lsp-servers.json"), QJsonDocument(config).toJson());
 }
 
 // The manual receipt's sequence (DoD 3), driven against the fake: ten edits
@@ -183,9 +186,12 @@ int tenEditsThenCallSite(Editor *eb, Document *doc)
     moveTo(eb, at("return target_fn"));
     eb->insertText(QStringLiteral("/*😀🎉*/ "));
     keyChord(eb, Qt::Key_Backspace);
-    eb->insertText(QStringLiteral(" "));
     undo(eb);
     redo(eb);
+    // After the emoji on the same line, so byte columns would land it inside
+    // the identifier on the server.
+    moveTo(eb, at("target_fn();"));
+    eb->insertText(QStringLiteral("::"));
     moveTo(eb, at("target_fn();") + 12);
     eb->insertText(QStringLiteral(" // نداء 🎉"));
     moveTo(eb, at("target_fn();") + 3);
@@ -362,19 +368,21 @@ void TestS3Lsp::largeFileGetsNoTracker()
     QCOMPARE(opens[0]["params"]["textDocument"]["uri"].toString(), uriOf(small));
 }
 
-// Through MainWindow: the debounce flushes a background document too, a
-// LargeFile document is never opened, and a definition request right after
-// ten edits lands on the right line because the request flushes first.
+// Through MainWindow: the debounce flushes a background document of another
+// language (another client) too, a LargeFile document is never opened, and a
+// definition request right after ten edits lands on the right line because
+// the request flushes first.
 void TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
 {
     ThresholdGuard guard;
     Document::setSizeThresholdsForTest(1024, 2048);
     regression::TempDir dir;
-    const QString log = dir.filePath(QStringLiteral("bridge.log"));
-    QVERIFY(configureFakeServer(log));
-    const QString a = dir.filePath(QStringLiteral("a.cpp")), b = dir.filePath(QStringLiteral("b.cpp"));
+    const QString log = dir.filePath(QStringLiteral("cpp.log"));
+    const QString pyLog = dir.filePath(QStringLiteral("python.log"));
+    QVERIFY(configureFakeServers(log, pyLog));
+    const QString a = dir.filePath(QStringLiteral("a.py")), b = dir.filePath(QStringLiteral("b.cpp"));
     const QString big = dir.filePath(QStringLiteral("big.cpp"));
-    QVERIFY(regression::writeBytes(a, "int a_value = 1;\n"));
+    QVERIFY(regression::writeBytes(a, "a_value = 1\n"));
     QVERIFY(regression::writeBytes(b, "int target_fn() { return 1; }\nint main() {\n    return target_fn();\n}\n"));
     QVERIFY(regression::writeBytes(big, QByteArray("int a;\n").repeated(400)));
     MainWindow window;
@@ -383,11 +391,12 @@ void TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
     Editor *eLarge = window.openFile(big);
     Editor *eb = window.openFile(b);
     QVERIFY(ea && eb && eLarge && eLarge->document()->isPartialView());
-    QTRY_COMPARE_WITH_TIMEOUT(loggedMessages(log, QStringLiteral("textDocument/didOpen")).size(), 2, 5000);
-    ea->insertText(QStringLiteral("// a\n"));
+    QTRY_COMPARE_WITH_TIMEOUT(loggedMessages(log, QStringLiteral("textDocument/didOpen")).size(), 1, 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(loggedMessages(pyLog, QStringLiteral("textDocument/didOpen")).size(), 1, 5000);
+    ea->insertText(QStringLiteral("# a\n"));
     eb->insertText(QStringLiteral("// b\n"));
-    QTRY_COMPARE_WITH_TIMEOUT(didChangesPerUri(log).value(uriOf(a)), 1, 3000);
-    QCOMPARE(didChangesPerUri(log).value(uriOf(b)), 1);
+    QTRY_COMPARE_WITH_TIMEOUT(didChangesPerUri(log).value(uriOf(b)), 1, 3000);
+    QTRY_COMPARE_WITH_TIMEOUT(didChangesPerUri(pyLog).value(uriOf(a)), 1, 3000);
     const int expectedLine = tenEditsThenCallSite(eb, eb->document());
     QVERIFY(QMetaObject::invokeMethod(&window, "gotoDefinition"));  // the Go to Definition action
     QTRY_COMPARE_WITH_TIMEOUT(window.currentEditor()->currentLine(), expectedLine, 3000);
