@@ -58,11 +58,19 @@ endforeach()
 # test_s2_editor is split in two halves sharing one header (500-line limit).
 target_sources(test_s2_editor PRIVATE test_s2_editor.h test_s2_editor_rows.cpp)
 
-# Vendored Scintilla/Lexilla are unmodified (spec section 3.9: no local
-# patches). Offline: compares every vendored file against MANIFEST.sha256,
-# which tools/vendor_scintilla.sh writes.
+# Vendored Scintilla/Lexilla are unmodified except for the recorded patches
+# (spec section 3.9, spec change SC6). Offline: compares every vendored file
+# against MANIFEST.sha256, which tools/vendor_scintilla.sh writes after
+# applying the patches.
 add_test(NAME vendor_manifest
     COMMAND sha256sum --quiet --strict -c third_party/MANIFEST.sha256
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# Every recorded patch is present in the tree: it reverses cleanly in a dry
+# run. -f keeps patch from prompting; never -t/--batch, which passes a patch
+# that was never applied.
+add_test(NAME vendor_patches
+    COMMAND sh -c "for p in third_party/patches/*.patch; do [ -e \"$p\" ] || continue; echo \"checking $p\"; patch -f -d third_party -p1 -R --dry-run --fuzz=0 -i \"$PWD/$p\" || exit 1; done"
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 
 # P1.12 case 5: a failed fdatasync is not reachable on ext4 from CTest, so the
