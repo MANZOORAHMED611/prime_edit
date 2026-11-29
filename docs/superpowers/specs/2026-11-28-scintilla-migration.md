@@ -448,7 +448,7 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
       - (b) the last position equals `WidthText`/`WidthTextUTF8` of the same text (`QFontMetricsF::horizontalAdvance`) within 1 px;
       - (c) every byte of one character carries the same position.
       
-      The probe on the fix branch showed that `QTextOption::setTextDirection(Qt::LeftToRight)` alone fails (a) and (b) for a run that ends inside an RTL item. The patch therefore derives each character's advance from the shaped LTR layout and accumulates the advances in logical order. The patch receipt pastes a probe of positions for the `test_s5_rtl` strings, before and after.
+      The probe on the fix branch showed that `QTextOption::setTextDirection(Qt::LeftToRight)` alone fails (a) and (b) for a run that ends inside an RTL item. The patch therefore splits each run into pieces whose strong characters share one direction (digits go with LTR), lays out each piece in its own explicit direction (so `cursorToX` is monotonic inside it, keeping its ligature splitting), and accumulates the advances in logical order; a piece that still mixes directions through explicit override/embedding characters (U+202A–U+202E, U+2066–U+2069) has its advances scaled to its `horizontalAdvance`. (Wording amended 2026-11-29 to match SC6-V's implementation; the contract is unchanged.) The patch receipt pastes a probe of positions for the `test_s5_rtl` strings, before and after.
     - **Why (two causes).**
       - Under the default `LayoutDirectionAuto`, a style run whose first strong character is Arabic is laid out RTL.
       - `QTextLine::cursorToX` at the end of an RTL item returns that item's left edge.
