@@ -43,3 +43,11 @@ LEXILLA_SHA256=fa4093ad5c48acf49a6f3eca1b75143a5c824ef1a6f5b0ee59e8c3d6a970f229
 #     reason:   an Arabic-led style run was measured right to left (zero or
 #               short width, never drawn); measure in logical order, draw LTR
 #     upstream: not yet reported (draft: docs/superpowers/upstream/scintilla-qt-ltr-text.md; filing needs the owner)
+#
+#   0002-qt-primary-selection-cap.patch (spec change SC7)
+#     touches:  scintilla/qt/ScintillaEditBase/ScintillaQt.cpp: ScintillaQt::ClaimSelection
+#               (new file-local constant kPrimarySelectionCap = 4 MiB)
+#     reason:   every selection change copied the whole selection to the X11
+#               PRIMARY selection (memory and keystroke cost on large selections);
+#               above 4 MiB copy nothing and release PRIMARY if this editor owns it
+#     upstream: not yet reported (draft: docs/superpowers/upstream/scintilla-qt-primary-cap.md; filing needs the owner)
