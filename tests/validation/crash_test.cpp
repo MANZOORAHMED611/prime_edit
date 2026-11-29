@@ -42,7 +42,6 @@
 #include "core/llmevaluator.h"
 #include "core/encoding.h"
 #include "core/charsetdetector.h"
-#include "syntax/highlighter.h"
 #include "syntax/languagemanager.h"
 #include "utils/settings.h"
 

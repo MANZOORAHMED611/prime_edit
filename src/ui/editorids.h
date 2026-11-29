@@ -25,6 +25,8 @@ constexpr int MARK_GIT_ADDED = 0;
 constexpr int MARK_GIT_MODIFIED = 1;
 constexpr int MARK_GIT_DELETED = 2;
 constexpr int MARK_BOOKMARK = 3;
+// The caret line's number in the line-number margin (ThemeStyleMap, SB3).
+constexpr int MARK_CURRENT_LINE = 4;
 
 constexpr int MASK_GIT = (1 << MARK_GIT_ADDED) | (1 << MARK_GIT_MODIFIED) | (1 << MARK_GIT_DELETED);
 constexpr int MASK_BOOKMARK = 1 << MARK_BOOKMARK;

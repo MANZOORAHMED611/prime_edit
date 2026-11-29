@@ -399,7 +399,7 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 
 #### 3.8.5 Split views and session
 
-- Move to Other View creates the new `Editor` on the same `Document`, so the buffer and undo are kept, and the old one is closed. The D5 lifetime guard is unchanged.
+- Move to Other View reparents the existing `Editor` widget into the other pane (today's mechanism), so the buffer and undo are kept (C6). *Amended 2026-11-29 (SB5):* the original wording (build a new `Editor`, close the old) conflicts with frozen assertions that hold the Editor pointer across the move (`test_t3_1_split:96`, `test_t3_2_save_ui:299`). D1 (a new view attaches without a SyncTarget) is tested directly in `test_s4_views`. The D5 lifetime guard is unchanged.
 - Session fold state: header line numbers, applied with `foldAt` after colourising (#5). Bookmarks: line numbers. Draft entries: unchanged keys, with `cursorPosition` in UTF-16 units and `scrollPosition` as the first visible line. These are the same meanings as today (verified: nothing reads either key back).
 
 #### 3.8.6 Clone to Other View — **out (F2)**
@@ -483,7 +483,7 @@ Every identifier here crosses a workstream boundary, so it is fixed here before 
 | `void Document::replaceContent(const QString &)` | **Phase A (SA2)**: the PieceTable body. SB1: `TextBuffer::replaceAll`. It never touches a modified flag. Used only by `Editor::syncToDocument`, until SB2 makes that a no-op (§3.2 bridge). |
 | Unchanged signatures | `Document::save`, `saveAs`, `writeAtomic`, `writeDirect`, `text`, `setText`, `insert`, `remove`, `undo`, `redo`, `isModified`, `setModified`, `isPartialView`, `isMinified`, `fileMode`, `setSizeThresholdsForTest`; `SaveResult`; `WriteMode`; `DiskState` |
 | Removed | `Document::content()`, the `PieceTable` member, `largeFileReader()`, `isLargeFile()` (always false today; the only callers are the dead Editor viewport paths) |
-| `struct LspContentChange { bool full; int startLine, startChar, endLine, endChar; QString text; }` · `class LspChangeTracker { explicit LspChangeTracker(TextBuffer *); QVector<LspContentChange> takePending(); bool hasPending() const; }` | SB4 internal, consumed by LSPBridge |
+| `struct LspContentChange { bool full; int startLine, startChar, endLine, endChar; QString text; }` · `class LspChangeTracker { explicit LspChangeTracker(TextBuffer *); QVector<LspContentChange> takePending(); bool hasPending() const; }` | SB4 internal, consumed by `LSPClient` (`openDocument`, `trackerFor`, `flushChanges`; amended 2026-11-29, SB4 gate F1) |
 | `enum class LspSyncKind { None, Full, Incremental }` · `LspSyncKind LSPClient::syncKind() const` · `void LSPClient::didChange(const QString &uri, const QVector<LspContentChange> &)` · `static QJsonObject LSPClient::didChangeParams(const QString &uri, int version, const QVector<LspContentChange> &)` | the old `didChange(uri, QString)` stays for Full |
 
 ### 4.2 Editor facade (SA1 on `QPlainTextEdit` → SB2 on `ScintillaEdit`; consumed by SA2, SA3, SB4, SB5)
@@ -529,7 +529,7 @@ Positions and columns are UTF-16 code units and lines are 1-based, exactly as `t
 | Kind | Ids |
 |---|---|
 | Margins | 0 line numbers · 1 bookmarks (16 px) · 2 git (3 px) · 3 fold (16 px). Widths from `editor.h:34-36`. |
-| Markers | 0 `MARK_GIT_ADDED` · 1 `MARK_GIT_MODIFIED` · 2 `MARK_GIT_DELETED` · 3 `MARK_BOOKMARK` · 25–31 Scintilla fold markers |
+| Markers | 0 `MARK_GIT_ADDED` · 1 `MARK_GIT_MODIFIED` · 2 `MARK_GIT_DELETED` · 3 `MARK_BOOKMARK` · 4 `MARK_CURRENT_LINE` (SB3, added 2026-11-29) · 25–31 Scintilla fold markers |
 | Indicators | 8 `IND_FIND_MARK` · 9–12 `IND_DIAG_ERROR`, `WARNING`, `INFO`, `HINT` · 13–31 reserved: 13 smart highlight (F3), 14–18 mark styles (F4) |
 | JsonRuleLexer styles | 0 default · 1 keyword · 2 type · 3 function · 4 string · 5 number · 6 comment · 7 preprocessor · 8 operator · 9 tag · 10 attribute · 11 variable |
 
@@ -887,4 +887,4 @@ Verdict: `docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.m
 - **Phase A output gate (Umar, validated, 4ef8ed3) — carried into Phase B briefs:**
   - G-2: `documentmap.cpp` still hooks `verticalScrollBar()` for scroll changes (compiles on `ScintillaEditBase`). SB5 either adds a facade signal `firstVisibleLineChanged` (from `SCN_UPDATEUI`/`SC_UPDATE_V_SCROLL`) or states that the minimap may use the scroll bar.
   - G-4: facade-routed UI paths with no automated test. SB2's `test_s2_editor` adds `textLength`, `lineFromPosition`/`positionFromLine` and `wordUnderCursor` cases; SB5's `test_s4_views` adds a status-bar length/lines case and a gutter-click case; SB2 adds a print smoke case rendering into a `QPrinter` PDF.
-
+- **SB4 follow-ups (gate F2, 2026-11-29):** a reload that turns a LargeFile document editable does not reopen it on the language server (LSP stays off until the tab is reopened); a Save As that changes the URI is not handled (pre-existing). Both are post-1.1.0 follow-ups.
