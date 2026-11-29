@@ -23,10 +23,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qt6-base-dev libqt6svg6-dev libgl-dev libicu-dev cmake build-essential
+            qt6-base-dev libqt6svg6-dev qt6-5compat-dev libgl-dev libicu-dev cmake build-essential
+
+      # Receipt for the Core5Compat dev package name on this runner (spec
+      # 2026-11-28-scintilla-migration.md, section 3.9): vendored Scintilla's Qt
+      # layer links QTextCodec, which Qt 6 moved to Core5Compat.
+      - name: Core5Compat package
+        run: apt-cache policy qt6-5compat-dev
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      # Spec section 5.2 rule 4: timing assertions only in non-sanitizer Release.
+      - name: Timing asserts defined
+        run: grep -H PRIMEEDIT_TIMING_ASSERTS=1 build/CMakeFiles/prime-edit-core.dir/flags.make
 
       - name: Build
         run: cmake --build build -j"$(nproc)"
@@ -54,12 +64,26 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qt6-base-dev libqt6svg6-dev libgl-dev libicu-dev cmake build-essential
+            qt6-base-dev libqt6svg6-dev qt6-5compat-dev libgl-dev libicu-dev cmake build-essential
+
+      # Receipt for the Core5Compat dev package name on this runner (spec
+      # 2026-11-28-scintilla-migration.md, section 3.9): vendored Scintilla's Qt
+      # layer links QTextCodec, which Qt 6 moved to Core5Compat.
+      - name: Core5Compat package
+        run: apt-cache policy qt6-5compat-dev
 
       - name: Configure
         run: >-
           cmake -S . -B asan -DCMAKE_BUILD_TYPE=Debug
           -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+
+      # Spec section 5.2 rule 4: no timing assertions under sanitizers.
+      - name: Timing asserts not defined
+        run: |
+          grep -H CXX_DEFINES asan/CMakeFiles/prime-edit-core.dir/flags.make
+          if grep -q PRIMEEDIT_TIMING_ASSERTS asan/CMakeFiles/prime-edit-core.dir/flags.make; then
+            exit 1
+          fi
 
       - name: Build
         run: cmake --build asan -j"$(nproc)"
