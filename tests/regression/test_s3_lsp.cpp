@@ -98,7 +98,8 @@ struct ThresholdGuard {
 
 // Records Qt's refused-connection warnings while alive. From Qt 6.3 a lambda
 // connected with Qt::UniqueConnection is refused with this warning and never
-// runs; Qt 6.2 connected it anyway, so only the warning shows the defect here.
+// runs. Qt 6.2 neither warns nor refuses, so on 6.2 this records nothing: only
+// a run on Qt >= 6.3 (CI) can catch a refused-connection regression.
 struct ConnectWarnings {
     static QStringList &seen()
     {
@@ -227,6 +228,23 @@ int tenEditsThenCallSite(Editor *eb, Document *doc)
     return int(doc->text().left(at("int target_fn")).count(QLatin1Char('\n'))) + 1;
 }
 
+int visiblePopups(Editor *editor)
+{
+    int visible = 0;
+    for (CompletionPopup *popup : editor->findChildren<CompletionPopup *>())
+        visible += popup->isVisible() ? 1 : 0;
+    return visible;
+}
+
+// QToolTip parents its label to the widget the tip was shown for.
+QWidget *tooltipOwner()
+{
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (w->inherits("QTipLabel") && w->isVisible())
+            return w->parentWidget();
+    return nullptr;
+}
+
 } // namespace
 
 class TestS3Lsp : public QObject
@@ -242,6 +260,7 @@ private slots:
     void flushBeforeCompletionRequest();
     void largeFileGetsNoTracker();
     void bridgeFlushesEveryDocumentAndGoesToDefinition();
+    void hoverAndCompletionShowOnlyInCurrentEditor();
 };
 
 // Byte positions in, (line, UTF-16 character) out; deletes read at BeforeDelete.
@@ -436,6 +455,35 @@ void TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
     QCOMPARE(didChangesPerUri(log).value(uriOf(big)), 0);
     for (const QJsonObject &m : loggedMessages(log, QStringLiteral("textDocument/didOpen")))
         QVERIFY(m["params"]["textDocument"]["uri"].toString() != uriOf(big));
+    LSPManager::instance().stopAllServers();
+}
+
+// Hover and completion results carry no URI, so every editor on the client
+// hears them; only the current editor, which asked, may show them.
+void TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor()
+{
+    regression::TempDir dir;
+    const QString log = dir.filePath(QStringLiteral("cpp.log"));
+    QVERIFY(configureFakeServers(log, dir.filePath(QStringLiteral("python.log"))));
+    const QString bg = dir.filePath(QStringLiteral("bg.cpp")), cur = dir.filePath(QStringLiteral("cur.cpp"));
+    QVERIFY(regression::writeBytes(bg, "int bg;\n") && regression::writeBytes(cur, "int cur;\n"));
+    MainWindow window;
+    window.show();
+    Editor *eBg = window.openFile(bg);  // left in a background tab
+    Editor *eCur = window.openFile(cur);
+    QVERIFY(eBg && eCur && window.currentEditor() == eCur);
+    QTRY_COMPARE_WITH_TIMEOUT(loggedMessages(log, QStringLiteral("textDocument/didOpen")).size(), 2, 5000);
+    LSPClient *client = LSPManager::instance().clientForLanguage(eCur->document()->language());
+    QVERIFY(client);
+    QSignalSpy completed(client, &LSPClient::completionResult);
+    eCur->requestLSPCompletion();
+    QVERIFY(completed.wait(5000));
+    QCOMPARE(visiblePopups(eCur), 1);
+    QCOMPARE(visiblePopups(eBg), 0);
+    QSignalSpy hovered(client, &LSPClient::hoverResult);
+    eCur->requestHover(0, 0);
+    QVERIFY(hovered.wait(5000));
+    QCOMPARE(tooltipOwner(), static_cast<QWidget *>(eCur));
     LSPManager::instance().stopAllServers();
 }
 
