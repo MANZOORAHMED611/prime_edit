@@ -612,6 +612,9 @@ void MainWindow::closeTabsToLeft()
     }
 }
 
+// The same Editor widget moves to the other pane: its Document, buffer and
+// undo history go with it (C6), and callers holding the Editor keep a valid
+// pointer, which test_t3_1_split and test_t3_2_save_ui rely on (SB5).
 void MainWindow::moveToOtherView()
 {
     TabWidget *source = activeTabWidget();
