@@ -40,3 +40,5 @@ SC7-V and SC7-T briefs carry: `spec_verdict: docs/superpowers/reviews/2026-11-29
 SC7-V measured contract (f) failing at 16 MiB: one Shift+Right took a median of 72–82 ms and a maximum of 92–103 ms under xcb, against the 50 ms limit; the base without the cap is 76 ms. The approved spec says: "If (f) fails, SC7-V stops and reports, and a spec amendment lowers the cap". The cap is lowered to **8 MiB**, the largest swept value with clear margin (median 21 ms, maximum 33 ms). This is a parameter change under an already-approved rule, so the SC7 output gate checks it rather than a new spec round.
 
 The base memory figure is corrected to the measured range: SC7-V saw +122,884 kB three times; the SB5 gate saw +174,872 KiB.
+
+**Second amendment under the same rule:** at 8 MiB, contract (f) failed in 4 of 12 runs, each time on the first, cold copy (43–73 ms). The base pays the same cost, and the machine was heavily loaded. The cap is lowered to **4 MiB** rather than relaxing (f). The SC7 output gate checks it. If (f) fails again at 4 MiB, the stop rule applies and the orchestrator reports options to the owner instead of amending again.
