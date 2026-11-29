@@ -1,0 +1,50 @@
+PrimeEdit recorded patch 0002: the Qt layer does not copy a selection larger
+than 4 MiB into the X11 primary selection.
+
+Spec: docs/superpowers/specs/2026-11-28-scintilla-migration.md, section 3.8.8,
+spec change SC7. tools/vendor_scintilla.sh applies it after 0001 with
+  patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward
+and the vendor_patches CTest checks that it is present.
+
+ScintillaQt::ClaimSelection copied the whole selection to PRIMARY on every
+selection change. It now reads the selection's byte length from its ranges
+(Selection::Length, no copy). Above kPrimarySelectionCap (4 MiB) it copies
+nothing, releases PRIMARY only if this editor still owns it (so an earlier,
+smaller selection is never pasted in its place, and another application's
+PRIMARY is never cleared), and sets primarySelection to false. At or below
+the cap it behaves exactly as before. The clipboard (Copy) is unchanged.
+
+--- a/scintilla/qt/ScintillaEditBase/ScintillaQt.cpp
++++ b/scintilla/qt/ScintillaEditBase/ScintillaQt.cpp
+@@ -405,12 +405,30 @@
+ 	PasteFromMode(QClipboard::Clipboard);
+ }
+ 
++namespace {
++
++// A selection longer than this many bytes is not offered as the X11 primary
++// selection. It is copied again on every selection change: at 8 MiB the first
++// copy took up to 72 ms to paint, and Select All on a 60 MiB document
++// retained 120-171 MiB. An explicit copy to the clipboard is unaffected.
++constexpr Sci::Position kPrimarySelectionCap = 4 * 1024 * 1024;
++
++}
++
+ void ScintillaQt::ClaimSelection()
+ {
+ 	if (QApplication::clipboard()->supportsSelection()) {
+ 		// X Windows has a 'primary selection' as well as the clipboard.
+ 		// Whenever the user selects some text, we become the primary selection
+-		if (!sel.Empty()) {
++		if (sel.Length() > kPrimarySelectionCap) {
++			// Too large to copy. Release a primary selection this editor still
++			// owns, so an earlier, smaller selection is not pasted in its place;
++			// never clear one another application owns.
++			if (QApplication::clipboard()->ownsSelection()) {
++				QApplication::clipboard()->clear(QClipboard::Selection);
++			}
++			primarySelection = false;
++		} else if (!sel.Empty()) {
+ 			primarySelection = true;
+ 			SelectionText st;
+ 			CopySelectionRange(&st);
