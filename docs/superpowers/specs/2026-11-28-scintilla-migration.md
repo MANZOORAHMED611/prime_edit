@@ -435,7 +435,15 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
   - `third_party/SCINTILLA_PIN` records the URLs, tarball sha256s (`1622546c…dcacb`, `fa4093ad…f229`, spike §2), versions, the subtree list, the generator command and any per-file sanitizer exception (below).
   - `tools/vendor_scintilla.sh <download-dir>` reproduces the tree from the tarballs. It reuses `fetch_sources.sh`'s download-and-verify step, runs `python3 -I WidgetGen.py`, copies the subset and writes `MANIFEST.sha256`.
   - The CTest `vendor_manifest` runs `sha256sum -c third_party/MANIFEST.sha256` offline. Any edit to vendored code fails CI.
-  - Policy: no local patches. Bumps are deliberate: re-run the script, then commit.
+  - Policy: no local patches, **except the recorded patches listed in `SCINTILLA_PIN` (amendment A6)**. Bumps are deliberate: re-run the script, then commit.
+  - **Amendment A6 (2026-11-29, owner decision):** one recorded patch is carried.
+    - `third_party/patches/0001-qt-measure-widths-ltr.patch` sets `QTextOption::setTextDirection(Qt::LeftToRight)` on the `QTextLayout` in `PlatQt.cpp` `SurfaceImpl::MeasureWidths` and `MeasureWidthsUTF8`.
+    - **Why:** with the default `LayoutDirectionAuto`, a style run whose first strong character is Arabic is laid out RTL. `cursorToX` then returns falling positions ending at 0, so Scintilla gets a zero-width run, which `EditView.cxx:2172` never draws: Arabic-led lines draw blank. Upstream's current `PlatQt.cpp` has the same code, so a bump does not fix it.
+    - **Scope:** measuring only. `drawText` is unchanged and still shapes and orders Arabic, so R1 (overlap inside mixed runs) is unchanged.
+    - **Mechanics:** `tools/vendor_scintilla.sh` applies every `third_party/patches/*.patch` in order after copying the subtrees and before writing `MANIFEST.sha256`, so the manifest records the patched bytes. `vendor_manifest` still fails on any unrecorded edit, and a re-run of the script from the pinned tarballs reproduces the tree exactly.
+    - `SCINTILLA_PIN` lists each patch with its reason and upstream report status. Each patch is reported upstream and dropped on the bump that includes it.
+    - **Test:** `test_s5_rtl` (failing first at 9af5503: Arabic-led runs lay out at 0–7 px, against 102–148 px shaped) must pass.
+  - **Colour-emoji fallback (A6, owner decision):** `ThemeStyleMap`'s font-substitution list appends `Noto Color Emoji` last, so emoji outside DejaVu (for example 🎉, U+1F389) render instead of drawing a missing-glyph box. Side effect, accepted: emoji that DejaVu has (😀) also render in colour.
 - **CMake.** `cmake/Scintilla.cmake` mirrors the spike's `CMakeLists.txt`:
   - `scintilla_qt` (33 core files plus the Qt layer, AUTOMOC);
   - `lexilla` (all 125 lexers; `CreateLexer` called directly);
