@@ -17,13 +17,14 @@ if [[ $# -ne 1 ]]; then
     exit 2
 fi
 REPO=$(cd "$(dirname "$0")/.." && pwd)
-DL_DIR=$(mkdir -p "$1" && cd "$1" && pwd)
+DL_DIR=$(realpath -m "$1")
 THIRD=$REPO/third_party
 PIN=$THIRD/SCINTILLA_PIN
 
 case $DL_DIR/ in
     "$REPO"/*) echo "error: <download-dir> must be outside the repository" >&2; exit 2 ;;
 esac
+mkdir -p "$DL_DIR"
 
 # Reads KEY from the pin file without executing it.
 pin() {
