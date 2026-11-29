@@ -33,6 +33,7 @@ set(REGRESSION_SUITES
     test_s3_lsp
     test_s4_views
     test_s5_rtl
+    test_ui_icons
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)

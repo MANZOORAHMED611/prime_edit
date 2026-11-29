@@ -2062,17 +2062,7 @@ void MainWindow::updateTabTextForDocument(Document *doc)
                 // Update icon: tint red when modified, restore when saved
                 QString filePath = doc->filePath();
                 if (doc->isModified()) {
-                    QPixmap px(16, 16);
-                    px.fill(QColor("#e53935"));
-                    QPainter p(&px);
-                    QFont f = p.font();
-                    f.setPixelSize(7);
-                    f.setBold(true);
-                    p.setFont(f);
-                    p.setPen(Qt::white);
-                    p.drawText(px.rect(), Qt::AlignCenter, "MOD");
-                    p.end();
-                    tw->setTabIcon(i, QIcon(px));
+                    tw->setTabIcon(i, TabBar::badgeIcon(QColor("#e53935"), QStringLiteral("MOD")));
                 } else {
                     tw->setTabIcon(i, TabBar::iconForFile(filePath));
                 }

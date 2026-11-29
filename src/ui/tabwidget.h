@@ -16,6 +16,7 @@ public:
     explicit TabBar(QWidget *parent = nullptr);
 
     static QIcon iconForFile(const QString &filePath);
+    static QIcon badgeIcon(const QColor &color, const QString &label);
 
 protected:
     void mouseDoubleClickEvent(QMouseEvent *event) override;

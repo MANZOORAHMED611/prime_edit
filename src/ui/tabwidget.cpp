@@ -60,24 +60,35 @@ QIcon TabBar::iconForFile(const QString &filePath)
         color = QColor("#607d8b");
     }
 
-    QPixmap pixmap(16, 16);
-    pixmap.fill(color);
-
     QString label = ext.left(3).toUpper();
     if (label.isEmpty()) {
         label = "NEW";
     }
+    return badgeIcon(color, label);
+}
 
-    QPainter painter(&pixmap);
-    QFont font = painter.font();
-    font.setPixelSize(7);
-    font.setBold(true);
-    painter.setFont(font);
-    painter.setPen(Qt::white);
-    painter.drawText(pixmap.rect(), Qt::AlignCenter, label);
-    painter.end();
+// One pixmap per device scale, painted in logical 16px coordinates, so a
+// scaled (HiDPI) screen gets real pixels instead of an upscaled 16x16 image.
+QIcon TabBar::badgeIcon(const QColor &color, const QString &label)
+{
+    QIcon icon;
+    for (int scale = 1; scale <= 3; ++scale) {
+        QPixmap pixmap(16 * scale, 16 * scale);
+        pixmap.setDevicePixelRatio(scale);
+        pixmap.fill(color);
 
-    return QIcon(pixmap);
+        QPainter painter(&pixmap);
+        painter.setRenderHint(QPainter::TextAntialiasing);
+        QFont font = painter.font();
+        font.setPixelSize(7);
+        font.setBold(true);
+        painter.setFont(font);
+        painter.setPen(Qt::white);
+        painter.drawText(QRectF(0, 0, 16, 16), Qt::AlignCenter, label);
+        painter.end();
+        icon.addPixmap(pixmap);
+    }
+    return icon;
 }
 
 void TabBar::mouseDoubleClickEvent(QMouseEvent *event)
