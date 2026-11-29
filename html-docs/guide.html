@@ -224,10 +224,11 @@ make -j$(nproc)
                 <tbody>
                     <tr><td><strong>Menu Bar</strong></td><td>Top</td><td>12 menus: File, Edit, Search, View, Encoding, Language, Settings, Tools, Macro, Run, Plugins, Window, ?</td></tr>
                     <tr><td><strong>Toolbar</strong></td><td>Below menu</td><td>Quick access to common actions (file, edit, search, view, macro)</td></tr>
-                    <tr><td><strong>Tab Bar</strong></td><td>Below toolbar</td><td>Switch between open documents. Colored icons by file type.</td></tr>
+                    <tr><td><strong>Tab Bar</strong></td><td>Below toolbar</td><td>Switch between open documents. Colored badges by file type. The active tab is highlighted; a small &times; shows on the active tab and on the tab under the mouse. Long names are shortened in the middle, so the extension stays visible; hover a tab for the full path.</td></tr>
                     <tr><td><strong>Gutter</strong></td><td>Left of editor</td><td>Bookmark margin, line numbers, fold margin, Git indicators</td></tr>
                     <tr><td><strong>Editor</strong></td><td>Center</td><td>Main editing area with syntax highlighting</td></tr>
-                    <tr><td><strong>Status Bar</strong></td><td>Bottom</td><td>Ln/Col/Sel/Pos, Length/Lines, EOL (clickable), Encoding (clickable), INS/OVR</td></tr>
+                    <tr><td><strong>Document Map</strong></td><td>Right (<strong>View &gt; Document Map</strong>)</td><td>The whole document, zoomed out, with its colors. A band marks the lines the editor shows; click or drag to scroll the editor.</td></tr>
+                    <tr><td><strong>Status Bar</strong></td><td>Bottom</td><td>Ln/Col/Sel/Pos, Length/Lines, EOL (clickable), Encoding (clickable), INS/OVR. Col, Sel, Pos and Length count UTF-16 code units, so an emoji counts as 2. Col counts from the start of the line, also when the line wraps.</td></tr>
                 </tbody>
             </table>
 
@@ -257,7 +258,7 @@ make -j$(nproc)
                     <tr><td>Save</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td></tr>
                     <tr><td>Save As</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>S</kbd></td></tr>
                     <tr><td>Reload from Disk</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>R</kbd></td></tr>
-                    <tr><td>Close tab</td><td><kbd>Ctrl</kbd>+<kbd>W</kbd></td></tr>
+                    <tr><td>Close tab</td><td><kbd>Ctrl</kbd>+<kbd>W</kbd>, the tab's &times;, or middle-click the tab</td></tr>
                     <tr><td>Print Preview</td><td><kbd>Ctrl</kbd>+<kbd>P</kbd></td></tr>
                 </tbody>
             </table>
@@ -286,7 +287,8 @@ make -j$(nproc)
                     <tr><td>Add cursor</td><td><kbd>Alt</kbd>+Click</td></tr>
                     <tr><td>Select next occurrence</td><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td></tr>
                     <tr><td>Select all occurrences</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd></td></tr>
-                    <tr><td>Column (rectangular) selection</td><td><kbd>Alt</kbd>+Drag</td></tr>
+                    <tr><td>Column (rectangular) selection</td><td><kbd>Alt</kbd>+Drag, or <kbd>Alt</kbd>+<kbd>Shift</kbd>+Arrow keys</td></tr>
+                    <tr><td>Back to a single cursor</td><td><kbd>Escape</kbd></td></tr>
                     <tr><td>Column Editor</td><td><kbd>Alt</kbd>+<kbd>C</kbd></td></tr>
                 </tbody>
             </table>
@@ -360,29 +362,27 @@ make -j$(nproc)
         <!-- Multi-Cursor Editing -->
         <section id="multicursor">
             <h2>Multi-Cursor Editing</h2>
-            <p>Multi-cursor editing lets you type, delete, and paste at multiple positions simultaneously.</p>
+            <p>Multi-cursor editing lets you type, delete, and paste at several positions at once.</p>
 
             <h3>Adding Cursors</h3>
             <ul>
                 <li><kbd>Alt</kbd>+Click anywhere in the document to place an additional cursor</li>
-                <li><kbd>Ctrl</kbd>+<kbd>D</kbd> selects the next occurrence of the current word and adds a cursor there</li>
-                <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> selects all occurrences of the current word at once</li>
-                <li>Press <kbd>Escape</kbd> to return to a single cursor</li>
+                <li><kbd>Ctrl</kbd>+<kbd>D</kbd> selects the next occurrence of the current selection and adds a cursor there</li>
+                <li><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>L</kbd> selects every occurrence at once</li>
+                <li>Press <kbd>Escape</kbd> to return to a single cursor (the main one stays)</li>
             </ul>
 
             <h3>What Works with Multi-Cursor</h3>
             <ul>
-                <li>Typing, deleting, and pasting text</li>
-                <li>Auto-close brackets and quotes (inserted at all cursor positions)</li>
-                <li>Line operations (duplicate, delete, move)</li>
-                <li>Toggle comments</li>
+                <li>Typing, deleting, and pasting text at every cursor</li>
+                <li>Line operations (duplicate, delete, move) and toggle comment</li>
             </ul>
 
             <h3>Column Selection</h3>
-            <p>Hold <kbd>Alt</kbd> and <strong>drag</strong> with the mouse to create a rectangular (column) selection. Type to insert text at every line. Use <kbd>Alt</kbd>+<kbd>C</kbd> to open the Column Editor dialog for text or number sequence insertion.</p>
+            <p>Hold <kbd>Alt</kbd> and <strong>drag</strong>, or press <kbd>Alt</kbd>+<kbd>Shift</kbd> with the arrow keys, to make a rectangular (column) selection. It can reach past the end of short lines. Typing inserts on every row, and <kbd>Delete</kbd> clears the rectangle. <kbd>Ctrl</kbd>+<kbd>V</kbd> with several lines on the clipboard puts one line on each row. Use <kbd>Alt</kbd>+<kbd>C</kbd> to open the Column Editor for text or number sequences.</p>
 
             <div class="info-box tip">
-                <strong>Atomic undo:</strong> All multi-cursor edits are grouped &mdash; one <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes the entire operation across all cursor positions.
+                <strong>One undo step:</strong> typing at several cursors, and each Column Editor insert, is undone by a single <kbd>Ctrl</kbd>+<kbd>Z</kbd>.
             </div>
         </section>
 
@@ -404,10 +404,10 @@ make -j$(nproc)
             <p>A new split opens an <strong>empty</strong> second pane. Fill it by moving tabs into it.</p>
 
             <h3>Moving Tabs</h3>
-            <p>Select a tab and choose <strong>View &gt; Move to Other View</strong>. If the editor is not split yet, this splits it and moves the tab into the new pane. When the second pane's last tab closes, the split closes.</p>
+            <p>Select a tab and choose <strong>View &gt; Move to Other View</strong>. If the editor is not split yet, this splits it and moves the tab into the new pane. The tab keeps its undo history: <kbd>Ctrl</kbd>+<kbd>Z</kbd> after the move still undoes the edits made before it. When the second pane's last tab closes, the split closes.</p>
 
             <h3>Closing Tabs</h3>
-            <p>A tab's close button closes the tab it belongs to, in whichever pane that is, even while the other pane has focus.</p>
+            <p>A tab's &times; closes the tab it belongs to, in whichever pane that is, even while the other pane has focus. The &times; shows on the active tab and on the tab under the mouse; a middle-click closes any tab.</p>
         </section>
 
         <div class="divider"></div>
@@ -549,12 +549,22 @@ make -j$(nproc)
         <!-- Themes -->
         <section id="themes">
             <h2>Themes</h2>
-            <p>Open <strong>Settings &gt; Preferences</strong>, go to the <strong>Appearance</strong> tab, and select a theme from the dropdown. The change applies instantly &mdash; including syntax highlighting colors.</p>
+            <p>Open <strong>Settings &gt; Preferences &gt; Appearance</strong> and pick a theme. It applies at once to every open editor: syntax colors, gutter, fold marks, selection and the current-line band.</p>
 
             <h3>Available Themes</h3>
-            <p>Notepad++ (default), Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark.</p>
+            <p>Notepad++ (default), Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark. Custom themes are JSON files imported through the Theme Editor.</p>
 
-            <p>Custom themes can be created as JSON files and imported via the Theme Editor.</p>
+            <h3>Syntax Highlighting</h3>
+            <p>96 languages. 77 use Lexilla lexers (the lexers Notepad++ uses); 19 use PrimeEdit's rule files: Awk, Crystal, CSV, Dockerfile, Elixir, Fish, Git, GraphQL, HCL, Jsonnet, Meson, Nginx, Pkl, Prolog, reStructuredText, Sass, Terraform, Vim, WebAssembly. Keywords are bold and comments italic. Files opened in the large-file modes are shown without highlighting (see <a href="#largefile">Large Files</a>).</p>
+
+            <h3>Current Line</h3>
+            <p>With <strong>Highlight current line</strong> on, the caret's line gets a background band and its number is marked in the gutter.</p>
+
+            <h3>Arabic and Other Scripts</h3>
+            <p>Characters the editor font lacks fall back to DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic, Amiri.</p>
+            <div class="info-box note">
+                <strong>Known limitation:</strong> a line mixing right-to-left and left-to-right text can draw overlapping glyphs (spec &sect;3.7.2 R1, accepted).
+            </div>
         </section>
 
         <div class="divider"></div>
@@ -582,18 +592,28 @@ make -j$(nproc)
         <!-- Large Files -->
         <section id="largefile">
             <h2>Large Files</h2>
-            <p>PrimeEdit handles files that other editors cannot open.</p>
-            <ul>
-                <li>Files <strong>over 50 MB</strong>, and minified files (almost no line breaks) <strong>over 20 MB</strong>, open as a <strong>partial view</strong>: only part of the file is loaded</li>
-                <li>A partial view is <strong>read-only</strong>. Save, Save As, Save All and the encoding and line-ending changes are disabled for that tab, and the notification bar says so when the file opens</li>
-                <li>A <strong>1GB file uses only 95MB of memory</strong> (verified by stress testing)</li>
-                <li>Scrolling is smooth &mdash; only visible lines plus a buffer are in memory</li>
-            </ul>
+            <p>How a file opens depends on its size and on its longest line. Sizes here are in MB of 1,048,576 bytes.</p>
+            <table>
+                <thead><tr><th>File</th><th>How it opens</th></tr></thead>
+                <tbody>
+                    <tr><td>Up to 20 MB</td><td>Normally: editable, with highlighting and folding</td></tr>
+                    <tr><td>20 to 50 MB</td><td>Editable and saveable, without highlighting or folding</td></tr>
+                    <tr><td>Over 50 MB</td><td><strong>Large view:</strong> the whole file, read-only. <kbd>Ctrl</kbd>+<kbd>End</kbd> reaches the last line</td></tr>
+                    <tr><td>A line over 1 MB (any size)</td><td><strong>Long-line view:</strong> the whole file, read-only, with long lines wrapped every 4,096 bytes. Copied text contains those breaks</td></tr>
+                    <tr><td>Too big for the memory available (the load would need more than 60% of it)</td><td><strong>Preview:</strong> only the first 2 MB, read-only</td></tr>
+                </tbody>
+            </table>
+            <p>The notification bar says which view a file opened in. Opening a very large file can take a few seconds; the mouse pointer shows busy while it loads.</p>
+
+            <h3>What the read-only views turn off</h3>
+            <p>In the large view, the long-line view and the preview, Save, Save As, Save All and the encoding and line-ending changes are disabled, and Word Wrap stays off. The Function List, the Markdown outline and preview, and the Git change marks are off too, so nothing copies the whole text in the background.</p>
+            <p><strong>Find All</strong>, <strong>Count</strong> and <strong>Mark</strong> still work when you ask for them. While one runs it needs memory of about twice the file's size, plus the results.</p>
+
             <div class="info-box tip">
-                <strong>No special action needed.</strong> Just open the file normally. PrimeEdit detects the file size and switches modes automatically.
+                <strong>No special action needed.</strong> Open the file normally; PrimeEdit picks the view from the file's size and longest line.
             </div>
             <div class="info-box note">
-                <strong>Why a partial view cannot be saved:</strong> saving it would replace the whole file on disk with the part that is loaded, and the rest would be lost.
+                <strong>Why these views cannot be saved:</strong> a preview holds only part of the file, so saving it would lose the rest; a long-line view has line breaks the file does not have; and editing is limited to files of up to 50 MB.
             </div>
         </section>
 
@@ -678,7 +698,7 @@ make -j$(nproc)
             <h2>Read-Only Documents</h2>
             <p>A document opens read-only when saving it could change bytes you did not edit:</p>
             <ul>
-                <li>a <strong>partial view</strong> of a large file (see <a href="#largefile">Large Files</a>);</li>
+                <li>a file opened in one of the large-file views: the <strong>large view</strong>, the <strong>long-line view</strong> or the <strong>preview</strong> (see <a href="#largefile">Large Files</a>);</li>
                 <li>a file whose bytes do not decode exactly in the detected encoding (see <a href="#encodings">Encodings</a>).</li>
             </ul>
             <p>A read-only document refuses typing, but you can still move around, select and copy. Save is refused and says why. If the document had unsaved changes before it became read-only, closing it still asks, with <strong>Discard</strong> or <strong>Cancel</strong>.</p>
