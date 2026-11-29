@@ -110,6 +110,21 @@ void LSPManager::stopAllServers()
     }
 }
 
+// Owner decision (Mohammed, 2026-11-29): a C++ server starts only inside a
+// project, because clangd fills a loose file with false errors. The list is
+// clangd 14's own lookup, tried in each directory from the file's up to the
+// root. It applies to the language whichever server command runs, including a
+// user's lsp-servers.json entry. Other servers keep no list and start anywhere.
+QStringList LSPManager::projectMarkers(const QString &language) const
+{
+    QString lang = language.toLower();
+    if (lang == "c++" || lang == "cpp" || lang == "c") {
+        return QStringList{"compile_commands.json", "build/compile_commands.json",
+                           "compile_flags.txt"};
+    }
+    return QStringList();
+}
+
 LSPManager::ServerConfig LSPManager::getServerConfig(const QString &language) const
 {
     ServerConfig config;

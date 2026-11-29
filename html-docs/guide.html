@@ -449,7 +449,7 @@ make -j$(nproc)
             <p>PrimeEdit provides smart editing features through its built-in LSP client, auto-completion engine, and snippet system.</p>
 
             <h3>LSP Setup</h3>
-            <p>Install the language server for your language. PrimeEdit connects automatically when you open a file.</p>
+            <p>Install the language server for your language. PrimeEdit connects automatically when you open a file. For C and C++ the language server starts only inside a project: a <code>compile_commands.json</code> (or <code>build/compile_commands.json</code>) or a <code>compile_flags.txt</code> in the file's folder or a folder above it, so a loose file is edited without false errors.</p>
             <table>
                 <thead><tr><th>Language</th><th>Server</th><th>Install Command</th></tr></thead>
                 <tbody>

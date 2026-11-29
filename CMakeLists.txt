@@ -254,7 +254,10 @@ target_link_libraries(prime-edit-core PUBLIC
 # Timing assertions run only in non-sanitizer Release builds (spec
 # 2026-11-28-scintilla-migration.md, section 5.2 rule 4): sanitizers and Debug
 # distort time. Elsewhere the timing cases print their measurements and assert
-# nothing about time; their functional assertions still run.
+# nothing about time; their functional assertions still run. Spec change SC8
+# (amendment A6): the same gate holds S4 case 8's 1 MiB peak-RSS assert
+# (test_s4_views largeViewSelectAllAllocatesNothing); without it the case
+# asserts only < 32 MiB, because ASan's quarantine counts freed paint memory.
 if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize")
     target_compile_definitions(prime-edit-core PUBLIC PRIMEEDIT_TIMING_ASSERTS=1)
 endif()

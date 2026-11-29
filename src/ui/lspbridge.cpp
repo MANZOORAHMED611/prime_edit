@@ -67,6 +67,24 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
     });
 }
 
+// A cap past any real path depth: cdUp stops at the root first.
+constexpr int kMaxProjectDepth = 128;
+
+// True when one of the markers is a file in the file's directory or a parent,
+// up to the root, as clangd looks for its compile database. No markers: true.
+bool insideProject(const QString &filePath, const QStringList &markers)
+{
+    if (markers.isEmpty()) return true;
+    QDir dir = QFileInfo(filePath).absoluteDir();
+    for (int depth = 0; depth < kMaxProjectDepth; ++depth) {
+        for (const QString &marker : markers) {
+            if (QFileInfo(dir.filePath(marker)).isFile()) return true;
+        }
+        if (!dir.cdUp()) return false;
+    }
+    return false;
+}
+
 } // namespace
 
 LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
@@ -116,13 +134,18 @@ LSPClient *LSPBridge::clientForEditor(Editor *editor)
 }
 
 // Spec 3.8.1: the client tracks the document from didOpen on, and a LargeFile
-// document gets no server at all. Any edit restarts the debounce.
+// document gets no server at all. Any edit restarts the debounce. An untitled
+// document has no path and so no project, and a file outside a project gets no
+// server whose language needs one (owner decision, 2026-11-29).
 void LSPBridge::onEditorOpened(Editor *editor)
 {
     if (!editor || !editor->document() || editor->document()->isPartialView()) return;
+    const QString path = editor->document()->filePath();
+    if (path.isEmpty()) return;
 
     QString lang = editor->document()->language();
     if (!LSPManager::instance().hasServerForLanguage(lang)) return;
+    if (!insideProject(path, LSPManager::instance().projectMarkers(lang))) return;
 
     LSPManager::instance().startServer(lang, rootPath());
 

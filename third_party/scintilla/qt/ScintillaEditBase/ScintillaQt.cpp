@@ -405,12 +405,30 @@ void ScintillaQt::Paste()
 	PasteFromMode(QClipboard::Clipboard);
 }
 
+namespace {
+
+// A selection longer than this many bytes is not offered as the X11 primary
+// selection. It is copied again on every selection change: at 8 MiB the first
+// copy took up to 72 ms to paint, and Select All on a 60 MiB document
+// retained 120-171 MiB. An explicit copy to the clipboard is unaffected.
+constexpr Sci::Position kPrimarySelectionCap = 4 * 1024 * 1024;
+
+}
+
 void ScintillaQt::ClaimSelection()
 {
 	if (QApplication::clipboard()->supportsSelection()) {
 		// X Windows has a 'primary selection' as well as the clipboard.
 		// Whenever the user selects some text, we become the primary selection
-		if (!sel.Empty()) {
+		if (sel.Length() > kPrimarySelectionCap) {
+			// Too large to copy. Release a primary selection this editor still
+			// owns, so an earlier, smaller selection is not pasted in its place;
+			// never clear one another application owns.
+			if (QApplication::clipboard()->ownsSelection()) {
+				QApplication::clipboard()->clear(QClipboard::Selection);
+			}
+			primarySelection = false;
+		} else if (!sel.Empty()) {
 			primarySelection = true;
 			SelectionText st;
 			CopySelectionRange(&st);

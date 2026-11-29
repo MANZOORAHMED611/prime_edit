@@ -19,6 +19,10 @@ public:
     // Check if language server is available
     bool hasServerForLanguage(const QString &language) const;
 
+    // Files whose presence in a file's directory or a parent marks a project
+    // for this language's server. Empty: the server starts for any file.
+    QStringList projectMarkers(const QString &language) const;
+
     // Start a language server
     void startServer(const QString &language, const QString &rootPath);
 
