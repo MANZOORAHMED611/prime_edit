@@ -1,11 +1,17 @@
 #include "syntax/lexercatalog.h"
 
+#include "syntax/jsonrulelexer.h"
+#include "syntax/themestylemap.h"
+#include "ui/theme.h"
+#include "utils/settings.h"
+
 #include <ILexer.h>
 #include <Lexilla.h>
 #include <ScintillaEditBase.h>
 
 #include <QFile>
 #include <QHash>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -87,6 +93,105 @@ void setProperty(ScintillaEditBase *view, const char *key, const char *value)
     view->send(SCI_SETPROPERTY, reinterpret_cast<uptr_t>(key), reinterpret_cast<sptr_t>(value));
 }
 
+// What the catalog reads from a definition, once per definition: it never
+// changes while the app runs.
+struct Definition {
+    TextTransforms::CommentSyntax comments;
+    QStringList keywords;         // "keywords"
+    QStringList typesAndBuiltins; // "types" + "builtins"
+    bool caseInsensitive = false;
+};
+
+QStringList strings(const QJsonObject &obj, const char *key)
+{
+    QStringList list;
+    for (const QJsonValue &v : obj.value(QLatin1String(key)).toArray())
+        list << v.toString();
+    return list;
+}
+
+const Definition &definition(const QString &name)
+{
+    static QHash<QString, Definition> cache;
+    auto it = cache.constFind(name);
+    if (it != cache.constEnd())
+        return *it;
+    Definition def;
+    QFile file(QStringLiteral(":/syntax/") + name + QStringLiteral(".json"));
+    if (!name.isEmpty() && file.open(QIODevice::ReadOnly)) {
+        const QJsonObject obj = QJsonDocument::fromJson(file.readAll()).object();
+        def.comments = {obj.value(QStringLiteral("singleLineComment")).toString(),
+                        obj.value(QStringLiteral("multiLineCommentStart")).toString(),
+                        obj.value(QStringLiteral("multiLineCommentEnd")).toString()};
+        def.keywords = strings(obj, "keywords");
+        def.typesAndBuiltins = strings(obj, "types") + strings(obj, "builtins");
+        def.caseInsensitive = obj.value(QStringLiteral("caseInsensitiveKeywords")).toBool(false);
+    }
+    return *cache.insert(name, def);
+}
+
+// Lexilla lexers that lowercase a word before looking it up, so their lists
+// must be lowercase whatever case the definition spells them in.
+bool comparesLowercase(const QString &lexer)
+{
+    static const QStringList lexers = {"sql", "mysql", "conf", "COBOL", "batch", "vb", "pascal", "fortran",
+                                       "ada", "vhdl", "powershell", "asm", "cmake", "hypertext"};
+    return lexers.contains(lexer);
+}
+
+void setKeywordSet(ScintillaEditBase *view, int set, QStringList words, bool lowercase)
+{
+    if (lowercase) {
+        for (QString &w : words)
+            w = w.toLower();
+    }
+    const QByteArray list = words.join(QLatin1Char(' ')).toUtf8();
+    view->send(SCI_SETKEYWORDS, set, reinterpret_cast<sptr_t>(list.constData()));
+}
+
+int keywordSetCount(ScintillaEditBase *view)
+{
+    const sptr_t length = view->send(SCI_DESCRIBEKEYWORDSETS);
+    if (length <= 0)
+        return 0;
+    QByteArray sets(int(length), '\0');
+    view->send(SCI_DESCRIBEKEYWORDSETS, 0, reinterpret_cast<sptr_t>(sets.data()));
+    return int(sets.count('\n')) + 1;
+}
+
+// Spec 3.6: set 0 <- keywords, set 1 <- types + builtins when the lexer has a
+// second set. The HTML lexer's sets are per embedded language (0 HTML,
+// 1 JavaScript, 4 PHP), so its languages are placed by what their
+// definitions hold: tags in set 0, script keywords in the script's set.
+void setKeywords(ScintillaEditBase *view, const QString &def, const QString &lexer)
+{
+    const Definition &d = definition(def);
+    const bool lower = d.caseInsensitive || comparesLowercase(lexer);
+    if (lexer == QLatin1String("hypertext")) {
+        setKeywordSet(view, 0, definition(QStringLiteral("html")).keywords, true);
+        if (def == QLatin1String("php"))
+            setKeywordSet(view, 4, d.keywords + d.typesAndBuiltins, true);
+        else if (def != QLatin1String("html"))
+            setKeywordSet(view, 1, d.keywords + d.typesAndBuiltins, false);
+        return;
+    }
+    setKeywordSet(view, 0, d.keywords, lower);
+    if (keywordSetCount(view) > 1)
+        setKeywordSet(view, 1, d.typesAndBuiltins, lower);
+}
+
+// The lexer for a Small document: Lexilla's, the JSON rules for the 19
+// definitions Lexilla has no lexer for, or Lexilla's null lexer for plain
+// text (no styling, as Notepad++ does for normal text).
+Scintilla::ILexer5 *createLexer(const QString &def, const QString &lexer)
+{
+    if (!lexer.isEmpty())
+        return CreateLexer(lexer.toLatin1().constData());
+    if (!def.isEmpty())
+        return JsonRuleLexer::create(def);
+    return CreateLexer("null");
+}
+
 } // namespace
 
 namespace LexerCatalog {
@@ -105,47 +210,35 @@ QString lexerName(const QString &language)
     return lookup(kLexers, std::size(kLexers), definitionName(language));
 }
 
-// Read once per definition: the delimiters never change while the app runs.
 TextTransforms::CommentSyntax commentSyntax(const QString &language)
 {
-    static QHash<QString, TextTransforms::CommentSyntax> cache;
     const QString name = definitionName(language);
-    if (name.isEmpty())
-        return {};
-    auto it = cache.constFind(name);
-    if (it != cache.constEnd())
-        return *it;
-    QFile file(QStringLiteral(":/syntax/") + name + QStringLiteral(".json"));
-    TextTransforms::CommentSyntax syntax;
-    if (file.open(QIODevice::ReadOnly)) {
-        const QJsonObject obj = QJsonDocument::fromJson(file.readAll()).object();
-        syntax = {obj.value(QStringLiteral("singleLineComment")).toString(),
-                  obj.value(QStringLiteral("multiLineCommentStart")).toString(),
-                  obj.value(QStringLiteral("multiLineCommentEnd")).toString()};
-    }
-    cache.insert(name, syntax);
-    return syntax;
+    return name.isEmpty() ? TextTransforms::CommentSyntax{} : definition(name).comments;
 }
 
 void apply(ScintillaEditBase *view, const QString &language, Document::FileMode mode)
 {
-    const QString name = mode == Document::SmallFile ? lexerName(language) : QString();
-    if (name.isEmpty()) {
-        view->send(SCI_SETILEXER, 0, 0);
-        return;
-    }
-    Scintilla::ILexer5 *lexer = CreateLexer(name.toLatin1().constData());
-    view->send(SCI_SETILEXER, 0, reinterpret_cast<sptr_t>(lexer));
-    setProperty(view, "fold", "1");
-    // Notepad++'s setting. It does not keep every trailing blank line out of
-    // a fold: folding main() still hides a final empty line. Whether to change
-    // that is SB3's call.
-    setProperty(view, "fold.compact", "0");
     const QString def = definitionName(language);
-    if (def == QLatin1String("less"))
-        setProperty(view, "lexer.css.less.language", "1");
-    else if (def == QLatin1String("scss"))
-        setProperty(view, "lexer.css.scss.language", "1");
+    const QString name = lexerName(language);
+    Scintilla::ILexer5 *lexer = mode == Document::SmallFile ? createLexer(def, name) : nullptr;
+    view->send(SCI_SETILEXER, 0, reinterpret_cast<sptr_t>(lexer));
+    if (lexer) {
+        setProperty(view, "fold", "1");
+        // Notepad++'s setting. It does not keep every trailing blank line out
+        // of a fold: folding main() still hides a final empty line. SB3 keeps
+        // it, for parity with Notepad++.
+        setProperty(view, "fold.compact", "0");
+        if (def == QLatin1String("less"))
+            setProperty(view, "lexer.css.less.language", "1");
+        else if (def == QLatin1String("scss"))
+            setProperty(view, "lexer.css.scss.language", "1");
+        else if (def == QLatin1String("markdown"))  // the whole header line, as before
+            setProperty(view, "lexer.markdown.header.eolfill", "1");
+        if (!name.isEmpty())
+            setKeywords(view, def, name);
+    }
+    // A new lexer has new style ids: colour them from the current theme.
+    ThemeStyleMap::apply(view, ThemeManager::instance().currentTheme(), Settings::instance().font());
 }
 
 } // namespace LexerCatalog

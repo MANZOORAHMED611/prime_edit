@@ -53,6 +53,7 @@ set(CORE_SOURCES
     src/core/session.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
+    src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
     src/core/remoteconnection.cpp
@@ -128,8 +129,11 @@ set(UI_SOURCES
 )
 
 set(SYNTAX_SOURCES
-    src/syntax/highlighter.cpp
+    src/syntax/jsonrulelexer.cpp
+    src/syntax/jsonrules.cpp
     src/syntax/lexercatalog.cpp
+    src/syntax/themestylemap.cpp
+    src/syntax/themestyletables.cpp
     src/syntax/languagemanager.cpp
 )
 
@@ -148,6 +152,7 @@ set(HEADERS
     src/core/session.h
     src/core/macrorecorder.h
     src/core/lspclient.h
+    src/core/lspchangetracker.h
     src/core/lspmanager.h
     src/core/plugininterface.h
     src/core/pluginmanager.h
@@ -202,8 +207,11 @@ set(HEADERS
     src/ui/endpointconfigdialog.h
     src/ui/validationpanel.h
     src/ui/plugindialog.h
-    src/syntax/highlighter.h
+    src/syntax/jsonrulelexer.h
+    src/syntax/jsonrules.h
     src/syntax/lexercatalog.h
+    src/syntax/themestylemap.h
+    src/syntax/themestyletables.h
     src/syntax/languagemanager.h
     src/utils/fileutils.h
     src/utils/settings.h
