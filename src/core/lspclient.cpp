@@ -490,3 +490,54 @@ void LSPClient::handleNotification(const QString &method, const QJsonObject &par
         emit diagnosticsPublished(uri, diagnostics);
     }
 }
+
+// Step 1 (spec 5.2 rule 1): placeholder bodies so test_s3_lsp builds and fails.
+
+void LSPClient::didChange(const QString &uri, const QVector<LspContentChange> &changes)
+{
+    Q_UNUSED(uri);
+    Q_UNUSED(changes);
+}
+
+bool LSPClient::openDocument(Document *doc, const QString &uri, const QString &languageId)
+{
+    Q_UNUSED(doc);
+    Q_UNUSED(uri);
+    Q_UNUSED(languageId);
+    return false;
+}
+
+const LspChangeTracker *LSPClient::trackerFor(const Document *doc) const
+{
+    Q_UNUSED(doc);
+    return nullptr;
+}
+
+void LSPClient::flushChanges()
+{
+}
+
+LspSyncKind LSPClient::parseSyncKind(const QJsonObject &serverCapabilities)
+{
+    Q_UNUSED(serverCapabilities);
+    return LspSyncKind::None;
+}
+
+QJsonObject LSPClient::didChangeParams(const QString &uri, int version,
+                                       const QVector<LspContentChange> &changes)
+{
+    Q_UNUSED(uri);
+    Q_UNUSED(version);
+    Q_UNUSED(changes);
+    return {};
+}
+
+void LSPClient::onBufferReplaced(Document *doc)
+{
+    Q_UNUSED(doc);
+}
+
+void LSPClient::forgetDocument(const Document *doc)
+{
+    Q_UNUSED(doc);
+}
