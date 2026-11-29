@@ -168,7 +168,8 @@ void TestS1Buffer::saveFastPathWritesBufferBytesWithoutCopy()
 }
 
 // Case 2, spec 3.4 step 2: a UTF-8-BOM save copies the text once, with LF
-// (BOM + view) and with CRLF (the BOM written into the converted bytes).
+// (BOM + view) and with CRLF (the BOM written into the converted bytes). The
+// limit is 1.5x: one copy plus ASan shadow memory fits, two copies (2x) do not.
 void TestS1Buffer::bomSaveCopiesTextOnce()
 {
     regression::TempDir dir;
@@ -177,7 +178,7 @@ void TestS1Buffer::bomSaveCopiesTextOnce()
     doc.setEncoding(QStringLiteral("UTF-8-BOM"));
     const qint64 n = doc.buffer()->length();
     const qint64 lfs = std::count(doc.buffer()->bufferPointer(), doc.buffer()->bufferPointer() + n, '\n');
-    const qint64 limitKiB = n * 5 / 4 / 1024;
+    const qint64 limitKiB = n * 3 / 2 / 1024;
     const QString path = dir.filePath("bom.txt");
     for (Document::LineEnding ending : {Document::Unix, Document::Windows}) {
         doc.setLineEnding(ending);
