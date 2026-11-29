@@ -1,3 +1,70 @@
+# PrimeEdit 1.1.0 — Release Notes
+
+**Platform:** Linux (x86_64) · Qt 6.2 · new package dependency: `libqt6core5compat6`
+
+PrimeEdit 1.1.0 replaces the editing engine. The text you type, open and save now lives in Scintilla 5.6.9 with Lexilla 5.5.5 syntax highlighting, the engine Notepad++ uses. No file format changes: sessions, unsaved drafts, settings and macros written by 1.0.2 open in 1.1.0, and the reverse.
+
+## What changes for you
+
+### Big files
+- Files over 50 MB now open **whole**, read-only, and you can scroll to the very end. In 1.0.2 you saw only the first 2 MB.
+- Files whose lines are too long to edit (for example a minified JSON file) open read-only, with long lines wrapped every 4,096 bytes. A notice says so, and text you copy from such a file contains those breaks. Before, a file like this under 50 MB opened editable but very slowly.
+- If a file does not fit in the memory available, PrimeEdit still opens its first 2 MB as a preview, with a notice, as before.
+- Files between 20 and 50 MB stay editable but have no syntax colours and no code folding. In 1.0.2 they had brace and indent folding.
+- Files between 20 and 50 MB with lines over 8,000 characters now open editable. In 1.0.2 they opened read-only.
+- A very long line that reaches an editable file after it opens (by pasting it, joining lines, or restoring an unsaved draft) stays editable, but typing on it can be slow.
+
+### Highlighting and editing
+- Syntax highlighting for 77 languages now comes from Lexilla's lexers; the other 19 keep PrimeEdit's own rules. Highlighting now works on files up to 20 MB (1.0.2 stopped at 5 MB).
+- Code folding follows the language. In C and C++, the line with the closing brace folds together with the block, as in Notepad++.
+- Bookmarks and Git change marks move with their lines while you edit.
+- Undo history is kept when you move a tab to the other view.
+- Show End of Line draws the file's line ending as a small label (CRLF, CR or LF) instead of `¶`.
+- In HTML, Vue and Svelte files, CSS inside `<style>` blocks is not highlighted (Notepad++ behaves the same).
+
+### Arabic and other right-to-left text
+- Lines that start with Arabic text are now drawn. In 1.0.2 some of them showed up blank.
+- Lines are laid out left to right. A leading `//` stays on the left, and mixed lines such as `hello مرحبا world` no longer overlap.
+- Inside an Arabic run, the caret, selection and mouse clicks follow the order the characters were typed, not the order they appear on screen (as in Notepad++). Clicking inside a joined letter pair such as lam-alef can land on either letter.
+
+### Colour emoji
+- Emoji are drawn in colour through Noto Color Emoji.
+
+### The new look
+- Toolbar icons are 24 px, and tab badges stay sharp on scaled (HiDPI) screens.
+- Tabs are flat, with their own close button, and long names are shortened in the middle.
+- The Notepad++ theme has softer window chrome.
+- Selection: in the Notepad++ theme the selection is a light grey band and the text keeps its syntax colours, as in Notepad++. The other themes draw selected text in the theme's selection text colour, as 1.0.2 did.
+- Long notices wrap onto more lines instead of widening or stretching the window.
+
+### Middle-click paste (X11 / XWayland)
+- A selection larger than 4 MB is not offered for middle-click paste. Ctrl+C still copies a selection of any size. This stops a large Select All from costing well over 100 MB of memory.
+
+### Language servers
+- For C and C++, a language server starts only inside a project: when `compile_commands.json`, `build/compile_commands.json` or `compile_flags.txt` is found in the file's folder or a parent folder. Loose files no longer show false errors. Other languages are unchanged.
+- Changes are sent to the language server as small edits when the server supports it, instead of the whole file on every change.
+- Read-only whole-file views of big files are not sent to a language server.
+
+## For plugin authors
+
+The plugin interface has no signature changes. Three things behave differently:
+
+- `EditorAPI::currentText()` returns the text exactly as stored: a no-break space (U+00A0) and U+2028 come back as themselves. In 1.0.2 they came back as a space and a line feed.
+- `EditorAPI::selectedText()` returns line breaks as LF (`\n`). In 1.0.2 they came back as U+2029.
+- `onSelectionChanged` is not sent for read-only whole-file views of big files, and is not built at all when no plugin is loaded.
+
+## Known limitations
+
+- Right-to-left paragraphs are not laid out right to left (bidi is not supported).
+- Files over 50 MB are read-only. Editing them is planned.
+- Clone to Other View remains unavailable.
+
+## Installing
+
+Before installing, save every untitled or modified tab (File > Save As), quit PrimeEdit, and copy `~/.local/share/PrimeEdit/sessions/unsaved/` somewhere safe. To go back, reinstall the 1.0.2 package; no data needs converting.
+
+---
+
 # PrimeEdit 1.0 — Release Notes
 
 **Released:** March 2026  
