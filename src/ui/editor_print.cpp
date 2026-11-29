@@ -1,7 +1,9 @@
-// Printing, moved here from MainWindow::printDocument unchanged in output, so
-// MainWindow no longer reads the QTextDocument. The highlighted text comes
-// from each block's layout formats; the Scintilla port (SB2) replaces
-// paintPrintLine with the buffer's styles.
+// Printing through SCI_FORMATRANGEFULL (spec 4.2, 12). Scintilla lays the
+// text out on the printer's own surface, so line heights and the page height
+// are both in printer pixels: the old one-page high-resolution bug, where
+// pages were measured in device pixels and lines in screen points, cannot
+// happen. The header (file name, date) and the footer (page n of m) are
+// drawn here around the text rectangle; the line numbers are Scintilla's.
 #include "editor.h"
 #include "core/document.h"
 
@@ -11,172 +13,94 @@
 #include <QLocale>
 #include <QPainter>
 #include <QPrinter>
-#include <QTextBlock>
-#include <QTextLayout>
 
 namespace {
 
-struct PrintLayout {
-    QFont textFont;
-    QFont headerFont;
-    QFont lineNumFont;
-    double pageWidth = 0;
-    double pageHeight = 0;
-    double lineHeight = 0;
-    double headerHeight = 0;
-    double footerHeight = 0;
-    double lineNumWidth = 0;
-    double textStartX = 0;
-    int linesPerPage = 0;
-    int totalPages = 1;
-};
-
-// Strings keep MainWindow's translation context, where they were written.
 QString trMainWindow(const char *text)
 {
     return QCoreApplication::translate("MainWindow", text);
 }
 
-PrintLayout makePrintLayout(QPrinter *printer, const QFont &editorFont, int totalLines)
+struct PrintFrame {
+    QFont headerFont;
+    QFont footerFont;
+    QRect page;   // the printable area, painter coordinates
+    QRect text;   // what Scintilla fills
+    QString fileName;
+    QString date;
+};
+
+PrintFrame makeFrame(QPrinter *printer, const QFont &font, const QString &fileName)
 {
     const double margin = 0.75 * 72.0;  // 0.75 inches in points
     printer->setPageMargins(QMarginsF(margin, margin, margin, margin), QPageLayout::Point);
+    PrintFrame frame;
+    frame.footerFont = font;
+    frame.footerFont.setPointSize(10);
+    frame.headerFont = frame.footerFont;
+    frame.headerFont.setBold(true);
     const QRectF pageRect = printer->pageRect(QPrinter::DevicePixel);
-
-    PrintLayout layout;
-    layout.pageWidth = pageRect.width();
-    layout.pageHeight = pageRect.height();
-    layout.textFont = editorFont;
-    layout.textFont.setPointSize(10);
-    layout.headerFont = layout.textFont;
-    layout.headerFont.setBold(true);
-    layout.lineNumFont = layout.textFont;
-    layout.lineNumFont.setPointSize(9);
-
-    const QFontMetricsF textFm(layout.textFont);
-    const QFontMetricsF headerFm(layout.headerFont);
-    layout.lineHeight = textFm.height();
-    layout.headerHeight = headerFm.height() * 2.0;
-    layout.footerHeight = textFm.height() * 2.0;
-    const double contentHeight = layout.pageHeight - layout.headerHeight - layout.footerHeight;
-    layout.linesPerPage = static_cast<int>(contentHeight / layout.lineHeight);
-
-    const QFontMetricsF lineNumFm(layout.lineNumFont);
-    layout.lineNumWidth = lineNumFm.horizontalAdvance(QString::number(totalLines)) + 20;
-    layout.textStartX = layout.lineNumWidth + 10;
-    layout.totalPages = (totalLines + layout.linesPerPage - 1) / layout.linesPerPage;
-    if (layout.totalPages < 1) layout.totalPages = 1;
-    return layout;
+    frame.page = QRect(0, 0, int(pageRect.width()), int(pageRect.height()));
+    const int header = int(QFontMetricsF(frame.headerFont, printer).height() * 2.0);
+    const int footer = int(QFontMetricsF(frame.footerFont, printer).height() * 2.0);
+    frame.text = frame.page.adjusted(0, header, 0, -footer);
+    frame.fileName = fileName.isEmpty() ? trMainWindow("Untitled") : fileName;
+    frame.date = QDate::currentDate().toString(QLocale().dateFormat(QLocale::LongFormat));
+    return frame;
 }
 
-// Header: file name left, date right. Footer: page number centred.
-void paintPrintFrame(QPainter &painter, const PrintLayout &layout, const QString &fileName,
-                     const QString &dateStr, int page)
+void paintFrame(QPainter &painter, const PrintFrame &frame, int page, int pages)
 {
-    const QFontMetricsF headerFm(layout.headerFont);
-    const QFontMetricsF textFm(layout.textFont);
-    painter.setFont(layout.headerFont);
+    const QFontMetricsF headerFm(frame.headerFont, painter.device());
+    const QFontMetricsF footerFm(frame.footerFont, painter.device());
     painter.setPen(Qt::black);
-    const QRectF headerRect(0, 0, layout.pageWidth, headerFm.height());
-    painter.drawText(headerRect, Qt::AlignLeft | Qt::AlignVCenter, fileName);
-    painter.drawText(headerRect, Qt::AlignRight | Qt::AlignVCenter, dateStr);
-    const double headerLineY = headerFm.height() + 4;
-    painter.drawLine(QPointF(0, headerLineY), QPointF(layout.pageWidth, headerLineY));
-
-    painter.setFont(layout.textFont);
-    painter.setPen(Qt::black);
-    const QString footerText = trMainWindow("Page %1 of %2").arg(page + 1).arg(layout.totalPages);
-    const QRectF footerRect(0, layout.pageHeight - textFm.height(), layout.pageWidth, textFm.height());
-    painter.drawText(footerRect, Qt::AlignCenter, footerText);
-    const double footerLineY = layout.pageHeight - layout.footerHeight + 4;
-    painter.drawLine(QPointF(0, footerLineY), QPointF(layout.pageWidth, footerLineY));
-}
-
-void paintFormattedLine(QPainter &painter, const PrintLayout &layout, const QString &lineText,
-                        const QList<QTextLayout::FormatRange> &formats, double baseline)
-{
-    const QFontMetricsF textFm(layout.textFont);
-    double x = layout.textStartX;
-    int pos = 0;
-    for (const QTextLayout::FormatRange &fmt : formats) {
-        if (fmt.start > pos) {
-            painter.setFont(layout.textFont);
-            painter.setPen(Qt::black);
-            const QString seg = lineText.mid(pos, fmt.start - pos);
-            painter.drawText(QPointF(x, baseline), seg);
-            x += textFm.horizontalAdvance(seg);
-        }
-
-        QFont segFont = layout.textFont;
-        if (fmt.format.fontWeight() > QFont::Normal)
-            segFont.setBold(true);
-        if (fmt.format.fontItalic())
-            segFont.setItalic(true);
-        painter.setFont(segFont);
-
-        QColor fg = fmt.format.foreground().color();
-        if (!fg.isValid()) fg = Qt::black;
-        painter.setPen(fg);
-
-        const int end = qMin(fmt.start + fmt.length, static_cast<int>(lineText.length()));
-        const QString seg = lineText.mid(fmt.start, end - fmt.start);
-        painter.drawText(QPointF(x, baseline), seg);
-        x += QFontMetricsF(segFont).horizontalAdvance(seg);
-        pos = end;
-    }
-    if (pos < lineText.length()) {
-        painter.setFont(layout.textFont);
-        painter.setPen(Qt::black);
-        painter.drawText(QPointF(x, baseline), lineText.mid(pos));
-    }
-}
-
-// The line number right-aligned in grey, then the text in its highlight formats.
-void paintPrintLine(QPainter &painter, const PrintLayout &layout, const QTextBlock &block,
-                    int lineNum, double y)
-{
-    painter.setFont(layout.lineNumFont);
-    painter.setPen(Qt::gray);
-    const QRectF lineNumRect(0, y, layout.lineNumWidth, layout.lineHeight);
-    painter.drawText(lineNumRect, Qt::AlignRight | Qt::AlignVCenter, QString::number(lineNum));
-
-    const QTextLayout *textLayout = block.layout();
-    const QString lineText = block.text();
-    const double baseline = y + QFontMetricsF(layout.textFont).ascent();
-    if (!textLayout || textLayout->formats().isEmpty()) {
-        painter.setFont(layout.textFont);
-        painter.setPen(Qt::black);
-        painter.drawText(QPointF(layout.textStartX, baseline), lineText);
-        return;
-    }
-    paintFormattedLine(painter, layout, lineText, textLayout->formats(), baseline);
+    painter.setFont(frame.headerFont);
+    const QRectF headerRect(0, 0, frame.page.width(), headerFm.height());
+    painter.drawText(headerRect, Qt::AlignLeft | Qt::AlignVCenter, frame.fileName);
+    painter.drawText(headerRect, Qt::AlignRight | Qt::AlignVCenter, frame.date);
+    painter.drawLine(QPointF(0, headerFm.height() + 4), QPointF(frame.page.width(), headerFm.height() + 4));
+    painter.setFont(frame.footerFont);
+    const QString footer = trMainWindow("Page %1 of %2").arg(page + 1).arg(pages);
+    const QRectF footerRect(0, frame.page.height() - footerFm.height(), frame.page.width(), footerFm.height());
+    painter.drawText(footerRect, Qt::AlignCenter, footer);
+    const double lineY = frame.text.bottom() + 4;
+    painter.drawLine(QPointF(0, lineY), QPointF(frame.page.width(), lineY));
 }
 
 } // namespace
 
 void Editor::printPages(QPrinter *printer) const
 {
-    if (!printer) return;
-
-    const QTextDocument *doc = QPlainTextEdit::document();
-    const PrintLayout layout = makePrintLayout(printer, font(), doc->blockCount());
-    QString fileName = m_document->fileName();
-    if (fileName.isEmpty()) fileName = trMainWindow("Untitled");
-    const QString dateStr = QDate::currentDate().toString(QLocale().dateFormat(QLocale::LongFormat));
-
+    if (!printer)
+        return;
+    const PrintFrame frame = makeFrame(printer, font(), m_document ? m_document->fileName() : QString());
     QPainter painter;
-    if (!painter.begin(printer)) return;
-
-    QTextBlock block = doc->begin();
-    for (int page = 0; page < layout.totalPages; ++page) {
-        if (page > 0) printer->newPage();
-        paintPrintFrame(painter, layout, fileName, dateStr, page);
-        double y = layout.headerHeight;
-        for (int i = 0; i < layout.linesPerPage && block.isValid(); ++i, block = block.next()) {
-            paintPrintLine(painter, layout, block, page * layout.linesPerPage + i + 1, y);
-            y += layout.lineHeight;
-        }
+    if (!painter.begin(printer))
+        return;
+    send(SCI_SETPRINTCOLOURMODE, SC_PRINT_COLOURONWHITE);
+    Sci_RangeToFormatFull range{};
+    range.hdc = printer;
+    range.hdcTarget = printer;
+    range.rc = {frame.text.left(), frame.text.top(), frame.text.right(), frame.text.bottom()};
+    range.rcPage = {frame.page.left(), frame.page.top(), frame.page.right(), frame.page.bottom()};
+    const sptr_t length = send(SCI_GETLENGTH);
+    // A measuring pass first, for the page count the footers show.
+    int pages = 0;
+    for (sptr_t pos = 0; pages == 0 || pos < length; ++pages) {
+        range.chrg = {pos, length};
+        const sptr_t next = send(SCI_FORMATRANGEFULL, false, reinterpret_cast<sptr_t>(&range));
+        pos = next > pos ? next : length;  // never loop on a page that fits nothing
     }
-
+    int page = 0;
+    sptr_t pos = 0;
+    do {
+        if (page > 0)
+            printer->newPage();
+        paintFrame(painter, frame, page, pages);
+        range.chrg = {pos, length};
+        const sptr_t next = send(SCI_FORMATRANGEFULL, true, reinterpret_cast<sptr_t>(&range));
+        pos = next > pos ? next : length;
+        ++page;
+    } while (pos < length);
     painter.end();
 }

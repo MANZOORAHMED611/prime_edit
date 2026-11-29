@@ -88,12 +88,16 @@ set(UI_SOURCES
     src/ui/editor_transforms.cpp
     src/ui/editor_facade.cpp
     src/ui/editor_print.cpp
+    src/ui/editor_events.cpp
+    src/ui/editor_margins.cpp
+    src/ui/editor_search.cpp
+    src/ui/editor_lineops.cpp
+    src/ui/editor_completion.cpp
     src/ui/statusbar.cpp
     src/ui/searchdialog.cpp
     src/ui/searchresultspanel.cpp
     src/ui/incrementalsearchbar.cpp
     src/ui/preferencesdialog.cpp
-    src/ui/linenumberarea.cpp
     src/ui/fileexplorer.cpp
     src/ui/commandpalette.cpp
     src/ui/gitstatusdelegate.cpp
@@ -124,6 +128,7 @@ set(UI_SOURCES
 
 set(SYNTAX_SOURCES
     src/syntax/highlighter.cpp
+    src/syntax/lexercatalog.cpp
     src/syntax/languagemanager.cpp
 )
 
@@ -164,12 +169,12 @@ set(HEADERS
     src/ui/mainwindow.h
     src/ui/tabwidget.h
     src/ui/editor.h
+    src/ui/editorids.h
     src/ui/statusbar.h
     src/ui/searchdialog.h
     src/ui/searchresultspanel.h
     src/ui/incrementalsearchbar.h
     src/ui/preferencesdialog.h
-    src/ui/linenumberarea.h
     src/ui/fileexplorer.h
     src/ui/commandpalette.h
     src/ui/gitstatusdelegate.h
@@ -197,6 +202,7 @@ set(HEADERS
     src/ui/validationpanel.h
     src/ui/plugindialog.h
     src/syntax/highlighter.h
+    src/syntax/lexercatalog.h
     src/syntax/languagemanager.h
     src/utils/fileutils.h
     src/utils/settings.h
