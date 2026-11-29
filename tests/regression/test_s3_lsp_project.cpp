@@ -52,9 +52,11 @@ QStringList openedUris(const QString &log)
     return uris;
 }
 
-// Writes a file, making its parent directories first.
+// Writes a file, making its parent directories first. A path ending in '/'
+// is made a directory instead.
 bool writeTree(const QString &path, const QByteArray &bytes)
 {
+    if (path.endsWith(QLatin1Char('/'))) return QDir().mkpath(path);
     return QDir().mkpath(QFileInfo(path).absolutePath()) && regression::writeBytes(path, bytes);
 }
 
@@ -78,6 +80,8 @@ void TestS3Lsp::cppServerStartsOnlyInsideProject_data()
                                                              << true;
     // clangd 14 does not read build/compile_flags.txt, so neither does the editor.
     QTest::newRow("build/compile_flags.txt is no marker") << "build/compile_flags.txt" << "a.cpp" << false;
+    // clangd reads the marker as a file; a directory of that name is none.
+    QTest::newRow("compile_flags.txt is a directory") << "compile_flags.txt/" << "a.cpp" << false;
 }
 
 // The sentinel sits in a project of its own, so it always opens. Its didOpen
