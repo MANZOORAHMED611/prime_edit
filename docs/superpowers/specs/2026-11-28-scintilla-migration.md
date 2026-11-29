@@ -399,7 +399,7 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 
 #### 3.8.5 Split views and session
 
-- Move to Other View creates the new `Editor` on the same `Document`, so the buffer and undo are kept, and the old one is closed. The D5 lifetime guard is unchanged.
+- Move to Other View reparents the existing `Editor` widget into the other pane (today's mechanism), so the buffer and undo are kept (C6). *Amended 2026-11-29 (SB5):* the original wording (build a new `Editor`, close the old) conflicts with frozen assertions that hold the Editor pointer across the move (`test_t3_1_split:96`, `test_t3_2_save_ui:299`). D1 (a new view attaches without a SyncTarget) is tested directly in `test_s4_views`. The D5 lifetime guard is unchanged.
 - Session fold state: header line numbers, applied with `foldAt` after colourising (#5). Bookmarks: line numbers. Draft entries: unchanged keys, with `cursorPosition` in UTF-16 units and `scrollPosition` as the first visible line. These are the same meanings as today (verified: nothing reads either key back).
 
 #### 3.8.6 Clone to Other View — **out (F2)**
