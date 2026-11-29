@@ -394,7 +394,8 @@ private:
     bool anySaveableModified() const;
     void syncEncodingMenu(bool convertible);
     Editor *convertibleEditor();
-    QString partialViewNotice(const Document *doc) const;
+    QString partialViewNotice(const Document *doc) const;   // mainwindow_views.cpp
+    QString partialViewReason(const Document *doc) const;
 
     // Encoding tools (spec D6, D11)
     enum class UnmappableChoice { Cancel, Replace, SaveUtf8 };

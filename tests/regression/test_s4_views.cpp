@@ -233,7 +233,8 @@ void TestS4Views::statusBarLengthAndLines()
     moveTo(editor, 2);
     QTRY_COMPARE(statusLabel(mw, QStringLiteral("Length :")), QStringLiteral("Length : 5    Lines : 2"));
     keyChord(editor, Qt::Key_End, Qt::ControlModifier);
-    typeText(editor, QStringLiteral("\nc"));
+    keyChord(editor, Qt::Key_Return);
+    typeText(editor, QStringLiteral("c"));
     QTRY_COMPARE(statusLabel(mw, QStringLiteral("Length :")), QStringLiteral("Length : 7    Lines : 3"));
 }
 
