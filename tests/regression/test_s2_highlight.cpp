@@ -18,6 +18,9 @@
 #include <QDir>
 #include <QFont>
 
+#include <algorithm>
+#include <cmath>
+
 using namespace EditorIds;
 
 namespace {
@@ -68,6 +71,28 @@ struct Fixture {
 // Byte offset of a token in an ASCII sample.
 int at(const QString &text, const QString &token) { return int(text.indexOf(token)); }
 
+// WCAG 2.x relative luminance and contrast ratio.
+double luminance(const QColor &c)
+{
+    auto lin = [](double v) { return v <= 0.03928 ? v / 12.92 : std::pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * lin(c.redF()) + 0.7152 * lin(c.greenF()) + 0.0722 * lin(c.blueF());
+}
+
+double contrast(const QColor &a, const QColor &b)
+{
+    const double la = luminance(a), lb = luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+// Notepad++ last, after a theme that forces the selected text colour, so a
+// case walking the list also proves the forced colour is cleared on a switch.
+QVector<Theme> builtInThemes()
+{
+    return {Theme::defaultLight(), Theme::defaultDark(), Theme::olive(),
+            Theme::solarizedLight(), Theme::solarizedDark(), Theme::monokai(),
+            Theme::dracula(), Theme::nord(), Theme::notepadpp()};
+}
+
 } // namespace
 
 class TestS2Highlight : public QObject
@@ -90,6 +115,8 @@ private slots:
     void arabicFallbackFontsRegistered();
     void colourEmojiFallbackRegisteredLast();
     void secondarySelectionUsesThemeColour();
+    void selectionTextFollowsThemeRule();
+    void notepadppSelectionMatchesNotepadpp();
 };
 
 void TestS2Highlight::initTestCase()
@@ -356,6 +383,47 @@ void TestS2Highlight::secondarySelectionUsesThemeColour()
                                 .arg(colour & 0xFFFFFFFF, 8, 16, QChar('0')).arg(expected, 8, 16, QChar('0'))));
     }
     ThemeManager::instance().applyTheme(QStringLiteral("Default Light"));
+}
+
+// SC7-T gate F2: 1.0.2 drew selected text in the theme's selectionForeground.
+// Rule: a theme with a valid selectionForeground forces it on every selection
+// kind; a theme without one (Notepad++, as in Notepad++ itself) keeps the
+// syntax colours, so its selection text elements are left unset.
+void TestS2Highlight::selectionTextFollowsThemeRule()
+{
+    const int elements[] = {SC_ELEMENT_SELECTION_TEXT, SC_ELEMENT_SELECTION_ADDITIONAL_TEXT,
+                            SC_ELEMENT_SELECTION_SECONDARY_TEXT, SC_ELEMENT_SELECTION_INACTIVE_TEXT};
+    Fixture f(QStringLiteral("// note\nconst char *s = \"str\";\n"), QStringLiteral("cpp"));
+    for (const Theme &theme : builtInThemes()) {
+        ThemeManager::instance().applyTheme(theme);
+        const bool forced = theme.selectionForeground.isValid();
+        const sptr_t expected = bgr(theme.selectionForeground) | (sptr_t(0xFF) << 24);
+        for (int element : elements) {
+            const QString where = QString("%1, element %2").arg(theme.name).arg(element);
+            QVERIFY2((msg(f.editor, SCI_GETELEMENTISSET, element) != 0) == forced, qPrintable(where));
+            if (forced)
+                QVERIFY2((msg(f.editor, SCI_GETELEMENTCOLOUR, element) & 0xFFFFFFFF) == expected, qPrintable(where));
+        }
+        if (forced) {
+            // Contrast sanity: a forced selected-text colour must stay readable.
+            const double ratio = contrast(theme.selectionForeground, theme.selectionBackground);
+            QVERIFY2(ratio >= 3.0, qPrintable(QString("%1: %2:1").arg(theme.name).arg(ratio)));
+        }
+    }
+    ThemeManager::instance().applyTheme(QStringLiteral("Default Light"));
+}
+
+// Notepad++'s own default (PowerEditor/src/stylers.model.xml, GlobalStyles
+// "Selected text colour": bgColor C0C0C0, its fgColor locked unless
+// enableSelectFgColor.xml exists), so selected text keeps syntax colours.
+void TestS2Highlight::notepadppSelectionMatchesNotepadpp()
+{
+    const Theme npp = Theme::notepadpp();
+    QCOMPARE(npp.selectionBackground, QColor(QStringLiteral("#c0c0c0")));
+    QVERIFY(!npp.selectionForeground.isValid());
+    QVERIFY(contrast(npp.foreground, npp.selectionBackground) >= 4.5);
+    // Export and re-import must not turn "keep syntax colours" into black.
+    QVERIFY(!Theme::fromJson(npp.toJson()).selectionForeground.isValid());
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestS2Highlight)
