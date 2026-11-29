@@ -3,6 +3,7 @@
 // UTF-8 and line-ending passes against the QString code they replace, the B2
 // save ordering, and modified tracking (I2) on the Scintilla save point.
 #include "support.h"
+#include "s1_support.h"
 
 #include "core/document.h"
 #include "core/textbuffer.h"
@@ -24,74 +25,6 @@ QByteArray bufferBytes(TextBuffer *buffer)
     return QByteArray(buffer->bufferPointer(), buffer->length());
 }
 
-// Reference copies of Document::detectLineEnding and normalizeLineEndings at
-// the task base (document.cpp:695-753 on a92dcec), the QString code the byte
-// passes replace.
-struct RefCounts {
-    qint64 crlf = 0, lf = 0, cr = 0;
-};
-
-RefCounts referenceCounts(const QString &text)
-{
-    RefCounts c;
-    for (qint64 i = 0; i < text.length(); ++i) {
-        if (text[i] == '\r') {
-            if (i + 1 < text.length() && text[i + 1] == '\n') {
-                ++c.crlf;
-                ++i;
-            } else {
-                ++c.cr;
-            }
-        } else if (text[i] == '\n') {
-            ++c.lf;
-        }
-    }
-    return c;
-}
-
-Document::LineEnding referenceEnding(const RefCounts &c, Document::LineEnding fallback)
-{
-    if (c.crlf + c.lf + c.cr == 0) return fallback;
-    if (c.crlf >= c.lf && c.crlf >= c.cr) return Document::Windows;
-    if (c.cr > c.lf) return Document::ClassicMac;
-    return Document::Unix;
-}
-
-QString referenceNormalize(const QString &text, Document::LineEnding target)
-{
-    const QString ending = target == Document::Windows ? "\r\n"
-                         : target == Document::ClassicMac ? "\r" : "\n";
-    QString result;
-    for (qint64 i = 0; i < text.length(); ++i) {
-        if (text[i] == '\r') {
-            result.append(ending);
-            if (i + 1 < text.length() && text[i + 1] == '\n')
-                ++i;
-        } else if (text[i] == '\n') {
-            result.append(ending);
-        } else {
-            result.append(text[i]);
-        }
-    }
-    return result;
-}
-
-// /proc/self/clear_refs "5" resets VmHWM to the current RSS, so VmHWM read
-// afterwards is the peak of what ran in between, freed allocations included.
-qint64 peakRssKiB()
-{
-    QFile status(QStringLiteral("/proc/self/status"));
-    const QByteArray all = status.open(QIODevice::ReadOnly) ? status.readAll() : QByteArray();
-    const qsizetype at = all.indexOf("VmHWM:");
-    return at < 0 ? -1 : all.mid(at + 6, all.indexOf('\n', at) - at - 6).trimmed().split(' ').first().toLongLong();
-}
-
-bool resetPeakRss()
-{
-    QFile refs(QStringLiteral("/proc/self/clear_refs"));
-    return refs.open(QIODevice::WriteOnly) && refs.write("5") == 1;
-}
-
 QString loadedDocText(Document &doc, const QString &path, const QByteArray &bytes)
 {
     if (!regression::writeBytes(path, bytes) || !doc.load(path))
@@ -110,6 +43,7 @@ private slots:
     void bufferEditsUndoAndReadOnly();
     void bufferUtf16Positions();
     void saveFastPathWritesBufferBytesWithoutCopy();
+    void bomSaveCopiesTextOnce();
     void strictValidationMatchesLosslessDecode();
     void byteEolPassesMatchQStringPath();
     void byteEolPassesMatchDocumentLoad();
@@ -225,22 +159,37 @@ void TestS1Buffer::saveFastPathWritesBufferBytesWithoutCopy()
     QVERIFY(doc.buffer());
     QCOMPARE(regression::readBytes(small), bufferBytes(doc.buffer()));
 
-    {
-        QString text;
-        const QString line = QStringLiteral("0123456789 the quick brown fox jumps over it\n");
-        text.reserve(40 * 1024 * 1024 + line.size());
-        while (text.size() < 40 * 1024 * 1024)
-            text += line;
-        doc.setText(text);
-    }
+    fillFortyMiB(doc);
     QCOMPARE(doc.saveAs(dir.filePath("warm.txt")), SaveResult::Ok);
-    QVERIFY(resetPeakRss());
-    const qint64 before = peakRssKiB();
-    QCOMPARE(doc.saveAs(dir.filePath("big.txt")), SaveResult::Ok);
-    const qint64 peakDelta = peakRssKiB() - before;
+    const qint64 peakDelta = savePeakKiB(doc, dir.filePath("big.txt"));
     qInfo("40 MiB save: peak RSS delta %lld KiB", peakDelta);
-    QVERIFY2(peakDelta < 1024, qPrintable(QString("peak delta %1 KiB").arg(peakDelta)));
+    QVERIFY2(peakDelta >= 0 && peakDelta < 1024, qPrintable(QString("peak delta %1 KiB").arg(peakDelta)));
     QCOMPARE(QFileInfo(dir.filePath("big.txt")).size(), doc.buffer()->length());
+}
+
+// Case 2, spec 3.4 step 2: a UTF-8-BOM save copies the text once, with LF
+// (BOM + view) and with CRLF (the BOM written into the converted bytes).
+void TestS1Buffer::bomSaveCopiesTextOnce()
+{
+    regression::TempDir dir;
+    Document doc;
+    fillFortyMiB(doc);
+    doc.setEncoding(QStringLiteral("UTF-8-BOM"));
+    const qint64 n = doc.buffer()->length();
+    const qint64 lfs = std::count(doc.buffer()->bufferPointer(), doc.buffer()->bufferPointer() + n, '\n');
+    const qint64 limitKiB = n * 5 / 4 / 1024;
+    const QString path = dir.filePath("bom.txt");
+    for (Document::LineEnding ending : {Document::Unix, Document::Windows}) {
+        doc.setLineEnding(ending);
+        QCOMPARE(doc.saveAs(path), SaveResult::Ok);
+        const qint64 peakDelta = savePeakKiB(doc, path);
+        qInfo("40 MiB UTF-8-BOM save, ending %d: peak RSS delta %lld KiB (limit %lld)", int(ending), peakDelta, limitKiB);
+        QVERIFY2(peakDelta >= 0 && peakDelta < limitKiB, qPrintable(QString("peak delta %1 KiB").arg(peakDelta)));
+        QCOMPARE(QFileInfo(path).size(), 3 + n + (ending == Document::Windows ? lfs : 0));
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        QCOMPARE(file.read(4), QByteArray("\xEF\xBB\xBF" "0"));
+    }
 }
 
 // Case 3: strict validation equals the lossless verdict of TextCodec's UTF-8
