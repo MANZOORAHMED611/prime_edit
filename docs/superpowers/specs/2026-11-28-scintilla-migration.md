@@ -449,7 +449,7 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
     - at 12 MiB: max 48 ms (borderline);
     - at 8 MiB: median 21 ms, max 33 ms, retained 41 MB after 20 rounds;
     - at 4 MiB: max 23 ms.
-  - At 8 MiB, a full 12-run re-measure failed (f) in 4 runs, all on the first keystroke (43–73 ms): with the cap, a whole-buffer selection above the cap is not copied, so the first Shift+Right makes the first 8 MiB copy cold. The base pays the same cold copy whenever a selection first grows to that size; the machine was heavily loaded (load 16–46 on 80 cores).
+  - At 8 MiB, a full 12-run re-measure failed (f) in 4 runs, each over the limit on the first keystroke (first keystrokes 43–56 ms; one later keystroke 72.6 ms): with the cap, a whole-buffer selection above the cap is not copied, so the first Shift+Right makes the first 8 MiB copy cold. The base pays the same cold copy whenever a selection first grows to that size; the machine was heavily loaded (load 16–46 on 80 cores).
   - 4 MiB halves that first copy (swept warm max 23 ms). It is far below `MEDIUM_FILE_THRESHOLD` (20 MiB), so Select All on any Medium or Large document is never copied. A selection of up to 4 MiB behaves as today; Select All in a Small file of 4–20 MiB is over the cap. Losing middle-click paste for 4–20 MiB selections is accepted (Ctrl+C still copies any size).
 - **Why not a lazy QMimeData.**
   - A PRIMARY-watching clipboard manager (Klipper, GPaste, CopyQ) asks for the data on every change, so lazy data would still be built.

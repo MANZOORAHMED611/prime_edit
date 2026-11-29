@@ -26,7 +26,7 @@ On a platform where `QClipboard::supportsSelection()` is true:
   +174,872 KiB), and it stays raised while the selection exists.
 - With a selection of about 16 MiB, each Shift+Arrow that changes the selection
   took 72–103 ms from key press to paint, against about 9 ms when nothing is
-  copied. At 8 MiB the first such copy (into cold memory) still took 43–73 ms;
+  copied. At 8 MiB the first such copy (into cold memory) still took 43–56 ms;
   later ones took about 21–34 ms (median).
 
 ## Cause
