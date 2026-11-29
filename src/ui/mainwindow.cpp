@@ -788,7 +788,9 @@ Editor *MainWindow::openFile(const QString &filePath)
         return existing;
     }
 
+    QApplication::setOverrideCursor(Qt::WaitCursor);  // spec 3.10: a large view loads for seconds
     Document *doc = DocumentManager::instance().openDocument(path);
+    QApplication::restoreOverrideCursor();
     if (!doc) {
         QMessageBox::warning(this, tr("Error"), tr("Could not open file: %1").arg(path));
         return nullptr;
