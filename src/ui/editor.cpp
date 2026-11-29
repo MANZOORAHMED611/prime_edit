@@ -108,10 +108,6 @@ void Editor::setupView()
     send(SCI_SETRECTANGULARSELECTIONMODIFIER, SCMOD_ALT);
     send(SCI_SETMOUSEDWELLTIME, 500);
     send(SCI_SETIDLESTYLING, SC_IDLESTYLING_TOVISIBLE);
-    // Keep the visible lines' layouts between paints (Notepad++ does the same),
-    // so a selection change or caret blink repaints without laying out every
-    // visible line again.
-    send(SCI_SETLAYOUTCACHE, SC_CACHE_PAGE);
     send(SCI_SETAUTOMATICFOLD, SC_AUTOMATICFOLD_SHOW | SC_AUTOMATICFOLD_CLICK | SC_AUTOMATICFOLD_CHANGE);
     send(SCI_SETFOLDFLAGS, SC_FOLDFLAG_LINEAFTER_CONTRACTED);
     send(SCI_SETSCROLLWIDTHTRACKING, 1);
