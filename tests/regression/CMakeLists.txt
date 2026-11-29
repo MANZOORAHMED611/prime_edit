@@ -30,6 +30,7 @@ set(REGRESSION_SUITES
     test_s1_load
     test_s2_editor
     test_s2_highlight
+    test_s3_lsp
     test_s5_rtl
 )
 
@@ -57,6 +58,8 @@ endforeach()
 
 # test_s2_editor is split in two halves sharing one header (500-line limit).
 target_sources(test_s2_editor PRIVATE test_s2_editor.h test_s2_editor_rows.cpp)
+# test_s3_lsp is also its own fake LSP server (--fake-lsp), kept in a second file.
+target_sources(test_s3_lsp PRIVATE test_s3_lsp.h test_s3_lsp_server.cpp)
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file

@@ -10,6 +10,61 @@
 #include <QFileInfo>
 #include <QToolTip>
 #include <QCursor>
+#include <QSet>
+
+namespace {
+
+QString editorUri(Editor *editor)
+{
+    if (!editor || !editor->document()) return QString();
+    QString path = editor->document()->filePath();
+    if (path.isEmpty()) return QString();
+    return QStringLiteral("file://") + path;
+}
+
+// The client's results for one editor: diagnostics, hover, definition and
+// completion. Called once per opened editor, so each connection is made once
+// per editor and dies with it. No Qt::UniqueConnection: from Qt 6.3 it is
+// refused for a lambda and the connection is never made (Qt 6.2 ignored it).
+// Every editor on the client hears each definition result, so only the
+// current one, where Go to Definition is invoked, acts on it.
+void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
+{
+    QObject::connect(client, &LSPClient::diagnosticsPublished,
+            editor, [editor](const QString &diagUri,
+                             const QVector<Diagnostic> &diagnostics) {
+        if (diagUri == editorUri(editor)) {
+            editor->setDiagnostics(diagnostics);
+        }
+    });
+
+    QObject::connect(client, &LSPClient::hoverResult,
+            editor, [editor](const QString &content) {
+        if (!content.isEmpty()) {
+            QToolTip::showText(QCursor::pos(), content, editor);
+        }
+    });
+
+    QObject::connect(client, &LSPClient::definitionResult,
+            editor, [editor, window](const Location &location) {
+        if (window->currentEditor() != editor) return;
+        QString path = location.uri;
+        if (path.startsWith("file://")) path = path.mid(7);
+        if (path.isEmpty()) return;
+        window->openFile(path);
+        Editor *e = window->currentEditor();
+        if (e) e->goToLine(location.line + 1);
+    });
+
+    QObject::connect(client, &LSPClient::completionResult,
+            editor, [editor](const QVector<CompletionItem> &items) {
+        if (!items.isEmpty()) {
+            editor->showLSPCompletions(items);
+        }
+    });
+}
+
+} // namespace
 
 LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
     : QObject(parent), m_mainWindow(mainWindow)
@@ -22,10 +77,7 @@ LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
 
 QString LSPBridge::fileUri(Editor *editor) const
 {
-    if (!editor || !editor->document()) return QString();
-    QString path = editor->document()->filePath();
-    if (path.isEmpty()) return QString();
-    return QStringLiteral("file://") + path;
+    return editorUri(editor);
 }
 
 QString LSPBridge::languageId(Editor *editor) const
@@ -60,9 +112,11 @@ LSPClient *LSPBridge::clientForEditor(Editor *editor)
     return LSPManager::instance().clientForLanguage(lang);
 }
 
+// Spec 3.8.1: the client tracks the document from didOpen on, and a LargeFile
+// document gets no server at all. Any edit restarts the debounce.
 void LSPBridge::onEditorOpened(Editor *editor)
 {
-    if (!editor || !editor->document()) return;
+    if (!editor || !editor->document() || editor->document()->isPartialView()) return;
 
     QString lang = editor->document()->language();
     if (!LSPManager::instance().hasServerForLanguage(lang)) return;
@@ -75,50 +129,10 @@ void LSPBridge::onEditorOpened(Editor *editor)
     auto connectWhenReady = [this, editor, client]() {
         QString uri = fileUri(editor);
         if (uri.isEmpty()) return;
-        client->didOpen(uri, languageId(editor),
-                        editor->toPlainText());
-
-        // Diagnostics
-        connect(client, &LSPClient::diagnosticsPublished,
-                editor, [editor, this](const QString &diagUri,
-                                       const QVector<Diagnostic> &diagnostics) {
-            if (diagUri == fileUri(editor)) {
-                editor->setDiagnostics(diagnostics);
-            }
-        }, Qt::UniqueConnection);
-
-        // Hover
-        connect(client, &LSPClient::hoverResult,
-                editor, [editor](const QString &content) {
-            if (!content.isEmpty()) {
-                QToolTip::showText(QCursor::pos(), content, editor);
-            }
-        }, Qt::UniqueConnection);
-
-        // Definition
-        connect(client, &LSPClient::definitionResult,
-                this, [this](const Location &location) {
-            QString path = location.uri;
-            if (path.startsWith("file://")) path = path.mid(7);
-            if (path.isEmpty()) return;
-            m_mainWindow->openFile(path);
-            Editor *e = m_mainWindow->currentEditor();
-            if (e) e->goToLine(location.line + 1);
-        }, Qt::UniqueConnection);
-
-        // Completion
-        connect(client, &LSPClient::completionResult,
-                editor, [editor](const QVector<CompletionItem> &items) {
-            if (!items.isEmpty()) {
-                editor->showLSPCompletions(items);
-            }
-        }, Qt::UniqueConnection);
-
-        // References (handled by MainWindow via signal)
-        connect(client, &LSPClient::referencesResult,
-                this, [](const QVector<Location> &locations) {
-            Q_UNUSED(locations);
-        }, Qt::UniqueConnection);
+        if (!client->openDocument(editor->document(), uri, languageId(editor))) return;
+        connect(editor, &Editor::textChanged, &m_changeTimer,
+                QOverload<>::of(&QTimer::start), Qt::UniqueConnection);
+        connectResults(client, editor, m_mainWindow);
     };
 
     if (client->isInitialized()) {
@@ -159,14 +173,17 @@ void LSPBridge::onEditorSaved(Editor *editor)
     }
 }
 
+// The debounce fired: flush every tracked document, not only the active
+// editor's, because one command can edit background documents too (a
+// replace-all across open documents, npp-qw1). Each client also flushes
+// before every request it sends.
 void LSPBridge::onTextChanged()
 {
-    if (!m_activeEditor) return;
-    LSPClient *client = clientForEditor(m_activeEditor);
-    if (!client) return;
-
-    QString uri = fileUri(m_activeEditor);
-    if (!uri.isEmpty()) {
-        client->didChange(uri, m_activeEditor->toPlainText());
+    QSet<LSPClient *> clients;
+    for (Editor *editor : m_mainWindow->allEditors()) {
+        if (LSPClient *client = clientForEditor(editor))
+            clients.insert(client);
     }
+    for (LSPClient *client : clients)
+        client->flushChanges();
 }
