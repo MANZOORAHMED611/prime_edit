@@ -23,8 +23,12 @@ QString editorUri(Editor *editor)
 }
 
 // The client's results for one editor: diagnostics, hover, definition and
-// completion. context owns the definition connection.
-void connectResults(QObject *context, LSPClient *client, Editor *editor, MainWindow *window)
+// completion. Called once per opened editor, so each connection is made once
+// per editor and dies with it. No Qt::UniqueConnection: from Qt 6.3 it is
+// refused for a lambda and the connection is never made (Qt 6.2 ignored it).
+// Every editor on the client hears each definition result, so only the
+// current one, where Go to Definition is invoked, acts on it.
+void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
 {
     QObject::connect(client, &LSPClient::diagnosticsPublished,
             editor, [editor](const QString &diagUri,
@@ -32,31 +36,32 @@ void connectResults(QObject *context, LSPClient *client, Editor *editor, MainWin
         if (diagUri == editorUri(editor)) {
             editor->setDiagnostics(diagnostics);
         }
-    }, Qt::UniqueConnection);
+    });
 
     QObject::connect(client, &LSPClient::hoverResult,
             editor, [editor](const QString &content) {
         if (!content.isEmpty()) {
             QToolTip::showText(QCursor::pos(), content, editor);
         }
-    }, Qt::UniqueConnection);
+    });
 
     QObject::connect(client, &LSPClient::definitionResult,
-            context, [window](const Location &location) {
+            editor, [editor, window](const Location &location) {
+        if (window->currentEditor() != editor) return;
         QString path = location.uri;
         if (path.startsWith("file://")) path = path.mid(7);
         if (path.isEmpty()) return;
         window->openFile(path);
         Editor *e = window->currentEditor();
         if (e) e->goToLine(location.line + 1);
-    }, Qt::UniqueConnection);
+    });
 
     QObject::connect(client, &LSPClient::completionResult,
             editor, [editor](const QVector<CompletionItem> &items) {
         if (!items.isEmpty()) {
             editor->showLSPCompletions(items);
         }
-    }, Qt::UniqueConnection);
+    });
 }
 
 } // namespace
@@ -127,7 +132,7 @@ void LSPBridge::onEditorOpened(Editor *editor)
         if (!client->openDocument(editor->document(), uri, languageId(editor))) return;
         connect(editor, &Editor::textChanged, &m_changeTimer,
                 QOverload<>::of(&QTimer::start), Qt::UniqueConnection);
-        connectResults(this, client, editor, m_mainWindow);
+        connectResults(client, editor, m_mainWindow);
     };
 
     if (client->isInitialized()) {
