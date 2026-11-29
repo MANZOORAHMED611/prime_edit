@@ -128,6 +128,7 @@ set(UI_SOURCES
 
 set(SYNTAX_SOURCES
     src/syntax/highlighter.cpp
+    src/syntax/jsonrulelexer.cpp
     src/syntax/lexercatalog.cpp
     src/syntax/languagemanager.cpp
 )
@@ -202,6 +203,7 @@ set(HEADERS
     src/ui/validationpanel.h
     src/ui/plugindialog.h
     src/syntax/highlighter.h
+    src/syntax/jsonrulelexer.h
     src/syntax/lexercatalog.h
     src/syntax/languagemanager.h
     src/utils/fileutils.h
