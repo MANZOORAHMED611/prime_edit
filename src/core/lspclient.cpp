@@ -1,4 +1,5 @@
 #include "lspclient.h"
+#include "document.h"
 #include <QJsonArray>
 #include <QDebug>
 #include <QFileInfo>
@@ -90,27 +91,58 @@ void LSPClient::didOpen(const QString &uri, const QString &languageId, const QSt
     textDocument["text"] = text;
     params["textDocument"] = textDocument;
 
+    // The first didChange then carries version 2.
+    m_documentVersions[uri] = 1;
     sendNotification("textDocument/didOpen", params);
 }
 
 void LSPClient::didChange(const QString &uri, const QString &text)
 {
-    if (!m_initialized) return;
+    if (!m_initialized || m_syncKind == LspSyncKind::None) return;
 
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    int version = ++m_documentVersions[uri];
-    textDocument["version"] = version;
-    params["textDocument"] = textDocument;
+    LspContentChange whole;
+    whole.full = true;
+    whole.text = text;
+    sendNotification("textDocument/didChange",
+                     didChangeParams(uri, ++m_documentVersions[uri], {whole}));
+}
 
+void LSPClient::didChange(const QString &uri, const QVector<LspContentChange> &changes)
+{
+    if (!m_initialized || m_syncKind == LspSyncKind::None || changes.isEmpty()) return;
+
+    sendNotification("textDocument/didChange",
+                     didChangeParams(uri, ++m_documentVersions[uri], changes));
+}
+
+// LSP 3.17 DidChangeTextDocumentParams. A change with a range replaces that
+// range; one without replaces the whole text. Positions are UTF-16.
+QJsonObject LSPClient::didChangeParams(const QString &uri, int version,
+                                       const QVector<LspContentChange> &changes)
+{
     QJsonArray contentChanges;
-    QJsonObject change;
-    change["text"] = text;
-    contentChanges.append(change);
-    params["contentChanges"] = contentChanges;
+    for (const LspContentChange &change : changes) {
+        QJsonObject event{{"text", change.text}};
+        if (!change.full) {
+            event["range"] = QJsonObject{
+                {"start", QJsonObject{{"line", change.startLine}, {"character", change.startChar}}},
+                {"end", QJsonObject{{"line", change.endLine}, {"character", change.endChar}}}};
+        }
+        contentChanges.append(event);
+    }
+    return QJsonObject{{"textDocument", QJsonObject{{"uri", uri}, {"version", version}}},
+                       {"contentChanges", contentChanges}};
+}
 
-    sendNotification("textDocument/didChange", params);
+// textDocumentSync is a TextDocumentSyncKind number or an options object
+// whose change member is one; anything else syncs nothing.
+LspSyncKind LSPClient::parseSyncKind(const QJsonObject &serverCapabilities)
+{
+    const QJsonValue sync = serverCapabilities["textDocumentSync"];
+    const int kind = sync.isObject() ? sync.toObject()["change"].toInt() : sync.toInt();
+    if (kind == 2) return LspSyncKind::Incremental;
+    if (kind == 1) return LspSyncKind::Full;
+    return LspSyncKind::None;
 }
 
 void LSPClient::didClose(const QString &uri)
@@ -122,6 +154,7 @@ void LSPClient::didClose(const QString &uri)
     textDocument["uri"] = uri;
     params["textDocument"] = textDocument;
 
+    m_documentVersions.remove(uri);
     sendNotification("textDocument/didClose", params);
 }
 
@@ -137,95 +170,104 @@ void LSPClient::didSave(const QString &uri)
     sendNotification("textDocument/didSave", params);
 }
 
-void LSPClient::completion(const QString &uri, int line, int character)
+// A LargeFile document's buffer is a view, not the file (spec 3.8.1, 3.8.8).
+bool LSPClient::openDocument(Document *doc, const QString &uri, const QString &languageId)
+{
+    if (!m_initialized || !doc || uri.isEmpty() || doc->isPartialView()) return false;
+    if (m_openDocuments.count(doc)) return true;  // another view of an open document
+
+    didOpen(uri, languageId, doc->text());
+    OpenDocument &open = m_openDocuments[doc];
+    open.doc = doc;
+    open.uri = uri;
+    open.tracker = std::make_unique<LspChangeTracker>(doc->buffer());
+    connect(doc, &Document::bufferReplaced, this, [this, doc] { onBufferReplaced(doc); });
+    connect(doc, &QObject::destroyed, this, [this, doc] { forgetDocument(doc); });
+    return true;
+}
+
+const LspChangeTracker *LSPClient::trackerFor(const Document *doc) const
+{
+    const auto it = m_openDocuments.find(doc);
+    return it == m_openDocuments.end() ? nullptr : it->second.tracker.get();
+}
+
+// A load built a new buffer: send its whole text as one change with no range,
+// which incremental sync allows. A reload that made it a LargeFile closes it.
+void LSPClient::onBufferReplaced(Document *doc)
+{
+    const auto it = m_openDocuments.find(doc);
+    if (it == m_openDocuments.end()) return;
+    if (doc->isPartialView()) {
+        didClose(it->second.uri);
+        disconnect(doc, nullptr, this, nullptr);
+        m_openDocuments.erase(it);
+        return;
+    }
+    it->second.tracker->resetToFullText(doc->buffer(), doc->text());
+}
+
+// From QObject::destroyed: the Document part is gone, so only the key is used.
+void LSPClient::forgetDocument(const Document *doc)
+{
+    const auto it = m_openDocuments.find(doc);
+    if (it == m_openDocuments.end()) return;
+    didClose(it->second.uri);
+    m_openDocuments.erase(it);
+}
+
+void LSPClient::flushChanges()
+{
+    for (auto &entry : m_openDocuments)
+        flushDocument(entry.second);
+}
+
+void LSPClient::flushDocument(OpenDocument &open)
+{
+    if (!open.tracker->hasPending() || !open.doc) return;
+    const QVector<LspContentChange> changes = open.tracker->takePending();
+    if (m_syncKind == LspSyncKind::Incremental)
+        didChange(open.uri, changes);
+    else if (m_syncKind == LspSyncKind::Full)
+        didChange(open.uri, open.doc->text());
+}
+
+void LSPClient::sendPositionRequest(const QString &method, const QString &uri, int line, int character,
+                                    QJsonObject params)
 {
     if (!m_initialized) return;
 
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    params["textDocument"] = textDocument;
+    params["textDocument"] = QJsonObject{{"uri", uri}};
+    params["position"] = QJsonObject{{"line", line}, {"character", character}};
+    sendRequest(method, params);
+}
 
-    QJsonObject position;
-    position["line"] = line;
-    position["character"] = character;
-    params["position"] = position;
-
-    sendRequest("textDocument/completion", params);
+void LSPClient::completion(const QString &uri, int line, int character)
+{
+    sendPositionRequest("textDocument/completion", uri, line, character);
 }
 
 void LSPClient::hover(const QString &uri, int line, int character)
 {
-    if (!m_initialized) return;
-
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    params["textDocument"] = textDocument;
-
-    QJsonObject position;
-    position["line"] = line;
-    position["character"] = character;
-    params["position"] = position;
-
-    sendRequest("textDocument/hover", params);
+    sendPositionRequest("textDocument/hover", uri, line, character);
 }
 
 void LSPClient::gotoDefinition(const QString &uri, int line, int character)
 {
-    if (!m_initialized) return;
-
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    params["textDocument"] = textDocument;
-
-    QJsonObject position;
-    position["line"] = line;
-    position["character"] = character;
-    params["position"] = position;
-
-    sendRequest("textDocument/definition", params);
+    sendPositionRequest("textDocument/definition", uri, line, character);
 }
 
 void LSPClient::references(const QString &uri, int line, int character)
 {
-    if (!m_initialized) return;
-
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    params["textDocument"] = textDocument;
-
-    QJsonObject position;
-    position["line"] = line;
-    position["character"] = character;
-    params["position"] = position;
-
-    QJsonObject context;
-    context["includeDeclaration"] = true;
-    params["context"] = context;
-
-    sendRequest("textDocument/references", params);
+    sendPositionRequest("textDocument/references", uri, line, character,
+                        QJsonObject{{"context", QJsonObject{{"includeDeclaration", true}}}});
 }
 
 void LSPClient::rename(const QString &uri, int line, int character,
                        const QString &newName)
 {
-    if (!m_initialized) return;
-
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    params["textDocument"] = textDocument;
-
-    QJsonObject position;
-    position["line"] = line;
-    position["character"] = character;
-    params["position"] = position;
-    params["newName"] = newName;
-
-    sendRequest("textDocument/rename", params);
+    sendPositionRequest("textDocument/rename", uri, line, character,
+                        QJsonObject{{"newName", newName}});
 }
 
 bool LSPClient::isRunning() const
@@ -235,6 +277,10 @@ bool LSPClient::isRunning() const
 
 void LSPClient::sendRequest(const QString &method, const QJsonObject &params)
 {
+    // Every document request sees the server's text up to date (spec 3.8.1).
+    if (method.startsWith(QLatin1String("textDocument/")))
+        flushChanges();
+
     int id = m_nextId++;
     m_pendingRequests[id] = method;
 
@@ -243,17 +289,7 @@ void LSPClient::sendRequest(const QString &method, const QJsonObject &params)
     message["id"] = id;
     message["method"] = method;
     message["params"] = params;
-
-    QJsonDocument doc(message);
-    QByteArray content = doc.toJson(QJsonDocument::Compact);
-
-    QString header = QString("Content-Length: %1\r\n\r\n").arg(content.size());
-    QByteArray message_data = header.toUtf8() + content;
-
-    if (m_process && m_process->state() == QProcess::Running) {
-        m_process->write(message_data);
-        m_process->waitForBytesWritten();
-    }
+    writeMessage(message);
 }
 
 void LSPClient::sendNotification(const QString &method, const QJsonObject &params)
@@ -262,9 +298,12 @@ void LSPClient::sendNotification(const QString &method, const QJsonObject &param
     message["jsonrpc"] = "2.0";
     message["method"] = method;
     message["params"] = params;
+    writeMessage(message);
+}
 
-    QJsonDocument doc(message);
-    QByteArray content = doc.toJson(QJsonDocument::Compact);
+void LSPClient::writeMessage(const QJsonObject &message)
+{
+    QByteArray content = QJsonDocument(message).toJson(QJsonDocument::Compact);
 
     QString header = QString("Content-Length: %1\r\n\r\n").arg(content.size());
     QByteArray message_data = header.toUtf8() + content;
@@ -364,101 +403,68 @@ void LSPClient::processMessage(const QJsonObject &message)
     }
 }
 
+void LSPClient::handleInitializeResult(const QJsonObject &result)
+{
+    m_syncKind = parseSyncKind(result["capabilities"].toObject());
+    m_initialized = true;
+    sendNotification("initialized", QJsonObject());
+    emit initialized();
+}
+
+QVector<CompletionItem> LSPClient::parseCompletionItems(const QJsonValue &result)
+{
+    const QJsonArray array = result.isObject() ? result.toObject()["items"].toArray() : result.toArray();
+    QVector<CompletionItem> items;
+    for (const QJsonValue &val : array) {
+        QJsonObject obj = val.toObject();
+        CompletionItem item;
+        item.label = obj["label"].toString();
+        item.detail = obj["detail"].toString();
+        item.documentation = obj["documentation"].toString();
+        item.kind = obj["kind"].toInt();
+        items.append(item);
+    }
+    return items;
+}
+
+Location LSPClient::parseLocation(const QJsonObject &location)
+{
+    Location l;
+    l.uri = location["uri"].toString();
+    QJsonObject start = location["range"].toObject()["start"].toObject();
+    l.line = start["line"].toInt();
+    l.character = start["character"].toInt();
+    return l;
+}
+
 void LSPClient::handleResponse(const QJsonObject &response)
 {
     int id = response["id"].toInt();
     QString method = m_pendingRequests.take(id);
+    const QJsonValue result = response["result"];
 
     if (method == "initialize") {
-        m_initialized = true;
-        sendNotification("initialized", QJsonObject());
-        emit initialized();
+        handleInitializeResult(result.toObject());
     } else if (method == "textDocument/completion") {
-        QVector<CompletionItem> items;
-        QJsonValue result = response["result"];
-
-        if (result.isArray()) {
-            QJsonArray array = result.toArray();
-            for (const QJsonValue &val : array) {
-                QJsonObject obj = val.toObject();
-                CompletionItem item;
-                item.label = obj["label"].toString();
-                item.detail = obj["detail"].toString();
-                item.documentation = obj["documentation"].toString();
-                item.kind = obj["kind"].toInt();
-                items.append(item);
-            }
-        } else if (result.isObject()) {
-            QJsonObject obj = result.toObject();
-            QJsonArray itemsArray = obj["items"].toArray();
-            for (const QJsonValue &val : itemsArray) {
-                QJsonObject itemObj = val.toObject();
-                CompletionItem item;
-                item.label = itemObj["label"].toString();
-                item.detail = itemObj["detail"].toString();
-                item.documentation = itemObj["documentation"].toString();
-                item.kind = itemObj["kind"].toInt();
-                items.append(item);
-            }
-        }
-
-        emit completionResult(items);
+        emit completionResult(parseCompletionItems(result));
     } else if (method == "textDocument/hover") {
-        QJsonObject result = response["result"].toObject();
-        QJsonValue contents = result["contents"];
-
-        QString hoverText;
-        if (contents.isString()) {
-            hoverText = contents.toString();
-        } else if (contents.isObject()) {
-            hoverText = contents.toObject()["value"].toString();
-        }
-
-        emit hoverResult(hoverText);
+        QJsonValue contents = result.toObject()["contents"];
+        emit hoverResult(contents.isObject() ? contents.toObject()["value"].toString() : contents.toString());
     } else if (method == "textDocument/definition") {
-        QJsonValue result = response["result"];
-        Location location;
-        if (result.isArray()) {
-            QJsonArray arr = result.toArray();
-            if (!arr.isEmpty()) {
-                QJsonObject loc = arr.first().toObject();
-                location.uri = loc["uri"].toString();
-                QJsonObject range = loc["range"].toObject();
-                QJsonObject start = range["start"].toObject();
-                location.line = start["line"].toInt();
-                location.character = start["character"].toInt();
-            }
-        } else if (result.isObject()) {
-            QJsonObject loc = result.toObject();
-            location.uri = loc["uri"].toString();
-            QJsonObject range = loc["range"].toObject();
-            QJsonObject start = range["start"].toObject();
-            location.line = start["line"].toInt();
-            location.character = start["character"].toInt();
-        }
+        // A Location, a Location[] (the first is used) or null.
+        const QJsonArray arr = result.toArray();
+        const QJsonObject first = arr.isEmpty() ? QJsonObject() : arr.first().toObject();
+        Location location = parseLocation(result.isArray() ? first : result.toObject());
         if (!location.uri.isEmpty()) {
             emit definitionResult(location);
         }
     } else if (method == "textDocument/references") {
         QVector<Location> locations;
-        QJsonValue result = response["result"];
-        if (result.isArray()) {
-            QJsonArray arr = result.toArray();
-            for (const QJsonValue &val : arr) {
-                QJsonObject loc = val.toObject();
-                Location l;
-                l.uri = loc["uri"].toString();
-                QJsonObject range = loc["range"].toObject();
-                QJsonObject start = range["start"].toObject();
-                l.line = start["line"].toInt();
-                l.character = start["character"].toInt();
-                locations.append(l);
-            }
-        }
+        for (const QJsonValue &val : result.toArray())
+            locations.append(parseLocation(val.toObject()));
         emit referencesResult(locations);
     } else if (method == "textDocument/rename") {
-        QJsonObject result = response["result"].toObject();
-        emit renameResult(result);
+        emit renameResult(result.toObject());
     }
 }
 
@@ -489,55 +495,4 @@ void LSPClient::handleNotification(const QString &method, const QJsonObject &par
 
         emit diagnosticsPublished(uri, diagnostics);
     }
-}
-
-// Step 1 (spec 5.2 rule 1): placeholder bodies so test_s3_lsp builds and fails.
-
-void LSPClient::didChange(const QString &uri, const QVector<LspContentChange> &changes)
-{
-    Q_UNUSED(uri);
-    Q_UNUSED(changes);
-}
-
-bool LSPClient::openDocument(Document *doc, const QString &uri, const QString &languageId)
-{
-    Q_UNUSED(doc);
-    Q_UNUSED(uri);
-    Q_UNUSED(languageId);
-    return false;
-}
-
-const LspChangeTracker *LSPClient::trackerFor(const Document *doc) const
-{
-    Q_UNUSED(doc);
-    return nullptr;
-}
-
-void LSPClient::flushChanges()
-{
-}
-
-LspSyncKind LSPClient::parseSyncKind(const QJsonObject &serverCapabilities)
-{
-    Q_UNUSED(serverCapabilities);
-    return LspSyncKind::None;
-}
-
-QJsonObject LSPClient::didChangeParams(const QString &uri, int version,
-                                       const QVector<LspContentChange> &changes)
-{
-    Q_UNUSED(uri);
-    Q_UNUSED(version);
-    Q_UNUSED(changes);
-    return {};
-}
-
-void LSPClient::onBufferReplaced(Document *doc)
-{
-    Q_UNUSED(doc);
-}
-
-void LSPClient::forgetDocument(const Document *doc)
-{
-    Q_UNUSED(doc);
 }

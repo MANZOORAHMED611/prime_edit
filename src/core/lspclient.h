@@ -111,6 +111,12 @@ private:
     void handleNotification(const QString &method, const QJsonObject &params);
 
     QJsonObject parseMessage(const QByteArray &data);
+    void writeMessage(const QJsonObject &message);
+    void sendPositionRequest(const QString &method, const QString &uri, int line, int character,
+                             QJsonObject params = QJsonObject());
+    void handleInitializeResult(const QJsonObject &result);
+    static QVector<CompletionItem> parseCompletionItems(const QJsonValue &result);
+    static Location parseLocation(const QJsonObject &location);
 
     struct OpenDocument {
         QPointer<Document> doc;
@@ -119,6 +125,7 @@ private:
     };
     void onBufferReplaced(Document *doc);
     void forgetDocument(const Document *doc);
+    void flushDocument(OpenDocument &open);
 
     QProcess *m_process;
     QString m_serverCommand;
