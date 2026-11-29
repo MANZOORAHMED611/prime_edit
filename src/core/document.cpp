@@ -12,7 +12,11 @@
 #include <QSaveFile>
 #include "textcodec.h"
 
+#include "utf8scan.h"
+
 #include <cerrno>
+#include <cstring>
+#include <limits>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -29,134 +33,253 @@ QString detectedEncoding(const QByteArray &data)
 
 } // namespace
 
+namespace {
+
+constexpr qint64 kPreviewBytes = 2 * 1024 * 1024;
+constexpr qint64 kProbeBytes = 8192;
+constexpr qint64 kReflowWidth = 4096;
+const QByteArray kUtf8Bom("\xEF\xBB\xBF", 3);
+
+// Load peak above the baseline per byte of file (spec 3.5.2, R1-7): the read
+// array plus the buffer, or for legacy encodings the array, the UTF-16 text
+// and the UTF-8 re-encode at once.
+double peakFactor(Document::FileMode mode, const QString &encoding)
+{
+    if (encoding.startsWith(QLatin1String("UTF-16"), Qt::CaseInsensitive))
+        return 3.5;
+    if (!encoding.startsWith(QLatin1String("UTF-8"), Qt::CaseInsensitive))
+        return 5.0;
+    return mode == Document::SmallFile ? 3.40 : 2.39;
+}
+
+// 60 % of MemAvailable, read at open. No reading, no limit.
+qint64 automaticBudget()
+{
+    QFile meminfo(QStringLiteral("/proc/meminfo"));
+    if (meminfo.open(QIODevice::ReadOnly)) {
+        for (const QByteArray &line : meminfo.readAll().split('\n')) {
+            if (line.startsWith("MemAvailable:"))
+                return line.mid(13).trimmed().split(' ').first().toLongLong() * 1024 * 6 / 10;
+        }
+    }
+    return std::numeric_limits<qint64>::max();
+}
+
+QString encodingBase(const QString &name)
+{
+    return name.endsWith(QLatin1String("-BOM"), Qt::CaseInsensitive) ? name.chopped(4) : name;
+}
+
+// Lifts the buffer's read-only flag for one programmatic edit (spec 3.2):
+// read-only blocks user edits only, as it always has.
+class ReadOnlyLift
+{
+public:
+    explicit ReadOnlyLift(TextBuffer *buffer) : m_buffer(buffer), m_was(buffer->isReadOnly())
+    {
+        if (m_was)
+            m_buffer->setReadOnly(false);
+    }
+    ~ReadOnlyLift()
+    {
+        if (m_was)
+            m_buffer->setReadOnly(true);
+    }
+    ReadOnlyLift(const ReadOnlyLift &) = delete;
+    ReadOnlyLift &operator=(const ReadOnlyLift &) = delete;
+
+private:
+    TextBuffer *m_buffer;
+    bool m_was;
+};
+
+} // namespace
+
+// Holds modifiedChanged while an operation moves several of the three flags,
+// then reports the net change once (or nothing, when there is none).
+class ModifiedSignalHold
+{
+public:
+    explicit ModifiedSignalHold(Document *doc) : m_doc(doc) { ++m_doc->m_signalHold; }
+    ~ModifiedSignalHold()
+    {
+        --m_doc->m_signalHold;
+        m_doc->refreshModified();
+    }
+    ModifiedSignalHold(const ModifiedSignalHold &) = delete;
+    ModifiedSignalHold &operator=(const ModifiedSignalHold &) = delete;
+
+private:
+    Document *m_doc;
+};
+
 Document::Document(QObject *parent)
     : QObject(parent)
     , m_uuid(QUuid::createUuid().toString(QUuid::Id128))
 {
+    std::unique_ptr<TextBuffer> empty = TextBuffer::fromUtf8(QByteArray(), BufferOptions::Styled);
+    Q_CHECK_PTR(empty);
+    attachBuffer(std::move(empty));
 }
 
 Document::~Document()
 {
 }
 
+void Document::attachBuffer(std::unique_ptr<TextBuffer> buffer)
+{
+    m_buffer = std::move(buffer);
+    m_buffer->setReadOnly(m_readOnly);
+    connect(m_buffer.get(), &TextBuffer::savePointChanged, this, &Document::refreshModified);
+}
+
+void Document::refreshModified()
+{
+    if (m_signalHold > 0 || isModified() == m_reportedModified)
+        return;
+    m_reportedModified = isModified();
+    emit modifiedChanged(m_reportedModified);
+}
+
+// Spec 3.5.1: pick a tier by size, read the whole file within the memory
+// budget (else a 2 MiB Preview), detect and convert to UTF-8, pick the view
+// kind, and build a new buffer. Editors re-attach on bufferReplaced.
 bool Document::load(const QString &filePath)
 {
-    QFileInfo fi(filePath);
-    qint64 fileSize = fi.size();
-
-    // Determine file mode
-    if (fileSize > s_largeThreshold) {
-        m_fileMode = LargeFile;
-    } else if (fileSize > s_mediumThreshold) {
-        // Check if file is minified (very few newlines) — treat as Large
-        QFile probe(filePath);
-        if (probe.open(QIODevice::ReadOnly)) {
-            QByteArray sample = probe.read(100000); // check first 100KB
-            probe.close();
-            int newlines = sample.count('\n');
-            // If less than 10 newlines in 100KB, it's minified → Large mode
-            if (newlines < 10 && fileSize > 5 * 1024 * 1024) {
-                m_isMinified = true;
-                m_fileMode = LargeFile;
-            } else {
-                m_fileMode = MediumFile;
-            }
-        } else {
-            m_fileMode = MediumFile;
-        }
-    } else {
-        m_fileMode = SmallFile;
-    }
-
-    // ================================================================
-    // MODE 3: Large files (>100MB) — read-only, word wrap, no highlighting
-    // Load the FULL file. QPlainTextEdit handles it IF word wrap is ON.
-    // The hang was from QPlainTextEdit calculating the width of a
-    // 93-million-character single line with word wrap OFF.
-    // With word wrap ON, it only lays out the visible wrapped portion.
-    // ================================================================
-    if (m_fileMode == LargeFile) {
-        // Don't load into PieceTable at all — Editor will load directly
-        // into QTextDocument to avoid the double/triple copy that causes OOM
-        m_filePath = filePath;
-        m_modified = m_formatDirty = false;
-        setReadOnly(true);
-
-        // Detect encoding from first 8KB only
-        QFile probe(filePath);
-        if (!probe.open(QIODevice::ReadOnly)) return false;
-        m_encoding = detectedEncoding(probe.read(8192));
-        probe.close();
-
-        emit filePathChanged(m_filePath);
-        emit encodingChanged(m_encoding);
-        return true;
-    }
-
-    // ================================================================
-    // MODE 2: Medium files (20-100MB) — direct load, no PieceTable dup
-    // ================================================================
-    if (m_fileMode == MediumFile) {
-        QFile file(filePath);
-        if (!file.open(QIODevice::ReadOnly)) return false;
-
-        QByteArray data = file.readAll();
-        file.close();
-
-        QString text = decodeLoaded(data);
-        data.clear(); // free byte array
-
-        text = adoptLineEndings(text);
-
-        // Check for long lines — break them
-        const int MAX_LINE = 8000;
-        bool hasLongLine = false;
-        int lineLen = 0;
-        for (qsizetype i = 0; i < qMin(text.length(), qsizetype(100000)); ++i) {
-            if (text.at(i) == '\n') { lineLen = 0; }
-            else { lineLen++; if (lineLen > MAX_LINE) { hasLongLine = true; break; } }
-        }
-        if (hasLongLine) {
-            setReadOnly(true);
-        }
-
-        m_content.setText(text);
-        m_filePath = filePath;
-        m_modified = m_formatDirty = false;
-        emit filePathChanged(m_filePath);
-        emit encodingChanged(m_encoding);
-        return true;
-    }
-
-    // ================================================================
-    // MODE 1: Small files (<20MB) — full features
-    // ================================================================
-
     QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly)) {
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    FileMode mode = file.size() > s_largeThreshold ? LargeFile
+                  : file.size() > s_mediumThreshold ? MediumFile : SmallFile;
+    ViewKind kind = ViewKind::Editable;
+    QByteArray utf8 = readWholeFile(file, mode, &kind);
+    if (kind == ViewKind::Preview)
+        utf8 = readPreview(file);
+    if ((kind == ViewKind::LongLineView || kind == ViewKind::Preview)
+        && Utf8Scan::longestLine(utf8.constData(), utf8.size()) > kReflowWidth) {
+        utf8 = Utf8Scan::reflow(utf8, kReflowWidth);
+    }
+    if (kind != ViewKind::Editable)
+        mode = LargeFile;
+    std::unique_ptr<TextBuffer> buffer = TextBuffer::fromUtf8(
+        utf8, mode == SmallFile ? BufferOptions::Styled : BufferOptions::StylesNone);
+    utf8 = QByteArray();
+    if (!buffer) {
+        m_lastError = tr("There is not enough memory to open this file.");
         return false;
     }
+    adoptLoaded(filePath, std::move(buffer), mode, kind);
+    return true;
+}
 
+// Returns the buffer text, or sets *kind to Preview when the file does not fit
+// the budget or the int UTF-16 positions (R1-9) and returns nothing.
+QByteArray Document::readWholeFile(QFile &file, FileMode mode, ViewKind *kind)
+{
+    const qint64 budget = s_memoryBudget >= 0 ? s_memoryBudget : automaticBudget();
+    const auto fits = [&](const QString &encoding) {
+        return double(file.size()) * peakFactor(mode, encoding) <= double(budget);
+    };
+    *kind = ViewKind::Preview;
+    if (!fits(QStringLiteral("UTF-8")))
+        return QByteArray();
     QByteArray data = file.readAll();
-    file.close();
+    m_encoding = m_forcedEncoding.isEmpty() ? detectedEncoding(data) : m_forcedEncoding;
+    if (!fits(m_encoding))
+        return QByteArray();
+    qint64 utf16Length = 0;
+    QByteArray utf8 = toBufferText(std::move(data), &utf16Length);
+    if (utf16Length > s_utf16Cap)
+        return QByteArray();
+    if (Utf8Scan::longestLine(utf8.constData(), utf8.size()) > s_longLineThreshold)
+        *kind = ViewKind::LongLineView;
+    else
+        *kind = mode == LargeFile ? ViewKind::LargeView : ViewKind::Editable;
+    return utf8;
+}
 
-    // Detect the charset on the whole file and decode through TextCodec
-    QString text = decodeLoaded(data);
+// The first 2 MiB, detected on the first 8 KB as before, cut back to a
+// character boundary of that encoding (R1-2) so the cut alone is never lossy.
+QByteArray Document::readPreview(QFile &file)
+{
+    file.seek(0);
+    QByteArray data = file.read(kPreviewBytes);
+    m_encoding = m_forcedEncoding.isEmpty() ? detectedEncoding(data.left(kProbeBytes)) : m_forcedEncoding;
+    if (file.size() > data.size()) {
+        const QByteArray base = encodingBase(m_encoding).toLatin1();
+        data.truncate(Utf8Scan::previewCut(data.constData(), data.size(), base));
+    }
+    qint64 utf16Length = 0;
+    return toBufferText(std::move(data), &utf16Length);
+}
 
-    // Record line endings and normalise to LF (unless the T1.8 safety net trips)
-    text = adoptLineEndings(text);
+// Spec 3.5.1 steps 3-4. Valid UTF-8 is used in place; anything else, including
+// bytes that fail strict validation (B1, R1-2), is decoded and re-encoded. A
+// decode that cannot reproduce the bytes opens the document read-only.
+QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length)
+{
+    if (takeUtf8Bytes(data, utf16Length))
+        return data;
+    DecodeResult decoded = TextCodec::decode(data, m_encoding);
+    data = QByteArray();
+    m_decodedLossily = !decoded.lossless;
+    setReadOnly(m_decodedLossily);
+    const QString text = adoptLineEndings(decoded.text);
+    decoded.text = QString();
+    *utf16Length = text.size();
+    return text.toUtf8();
+}
 
-    m_content.setText(text);
+// Spec 3.5.1 step 3, in order: strict validation, BOM skip, the T1.8 NUL check
+// on the untouched bytes, then the in-place EOL pass. False sends the bytes to
+// the decode path unchanged.
+bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length)
+{
+    const QString canonical = TextCodec::canonicalName(m_encoding);
+    const bool bom = canonical == QLatin1String("UTF-8-BOM");
+    if ((canonical != QLatin1String("UTF-8") && !bom) || (bom && !data.startsWith(kUtf8Bom)))
+        return false;
+    const Utf8Scan::Validation valid = Utf8Scan::validate(data.constData(), data.size());
+    if (!valid.valid)
+        return false;
+    if (bom)
+        data.remove(0, kUtf8Bom.size());
+    *utf16Length = valid.utf16Length - (bom ? 1 : 0);
+    m_decodedLossily = false;
+    setReadOnly(false);
+    if (Utf8Scan::hasNulBesideLineBreak(data.constData(), data.size())) {
+        m_lineEnding = defaultLineEnding();
+        m_mixedLineEndings = false;
+        m_decodedLossily = true;
+        setReadOnly(true);
+        return true;
+    }
+    const Utf8Scan::EolCounts counts = Utf8Scan::normaliseEols(data);
+    m_lineEnding = lineEndingFromCounts(counts.crlf, counts.lf, counts.cr, &m_mixedLineEndings);
+    *utf16Length -= counts.crlf;
+    return true;
+}
+
+// Load and reload are Clean (D1): the new buffer is at its save point, and the
+// conversion and draft flags go with the old text.
+void Document::adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> buffer,
+                           FileMode mode, ViewKind kind)
+{
+    m_fileMode = mode;
+    m_viewKind = kind;
+    m_isMinified = kind == ViewKind::LongLineView;
+    if (kind != ViewKind::Editable)
+        setReadOnly(true);
+    attachBuffer(std::move(buffer));
     m_filePath = filePath;
-    m_modified = m_formatDirty = false;
-
+    m_formatDirty = m_draftDirty = false;
+    m_reportedModified = false;
+    emit bufferReplaced();
     emit filePathChanged(m_filePath);
     emit encodingChanged(m_encoding);
     emit lineEndingChanged(m_lineEnding);
-    emit modifiedChanged(m_modified);
+    emit modifiedChanged(m_reportedModified);
     emit contentsChanged();
-
-    return true;
 }
 
 namespace {
@@ -240,9 +363,23 @@ SaveResult Document::saveAs(const QString &filePath, WriteMode mode)
             : tr("The document is read-only.");
         return refusal;
     }
+    QByteArray sha1;
+    qint64 size = 0;
+    const SaveResult result = writeBuffer(filePath, mode, &sha1, &size);
+    if (result != SaveResult::Ok)
+        return result;
+    finishSave(filePath, sha1, size);
+    return SaveResult::Ok;
+}
 
-    const QString text = normalizeLineEndings(m_content.text(), m_lineEnding);
-    const EncodeResult encoded = TextCodec::encode(text, m_encoding);
+// B2 (spec 3.3, R1-1): the bytes may be a view over the buffer. It lives only
+// inside this function: writeAtomic and writeDirect emit nothing and open no
+// dialog, the hash and size are taken while it is valid, and it is dropped on
+// return, before finishSave emits any signal a slot could edit in.
+SaveResult Document::writeBuffer(const QString &filePath, WriteMode mode, QByteArray *sha1, qint64 *size)
+{
+    [[maybe_unused]] const quint64 changesBefore = m_buffer->changeCount();
+    const EncodeResult encoded = encodeForSave();
     if (!encoded.unmappable.isEmpty()) {
         m_lastError = tr("%n character(s) cannot be encoded in %1.", nullptr,
                          int(encoded.unmappable.size())).arg(m_encoding);
@@ -265,8 +402,33 @@ SaveResult Document::saveAs(const QString &filePath, WriteMode mode)
         return result;
 
     m_lastSaveWasDirect = direct;
-    finishSave(filePath, QCryptographicHash::hash(data, QCryptographicHash::Sha1), data.size());
+    *sha1 = QCryptographicHash::hash(data, QCryptographicHash::Sha1);
+    *size = data.size();
+    Q_ASSERT_X(m_buffer->changeCount() == changesBefore, "Document::saveAs",
+               "the buffer changed while its zero-copy view was live (B2)");
     return SaveResult::Ok;
+}
+
+// Spec 3.4 steps 1-4. UTF-8 with LF and no CR anywhere (B3: checked, not
+// assumed) is the buffer itself, no copy. Other UTF-8 shapes take one byte
+// pass; every other encoding goes through today's normalise-and-encode, so
+// unmappable characters still refuse the write (I3).
+EncodeResult Document::encodeForSave()
+{
+    const char *p = m_buffer->bufferPointer();
+    const qint64 n = m_buffer->length();
+    Q_ASSERT_X(Utf8Scan::validate(p, n).valid, "Document::saveAs", "the buffer is not valid UTF-8 (B1)");
+    const QString canonical = TextCodec::canonicalName(m_encoding);
+    const bool bom = canonical == QLatin1String("UTF-8-BOM");
+    if (canonical != QLatin1String("UTF-8") && !bom)
+        return TextCodec::encode(normalizeLineEndings(QString::fromUtf8(p, n), m_lineEnding), m_encoding);
+    EncodeResult result;
+    const QByteArray prefix = bom ? kUtf8Bom : QByteArray();
+    if (m_lineEnding == Unix && !std::memchr(p, '\r', size_t(n)))
+        result.bytes = bom ? prefix + QByteArray(p, n) : QByteArray::fromRawData(p, n);
+    else
+        result.bytes = prefix + Utf8Scan::convertEols(p, n, lineEndingString().toLatin1());
+    return result;
 }
 
 SaveResult Document::writeAtomic(const QString &path, const QByteArray &data, WriteMode mode)
@@ -384,12 +546,18 @@ void Document::restoreOriginal(int fd, const QString &path, const QByteArray &or
 
 void Document::finishSave(const QString &path, const QByteArray &sha1, qint64 size)
 {
+    // R2-2: every flag is clean before the first signal, so a slot that edits
+    // during these signals leaves the document modified.
     const QString oldPath = m_filePath;
     m_filePath = path;
-    m_modified = m_formatDirty = false;
+    ++m_signalHold;
+    m_buffer->setSavePoint();
+    --m_signalHold;
+    m_draftDirty = m_formatDirty = false;
+    m_reportedModified = isModified();
     if (oldPath != m_filePath)
         emit filePathChanged(m_filePath);
-    emit modifiedChanged(m_modified);
+    emit modifiedChanged(m_reportedModified);
     clearRecovery();
     m_lastError.clear();
     // DocumentManager records this to recognise the watcher event the save causes.
@@ -416,37 +584,44 @@ QString Document::recoveryCopyPath() const
     return m_recoveryCopyPath;
 }
 
-// SB1 step 1: placeholders so the declarations build (spec 5.2 rule 1).
 TextBuffer *Document::buffer() const
 {
-    return nullptr;
+    return m_buffer.get();
 }
 
 QString Document::text() const
 {
-    return m_content.text();
+    return QString::fromUtf8(m_buffer->bufferPointer(), m_buffer->length());
 }
 
 bool Document::isEmpty() const
 {
-    return false;
+    return m_buffer->length() == 0;
 }
 
 ViewKind Document::viewKind() const
 {
-    return ViewKind::Editable;
+    return m_viewKind;
 }
 
-void Document::setMemoryBudgetForTest(qint64)
+bool Document::isModified() const
 {
+    return !m_buffer->isSavePoint() || m_formatDirty || m_draftDirty;
 }
 
-void Document::setLongLineThresholdForTest(qint64)
+void Document::setMemoryBudgetForTest(qint64 bytes)
 {
+    s_memoryBudget = bytes;
 }
 
-void Document::setUtf16CapForTest(qint64)
+void Document::setLongLineThresholdForTest(qint64 bytes)
 {
+    s_longLineThreshold = bytes < 0 ? LONG_LINE_THRESHOLD : bytes;
+}
+
+void Document::setUtf16CapForTest(qint64 units)
+{
+    s_utf16Cap = units < 0 ? std::numeric_limits<int>::max() : units;
 }
 
 void Document::setReserveSpaceForTest(bool reserve)
@@ -467,18 +642,6 @@ bool Document::hadMixedLineEndings() const
 bool Document::wasDecodedLossily() const
 {
     return m_decodedLossily;
-}
-
-// Decodes the loaded bytes with the detected charset, or the one forced by
-// reloadWithEncoding. A decode that cannot reproduce the bytes opens the
-// document read-only: saving it would rewrite the file with different bytes.
-QString Document::decodeLoaded(const QByteArray &data)
-{
-    m_encoding = m_forcedEncoding.isEmpty() ? detectedEncoding(data) : m_forcedEncoding;
-    DecodeResult decoded = TextCodec::decode(data, m_encoding);
-    m_decodedLossily = !decoded.lossless;
-    setReadOnly(m_decodedLossily);
-    return decoded.text;
 }
 
 namespace {
@@ -535,6 +698,9 @@ bool Document::reloadWithEncoding(const QString &name)
 
 qint64 Document::s_mediumThreshold = Document::MEDIUM_FILE_THRESHOLD;
 qint64 Document::s_largeThreshold = Document::LARGE_FILE_THRESHOLD;
+qint64 Document::s_memoryBudget = -1;  // -1: 60 % of MemAvailable at each open
+qint64 Document::s_longLineThreshold = Document::LONG_LINE_THRESHOLD;
+qint64 Document::s_utf16Cap = std::numeric_limits<int>::max();
 bool Document::s_reserveSpace = true;
 
 // Tests force Medium mode on small fixtures. Pass MEDIUM_FILE_THRESHOLD and
@@ -595,45 +761,76 @@ QString Document::lineEndingString() const
     return "\n";
 }
 
+// Programmatic edits (spec 3.2): each is one undoable buffer action that
+// ignores read-only, and modified follows the save point. Positions and
+// lengths are UTF-16 code units, converted here.
 void Document::setText(const QString &text)
 {
-    m_content.setText(text);
-    setModified(true);
+    {
+        const ReadOnlyLift lift(m_buffer.get());
+        m_buffer->replaceAll(text.toUtf8());
+    }
     emit contentsChanged();
 }
 
 void Document::replaceContent(const QString &text)
 {
-    // Deliberately no setModified and no contentsChanged: this is exactly the
-    // PieceTable copy Editor::syncToDocument has always made (spec §3.2 bridge).
-    m_content.setText(text);
+    // Deliberately no contentsChanged and no net modifiedChanged: the bridge
+    // copy Editor::syncToDocument makes (spec 3.2, R1-17a) restores the save
+    // point when the buffer was at it.
+    const ModifiedSignalHold hold(this);
+    const bool atSavePoint = m_buffer->isSavePoint();
+    const ReadOnlyLift lift(m_buffer.get());
+    m_buffer->replaceAll(text.toUtf8());
+    if (atSavePoint)
+        m_buffer->setSavePoint();
 }
 
 void Document::insert(qint64 position, const QString &text)
 {
-    m_content.insert(position, text);
-    setModified(true);
+    {
+        const ReadOnlyLift lift(m_buffer.get());
+        m_buffer->insertUtf8(m_buffer->positionFromUtf16(position), text.toUtf8());
+    }
     emit contentsChanged();
 }
 
 void Document::remove(qint64 position, qint64 length)
 {
-    m_content.remove(position, length);
-    setModified(true);
+    {
+        const qint64 start = m_buffer->positionFromUtf16(position);
+        const qint64 end = m_buffer->positionFromUtf16(position + length);
+        const ReadOnlyLift lift(m_buffer.get());
+        m_buffer->deleteRange(start, end - start);
+    }
     emit contentsChanged();
+}
+
+bool Document::canUndo() const
+{
+    return m_buffer->canUndo();
+}
+
+bool Document::canRedo() const
+{
+    return m_buffer->canRedo();
 }
 
 void Document::undo()
 {
-    m_content.undo();
-    setModified(true);
+    {
+        const ReadOnlyLift lift(m_buffer.get());
+        m_buffer->undo();
+    }
     emit contentsChanged();
 }
 
 void Document::redo()
 {
-    m_content.redo();
-    setModified(true);
+    {
+        const ReadOnlyLift lift(m_buffer.get());
+        m_buffer->redo();
+    }
     emit contentsChanged();
 }
 
@@ -645,30 +842,35 @@ void Document::setLanguage(const QString &language)
     }
 }
 
+// Read-only lives on the buffer, so every view of it shares it (spec 3.2).
 void Document::setReadOnly(bool readOnly)
 {
+    m_buffer->setReadOnly(readOnly);
     if (m_readOnly != readOnly) {
         m_readOnly = readOnly;
         emit readOnlyChanged(m_readOnly);
     }
 }
 
-// Sets the content flag only. modifiedChanged reports isModified(), so a pending
-// conversion keeps the document modified when the editor's undo reaches clean.
+// false is SyncTarget::Clean: the current text becomes the save point and a
+// restored draft stops counting; true is SyncTarget::Modified (a draft).
+// The conversion flag is untouched either way. modifiedChanged reports
+// isModified(), so a pending conversion keeps the document modified.
 void Document::setModified(bool modified)
 {
-    const bool wasModified = isModified();
-    m_modified = modified;
-    if (isModified() != wasModified)
-        emit modifiedChanged(isModified());
+    const ModifiedSignalHold hold(this);
+    if (modified) {
+        m_draftDirty = true;
+    } else {
+        m_buffer->setSavePoint();
+        m_draftDirty = false;
+    }
 }
 
 void Document::setFormatDirty(bool dirty)
 {
-    const bool wasModified = isModified();
     m_formatDirty = dirty;
-    if (isModified() != wasModified)
-        emit modifiedChanged(isModified());
+    refreshModified();
 }
 
 bool Document::hasRecoveryFile() const
@@ -691,10 +893,8 @@ bool Document::loadRecovery()
     QString text = QString::fromUtf8(file.readAll());
     file.close();
 
-    m_content.setText(text);
-    m_modified = true;
-    emit modifiedChanged(m_modified);
-    emit contentsChanged();
+    setText(text);
+    setModified(true);
 
     return true;
 }
@@ -709,7 +909,7 @@ void Document::saveRecovery()
         return;
     }
 
-    file.write(m_content.text().toUtf8());
+    file.write(m_buffer->bufferPointer(), m_buffer->length());
     file.close();
 }
 
@@ -741,6 +941,12 @@ Document::LineEnding Document::detectLineEnding(const QString &text, bool *mixed
         }
     }
 
+    return lineEndingFromCounts(crlf, lf, cr, mixed);
+}
+
+// One rule for the QString and the byte path (D9: no break takes the default).
+Document::LineEnding Document::lineEndingFromCounts(qint64 crlf, qint64 lf, qint64 cr, bool *mixed)
+{
     *mixed = (crlf > 0) + (lf > 0) + (cr > 0) > 1;
     if (crlf + lf + cr == 0) return defaultLineEnding();
     if (crlf >= lf && crlf >= cr) return Windows;

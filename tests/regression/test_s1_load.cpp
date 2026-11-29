@@ -284,10 +284,12 @@ void TestS1Load::invalidUtf8OpensThroughDecodePath()
         const QByteArray held = bufferBytes(doc.buffer());
         QVERIFY2(!held.isEmpty() && Utf8Scan::validate(held.constData(), held.size()).valid, qPrintable(label));
     }
+    // 0x93/0x94 (curly quotes) pin the detector to windows-1252.
     const QString path = dir.filePath("cp1252.txt");
-    QVERIFY(regression::writeBytes(path, "caf\xE9 cr\xE8me\n"));
+    QVERIFY(regression::writeBytes(path, "\x93quoted\x94 caf\xE9\n"));
     Document doc;
     QVERIFY(doc.load(path));
+    QCOMPARE(doc.encoding(), QStringLiteral("windows-1252"));
     QVERIFY(!doc.isReadOnly());
     QVERIFY(doc.reloadWithEncoding(QStringLiteral("UTF-8")));
     QCOMPARE(doc.encoding(), QStringLiteral("UTF-8"));
@@ -310,7 +312,8 @@ void TestS1Load::previewCutRespectsCodePoints()
     QVERIFY(utf8.load(utf8Path));
     QCOMPARE(utf8.viewKind(), ViewKind::Preview);
     QVERIFY(!utf8.wasDecodedLossily());
-    QCOMPARE(bufferBytes(utf8.buffer()), QByteArray(kPreview - 2, 'a'));
+    // A Preview wraps long lines (3.5.2), so compare with the wrapped prefix.
+    QCOMPARE(bufferBytes(utf8.buffer()), Utf8Scan::reflow(QByteArray(kPreview - 2, 'a'), 4096));
 
     const QString utf16Path = dir.filePath("cut16.txt");
     const qint64 units = (kPreview - 4) / 2;
@@ -325,7 +328,7 @@ void TestS1Load::previewCutRespectsCodePoints()
     QCOMPARE(doc16.viewKind(), ViewKind::Preview);
     QCOMPARE(doc16.encoding(), QStringLiteral("UTF-16LE-BOM"));
     QVERIFY(!doc16.wasDecodedLossily());
-    QCOMPARE(doc16.text(), QString(units, QLatin1Char('a')));
+    QCOMPARE(doc16.text().remove(QLatin1Char('\n')), QString(units, QLatin1Char('a')));
 }
 
 // Case 17 (R1-3, P1.11 F4): the original has a line over L, so it opens as a
