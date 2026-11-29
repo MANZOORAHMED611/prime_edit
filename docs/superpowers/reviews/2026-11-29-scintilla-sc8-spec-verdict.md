@@ -19,6 +19,16 @@
 
 **Re-check scope:** SC8-1 to SC8-5.
 
-## Re-check
+## Round 2 (scoped re-check of SC8-1 to SC8-5): approve
 
-Pending.
+Reviewed at 77f09f4, spec sha256 `7f5492e1…ef30af`.
+
+**Status:** all five are closed, and no fix introduced a blocker.
+- **SC8-2:** the guard grep was checked on a sample diff. It flags `#ifdef`, `#else` and `#endif`, and skips `#include`.
+- **SC8-4:** the `#else` assertion is a new, declared assertion; the rule-2 removed-line grep stays clean.
+
+**New minor notes, both applied:**
+- **SC8-10:** the A6 row now sits inside the §5.4 table, under A5.
+- **SC8-11:** the guard check now also allows the rule-4 `PRIMEEDIT_TIMING_ASSERTS` guards of new cases.
+
+The SC8 task brief carries: `spec_verdict: docs/superpowers/reviews/2026-11-29-scintilla-sc8-spec-verdict.md — Umar round 2, verdict: approve`.
