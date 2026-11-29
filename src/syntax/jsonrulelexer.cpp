@@ -212,6 +212,11 @@ void RuleLexer::foldBraces(Scintilla::IDocument *doc, Sci_Position first, Sci_Po
 // blank lines before a dedent stay outside the fold.
 void RuleLexer::foldIndent(Scintilla::IDocument *doc, Sci_Position first, Sci_Position last) const
 {
+    // Scintilla refolds from the edited line, but that line's indent decides
+    // whether the line above heads a fold: start from the previous non-blank
+    // line, as LexPython does.
+    if (first > 0)
+        --first;
     while (first > 0 && isBlank(doc, first))
         --first;
     const Sci_Position lastLine = doc->LineFromPosition(doc->Length());
