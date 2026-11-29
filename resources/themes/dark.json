@@ -1,14 +1,14 @@
 {
   "name": "Default Dark",
   "colors": {
-    "editor.background": "#1e1e1e",
-    "editor.foreground": "#d4d4d4",
-    "editor.lineHighlightBackground": "#2d2d2d",
-    "editor.selectionBackground": "#264f78",
-    "editorCursor.foreground": "#aeafad",
-    "editorLineNumber.foreground": "#858585",
-    "editorLineNumber.activeForeground": "#c6c6c6",
-    "editorGutter.background": "#1e1e1e",
+    "editor.background": "#1e1f22",
+    "editor.foreground": "#bcbec4",
+    "editor.lineHighlightBackground": "#26282e",
+    "editor.selectionBackground": "#214283",
+    "editorCursor.foreground": "#bcbec4",
+    "editorLineNumber.foreground": "#5f636a",
+    "editorLineNumber.activeForeground": "#ced0d6",
+    "editorGutter.background": "#1b1c1f",
     "editorWidget.background": "#252526",
     "editorWidget.border": "#454545",
     "tab.activeBackground": "#1e1e1e",
@@ -23,16 +23,16 @@
     "titleBar.activeForeground": "#cccccc"
   },
   "tokenColors": {
-    "comment": "#6a9955",
-    "keyword": "#569cd6",
-    "string": "#ce9178",
-    "number": "#b5cea8",
-    "type": "#4ec9b0",
-    "function": "#dcdcaa",
-    "variable": "#9cdcfe",
-    "operator": "#d4d4d4",
-    "preprocessor": "#c586c0",
-    "tag": "#569cd6",
-    "attribute": "#9cdcfe"
+    "comment": "#7a7e85",
+    "keyword": "#cf8e6d",
+    "string": "#6aab73",
+    "number": "#2aacb8",
+    "type": "#16baac",
+    "function": "#56a8f5",
+    "variable": "#c77dbb",
+    "operator": "#bcbec4",
+    "preprocessor": "#c77dbb",
+    "tag": "#cf8e6d",
+    "attribute": "#c77dbb"
   }
 }
