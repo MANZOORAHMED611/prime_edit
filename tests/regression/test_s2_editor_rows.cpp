@@ -32,6 +32,20 @@ void TestS2Editor::columnSelectionAndEditor()
     QCOMPARE(f.editor->toPlainText(), QStringLiteral("Xa\nYb\nc"));
     keyChord(f.editor, Qt::Key_Escape);
     QVERIFY(!f.editor->isColumnSelectionActive());
+    // Alt+drag makes a rectangle, one selection per row; Delete clears it.
+    f.editor->setPlainText(QStringLiteral("abc\ndef\nghi"));
+    QTest::mousePress(f.editor->viewport(), Qt::LeftButton, Qt::AltModifier, pointAt(f.editor, 1));
+    for (int step = 0; step < 10; ++step) {  // Scintilla paces drag updates
+        const QPointF at = pointAt(f.editor, 10) + QPoint(step % 2, 0);
+        QMouseEvent move(QEvent::MouseMove, at, f.editor->viewport()->mapToGlobal(at), Qt::NoButton,
+                         Qt::LeftButton, Qt::AltModifier);
+        QApplication::sendEvent(f.editor->viewport(), &move);
+    }
+    QTest::mouseRelease(f.editor->viewport(), Qt::LeftButton, Qt::AltModifier, pointAt(f.editor, 10));
+    QVERIFY(f.editor->isColumnSelectionActive());
+    QCOMPARE(int(msg(f.editor, SCI_GETSELECTIONS)), 3);
+    keyChord(f.editor, Qt::Key_Delete);
+    QCOMPARE(f.editor->toPlainText(), QStringLiteral("ac\ndf\ngi"));
 }
 
 // Row 16: Alt+click adds a caret; Ctrl+D, Ctrl+Shift+L; typing at every

@@ -331,7 +331,7 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 | 25 | Toggle comment, sort, remove duplicates, trim, join, case conversions; the npp-qw1 transforms (`applyTextTransform`, `scopeRange`, `textInRange`, `replaceRange`: `editor_transforms.cpp:12-58, 131-152`) | `applyTextTransform` → **`replaceRange`**: `SCI_BEGINUNDOACTION`, `SCI_SETTARGETRANGE`, `SCI_REPLACETARGET`, `SCI_ENDUNDOACTION`. `textInRange` → `SCI_GETTEXTRANGEFULL`. Positions at the adapter stay UTF-16 (§4.2). This is the only replacement point. | SB2 |
 | 26 | Show whitespace, EOL, indent guides (painted, `editor.cpp:2383-2552`) | `SCI_SETVIEWWS(SCWS_VISIBLEALWAYS)`, `SCI_SETVIEWEOL`, `SCI_SETINDENTATIONGUIDES(SC_IV_LOOKBOTH)`. EOL glyph: §3.7.2 C3. | SB2 |
 | 27 | Auto-close brackets and quotes, skip-over, Backspace deletes an empty pair, not inside strings (`editor.cpp:805-862, 1086-1117`) | `SCN_CHARADDED` handler plus a Backspace check in `keyPressEvent`; same pair table and text heuristic | SB2 |
-| 28 | Bracket match highlight; jump to matching bracket (`editor.cpp:1000-1084, 1282-1316`) | `SCI_BRACEMATCH`, `BRACEHIGHLIGHT`/`BRACEBADLIGHT` on `SCN_UPDATEUI`; jump → `SCI_GOTOPOS(match)` | SB2 |
+| 28 | Bracket match highlight; jump to matching bracket (`editor.cpp:1000-1084, 1282-1316`) | `SCI_BRACEMATCH`, `BRACEHIGHLIGHT`/`BRACEBADLIGHT` on `SCN_UPDATEUI`; jump → caret just after the match (today's behaviour; amended 2026-11-29 from `SCI_GOTOPOS(match)`, SB2 gate deviation 5) | SB2 |
 | 29 | Current-line highlight | `SC_ELEMENT_CARET_LINE_BACK` | SB3 |
 | 30 | Auto-indent on Enter (`editor.cpp:914-932`) | `SCN_CHARADDED('\n')` inserts the previous line's indentation | SB2 |
 | 31 | Word, path and LSP completion; snippets on Tab (`editor.cpp:2943-3369`) | logic kept; the current word and line read through `textInRange` | SB2 |
@@ -354,14 +354,14 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 
 | ID | Change | Status |
 |---|---|---|
-| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8) | accepted by the owner |
+| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8). SB3 (2026-11-29) confirmed overlapping glyphs on a mixed line such as "hello مرحبا world", with or without the font substitutions | accepted by the owner (bidi is not a gate; see the gap analysis) |
 | R2 | Files of 20–50 MiB lose heuristic folding (Medium uses `STYLES_NONE`, no lexer) | proposed; the owner accepts at the gate or the cut-over (R1-19d); follow-up F7 |
 | R3 | A file under 50 MiB with a line over `L` (for example a 2 MB minified JSON) opens read-only with wrapped lines. Today it opens editable (slowly) | proposed; Q1 |
 | R4 | Embedded CSS in HTML, Vue and Svelte is not highlighted | proposed as an accepted gap |
 | R5 | `L` is enforced only at load: a line longer than `L` that enters by paste, join or draft restore stays editable and may be slow (measured in SB6, §3.5.3) | proposed known limit; F22 |
 | C1 | `toPlainText()` returns the raw text: U+00A0 no longer reads as a space in Find, Function List, LSP and the plugin API (`EditorAPI::currentText`, a public interface, §3.8.7) | intended (fidelity) |
 | C2 | `selectedText()` returns LF, not U+2029, including through `EditorAPI::selectedText` (§3.8.7) | intended |
-| C3 | Show EOL draws Scintilla's EOL marker instead of `¶`. Because the buffer is LF-only, SB2 sets the `"\n"` representation to the document's ending ("CRLF", "CR" or "LF"). **[UNVERIFIED: that 5.6.9 applies representations to line ends; if not, the marker reads "LF" and the status bar shows the real ending.]** | intended |
+| C3 | Show EOL draws Scintilla's EOL marker instead of `¶`. Because the buffer is LF-only, SB2 sets the `"\n"` representation to the document's ending ("CRLF", "CR" or "LF"). Resolved in SB2: `EditView::DrawEOL` draws the representation (`EditView.cxx:1088-1095`). | intended |
 | C4 | Fold extent follows the lexer. With C++, the closing-brace line folds with the body, as in Notepad++ | intended |
 | C5 | Bookmarks and git-gutter marks move with their lines while editing | improvement |
 | C6 | Undo survives Move to Other View | improvement |

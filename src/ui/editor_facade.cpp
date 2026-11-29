@@ -214,7 +214,13 @@ QString Editor::rawText() const
 
 QString Editor::toPlainText() const { return rawText(); }
 
-void Editor::setWordWrapEnabled(bool enabled) { send(SCI_SETWRAPMODE, enabled ? SC_WRAP_WORD : SC_WRAP_NONE); }
+// A LargeFile view is never wrapped (up to 2^31 UTF-16 units to lay out),
+// even when View > Word Wrap asks every editor to wrap.
+void Editor::setWordWrapEnabled(bool enabled)
+{
+    const bool large = m_document && m_document->fileMode() == Document::LargeFile;
+    send(SCI_SETWRAPMODE, enabled && !large ? SC_WRAP_WORD : SC_WRAP_NONE);
+}
 bool Editor::wordWrapEnabled() const { return send(SCI_GETWRAPMODE) != SC_WRAP_NONE; }
 
 void Editor::setTabWidth(int width)

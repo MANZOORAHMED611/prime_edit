@@ -113,6 +113,7 @@ private slots:
     void gitGutterMarksAddedLine();
     void lexerFolding();
     void wrapAndTabs();
+    void wordWrapLeavesLargeViewUnwrapped();
     void zoom();
     void goToLineAndColumn();
     void findWrapsBothWays();

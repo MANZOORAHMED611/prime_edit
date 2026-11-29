@@ -224,7 +224,9 @@ void apply(ScintillaEditBase *view, const QString &language, Document::FileMode 
     view->send(SCI_SETILEXER, 0, reinterpret_cast<sptr_t>(lexer));
     if (lexer) {
         setProperty(view, "fold", "1");
-        // Trailing blank lines stay outside a fold, as in Notepad++.
+        // Notepad++'s setting. It does not keep every trailing blank line out
+        // of a fold: folding main() still hides a final empty line. SB3 keeps
+        // it, for parity with Notepad++.
         setProperty(view, "fold.compact", "0");
         if (def == QLatin1String("less"))
             setProperty(view, "lexer.css.less.language", "1");

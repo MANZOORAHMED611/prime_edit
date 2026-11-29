@@ -173,6 +173,28 @@ void TestS2Editor::wrapAndTabs()
     QCOMPARE(msg(f.editor, SCI_GETUSETABS), sptr_t(1));
 }
 
+// Umar F1: View > Word Wrap reaches every editor, but a LargeFile view (up to
+// 2^31 UTF-16 units) is never wrapped, whatever the request.
+void TestS2Editor::wordWrapLeavesLargeViewUnwrapped()
+{
+    regression::TempDir dir;
+    const QString path = dir.filePath("large.txt");
+    QByteArray bytes;
+    for (int i = 1; i <= 100; ++i) bytes += numberedLine(i);
+    QVERIFY(regression::writeBytes(path, bytes));
+    Document::setSizeThresholdsForTest(1024, 4096);
+    Document doc;
+    const bool loaded = doc.load(path);
+    Document::setSizeThresholdsForTest(Document::MEDIUM_FILE_THRESHOLD, Document::LARGE_FILE_THRESHOLD);
+    QVERIFY(loaded);
+    QCOMPARE(doc.viewKind(), ViewKind::LargeView);
+    Editor editor(&doc);
+    editor.show();
+    editor.setWordWrapEnabled(true);
+    QCOMPARE(msg(&editor, SCI_GETWRAPMODE), sptr_t(SC_WRAP_NONE));
+    QVERIFY(!editor.wordWrapEnabled());
+}
+
 // Row 8: zoom through the setters and Ctrl+wheel.
 void TestS2Editor::zoom()
 {
