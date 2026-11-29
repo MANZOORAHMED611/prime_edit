@@ -96,6 +96,35 @@ struct ThresholdGuard {
     }
 };
 
+// Records Qt's refused-connection warnings while alive. From Qt 6.3 a lambda
+// connected with Qt::UniqueConnection is refused with this warning and never
+// runs; Qt 6.2 connected it anyway, so only the warning shows the defect here.
+struct ConnectWarnings {
+    static QStringList &seen()
+    {
+        static QStringList messages;
+        return messages;
+    }
+    static void record(QtMsgType type, const QMessageLogContext &context, const QString &message)
+    {
+        if (context.category && qstrcmp(context.category, "qt.core.qobject.connect") == 0)
+            seen() << message;
+        if (previous())
+            previous()(type, context, message);
+    }
+    static QtMessageHandler &previous()
+    {
+        static QtMessageHandler handler = nullptr;
+        return handler;
+    }
+    ConnectWarnings()
+    {
+        seen().clear();
+        previous() = qInstallMessageHandler(record);
+    }
+    ~ConnectWarnings() { qInstallMessageHandler(previous()); }
+};
+
 // The S3 replay: 30 edits through the editor, the document and a reload.
 QList<std::function<void()>> replayEdits(Editor *e, Document *d, const QString &path)
 {
@@ -385,6 +414,7 @@ void TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
     QVERIFY(regression::writeBytes(a, "a_value = 1\n"));
     QVERIFY(regression::writeBytes(b, "int target_fn() { return 1; }\nint main() {\n    return target_fn();\n}\n"));
     QVERIFY(regression::writeBytes(big, QByteArray("int a;\n").repeated(400)));
+    ConnectWarnings refused;
     MainWindow window;
     window.show();
     Editor *ea = window.openFile(a);
@@ -393,6 +423,7 @@ void TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
     QVERIFY(ea && eb && eLarge && eLarge->document()->isPartialView());
     QTRY_COMPARE_WITH_TIMEOUT(loggedMessages(log, QStringLiteral("textDocument/didOpen")).size(), 1, 5000);
     QTRY_COMPARE_WITH_TIMEOUT(loggedMessages(pyLog, QStringLiteral("textDocument/didOpen")).size(), 1, 5000);
+    QVERIFY2(ConnectWarnings::seen().isEmpty(), qPrintable(ConnectWarnings::seen().join('\n')));
     ea->insertText(QStringLiteral("# a\n"));
     eb->insertText(QStringLiteral("// b\n"));
     QTRY_COMPARE_WITH_TIMEOUT(didChangesPerUri(log).value(uriOf(b)), 1, 3000);
