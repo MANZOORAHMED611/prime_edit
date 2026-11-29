@@ -171,4 +171,5 @@ private slots:
     void pluginCursorPositionIsUtf16();
     void largeViewCaretMovesUpdateStatusFast();
     void largeViewSelectAllAllocatesNothing();
+    void notificationBarFitsItsText();
 };
