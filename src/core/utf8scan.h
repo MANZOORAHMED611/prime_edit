@@ -41,8 +41,10 @@ qint64 longestLine(const char *data, qint64 size);
 QByteArray reflow(const QByteArray &bytes, qint64 width);
 
 // One pass: CRLF, CR and LF each become ending (byte-identical to
-// normalizeLineEndings on the decoded text).
-QByteArray convertEols(const char *data, qint64 size, const QByteArray &ending);
+// normalizeLineEndings on the decoded text). prefix (a BOM) is written at the
+// start of the same array, so the result is the only copy.
+QByteArray convertEols(const char *data, qint64 size, const QByteArray &ending,
+                       const QByteArray &prefix = QByteArray());
 
 // The largest length <= size that does not split a character of the named
 // encoding: UTF-8 never before a continuation byte; UTF-16 even and never

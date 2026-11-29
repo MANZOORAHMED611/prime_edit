@@ -169,8 +169,9 @@ QByteArray reflow(const QByteArray &bytes, qint64 width)
     return out;
 }
 
-// Two passes: count the breaks to size the result exactly, then write.
-QByteArray convertEols(const char *data, qint64 size, const QByteArray &ending)
+// Two passes: count the breaks to size the result exactly, then write the
+// prefix and the converted text into that one array.
+QByteArray convertEols(const char *data, qint64 size, const QByteArray &ending, const QByteArray &prefix)
 {
     qint64 breaks = 0;
     qint64 crlf = 0;
@@ -183,8 +184,8 @@ QByteArray convertEols(const char *data, qint64 size, const QByteArray &ending)
             }
         }
     }
-    QByteArray out(size - crlf - breaks + breaks * ending.size(), Qt::Uninitialized);
-    char *w = out.data();
+    QByteArray out(prefix.size() + size - crlf - breaks + breaks * ending.size(), Qt::Uninitialized);
+    char *w = std::copy(prefix.constData(), prefix.constData() + prefix.size(), out.data());
     for (qint64 i = 0; i < size; ++i) {
         if (data[i] != '\r' && data[i] != '\n') {
             *w++ = data[i];
