@@ -8,7 +8,7 @@
 #include <memory>
 #include "piecetable.h"
 
-class LargeFileReader;
+class TextBuffer;
 
 // Outcome of a save. Callers branch on this instead of a bool so that a refused
 // save (partial view, read-only, unencodable text) is never mistaken for an I/O
@@ -19,6 +19,12 @@ enum class SaveResult { Ok, PartialView, EncodeLossy, ReadOnly, IoError };
 // non-atomic write: a direct write restores the original when it fails, but a
 // crash in the middle of one can still leave the file mixed.
 enum class WriteMode { Atomic, AllowDirect };
+
+// How much of the file the buffer holds (spec 3.5.2). Editable covers Small and
+// Medium; the other three are LargeFile, read-only and partial views (D3).
+// LargeView: the whole file. LongLineView: the whole file with lines over
+// 4,096 bytes wrapped. Preview: the first 2 MiB.
+enum class ViewKind { Editable, LargeView, LongLineView, Preview };
 
 class Document : public QObject
 {
@@ -91,10 +97,11 @@ public:
     bool hadMixedLineEndings() const;
     bool reloadWithEncoding(const QString &name);
 
-    // Content access
-    PieceTable *content() { return &m_content; }
-    const PieceTable *content() const { return &m_content; }
-    QString text() const { return m_content.text(); }
+    // Content access. The buffer is the only copy of the text (spec 3.2); it is
+    // replaced by every load (bufferReplaced), never by an edit.
+    TextBuffer *buffer() const;
+    QString text() const;
+    bool isEmpty() const;
     void setText(const QString &text);
     // Copies text in without touching any modified flag or emitting a signal.
     // The editor->document bridge (Editor::syncToDocument) uses it so a copy is
@@ -119,13 +126,16 @@ public:
     bool isReadOnly() const { return m_readOnly; }
     void setReadOnly(bool readOnly);
 
-    // Large file support
-    bool isLargeFile() const { return m_largeFileReader != nullptr; }
-    // A LargeFile-mode document holds only part of the file, so saving it would
-    // truncate the file on disk.
+    // Large file support. A LargeFile-mode document is not the file on disk
+    // byte for byte (a prefix, or wrapped lines) or is too large to edit, so
+    // saving it is refused.
     bool isPartialView() const { return m_fileMode == LargeFile; }
+    ViewKind viewKind() const;
     static void setSizeThresholdsForTest(qint64 medium, qint64 large);
-    LargeFileReader *largeFileReader() const { return m_largeFileReader; }
+    // Each takes -1 to restore the automatic value.
+    static void setMemoryBudgetForTest(qint64 bytes);
+    static void setLongLineThresholdForTest(qint64 bytes);
+    static void setUtf16CapForTest(qint64 units);
 
     // Recovery
     bool hasRecoveryFile() const;
@@ -142,6 +152,8 @@ signals:
     void readOnlyChanged(bool readOnly);
     void contentsChanged();
     void saved(const QString &path, const QByteArray &sha1, qint64 size);
+    // A load built a new buffer. Views re-attach to buffer() in their slot.
+    void bufferReplaced();
 
 public slots:
     void setModified(bool modified);
@@ -156,7 +168,6 @@ private:
     bool m_readOnly = false;
     FileMode m_fileMode = SmallFile;
     bool m_isMinified = false;
-    LargeFileReader *m_largeFileReader = nullptr;
     QString m_uuid;
     QString m_lastError;
     bool m_directWriteAvailable = false;
@@ -179,7 +190,7 @@ private:
     SaveResult writeDirect(const QString &path, const QByteArray &data);
     bool reserveSpace(int fd, const QString &path, const QByteArray &original, qint64 size);
     void restoreOriginal(int fd, const QString &path, const QByteArray &original);
-    void finishSave(const QString &path, const QByteArray &written);
+    void finishSave(const QString &path, const QByteArray &sha1, qint64 size);
     static LineEnding detectLineEnding(const QString &text, bool *mixed);
     static LineEnding defaultLineEnding();
     QString normalizeLineEndings(const QString &text, LineEnding target);

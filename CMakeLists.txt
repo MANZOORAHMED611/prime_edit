@@ -43,6 +43,8 @@ include(cmake/Scintilla.cmake)
 # Define source files
 set(CORE_SOURCES
     src/core/document.cpp
+    src/core/textbuffer.cpp
+    src/core/utf8scan.cpp
     src/core/documentmanager.cpp
     src/core/encoding.cpp
     src/core/piecetable.cpp
@@ -130,6 +132,8 @@ set(UTILS_SOURCES
 
 set(HEADERS
     src/core/document.h
+    src/core/textbuffer.h
+    src/core/utf8scan.h
     src/core/documentmanager.h
     src/core/encoding.h
     src/core/piecetable.h

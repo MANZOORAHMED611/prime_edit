@@ -26,6 +26,8 @@ set(REGRESSION_SUITES
     test_i1_roundtrip
     test_npp_qw1
     test_s0_probe
+    test_s1_buffer
+    test_s1_load
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)

@@ -1,6 +1,6 @@
 #include "document.h"
 #include "charsetdetector.h"
-#include "largefile.h"
+#include "textbuffer.h"
 #include "utils/fileutils.h"
 #include "utils/settings.h"
 #include <QApplication>
@@ -265,7 +265,7 @@ SaveResult Document::saveAs(const QString &filePath, WriteMode mode)
         return result;
 
     m_lastSaveWasDirect = direct;
-    finishSave(filePath, data);
+    finishSave(filePath, QCryptographicHash::hash(data, QCryptographicHash::Sha1), data.size());
     return SaveResult::Ok;
 }
 
@@ -382,7 +382,7 @@ void Document::restoreOriginal(int fd, const QString &path, const QByteArray &or
         QFile::remove(copy);
 }
 
-void Document::finishSave(const QString &path, const QByteArray &written)
+void Document::finishSave(const QString &path, const QByteArray &sha1, qint64 size)
 {
     const QString oldPath = m_filePath;
     m_filePath = path;
@@ -393,8 +393,7 @@ void Document::finishSave(const QString &path, const QByteArray &written)
     clearRecovery();
     m_lastError.clear();
     // DocumentManager records this to recognise the watcher event the save causes.
-    emit saved(m_filePath, QCryptographicHash::hash(written, QCryptographicHash::Sha1),
-               written.size());
+    emit saved(m_filePath, sha1, size);
 }
 
 bool Document::directWriteAvailable() const
@@ -415,6 +414,39 @@ Document::DiskState Document::lastSaveDiskState() const
 QString Document::recoveryCopyPath() const
 {
     return m_recoveryCopyPath;
+}
+
+// SB1 step 1: placeholders so the declarations build (spec 5.2 rule 1).
+TextBuffer *Document::buffer() const
+{
+    return nullptr;
+}
+
+QString Document::text() const
+{
+    return m_content.text();
+}
+
+bool Document::isEmpty() const
+{
+    return false;
+}
+
+ViewKind Document::viewKind() const
+{
+    return ViewKind::Editable;
+}
+
+void Document::setMemoryBudgetForTest(qint64)
+{
+}
+
+void Document::setLongLineThresholdForTest(qint64)
+{
+}
+
+void Document::setUtf16CapForTest(qint64)
+{
 }
 
 void Document::setReserveSpaceForTest(bool reserve)
