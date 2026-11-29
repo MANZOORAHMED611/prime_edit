@@ -230,6 +230,8 @@ void apply(ScintillaEditBase *view, const QString &language, Document::FileMode 
             setProperty(view, "lexer.css.less.language", "1");
         else if (def == QLatin1String("scss"))
             setProperty(view, "lexer.css.scss.language", "1");
+        else if (def == QLatin1String("markdown"))  // the whole header line, as before
+            setProperty(view, "lexer.markdown.header.eolfill", "1");
         if (!name.isEmpty())
             setKeywords(view, def, name);
     }

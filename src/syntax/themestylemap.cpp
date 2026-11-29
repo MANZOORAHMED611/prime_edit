@@ -108,7 +108,7 @@ void registerFallbacks(const QString &family)
     QStringList missing;
     const QStringList present = QFont::substitutes(family);
     for (const QString &f : fallbacks) {
-        if (f != family && !present.contains(f))
+        if (f.compare(family, Qt::CaseInsensitive) != 0 && !present.contains(f, Qt::CaseInsensitive))
             missing << f;
     }
     if (!missing.isEmpty())
@@ -131,10 +131,13 @@ void applyDefaultStyle(ScintillaEditBase *view, const Theme &theme, const QFont 
 void applyTextChrome(ScintillaEditBase *view, const Theme &theme)
 {
     view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, rgba(theme.foreground));
-    view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, rgba(theme.selectionBackground));
-    view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, rgba(theme.selectionBackground));
-    const QColor inactive = mix(theme.selectionBackground, theme.background, 0.5);
-    view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK, rgba(inactive));
+    // A user theme file may leave the selection out: keep Scintilla's own.
+    if (theme.selectionBackground.isValid()) {
+        view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, rgba(theme.selectionBackground));
+        view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, rgba(theme.selectionBackground));
+        const QColor inactive = mix(theme.selectionBackground, theme.background, 0.5);
+        view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK, rgba(inactive));
+    }
     view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_WHITE_SPACE, rgba(theme.whitespaceColor));
     view->send(SCI_STYLESETFORE, STYLE_INDENTGUIDE, bgr(theme.indentGuideColor));
     view->send(SCI_STYLESETBACK, STYLE_INDENTGUIDE, bgr(theme.background));
