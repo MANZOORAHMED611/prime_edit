@@ -121,7 +121,9 @@ void TestS2Highlight::everyDefinitionGetsItsCatalogLexer()
             QVERIFY2(lexer == JsonRuleLexer::kName, qPrintable(name + ": " + lexer));
             ++jsonRules;
         } else {
-            QVERIFY2(!lexer.isEmpty() && lexer == LexerCatalog::lexerName(name).toLatin1(),
+            // Case-insensitive: Lexilla creates the D lexer as "d" and it
+            // reports itself as "D".
+            QVERIFY2(!lexer.isEmpty() && lexer.toLower() == LexerCatalog::lexerName(name).toLatin1().toLower(),
                      qPrintable(name + ": " + lexer));
             ++lexilla;
         }
@@ -172,7 +174,10 @@ void TestS2Highlight::representativeLanguagesUseThemeColours()
     Fixture f(text, language);
     const int kw = at(text, keyword);
     QCOMPARE(f.foreAt(kw), bgr(theme.keyword));
-    QVERIFY(msg(f.editor, SCI_STYLEGETBOLD, f.styleAt(kw)));
+    // HTML's "keyword" is a tag: the keyword colour without the bold weight
+    // (the old m_tagFormat).
+    if (language != QLatin1String("html"))
+        QVERIFY(msg(f.editor, SCI_STYLEGETBOLD, f.styleAt(kw)));
     if (!comment.isEmpty()) {
         const int c = at(text, comment) + 1;
         QCOMPARE(f.foreAt(c), bgr(theme.comment));
@@ -285,10 +290,13 @@ void TestS2Highlight::currentLineNumberIsMarked()
 void TestS2Highlight::arabicFallbackFontsRegistered()
 {
     Fixture f(QStringLiteral("x\n"), QStringLiteral("cpp"));
-    const QStringList subs = QFont::substitutes(Settings::instance().font().family());
+    const QString primary = Settings::instance().font().family();
+    const QStringList subs = QFont::substitutes(primary);
     const QStringList expected = {"DejaVu Sans Mono", "Liberation Mono", "Courier New", "Noto Sans Arabic", "Amiri"};
-    for (const QString &family : expected)
-        QVERIFY2(subs.contains(family), qPrintable(family));
+    for (const QString &family : expected) {
+        if (family != primary)  // a family is never its own substitute
+            QVERIFY2(subs.contains(family), qPrintable(family));
+    }
     QVERIFY(subs.indexOf("Noto Sans Arabic") > subs.indexOf("DejaVu Sans Mono"));
 }
 
