@@ -198,9 +198,9 @@ EncodeResult Document::encodeForSave()
     EncodeResult result;
     const QByteArray prefix = bom ? kUtf8Bom : QByteArray();
     if (m_lineEnding == Unix && !std::memchr(p, '\r', size_t(n)))
-        result.bytes = bom ? prefix + QByteArray(p, n) : QByteArray::fromRawData(p, n);
+        result.bytes = bom ? prefix + QByteArray::fromRawData(p, n) : QByteArray::fromRawData(p, n);
     else
-        result.bytes = prefix + Utf8Scan::convertEols(p, n, lineEndingString().toLatin1());
+        result.bytes = Utf8Scan::convertEols(p, n, lineEndingString().toLatin1(), prefix);
     return result;
 }
 
