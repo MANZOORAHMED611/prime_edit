@@ -42,4 +42,4 @@ LEXILLA_SHA256=fa4093ad5c48acf49a6f3eca1b75143a5c824ef1a6f5b0ee59e8c3d6a970f229
 #               DrawTextTransparent, DrawTextNoClipUTF8, DrawTextTransparentUTF8
 #     reason:   an Arabic-led style run was measured right to left (zero or
 #               short width, never drawn); measure in logical order, draw LTR
-#     upstream: not yet reported (draft: /tmp/claude-1000/-home-abusulaiman-dev-repository-prime-edit/5c051adb-108e-4ce7-b900-8902688defd5/scratchpad/sc6v/upstream-report.md)
+#     upstream: not yet reported (draft: docs/superpowers/upstream/scintilla-qt-ltr-text.md; filing needs the owner)
