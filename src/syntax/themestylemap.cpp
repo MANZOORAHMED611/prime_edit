@@ -96,9 +96,11 @@ void applyLexerStyles(ScintillaEditBase *view, const Theme &theme)
 // The old editor's fallback order after the user's font (editor.cpp:241-245
 // at ce5d206). Scintilla gives QFont one family name, so the order is kept
 // as that family's substitution list.
+// SC6: Noto Color Emoji last, for emoji DejaVu lacks (U+1F389).
 void registerFallbacks(const QString &family)
 {
-    const QStringList fallbacks = {"DejaVu Sans Mono", "Liberation Mono", "Courier New", "Noto Sans Arabic", "Amiri"};
+    const QStringList fallbacks = {"DejaVu Sans Mono", "Liberation Mono", "Courier New",
+                                   "Noto Sans Arabic", "Amiri", "Noto Color Emoji"};
     QStringList missing;
     const QStringList present = QFont::substitutes(family);
     for (const QString &f : fallbacks) {

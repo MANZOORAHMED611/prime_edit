@@ -9,7 +9,10 @@
 #
 # Pins (URLs, sha256s) come from third_party/SCINTILLA_PIN. The tarballs are
 # untrusted data: each is checked against its pinned hash before extraction.
-# Needs: curl, sha256sum, tar, python3 (for upstream WidgetGen.py only).
+# The recorded patches in third_party/patches/ (listed in SCINTILLA_PIN) are
+# applied to the copied tree before the manifest is written, so the manifest
+# records the patched bytes.
+# Needs: curl, sha256sum, tar, patch, python3 (for upstream WidgetGen.py only).
 set -euo pipefail
 
 if [[ $# -ne 1 ]]; then
@@ -68,6 +71,27 @@ copy_subset() {
 copy_subset scintilla include src qt License.txt version.txt
 copy_subset lexilla include lexlib lexers src/Lexilla.cxx License.txt version.txt
 find "$THIRD/scintilla" "$THIRD/lexilla" -name __pycache__ -type d -prune -exec rm -rf {} +
+
+# Recorded patches (spec section 3.9, spec change SC6), in byte-wise name
+# order. --fuzz=0 and --forward make a patch that does not apply exactly fail
+# instead of landing approximately or reversed; set -e stops the script there.
+apply_patches() {
+    local p patches=()
+    while IFS= read -r -d '' p; do patches+=("$p"); done < <(
+        find "$THIRD/patches" -maxdepth 1 -name '*.patch' -type f -print0 2>/dev/null | LC_ALL=C sort -z)
+    for p in "${patches[@]}"; do
+        echo "applying $(basename "$p")"
+        ( cd "$REPO" && patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward -i "$p" )
+    done
+    local leftovers
+    leftovers=$(find "$THIRD" \( -name '*.orig' -o -name '*.rej' \) -print)
+    if [[ -n $leftovers ]]; then
+        echo "error: patch left these files under third_party/:" >&2
+        echo "$leftovers" >&2
+        exit 1
+    fi
+}
+apply_patches
 
 # Paths relative to the repository root, sorted byte-wise so the manifest is
 # reproducible; the vendor_manifest CTest runs sha256sum -c from the root.
