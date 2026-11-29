@@ -354,14 +354,14 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 
 | ID | Change | Status |
 |---|---|---|
-| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8) | accepted by the owner |
+| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8). SB3 (2026-11-29) confirmed overlapping glyphs on a mixed line such as "hello مرحبا world", with or without the font substitutions | accepted by the owner (bidi is not a gate; see the gap analysis) |
 | R2 | Files of 20–50 MiB lose heuristic folding (Medium uses `STYLES_NONE`, no lexer) | proposed; the owner accepts at the gate or the cut-over (R1-19d); follow-up F7 |
 | R3 | A file under 50 MiB with a line over `L` (for example a 2 MB minified JSON) opens read-only with wrapped lines. Today it opens editable (slowly) | proposed; Q1 |
 | R4 | Embedded CSS in HTML, Vue and Svelte is not highlighted | proposed as an accepted gap |
 | R5 | `L` is enforced only at load: a line longer than `L` that enters by paste, join or draft restore stays editable and may be slow (measured in SB6, §3.5.3) | proposed known limit; F22 |
 | C1 | `toPlainText()` returns the raw text: U+00A0 no longer reads as a space in Find, Function List, LSP and the plugin API (`EditorAPI::currentText`, a public interface, §3.8.7) | intended (fidelity) |
 | C2 | `selectedText()` returns LF, not U+2029, including through `EditorAPI::selectedText` (§3.8.7) | intended |
-| C3 | Show EOL draws Scintilla's EOL marker instead of `¶`. Because the buffer is LF-only, SB2 sets the `"\n"` representation to the document's ending ("CRLF", "CR" or "LF"). **[UNVERIFIED: that 5.6.9 applies representations to line ends; if not, the marker reads "LF" and the status bar shows the real ending.]** | intended |
+| C3 | Show EOL draws Scintilla's EOL marker instead of `¶`. Because the buffer is LF-only, SB2 sets the `"\n"` representation to the document's ending ("CRLF", "CR" or "LF"). Resolved in SB2: `EditView::DrawEOL` draws the representation (`EditView.cxx:1088-1095`). | intended |
 | C4 | Fold extent follows the lexer. With C++, the closing-brace line folds with the body, as in Notepad++ | intended |
 | C5 | Bookmarks and git-gutter marks move with their lines while editing | improvement |
 | C6 | Undo survives Move to Other View | improvement |
