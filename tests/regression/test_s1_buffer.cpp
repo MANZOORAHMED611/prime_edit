@@ -78,16 +78,12 @@ QString referenceNormalize(const QString &text, Document::LineEnding target)
 
 // /proc/self/clear_refs "5" resets VmHWM to the current RSS, so VmHWM read
 // afterwards is the peak of what ran in between, freed allocations included.
-qint64 statusKiB(const QByteArray &key)
+qint64 peakRssKiB()
 {
     QFile status(QStringLiteral("/proc/self/status"));
-    if (!status.open(QIODevice::ReadOnly))
-        return -1;
-    for (const QByteArray &line : status.readAll().split('\n')) {
-        if (line.startsWith(key + ':'))
-            return line.mid(key.size() + 1).trimmed().split(' ').first().toLongLong();
-    }
-    return -1;
+    const QByteArray all = status.open(QIODevice::ReadOnly) ? status.readAll() : QByteArray();
+    const qsizetype at = all.indexOf("VmHWM:");
+    return at < 0 ? -1 : all.mid(at + 6, all.indexOf('\n', at) - at - 6).trimmed().split(' ').first().toLongLong();
 }
 
 bool resetPeakRss()
@@ -136,15 +132,13 @@ void TestS1Buffer::bufferBuiltWithoutViewAttachesToView()
     QVERIFY(buffer);
     QCOMPARE(buffer->length(), bytes.size());
     QVERIFY(bufferBytes(buffer.get()) == bytes);
-    QVERIFY(buffer->isSavePoint());
-    QVERIFY(!buffer->canUndo());
+    QVERIFY(buffer->isSavePoint() && !buffer->canUndo());
     QCOMPARE(buffer->lineFromPosition(kChunk), 1);
     QCOMPARE(buffer->lineStart(1), kChunk);
     QVERIFY(TextBuffer::fromUtf8("x", BufferOptions::StylesNone));
 
     std::unique_ptr<TextBuffer> small = TextBuffer::fromUtf8("alpha\nbeta\n", BufferOptions::Styled);
     QVERIFY(small);
-    QVERIFY(small->docPointer());
     ScintillaEdit view;
     view.send(SCI_SETDOCPOINTER, 0, reinterpret_cast<sptr_t>(small->docPointer()));
     QCOMPARE(view.send(SCI_GETLENGTH), sptr_t(11));
@@ -241,9 +235,9 @@ void TestS1Buffer::saveFastPathWritesBufferBytesWithoutCopy()
     }
     QCOMPARE(doc.saveAs(dir.filePath("warm.txt")), SaveResult::Ok);
     QVERIFY(resetPeakRss());
-    const qint64 before = statusKiB("VmHWM");
+    const qint64 before = peakRssKiB();
     QCOMPARE(doc.saveAs(dir.filePath("big.txt")), SaveResult::Ok);
-    const qint64 peakDelta = statusKiB("VmHWM") - before;
+    const qint64 peakDelta = peakRssKiB() - before;
     qInfo("40 MiB save: peak RSS delta %lld KiB", peakDelta);
     QVERIFY2(peakDelta < 1024, qPrintable(QString("peak delta %1 KiB").arg(peakDelta)));
     QCOMPARE(QFileInfo(dir.filePath("big.txt")).size(), doc.buffer()->length());
@@ -334,8 +328,9 @@ void TestS1Buffer::byteEolPassesMatchDocumentLoad()
         QVERIFY2(!doc.isReadOnly() && !doc.isModified(), qPrintable(label));
         QVERIFY2(doc.buffer() && doc.isEmpty() == input.isEmpty(), qPrintable(label));
     }
+    // Odd length, so the detector's BOM-less UTF-16 check cannot claim it.
     Document nulDoc;
-    const QByteArray nul("x\r\0\n\0y", 6);
+    const QByteArray nul("ab\0\r\ncd", 7);
     QCOMPARE(loadedDocText(nulDoc, dir.filePath("nul.txt"), nul), QString::fromUtf8(nul));
     QVERIFY(nulDoc.isReadOnly());
     QCOMPARE(nulDoc.lineEnding(), Document::Windows);
@@ -460,8 +455,7 @@ void TestS1Buffer::programmaticSetTextOnReadOnlySucceeds()
     doc.setReadOnly(true);
     doc.setText(QStringLiteral("new\n"));
     QCOMPARE(doc.text(), QStringLiteral("new\n"));
-    QVERIFY(doc.isModified());
-    QVERIFY(doc.isReadOnly());
+    QVERIFY(doc.isModified() && doc.isReadOnly());
     QVERIFY(doc.buffer() && doc.buffer()->isReadOnly());
 }
 
@@ -475,8 +469,7 @@ void TestS1Buffer::setTextThenUndoReadsClean()
     Document doc;
     QVERIFY(doc.load(path));
     doc.setText(QStringLiteral("xyz\n"));
-    QVERIFY(doc.isModified());
-    QVERIFY(doc.canUndo());
+    QVERIFY(doc.isModified() && doc.canUndo());
     doc.undo();
     QCOMPARE(doc.text(), QStringLiteral("abc\n"));
     QVERIFY2(!doc.isModified(), "setText then undo did not read clean");
@@ -493,9 +486,8 @@ void TestS1Buffer::replaceContentKeepsCleanDocumentClean()
     QSignalSpy modified(&doc, &Document::modifiedChanged);
     doc.replaceContent(QStringLiteral("other\n"));
     QCOMPARE(doc.text(), QStringLiteral("other\n"));
-    QVERIFY(!doc.isModified());
+    QVERIFY(!doc.isModified() && doc.buffer() && doc.buffer()->isSavePoint());
     QCOMPARE(modified.count(), 0);
-    QVERIFY(doc.buffer() && doc.buffer()->isSavePoint());
     doc.setModified(true);
     modified.clear();
     doc.replaceContent(QStringLiteral("third\n"));
