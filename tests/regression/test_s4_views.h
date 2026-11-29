@@ -163,6 +163,7 @@ private slots:
     void statusBarColumnIsUtf16();
     void statusBarLengthAndLines();
     void gutterClicksToggleBookmarkAndFold();
+    void tabCloseCrossOnActiveOrHoveredTab();
     // test_s4_views_mw.cpp: notices, consumers, plugin API, large views
     void viewKindNoticesNameTheView();
     void wholeTextConsumersOffForLargeView();

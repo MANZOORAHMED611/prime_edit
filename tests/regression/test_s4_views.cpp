@@ -270,4 +270,42 @@ void TestS4Views::gutterClicksToggleBookmarkAndFold()
     QCOMPARE(editor->toPlainText(), QStringLiteral("int main()\n{\n    return 0;\n}\n"));
 }
 
+// The flat tab look (owner's direction): a close cross only on the active and
+// the hovered tab (a hidden one lets the click select the tab), a click on it
+// closes that tab, and a long name is elided in the middle within 220 px.
+void TestS4Views::tabCloseCrossOnActiveOrHoveredTab()
+{
+    regression::TempDir dir;
+    const QString a = dir.filePath("a_rather_long_file_name_for_the_staging_environment.yaml");
+    const QString b = dir.filePath("b.txt");
+    QVERIFY(regression::writeBytes(a, "a\n"));
+    QVERIFY(regression::writeBytes(b, "b\n"));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editorA = mw.openFile(a);
+    Editor *editorB = mw.openFile(b);
+    QVERIFY(editorA && editorB);
+    QTabBar *bar = mw.tabWidget()->tabBar();
+    const int indexA = mw.tabWidget()->indexOf(editorA);
+    const int indexB = mw.tabWidget()->indexOf(editorB);
+    QCOMPARE(bar->currentIndex(), indexB);
+    QWidget *crossA = bar->tabButton(indexA, QTabBar::RightSide);
+    QWidget *crossB = bar->tabButton(indexB, QTabBar::RightSide);
+    QVERIFY(crossA && crossB);
+    QVERIFY2(crossA->testAttribute(Qt::WA_TransparentForMouseEvents), "an inactive tab's cross takes clicks");
+    QVERIFY(!crossB->testAttribute(Qt::WA_TransparentForMouseEvents));
+    const QPointF over = bar->tabRect(indexA).center();
+    QMouseEvent hover(QEvent::MouseMove, over, bar->mapToGlobal(over), Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+    QApplication::sendEvent(bar, &hover);
+    QVERIFY2(!crossA->testAttribute(Qt::WA_TransparentForMouseEvents), "hover did not reveal the cross");
+    QCOMPARE(bar->elideMode(), Qt::ElideMiddle);
+    QVERIFY(bar->tabRect(indexA).width() <= 220);
+
+    const int before = mw.tabWidget()->count();
+    QTest::mouseClick(crossB, Qt::LeftButton);
+    QTRY_COMPARE(mw.tabWidget()->count(), before - 1);
+    QCOMPARE(mw.tabWidget()->indexOf(editorA), indexA);
+    QVERIFY(mw.currentEditor() != editorB);
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestS4Views)
