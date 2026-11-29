@@ -445,7 +445,7 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
 - **`libqt6core5compat6`: Depends, no patch.**
   - `ScintillaQt.cpp` and `PlatQt.cpp` use `QTextCodec` at 13 sites (grep). With the code page fixed at UTF-8 (B1) none of them runs, but all of them link.
   - Patching them out is a local fork to rebase on every bump (spike risk 8).
-  - The package is in Ubuntu main for 22.04 at 6.2.4-1 and is 421 kB installed (`apt-cache`). The dev package on 22.04 is `libqt6core5compat6-dev`. **[UNVERIFIED: the noble (CI) dev package name. SB0 checks with `apt-cache policy` on the runner, and `qt6-5compat-dev` is the candidate.]**
+  - The package is in Ubuntu **universe** (not main; no Canonical security support) for 22.04 at 6.2.4-1 — corrected 2026-11-28 from `apt-cache policy` on the dev machine and is 421 kB installed (`apt-cache`). The dev package on 22.04 is `libqt6core5compat6-dev`. **[UNVERIFIED: the noble (CI) dev package name. SB0 checks with `apt-cache policy` on the runner, and `qt6-5compat-dev` is the candidate.]**
 - **`qt6-wayland`: not added.** Nothing in this programme needs it: today PrimeEdit runs through XWayland, and so does the migrated build. Adding it (even as Recommends, which apt installs by default) would move every Wayland user to the native platform. That has two problems: IME was verified only on nested Weston (spike §4), and the D4 single-instance raise needs an activation token on Wayland. Native Wayland is follow-up F21, with a raise test.
 - **Packaging files.**
   - `BUILD.md`: prerequisites (`libqt6core5compat6-dev`) and the control snippet (`BUILD.md:94`) become `Depends: libqt6core6, libqt6gui6, libqt6widgets6, libqt6core5compat6, libicu70`. No Recommends line.
