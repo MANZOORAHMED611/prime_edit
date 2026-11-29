@@ -25,6 +25,7 @@ set(REGRESSION_SUITES
     test_t3_4_reload
     test_i1_roundtrip
     test_npp_qw1
+    test_s0_probe
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -48,6 +49,13 @@ foreach(suite IN LISTS REGRESSION_SUITES)
         SKIP_RETURN_CODE 77
         TIMEOUT 300)
 endforeach()
+
+# Vendored Scintilla/Lexilla are unmodified (spec section 3.9: no local
+# patches). Offline: compares every vendored file against MANIFEST.sha256,
+# which tools/vendor_scintilla.sh writes.
+add_test(NAME vendor_manifest
+    COMMAND sha256sum --quiet --strict -c third_party/MANIFEST.sha256
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 
 # P1.12 case 5: a failed fdatasync is not reachable on ext4 from CTest, so the
 # receipt runs this driver under tools/fdatasync_eio_shim.c. Not a test and not

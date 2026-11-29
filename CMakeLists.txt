@@ -37,6 +37,9 @@ else()
     set(QT_VERSION_MAJOR 6)
 endif()
 
+# Vendored editor component: scintilla_qt and lexilla (third_party/).
+include(cmake/Scintilla.cmake)
+
 # Define source files
 set(CORE_SOURCES
     src/core/document.cpp
@@ -223,7 +226,17 @@ target_link_libraries(prime-edit-core PUBLIC
     Qt${QT_VERSION_MAJOR}::Network
     Qt${QT_VERSION_MAJOR}::Svg
     Qt${QT_VERSION_MAJOR}::Concurrent
+    scintilla_qt
+    lexilla
 )
+
+# Timing assertions run only in non-sanitizer Release builds (spec
+# 2026-11-28-scintilla-migration.md, section 5.2 rule 4): sanitizers and Debug
+# distort time. Elsewhere the timing cases print their measurements and assert
+# nothing about time; their functional assertions still run.
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize")
+    target_compile_definitions(prime-edit-core PUBLIC PRIMEEDIT_TIMING_ASSERTS=1)
+endif()
 
 # ICU is required: TextCodec converts legacy encodings through ucnv (libicuuc).
 # A silent fallback when ICU is missing is how the encoding corruption shipped.
@@ -259,6 +272,17 @@ install(FILES resources/icons/notepad-supreme.svg
 install(FILES resources/icons/prime_edit_icon.png
     DESTINATION share/icons/hicolor/256x256/apps
     RENAME prime-edit.png
+)
+
+# The vendored libraries' HPND licences require their notices to ship.
+install(FILES third_party/scintilla/License.txt
+    DESTINATION share/doc/prime-edit
+    RENAME scintilla-License.txt
+)
+
+install(FILES third_party/lexilla/License.txt
+    DESTINATION share/doc/prime-edit
+    RENAME lexilla-License.txt
 )
 
 # Opt-in only. The user-level .desktop shares its ID with the packaged
