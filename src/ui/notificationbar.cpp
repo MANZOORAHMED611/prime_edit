@@ -9,6 +9,12 @@ NotificationBar::NotificationBar(QWidget *parent)
         "border: 1px solid #FFE69C; "
         "padding: 4px;");
 
+    // The bar sits in a QVBoxLayout above a horizontal QSplitter, whose
+    // vertical policy is Preferred like a plain QWidget's. Two Preferred items
+    // share the free height, so the bar took half the window. Fixed keeps it
+    // at its content's height and leaves the rest to the editor.
+    setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
+
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(8, 4, 8, 4);
 

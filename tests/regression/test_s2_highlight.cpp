@@ -89,6 +89,7 @@ private slots:
     void currentLineNumberIsMarked();
     void arabicFallbackFontsRegistered();
     void colourEmojiFallbackRegisteredLast();
+    void secondarySelectionUsesThemeColour();
 };
 
 void TestS2Highlight::initTestCase()
@@ -333,6 +334,28 @@ void TestS2Highlight::colourEmojiFallbackRegisteredLast()
     QVERIFY(!subs.isEmpty());
     QVERIFY2(subs.last().compare(QStringLiteral("Noto Color Emoji"), Qt::CaseInsensitive) == 0,
              qPrintable(subs.join(QStringLiteral(", "))));
+}
+
+// 3.8.8 SC7 contract (e): Scintilla draws the secondary selection colour
+// whenever this editor does not own PRIMARY (another application took it, or
+// the selection is over the cap). It must be the theme's selection colour,
+// not Scintilla's opaque grey default, on every built-in theme.
+void TestS2Highlight::secondarySelectionUsesThemeColour()
+{
+    const QVector<Theme> themes = {Theme::defaultLight(), Theme::defaultDark(), Theme::olive(),
+                                   Theme::solarizedLight(), Theme::solarizedDark(), Theme::monokai(),
+                                   Theme::dracula(), Theme::nord(), Theme::notepadpp()};
+    Fixture f(QStringLiteral("int x;\n"), QStringLiteral("cpp"));
+    for (const Theme &theme : themes) {
+        ThemeManager::instance().applyTheme(theme);
+        QVERIFY2(theme.selectionBackground.isValid(), qPrintable(theme.name));
+        const sptr_t expected = bgr(theme.selectionBackground) | (sptr_t(0xFF) << 24);
+        const sptr_t colour = msg(f.editor, SCI_GETELEMENTCOLOUR, SC_ELEMENT_SELECTION_SECONDARY_BACK);
+        QVERIFY2((colour & 0xFFFFFFFF) == expected,
+                 qPrintable(QString("%1: 0x%2, expected 0x%3").arg(theme.name)
+                                .arg(colour & 0xFFFFFFFF, 8, 16, QChar('0')).arg(expected, 8, 16, QChar('0'))));
+    }
+    ThemeManager::instance().applyTheme(QStringLiteral("Default Light"));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestS2Highlight)

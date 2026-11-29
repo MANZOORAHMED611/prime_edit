@@ -131,6 +131,11 @@ void applyTextChrome(ScintillaEditBase *view, const Theme &theme)
     if (theme.selectionBackground.isValid()) {
         view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_BACK, rgba(theme.selectionBackground));
         view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_ADDITIONAL_BACK, rgba(theme.selectionBackground));
+        // Drawn whenever this editor does not own the X11 PRIMARY selection
+        // (another application took it, or the selection is over the SC7
+        // cap); Scintilla's default is an opaque grey that hides text on a
+        // dark theme.
+        view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_SECONDARY_BACK, rgba(theme.selectionBackground));
         const QColor inactive = mix(theme.selectionBackground, theme.background, 0.5);
         view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK, rgba(inactive));
     }

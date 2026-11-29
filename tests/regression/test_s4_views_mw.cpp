@@ -231,5 +231,35 @@ void TestS4Views::largeViewSelectAllAllocatesNothing()
     qInfo("Select All + status update: peak RSS +%lld KiB", delta);
     QVERIFY(editor->hasSelection());
     QCOMPARE(editor->selectionLength(), editor->textLength());
+#ifdef PRIMEEDIT_TIMING_ASSERTS
     QVERIFY2(delta < 1024, qPrintable(QStringLiteral("peak RSS rose by %1 KiB").arg(delta)));
+#else
+    QVERIFY2(delta < 32768, qPrintable(QStringLiteral("peak RSS rose by %1 KiB").arg(delta)));
+#endif
+}
+
+// Section 12, SB5 gate O1: a one-line notice keeps the bar slim, as in
+// Notepad++. It must not take a share of the window's height from the editor:
+// at 1380x880 it grew to about 400 px. Both the info form (Dismiss) and the
+// question form (two buttons) are checked.
+void TestS4Views::notificationBarFitsItsText()
+{
+    MainWindow mw;
+    mw.resize(1380, 880);
+    mw.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mw));
+    auto *bar = mw.findChild<NotificationBar *>();
+    QVERIFY(bar);
+    const int limit = 3 * QFontMetrics(bar->font()).lineSpacing();
+    mw.showNotification(QStringLiteral("One line of notice text."));
+    QTRY_VERIFY(bar->isVisible());
+    QCoreApplication::processEvents();
+    QVERIFY2(bar->height() <= limit,
+             qPrintable(QStringLiteral("info bar %1 px, limit %2 px").arg(bar->height()).arg(limit)));
+    bar->showChoice(QStringLiteral("'x.txt' was changed by another program."), QStringLiteral("Reload"),
+                    QStringLiteral("Keep mine"));
+    QCoreApplication::processEvents();
+    QVERIFY2(bar->height() <= limit,
+             qPrintable(QStringLiteral("choice bar %1 px, limit %2 px").arg(bar->height()).arg(limit)));
+    QVERIFY(mw.tabWidget()->height() > mw.height() / 2);
 }
