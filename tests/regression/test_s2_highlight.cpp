@@ -83,6 +83,7 @@ private slots:
     void themeSwitchRestyles();
     void jsonRulesCarryBlockCommentAcrossLines();
     void jsonRulesIndentFoldingForPythonFamily();
+    void jsonRulesIndentEditRefoldsLineAbove();
     void jsonRulesBraceFolding();
     void caretLineFollowsSetting();
     void currentLineNumberIsMarked();
@@ -139,6 +140,10 @@ void TestS2Highlight::representativeLanguagesUseThemeColours_data()
     QTest::addColumn<QString>("keyword");
     QTest::addColumn<QString>("comment");  // empty: the language has no comments
     QTest::addColumn<QString>("string");
+    // The html and css rows check the keyword *class* colour only: Lexilla
+    // styles a tag and a CSS group rule whatever the keyword lists hold (known
+    // and unknown tags share a class here), so they do not test keyword sets.
+    // The other rows' keywords are styled only because the list holds them.
     QTest::newRow("cpp") << "cpp" << "int main() {\n    // note here\n    return \"text\";\n}\n"
                          << "return" << "// note" << "\"text\"";
     QTest::newRow("python") << "python" << "def f():\n    # note here\n    return 'text'\n"
@@ -238,6 +243,23 @@ void TestS2Highlight::jsonRulesIndentFoldingForPythonFamily()
     QVERIFY(!msg(f.editor, SCI_GETLINEVISIBLE, 1));
     QVERIFY(!msg(f.editor, SCI_GETLINEVISIBLE, 3));
     QVERIFY(msg(f.editor, SCI_GETLINEVISIBLE, 4));
+}
+
+// Umar G-2: indenting line N makes line N-1 a header on the paint path, where
+// Scintilla restyles and refolds from the edited line, not from the top.
+void TestS2Highlight::jsonRulesIndentEditRefoldsLineAbove()
+{
+    Fixture f(QStringLiteral("a = 1\nb = 2\nc = 3\n"));
+    msg(f.editor, SCI_SETILEXER, 0, reinterpret_cast<sptr_t>(JsonRuleLexer::create(QStringLiteral("python"))));
+    msg(f.editor, SCI_SETPROPERTY, reinterpret_cast<uptr_t>("fold"), reinterpret_cast<sptr_t>("1"));
+    f.colourise();
+    QVERIFY(!(msg(f.editor, SCI_GETFOLDLEVEL, 0) & SC_FOLDLEVELHEADERFLAG));
+    const sptr_t line1 = msg(f.editor, SCI_POSITIONFROMLINE, 1);
+    msg(f.editor, SCI_INSERTTEXT, line1, reinterpret_cast<sptr_t>("    "));
+    f.editor->viewport()->update();
+    QTRY_VERIFY(msg(f.editor, SCI_GETENDSTYLED) >= msg(f.editor, SCI_GETLENGTH));
+    QVERIFY2(msg(f.editor, SCI_GETFOLDLEVEL, 0) & SC_FOLDLEVELHEADERFLAG, "line 0 did not become a fold header");
+    QCOMPARE(msg(f.editor, SCI_GETLASTCHILD, 0, -1), sptr_t(1));
 }
 
 // 3.6: brace folding for the other JSON-rule languages; braces inside
