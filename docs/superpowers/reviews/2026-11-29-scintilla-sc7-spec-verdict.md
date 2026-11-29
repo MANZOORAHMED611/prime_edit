@@ -20,6 +20,17 @@ Rubric: direction, tier and domain pass; simplicity, contracts, test strategy, b
 
 **Re-check scope:** R1-1, R1-2 and R1-3 only.
 
-## Re-check
+## Round 2 (scoped re-check of R1-1, R1-2, R1-3): approve
 
-Pending.
+Reviewed at f98de29, spec sha256 `97a3c85a…db47b56`.
+
+**Status:** all three are closed and checked against the source, and no fix introduced a blocker.
+- **R1-1:** confirmed against `EditView.cxx:872-873` and 893, `ViewStyle.cxx:188` and `themestylemap.cpp:125-134`. All 9 themes set `selectionBackground`. No selection-text colour is set anywhere, so the back colour alone is enough.
+- **R1-2:** `clear()` emits `selectionChanged`, and the slot sets `primarySelection = false`, consistent with the patch.
+- **R1-3:** 174,872 KiB / 60 MiB × 16 MiB ≈ 45.5 MiB; `MEDIUM_FILE_THRESHOLD` = 20 MiB (`document.h:46`).
+
+**New minor notes, both applied:**
+- **R2-1:** Select All on a 16–20 MiB Small file is over the cap; the wording now says so.
+- **R2-2:** the citation is `EditView.cxx:872-873`.
+
+SC7-V and SC7-T briefs carry: `spec_verdict: docs/superpowers/reviews/2026-11-29-scintilla-sc7-spec-verdict.md — Umar round 2 (scoped re-check), verdict: approve`.

@@ -440,11 +440,11 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
   - If that length exceeds `kPrimarySelectionCap` = 16 MiB, it copies nothing. If this editor still owns PRIMARY (`QApplication::clipboard()->ownsSelection()`), it releases it with `clear(QClipboard::Selection)`, so an earlier, smaller selection is never pasted in its place. It never clears a PRIMARY it does not own. It sets `primarySelection = false`.
   - Otherwise it behaves exactly as today.
 - **Selection colour.**
-  - `primarySelection` also picks the selection colour (`EditView.cxx:871-872, 893`). When it is false, Scintilla draws `SC_ELEMENT_SELECTION_SECONDARY_BACK`, which defaults to opaque grey `#b0b0b0` (`ViewStyle.cxx:188`).
+  - `primarySelection` also picks the selection colour (`EditView.cxx:872-873, 893`). When it is false, Scintilla draws `SC_ELEMENT_SELECTION_SECONDARY_BACK`, which defaults to opaque grey `#b0b0b0` (`ViewStyle.cxx:188`).
   - `applyTextChrome` therefore also sets `SC_ELEMENT_SELECTION_SECONDARY_BACK` to `theme.selectionBackground`, inside the same `isValid()` block.
   - A selection over the cap, or one made while another application owns PRIMARY (which already greys the selection today), then looks like any other selection, as in 1.0.2 and Notepad++.
 - **Why 16 MiB.**
-  - It is below `MEDIUM_FILE_THRESHOLD` (20 MiB), so Select All on any Medium or Large document is never copied, while a selection in a Small file behaves as today.
+  - It is below `MEDIUM_FILE_THRESHOLD` (20 MiB), so Select All on any Medium or Large document is never copied, while a selection of up to 16 MiB behaves as today; Select All in a Small file of 16–20 MiB is over the cap.
   - The retained cost at the cap is about 2.85 × 16 MiB ≈ 46 MiB, scaled from the SB5 gate figure.
 - **Why not a lazy QMimeData.**
   - A PRIMARY-watching clipboard manager (Klipper, GPaste, CopyQ) asks for the data on every change, so lazy data would still be built.
