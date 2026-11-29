@@ -3,7 +3,6 @@
 #include "theme.h"
 #include "completionpopup.h"
 #include "core/document.h"
-#include "core/largefile.h"
 #include "core/macrorecorder.h"
 #include "core/lspmanager.h"
 #include "core/lspclient.h"
@@ -105,29 +104,6 @@ Editor::Editor(Document *document, QWidget *parent)
         qint64 size = QFileInfo(m_document->filePath()).size();
         if (size < 5 * 1024 * 1024 && m_document->fileMode() == Document::SmallFile) {
             m_highlighter->setLanguage(m_document->language());
-        }
-    }
-
-    // Large file: set up dynamic viewport loading via scrollbar
-    if (m_document->isLargeFile()) {
-        connect(verticalScrollBar(), &QScrollBar::valueChanged,
-                this, &Editor::loadViewportContent);
-
-        // Set scrollbar range based on estimated line count
-        // The actual count will be updated when the background index completes
-        LargeFileReader *reader = m_document->largeFileReader();
-        if (reader) {
-            int lineCount = static_cast<int>(qMin(reader->lineCount(), qint64(INT_MAX)));
-            verticalScrollBar()->setRange(0, qMax(1, lineCount - 1));
-
-            // When the background index finishes, update the scrollbar range
-            connect(reader, &LargeFileReader::indexBuildComplete, this, [this]() {
-                LargeFileReader *r = m_document->largeFileReader();
-                if (r) {
-                    int lc = static_cast<int>(qMin(r->lineCount(), qint64(INT_MAX)));
-                    verticalScrollBar()->setRange(0, qMax(1, lc - 1));
-                }
-            });
         }
     }
 
@@ -460,9 +436,6 @@ void Editor::lineNumberAreaPaintEvent(QPaintEvent *event)
             // Section 2: Line numbers
             if (m_lineNumbersVisible) {
                 int displayLineNumber = blockNumber + 1;
-                if (m_document && m_document->isLargeFile()) {
-                    displayLineNumber = static_cast<int>(blockNumber + m_viewportStartLine + 1);
-                }
                 QString number = QString::number(displayLineNumber);
                 painter.setPen(theme.lineNumberForeground);
                 if (blockNumber == textCursor().blockNumber()) {
@@ -507,6 +480,33 @@ void Editor::lineNumberAreaPaintEvent(QPaintEvent *event)
         bottom = top + qRound(blockBoundingRect(block).height());
         ++blockNumber;
     }
+}
+
+// The bookmark section toggles a bookmark and the fold section toggles a fold;
+// a click elsewhere on a line is taken and ignored.
+bool Editor::lineNumberAreaMousePress(const QPoint &pos)
+{
+    const int y = pos.y();
+    QTextBlock block = firstVisibleBlock();
+    int top = qRound(blockBoundingGeometry(block).translated(contentOffset()).top());
+
+    while (block.isValid()) {
+        const int bottom = top + qRound(blockBoundingRect(block).height());
+        if (y >= top && y < bottom) {
+            const int x = pos.x();
+            if (x < bookmarkMarginWidth()) {
+                toggleBookmark(block.blockNumber() + 1);
+                return true;
+            }
+            const int foldMarginStart = lineNumberAreaWidth() - foldMarginWidth();
+            if (x >= foldMarginStart && x < lineNumberAreaWidth())
+                toggleFoldAt(block.blockNumber());
+            return true;
+        }
+        top = bottom;
+        block = block.next();
+    }
+    return false;
 }
 
 void Editor::toggleBookmark(int line)
@@ -1330,7 +1330,7 @@ void Editor::syncToDocument()
     // clears both only after SaveResult::Ok, so a failed save stays modified (D7).
     const bool oldSyncing = m_syncing;
     m_syncing = true;
-    m_document->content()->setText(rawText());
+    m_document->replaceContent(rawText());
     m_syncing = oldSyncing;
 }
 
@@ -2151,13 +2151,6 @@ void Editor::clearExtraCursors()
     viewport()->update();
 }
 
-QString Editor::wordUnderCursor() const
-{
-    QTextCursor cur = textCursor();
-    cur.select(QTextCursor::WordUnderCursor);
-    return cur.selectedText();
-}
-
 void Editor::selectNextOccurrence()
 {
     QString searchText;
@@ -2887,57 +2880,6 @@ void Editor::requestLSPCompletion()
     int col = textCursor().columnNumber();
     QString uri = QStringLiteral("file://") + m_document->filePath();
     client->completion(uri, line, col);
-}
-
-void Editor::loadViewportContent()
-{
-    if (!m_document || !m_document->isLargeFile()) return;
-    LargeFileReader *reader = m_document->largeFileReader();
-    if (!reader) return;
-
-    // Don't attempt viewport loading until the background index is ready
-    if (!reader->isIndexReady()) return;
-
-    qint64 scrollLine = verticalScrollBar()->value();
-    qint64 visibleLines = height() / fontMetrics().height();
-
-    // Only reload if near the edge of the current buffer
-    qint64 bufferStart = m_viewportStartLine;
-    qint64 bufferEnd = m_viewportStartLine + QPlainTextEdit::document()->blockCount();
-
-    if (scrollLine >= bufferStart + 100 &&
-        scrollLine + visibleLines <= bufferEnd - 100) {
-        return; // Still within comfortable buffer range
-    }
-
-    // Calculate new viewport range
-    qint64 startLine = qMax(qint64(0), scrollLine - VIEWPORT_BUFFER);
-    qint64 endLine = qMin(reader->lineCount(),
-                          scrollLine + visibleLines + VIEWPORT_BUFFER);
-
-    m_viewportStartLine = startLine;
-
-    bool oldSyncing = m_syncing;
-    m_syncing = true;
-
-    QStringList lines = reader->lines(startLine, endLine - startLine);
-
-    // Block scrollbar signals to prevent re-entrant updates
-    verticalScrollBar()->blockSignals(true);
-    setPlainText(lines.join('\n'));
-    QPlainTextEdit::document()->setModified(false); // viewport swap is not a user edit
-    verticalScrollBar()->blockSignals(false);
-
-    // Position cursor relative to viewport
-    int localLine = static_cast<int>(scrollLine - startLine);
-    QTextBlock block = QPlainTextEdit::document()->findBlockByNumber(localLine);
-    if (block.isValid()) {
-        QTextCursor cursor = textCursor();
-        cursor.setPosition(block.position());
-        setTextCursor(cursor);
-    }
-
-    m_syncing = oldSyncing;
 }
 
 void Editor::triggerCompletion()

@@ -6,13 +6,13 @@
 
 #include "core/document.h"
 #include "core/session.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 
 #include <QAction>
 #include <QDir>
 #include <QStandardPaths>
-#include <QTextBlock>
 
 namespace {
 
@@ -72,7 +72,7 @@ private:
         QVERIFY2(!editor->document()->isModified(), "the RTL pass alone must not mark the file modified");
 
         editor->goToLine(2);
-        QTest::keyClicks(editor, QStringLiteral("Z"));
+        typeText(editor, QStringLiteral("Z"));
 
         QVERIFY2(editor->document()->isModified(), "a keystroke after the RTL pass is not flagged modified");
         QAction *save = saveAction(window);
@@ -100,8 +100,9 @@ private slots:
     }
 
     // Spec D1: the pass changes a block's format only for Arabic or previously
-    // RTL blocks, so Latin blocks keep LayoutDirectionAuto and no undo entries
-    // are created for them.
+    // RTL blocks, so no undo entries are created for Latin blocks. The
+    // per-block direction is no longer asserted (amendment A1: no per-block
+    // direction exists after the Scintilla migration).
     void rtlPassLeavesLatinBlocksAlone()
     {
         Document doc;
@@ -111,10 +112,7 @@ private slots:
         editor.show();
 
         QTest::qWait(kAfterRtlPassMs);
-        for (QTextBlock b = editor.QPlainTextEdit::document()->begin(); b.isValid(); b = b.next()) {
-            QCOMPARE(b.blockFormat().layoutDirection(), Qt::LayoutDirectionAuto);
-        }
-        QVERIFY(!editor.QPlainTextEdit::document()->isUndoAvailable());
+        QVERIFY(!editor.canUndo());
     }
 };
 

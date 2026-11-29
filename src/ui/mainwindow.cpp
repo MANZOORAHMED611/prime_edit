@@ -61,7 +61,6 @@
 #include <QDesktopServices>
 #include <QStandardPaths>
 #include <QDir>
-#include <QTextBlock>
 #include <QLocale>
 #include <QSettings>
 #include <QClipboard>
@@ -232,10 +231,10 @@ void MainWindow::setupUi()
     });
 
     connect(&Settings::instance(), &Settings::highlightCurrentLineChanged, this, [this](bool) {
-        // Force a re-highlight of every open editor by re-setting its cursor
+        // Re-setting an unchanged cursor emits no signal, so this has only ever
+        // scrolled the caret into view; the highlight follows the next caret move.
         for (Editor *e : allEditors()) {
-            QTextCursor cursor = e->textCursor();
-            e->setTextCursor(cursor);
+            e->ensureCaretVisible();
         }
     });
 
@@ -1383,138 +1382,7 @@ void MainWindow::printFile()
 void MainWindow::printDocument(QPrinter *printer, Editor *editor)
 {
     if (!printer || !editor) return;
-
-    QTextDocument *doc = editor->QPlainTextEdit::document();
-    if (!doc) return;
-
-    const double margin = 0.75 * 72.0;  // 0.75 inches in points
-
-    printer->setPageMargins(QMarginsF(margin, margin, margin, margin), QPageLayout::Point);
-
-    const QRectF pageRect = printer->pageRect(QPrinter::DevicePixel);
-    const double pageWidth = pageRect.width();
-    const double pageHeight = pageRect.height();
-
-    QFont textFont = editor->font();
-    textFont.setPointSize(10);
-    QFont headerFont = textFont;
-    headerFont.setBold(true);
-    QFont lineNumFont = textFont;
-    lineNumFont.setPointSize(9);
-
-    QFontMetricsF textFm(textFont);
-    QFontMetricsF headerFm(headerFont);
-    QFontMetricsF lineNumFm(lineNumFont);
-
-    const double lineHeight = textFm.height();
-    const double headerHeight = headerFm.height() * 2.0;
-    const double footerHeight = textFm.height() * 2.0;
-    const double contentHeight = pageHeight - headerHeight - footerHeight;
-    const int linesPerPage = static_cast<int>(contentHeight / lineHeight);
-
-    int totalLines = doc->blockCount();
-    double lineNumWidth = lineNumFm.horizontalAdvance(QString::number(totalLines)) + 20;
-    double textStartX = lineNumWidth + 10;
-
-    QString fileName = editor->document()->fileName();
-    if (fileName.isEmpty()) fileName = tr("Untitled");
-    QString dateStr = QDate::currentDate().toString(QLocale().dateFormat(QLocale::LongFormat));
-
-    int totalPages = (totalLines + linesPerPage - 1) / linesPerPage;
-    if (totalPages < 1) totalPages = 1;
-
-    QPainter painter;
-    if (!painter.begin(printer)) return;
-
-    QTextBlock block = doc->begin();
-
-    for (int page = 0; page < totalPages; ++page) {
-        if (page > 0) printer->newPage();
-
-        // Header: filename left, date right
-        painter.setFont(headerFont);
-        painter.setPen(Qt::black);
-        QRectF headerRect(0, 0, pageWidth, headerFm.height());
-        painter.drawText(headerRect, Qt::AlignLeft | Qt::AlignVCenter, fileName);
-        painter.drawText(headerRect, Qt::AlignRight | Qt::AlignVCenter, dateStr);
-        double headerLineY = headerFm.height() + 4;
-        painter.drawLine(QPointF(0, headerLineY), QPointF(pageWidth, headerLineY));
-
-        // Footer: page number centered
-        painter.setFont(textFont);
-        painter.setPen(Qt::black);
-        QString footerText = tr("Page %1 of %2").arg(page + 1).arg(totalPages);
-        QRectF footerRect(0, pageHeight - textFm.height(), pageWidth, textFm.height());
-        painter.drawText(footerRect, Qt::AlignCenter, footerText);
-        double footerLineY = pageHeight - footerHeight + 4;
-        painter.drawLine(QPointF(0, footerLineY), QPointF(pageWidth, footerLineY));
-
-        // Content lines
-        double y = headerHeight;
-
-        for (int i = 0; i < linesPerPage && block.isValid(); ++i, block = block.next()) {
-            int lineNum = page * linesPerPage + i + 1;
-
-            // Line number (right-aligned, gray)
-            painter.setFont(lineNumFont);
-            painter.setPen(Qt::gray);
-            QRectF lineNumRect(0, y, lineNumWidth, lineHeight);
-            painter.drawText(lineNumRect, Qt::AlignRight | Qt::AlignVCenter,
-                             QString::number(lineNum));
-
-            // Syntax-highlighted text via block layout formats
-            QTextLayout *layout = block.layout();
-            QString lineText = block.text();
-            double x = textStartX;
-
-            if (!layout || layout->formats().isEmpty()) {
-                painter.setFont(textFont);
-                painter.setPen(Qt::black);
-                painter.drawText(QPointF(x, y + textFm.ascent()), lineText);
-            } else {
-                QVector<QTextLayout::FormatRange> formats = layout->formats();
-                int pos = 0;
-                for (const QTextLayout::FormatRange &fmt : formats) {
-                    if (fmt.start > pos) {
-                        painter.setFont(textFont);
-                        painter.setPen(Qt::black);
-                        QString seg = lineText.mid(pos, fmt.start - pos);
-                        painter.drawText(QPointF(x, y + textFm.ascent()), seg);
-                        x += textFm.horizontalAdvance(seg);
-                    }
-
-                    QFont segFont = textFont;
-                    if (fmt.format.fontWeight() > QFont::Normal)
-                        segFont.setBold(true);
-                    if (fmt.format.fontItalic())
-                        segFont.setItalic(true);
-                    painter.setFont(segFont);
-
-                    QColor fg = fmt.format.foreground().color();
-                    if (!fg.isValid()) fg = Qt::black;
-                    painter.setPen(fg);
-
-                    int end = qMin(fmt.start + fmt.length,
-                                   static_cast<int>(lineText.length()));
-                    QString seg = lineText.mid(fmt.start, end - fmt.start);
-                    painter.drawText(QPointF(x, y + textFm.ascent()), seg);
-                    QFontMetricsF segFm(segFont);
-                    x += segFm.horizontalAdvance(seg);
-                    pos = end;
-                }
-                if (pos < lineText.length()) {
-                    painter.setFont(textFont);
-                    painter.setPen(Qt::black);
-                    painter.drawText(QPointF(x, y + textFm.ascent()),
-                                     lineText.mid(pos));
-                }
-            }
-
-            y += lineHeight;
-        }
-    }
-
-    painter.end();
+    editor->printPages(printer);
 }
 
 void MainWindow::duplicateLine()
@@ -1990,7 +1858,7 @@ void MainWindow::runMacroMultipleTimes()
     if (!editor) return;
 
     if (dialog.runUntilEnd()) {
-        int lastLine = static_cast<QPlainTextEdit*>(editor)->document()->blockCount();
+        int lastLine = editor->lineCount();
         while (editor->currentLine() < lastLine) {
             int prevLine = editor->currentLine();
             MacroRecorder::instance().playback(editor);
@@ -2070,19 +1938,12 @@ void MainWindow::updateMenuState()
 {
     Editor *editor = currentEditor();
     bool hasEditor = (editor != nullptr);
-    bool hasSelection = hasEditor && editor->textCursor().hasSelection();
+    bool hasSelection = hasEditor && editor->hasSelection();
     bool isModified = hasEditor && editor->document() && editor->document()->isModified();
 
-    // Undo/redo state from QTextDocument
-    bool canUndo = false;
-    bool canRedo = false;
-    if (hasEditor) {
-        QTextDocument *textDoc = static_cast<QPlainTextEdit*>(editor)->document();
-        if (textDoc) {
-            canUndo = textDoc->isUndoAvailable();
-            canRedo = textDoc->isRedoAvailable();
-        }
-    }
+    // Undo/redo state from the editor
+    const bool canUndo = hasEditor && editor->canUndo();
+    const bool canRedo = hasEditor && editor->canRedo();
 
     // File operations. A partial view cannot be saved or converted (D3).
     const bool saveable = hasEditor && editor->document() && !editor->document()->isPartialView();
@@ -2147,27 +2008,26 @@ Editor *MainWindow::createEditor(Document *document)
     connect(editor, &Editor::cursorPositionChanged, this, &MainWindow::onCursorPositionChanged);
 
     // Forward editor events to plugin system
-    connect(editor, &QPlainTextEdit::textChanged, this, []() {
+    connect(editor, &Editor::textChanged, this, []() {
         PluginManager::instance().broadcastTextChanged();
     });
-    connect(editor, &QPlainTextEdit::selectionChanged, this, [editor]() {
+    connect(editor, &Editor::selectionChanged, this, [editor]() {
         PluginManager::instance().broadcastSelectionChanged(
-            editor->textCursor().selectedText());
+            editor->selectedText());
     });
 
     // Undo/redo state tracking
-    QTextDocument *textDoc = static_cast<QPlainTextEdit*>(editor)->document();
-    connect(textDoc, &QTextDocument::undoAvailable, this, [this](bool available) {
+    connect(editor, &Editor::undoAvailable, this, [this](bool available) {
         if (m_undoAction) m_undoAction->setEnabled(available);
     });
-    connect(textDoc, &QTextDocument::redoAvailable, this, [this](bool available) {
+    connect(editor, &Editor::redoAvailable, this, [this](bool available) {
         if (m_redoAction) m_redoAction->setEnabled(available);
     });
 
     // Selection state for Cut/Copy
-    connect(editor, &QPlainTextEdit::selectionChanged, this, [this]() {
+    connect(editor, &Editor::selectionChanged, this, [this]() {
         Editor *e = currentEditor();
-        bool hasSel = e && e->textCursor().hasSelection();
+        bool hasSel = e && e->hasSelection();
         if (m_cutAction) m_cutAction->setEnabled(hasSel);
         if (m_copyAction) m_copyAction->setEnabled(hasSel);
     });
@@ -2408,7 +2268,7 @@ public:
         Editor *ed = m_mw->currentEditor();
         if (ed) {
             ed->selectAll();
-            ed->insertPlainText(text);
+            ed->insertText(text);
         }
     }
 
@@ -2416,7 +2276,7 @@ public:
     {
         Editor *ed = m_mw->currentEditor();
         if (ed) {
-            ed->insertPlainText(text);
+            ed->insertText(text);
         }
     }
 
@@ -2437,16 +2297,14 @@ public:
     int cursorPosition() const override
     {
         Editor *ed = m_mw->currentEditor();
-        return ed ? ed->textCursor().position() : 0;
+        return ed ? ed->cursorPosition() : 0;
     }
 
     void setCursorPosition(int pos) override
     {
         Editor *ed = m_mw->currentEditor();
         if (ed) {
-            QTextCursor tc = ed->textCursor();
-            tc.setPosition(pos);
-            ed->setTextCursor(tc);
+            ed->setCursorPosition(pos);
         }
     }
 

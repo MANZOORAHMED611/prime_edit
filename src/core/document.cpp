@@ -570,6 +570,13 @@ void Document::setText(const QString &text)
     emit contentsChanged();
 }
 
+void Document::replaceContent(const QString &text)
+{
+    // Deliberately no setModified and no contentsChanged: this is exactly the
+    // PieceTable copy Editor::syncToDocument has always made (spec §3.2 bridge).
+    m_content.setText(text);
+}
+
 void Document::insert(qint64 position, const QString &text)
 {
     m_content.insert(position, text);

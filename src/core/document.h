@@ -96,6 +96,10 @@ public:
     const PieceTable *content() const { return &m_content; }
     QString text() const { return m_content.text(); }
     void setText(const QString &text);
+    // Copies text in without touching any modified flag or emitting a signal.
+    // The editor->document bridge (Editor::syncToDocument) uses it so a copy is
+    // never mistaken for an edit; setText is the edit path and sets modified.
+    void replaceContent(const QString &text);
 
     // Editing
     void insert(qint64 position, const QString &text);

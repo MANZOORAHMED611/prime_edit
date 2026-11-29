@@ -6,8 +6,6 @@
 #include <QPaintEvent>
 #include <QMouseEvent>
 #include <QScrollBar>
-#include <QTextBlock>
-#include <QTextDocument>
 
 DocumentMapWidget::DocumentMapWidget(QWidget *parent)
     : QWidget(parent)
@@ -56,8 +54,7 @@ void DocumentMapWidget::regenerateMap()
         return;
     }
 
-    QTextDocument *doc = static_cast<QPlainTextEdit*>(m_editor)->document();
-    int lineCount = doc->blockCount();
+    int lineCount = m_editor->lineCount();
     if (lineCount <= 0) {
         lineCount = 1;
     }
@@ -76,16 +73,15 @@ void DocumentMapWidget::regenerateMap()
     painter.setPen(Qt::NoPen);
     painter.setBrush(theme.foreground);
 
-    QTextBlock block = doc->begin();
+    const int lines = m_editor->lineCount();
     int y = 0;
-    while (block.isValid()) {
-        int textLen = block.text().length();
+    for (int line = 1; line <= lines; ++line) {
+        int textLen = m_editor->lineLength(line);
         if (textLen > 0) {
             int stripWidth = qMin(textLen, mapWidth);
             painter.drawRect(0, y, stripWidth, m_lineHeight);
         }
         y += m_lineHeight;
-        block = block.next();
     }
 
     painter.end();
@@ -109,23 +105,17 @@ void DocumentMapWidget::paintEvent(QPaintEvent *event)
     painter.drawPixmap(rect(), m_cachedMap);
 
     // Draw viewport rectangle
-    QScrollBar *vsb = m_editor->verticalScrollBar();
-    if (!vsb) {
-        return;
-    }
-
-    QTextDocument *doc = static_cast<QPlainTextEdit*>(m_editor)->document();
-    int totalLines = doc->blockCount();
+    int totalLines = m_editor->lineCount();
     if (totalLines <= 0) {
         totalLines = 1;
     }
 
-    int visibleLines = m_editor->height() / m_editor->fontMetrics().lineSpacing();
+    int visibleLines = m_editor->linesOnScreen();
     if (visibleLines < 1) {
         visibleLines = 1;
     }
 
-    double firstVisibleLine = vsb->value();
+    double firstVisibleLine = m_editor->firstVisibleLine();
     double lineRatio = static_cast<double>(height()) / totalLines;
 
     int vpTop = static_cast<int>(firstVisibleLine * lineRatio);
@@ -162,8 +152,7 @@ void DocumentMapWidget::navigateToY(int y)
         return;
     }
 
-    QTextDocument *doc = static_cast<QPlainTextEdit*>(m_editor)->document();
-    int totalLines = doc->blockCount();
+    int totalLines = m_editor->lineCount();
     if (totalLines <= 0) {
         return;
     }

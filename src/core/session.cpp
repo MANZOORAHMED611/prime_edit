@@ -11,7 +11,6 @@
 #include <QJsonObject>
 #include <QStandardPaths>
 #include <QUuid>
-#include <QScrollBar>
 #include <QFileInfo>
 #include <QScopeGuard>
 #include <QTabWidget>
@@ -275,7 +274,7 @@ QString tabTitle(Editor *editor)
     return editor->document()->displayName();
 }
 
-// The editor's QTextDocument, not the PieceTable, holds what the user typed:
+// The editor's own text, not the PieceTable, holds what the user typed:
 // the PieceTable is only synced on save. Reading it lost untitled drafts.
 bool needsCaching(Editor *editor)
 {
@@ -283,7 +282,7 @@ bool needsCaching(Editor *editor)
     if (!doc) {
         return false;
     }
-    const bool hasContent = !editor->QPlainTextEdit::document()->isEmpty();
+    const bool hasContent = !editor->isEmpty();
     return doc->isModified() || (doc->isUntitled() && hasContent);
 }
 
@@ -462,8 +461,8 @@ QJsonObject Session::draftEntry(Editor *editor) const
     Document *doc = editor->document();
     QJsonObject obj;
     obj["text"] = editor->rawText();  // keeps U+00A0 and U+2028 (spec D11)
-    obj["cursorPosition"] = editor->textCursor().position();
-    obj["scrollPosition"] = editor->verticalScrollBar()->value();
+    obj["cursorPosition"] = editor->cursorPosition();
+    obj["scrollPosition"] = editor->firstVisibleLine();  // 0-based
     obj["title"] = tabTitle(editor);
     obj["originalFilePath"] = doc->isUntitled()
         ? doc->property("originalFilePath").toString() : doc->filePath();

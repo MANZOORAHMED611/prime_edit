@@ -4,28 +4,23 @@
 #include "support.h"
 
 #include "core/document.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "utils/settings.h"
-
-#include <QTextCursor>
 
 #include <sys/stat.h>
 
 namespace {
 
-// Types into the editor and undoes it, so the QTextDocument returns to its
+// Types into the editor and undoes it, so the editor's text returns to its
 // clean state and reports modificationChanged(false) to the Document.
 void typeAndUndo(Editor &editor)
 {
-    QTextCursor cursor = editor.textCursor();
-    cursor.movePosition(QTextCursor::End);
-    editor.setTextCursor(cursor);
-    // Editor::document() returns the Document; the text flag is on QTextDocument.
-    QTextDocument *textDoc = editor.QPlainTextEdit::document();
-    QTest::keyClick(&editor, Qt::Key_X);
-    QVERIFY(textDoc->isModified());
-    editor.undo();
-    QVERIFY(!textDoc->isModified());
+    moveTo(&editor, editor.textLength());
+    keyChord(&editor, Qt::Key_X);
+    QVERIFY(contentModified(&editor));
+    undo(&editor);
+    QVERIFY(!contentModified(&editor));
 }
 
 } // namespace
@@ -119,9 +114,9 @@ void TestT12Flags::emptyFileTypedLinesSaveAsLf()
     QCOMPARE(doc.lineEnding(), Document::Unix);
     Editor editor(&doc);
 
-    QTest::keyClick(&editor, Qt::Key_A);
-    QTest::keyClick(&editor, Qt::Key_Return);
-    QTest::keyClick(&editor, Qt::Key_B);
+    keyChord(&editor, Qt::Key_A);
+    keyChord(&editor, Qt::Key_Return);
+    keyChord(&editor, Qt::Key_B);
     editor.syncToDocument();
     QCOMPARE(doc.save(), SaveResult::Ok);
     QCOMPARE(regression::readBytes(path).toHex(' '), QByteArray("61 0a 62"));
@@ -178,17 +173,16 @@ void TestT12Flags::preserveAroundSyncFromDocumentLeavesFlagsAlone()
     Document doc;
     QVERIFY(doc.load(path));
     Editor editor(&doc);
-    QTextDocument *textDoc = editor.QPlainTextEdit::document();
     QVERIFY(!doc.isModified());
-    QVERIFY(!textDoc->isModified());
+    QVERIFY(!contentModified(&editor));
     QSignalSpy spy(&doc, &Document::modifiedChanged);
 
     editor.runSyncedEdit(SyncTarget::Preserve, [&editor]() {
         editor.syncFromDocument();
-        editor.textCursor().insertText("x");
+        editor.insertText("x");
     });
     QVERIFY(!doc.isModified());
-    QVERIFY(!textDoc->isModified());
+    QVERIFY(!contentModified(&editor));
     QCOMPARE(spy.count(), 0);
 }
 

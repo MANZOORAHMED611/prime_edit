@@ -184,7 +184,7 @@ void MainWindow::inverseBookmark()
         return;
     const QSet<int> current = editor->bookmarks();
     QSet<int> inverted;
-    for (int line = 1; line <= editor->blockCount(); ++line) {
+    for (int line = 1; line <= editor->lineCount(); ++line) {
         if (!current.contains(line))
             inverted.insert(line);
     }

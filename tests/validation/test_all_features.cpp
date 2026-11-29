@@ -9,8 +9,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
-#include <QTextDocument>
-#include <QPlainTextEdit>
 #include <QStandardPaths>
 #include "test_isolation.h"
 #include <QTemporaryDir>
@@ -620,7 +618,7 @@ void test_largefile() {
         LargeFileReader reader;
         reader.open(tmpFile.fileName());
         reader.waitForIndex(); // index builds on a worker thread
-        // 100000 newline-terminated lines = 100001 lines, matching QTextDocument::blockCount
+        // 100000 newline-terminated lines = 100001 lines, matching Editor::lineCount()
         CHECK(reader.lineCount() == 100001, QString("expected 100001, got %1").arg(reader.lineCount()).toStdString().c_str());
     }
     {

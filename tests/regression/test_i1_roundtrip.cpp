@@ -14,6 +14,7 @@
 #include "support.h"
 
 #include "core/document.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/notificationbar.h"
@@ -389,9 +390,9 @@ void TestI1Roundtrip::checkLoaded(Editor *editor, const QString &encoding, const
 void TestI1Roundtrip::typeDeleteSave(MainWindow &mw, Editor *editor)
 {
     editor->setFocus();
-    editor->moveCursor(QTextCursor::Start);
-    QTest::keyClicks(editor, QStringLiteral("x"));
-    QTest::keyClick(editor, Qt::Key_Backspace);
+    moveTo(editor, 0);
+    typeText(editor, QStringLiteral("x"));
+    keyChord(editor, Qt::Key_Backspace);
     QVERIFY2(editor->document()->isModified(), "type plus delete did not mark the document modified");
 
     ModalGuard guard;

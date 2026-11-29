@@ -172,7 +172,7 @@ void TestT31Split::movingModifiedUntitledToPane2AndClosingPane1DoesNotCrash()
     Editor *draft = mw.currentEditor();
     QVERIFY(draft);
     const QString text = QStringLiteral("unsaved draft text");
-    draft->insertPlainText(text);
+    draft->insertText(text);
     QVERIFY(draft->document()->isModified());
     QVERIFY(moveCurrentToOtherView(mw));
 

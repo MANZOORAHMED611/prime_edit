@@ -5,19 +5,9 @@
 #include "support.h"
 
 #include "core/document.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
-
-#include <QTextDocument>
-
-namespace {
-
-QTextDocument *textDocument(Editor *editor)
-{
-    return editor->QPlainTextEdit::document();
-}
-
-} // namespace
 
 class TestT22Sync : public QObject
 {
@@ -38,16 +28,16 @@ private:
         Editor *editor = window.openFile(path);
         QVERIFY(editor);
 
-        editor->moveCursor(QTextCursor::Start);
-        QTest::keyClicks(editor, QStringLiteral("x"));
-        QTest::keyClick(editor, Qt::Key_Backspace);
+        moveTo(editor, 0);
+        typeText(editor, QStringLiteral("x"));
+        keyChord(editor, Qt::Key_Backspace);
         QVERIFY(editor->document()->isModified());
 
         window.saveFile();
 
         QCOMPARE(regression::readBytes(path), bytes);
         QVERIFY(!editor->document()->isModified());
-        QVERIFY(!textDocument(editor)->isModified());
+        QVERIFY(!contentModified(editor));
     }
 
 private slots:
@@ -77,8 +67,8 @@ private slots:
         Editor editor(&doc);
         editor.show();
 
-        editor.moveCursor(QTextCursor::End);
-        QTest::keyClicks(&editor, QStringLiteral("x"));
+        moveTo(&editor, editor.textLength());
+        typeText(&editor, QStringLiteral("x"));
         QVERIFY(doc.isModified());
 
         // A directory that does not exist fails for every user, including root.
@@ -86,18 +76,42 @@ private slots:
         const QString unwritable = tmp.filePath(QStringLiteral("missing-dir/doc.txt"));
         QVERIFY(doc.saveAs(unwritable) != SaveResult::Ok);
 
-        QVERIFY2(textDocument(&editor)->isModified(), "syncToDocument cleared the editor flag before the save");
+        QVERIFY2(contentModified(&editor), "syncToDocument cleared the editor flag before the save");
         QVERIFY(doc.isModified());
 
         // Typed away from "x", so Qt keeps it a separate undo step instead of
         // merging the two insertions; undo then leaves "x" in place.
-        editor.moveCursor(QTextCursor::Start);
-        QTest::keyClicks(&editor, QStringLiteral("y"));
-        textDocument(&editor)->undo();
+        moveTo(&editor, 0);
+        typeText(&editor, QStringLiteral("y"));
+        undo(&editor);
         QCOMPARE(editor.rawText(), QStringLiteral("original\nx"));
-        QVERIFY2(textDocument(&editor)->isModified(), "undo after a failed save made the editor look clean");
+        QVERIFY2(contentModified(&editor), "undo after a failed save made the editor look clean");
         QVERIFY2(doc.isModified(), "undo after a failed save made the document look clean");
         QCOMPARE(regression::readBytes(path), QByteArray("original\n"));
+    }
+
+    // Spec §3.2 bridge, R1-17a: replaceContent is a copy, not an edit. On a
+    // clean document it installs the new text and leaves every modified flag,
+    // and the modifiedChanged signal, untouched.
+    void replaceContentLeavesCleanDocumentClean()
+    {
+        regression::TempDir tmp;
+        QVERIFY(tmp.isValid());
+        const QString path = tmp.filePath(QStringLiteral("doc.txt"));
+        QVERIFY(regression::writeBytes(path, "original\n"));
+
+        Document doc;
+        QVERIFY(doc.load(path));
+        QVERIFY(!doc.isModified());
+        QSignalSpy modifiedSpy(&doc, &Document::modifiedChanged);
+
+        const QString replacement = QStringLiteral("replaced\nsecond line\n");
+        doc.replaceContent(replacement);
+
+        QCOMPARE(doc.text(), replacement);
+        QVERIFY(!doc.isModified());
+        QVERIFY(!doc.isFormatDirty());
+        QCOMPARE(modifiedSpy.count(), 0);
     }
 };
 
