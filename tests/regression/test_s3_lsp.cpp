@@ -18,7 +18,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSignalSpy>
-#include <QStandardPaths>
 
 #include <cstdio>
 #include <functional>
@@ -29,18 +28,6 @@ namespace {
 QString uriOf(const QString &path)
 {
     return QStringLiteral("file://") + path;
-}
-
-QList<QJsonObject> loggedMessages(const QString &logPath, const QString &method)
-{
-    QList<QJsonObject> found;
-    const QList<QByteArray> lines = regression::readBytes(logPath).split('\n');
-    for (const QByteArray &line : lines) {
-        const QJsonObject message = QJsonDocument::fromJson(line).object();
-        if (!line.isEmpty() && message[QStringLiteral("method")].toString() == method)
-            found.append(message);
-    }
-    return found;
 }
 
 QStringList loggedMethods(const QString &logPath)
@@ -188,20 +175,6 @@ bool allRanged(const QString &log, const QString &uri)
     return true;
 }
 
-// Points LSPManager's user config (in the suite's scratch profile) at the
-// fake, one server process for C++ and another for Python.
-bool configureFakeServers(const QString &cppLog, const QString &pythonLog)
-{
-    auto server = [](const QString &log) {
-        return QJsonObject{{"command", QCoreApplication::applicationFilePath()},
-                           {"args", QJsonArray{"--fake-lsp", log, "{\"openClose\":true,\"change\":2}"}}};
-    };
-    const QString configDir = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    const QJsonObject config{{"c++", server(cppLog)}, {"python", server(pythonLog)}};
-    return QDir().mkpath(configDir)
-        && regression::writeBytes(configDir + QStringLiteral("/lsp-servers.json"), QJsonDocument(config).toJson());
-}
-
 // The manual receipt's sequence (DoD 3), driven against the fake: ten edits
 // with Arabic in a comment and emoji, then the caret on the call site.
 // Returns the 1-based line of the definition in the edited text.
@@ -246,22 +219,6 @@ QWidget *tooltipOwner()
 }
 
 } // namespace
-
-class TestS3Lsp : public QObject
-{
-    Q_OBJECT
-
-private slots:
-    void trackerRecordsUtf16Ranges();
-    void shadowReplayThirtyEdits();
-    void didChangeParamsShape();
-    void syncKindParsing();
-    void fullAndNoneSync();
-    void flushBeforeCompletionRequest();
-    void largeFileGetsNoTracker();
-    void bridgeFlushesEveryDocumentAndGoesToDefinition();
-    void hoverAndCompletionShowOnlyInCurrentEditor();
-};
 
 // Byte positions in, (line, UTF-16 character) out; deletes read at BeforeDelete.
 void TestS3Lsp::trackerRecordsUtf16Ranges()
@@ -428,6 +385,7 @@ void TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
     const QString log = dir.filePath(QStringLiteral("cpp.log"));
     const QString pyLog = dir.filePath(QStringLiteral("python.log"));
     QVERIFY(configureFakeServers(log, pyLog));
+    QVERIFY(regression::writeBytes(dir.filePath(QStringLiteral("compile_flags.txt")), ""));  // a C++ project
     const QString a = dir.filePath(QStringLiteral("a.py")), b = dir.filePath(QStringLiteral("b.cpp"));
     const QString big = dir.filePath(QStringLiteral("big.cpp"));
     QVERIFY(regression::writeBytes(a, "a_value = 1\n"));
@@ -465,6 +423,7 @@ void TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor()
     regression::TempDir dir;
     const QString log = dir.filePath(QStringLiteral("cpp.log"));
     QVERIFY(configureFakeServers(log, dir.filePath(QStringLiteral("python.log"))));
+    QVERIFY(regression::writeBytes(dir.filePath(QStringLiteral("compile_flags.txt")), ""));  // a C++ project
     const QString bg = dir.filePath(QStringLiteral("bg.cpp")), cur = dir.filePath(QStringLiteral("cur.cpp"));
     QVERIFY(regression::writeBytes(bg, "int bg;\n") && regression::writeBytes(cur, "int cur;\n"));
     MainWindow window;
@@ -496,5 +455,3 @@ int main(int argc, char *argv[])
     TestS3Lsp tc;
     return QTest::qExec(&tc, argc, argv) == 0 ? 0 : 1;
 }
-
-#include "test_s3_lsp.moc"
