@@ -26,6 +26,8 @@ set(REGRESSION_SUITES
     test_i1_roundtrip
     test_npp_qw1
     test_s0_probe
+    test_s1_buffer
+    test_s1_load
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -63,3 +65,10 @@ add_test(NAME vendor_manifest
 add_executable(sync_failure_driver EXCLUDE_FROM_ALL tools/sync_failure_driver.cpp)
 target_include_directories(sync_failure_driver PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../validation)
 target_link_libraries(sync_failure_driver PRIVATE prime-edit-core)
+
+# P1.11 strace receipt (re-run for SB1): a direct write that cannot complete,
+# run plain and under strace's fallocate EOPNOTSUPP injection. Usage is in the
+# source header. Not a test and not built by default.
+add_executable(p111_direct_write_driver EXCLUDE_FROM_ALL tools/p111_direct_write_driver.cpp)
+target_include_directories(p111_direct_write_driver PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../validation)
+target_link_libraries(p111_direct_write_driver PRIVATE prime-edit-core)

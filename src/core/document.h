@@ -6,9 +6,10 @@
 #include <QFileInfo>
 #include <QUuid>
 #include <memory>
-#include "piecetable.h"
 
-class LargeFileReader;
+class QFile;
+class TextBuffer;
+struct EncodeResult;
 
 // Outcome of a save. Callers branch on this instead of a bool so that a refused
 // save (partial view, read-only, unencodable text) is never mistaken for an I/O
@@ -19,6 +20,12 @@ enum class SaveResult { Ok, PartialView, EncodeLossy, ReadOnly, IoError };
 // non-atomic write: a direct write restores the original when it fails, but a
 // crash in the middle of one can still leave the file mixed.
 enum class WriteMode { Atomic, AllowDirect };
+
+// How much of the file the buffer holds (spec 3.5.2). Editable covers Small and
+// Medium; the other three are LargeFile, read-only and partial views (D3).
+// LargeView: the whole file. LongLineView: the whole file with lines over
+// 4,096 bytes wrapped. Preview: the first 2 MiB.
+enum class ViewKind { Editable, LargeView, LongLineView, Preview };
 
 class Document : public QObject
 {
@@ -31,13 +38,17 @@ public:
         ClassicMac  // CR (\r)
     };
 
-    // Three file modes:
-    // 1. Small (<20MB): full features — PieceTable, syntax highlighting, undo
-    // 2. Medium (20-100MB): reduced — no PieceTable copy, no highlighting, limited undo
-    // 3. Large/Extreme (>100MB OR single mega-line): viewer mode — chunked, read-only
+    // Three file modes (spec 3.5.2):
+    // 1. Small (<= 20 MiB): full features, styled buffer
+    // 2. Medium (<= 50 MiB): editable, unstyled buffer, no lexer or folding
+    // 3. Large (> 50 MiB, a line over LONG_LINE_THRESHOLD, or over the memory
+    //    budget): a read-only view; viewKind() says which
     static constexpr qint64 MEDIUM_FILE_THRESHOLD = 20 * 1024 * 1024;     // 20MB
     static constexpr qint64 LARGE_FILE_THRESHOLD = 50 * 1024 * 1024;      // 50MB
     static constexpr qint64 READONLY_FILE_THRESHOLD = 100 * 1024 * 1024;  // same as large
+    // L (spec 3.5.3): a longer line opens the file as a LongLineView. 1 MiB
+    // until SB6's sweep sets the measured value; never above 1 MiB.
+    static constexpr qint64 LONG_LINE_THRESHOLD = 1024 * 1024;
 
     enum FileMode { SmallFile, MediumFile, LargeFile };
 
@@ -70,9 +81,10 @@ public:
     // Tests only: false skips the space reservation before a direct write, so
     // a failing write reaches the restore step.
     static void setReserveSpaceForTest(bool reserve);
-    // A pending encoding or line-ending conversion is a change too, and text
-    // undo cannot reach it: only a successful save or load clears it.
-    bool isModified() const { return m_modified || m_formatDirty; }
+    // I2 (spec 3.2): the text differs from the save point, a conversion is
+    // pending, or a restored draft is shown. Text undo can reach the save point
+    // but never clears the other two: only a successful save or load does.
+    bool isModified() const;
     bool isFormatDirty() const;
     bool isUntitled() const { return m_filePath.isEmpty(); }
 
@@ -91,10 +103,11 @@ public:
     bool hadMixedLineEndings() const;
     bool reloadWithEncoding(const QString &name);
 
-    // Content access
-    PieceTable *content() { return &m_content; }
-    const PieceTable *content() const { return &m_content; }
-    QString text() const { return m_content.text(); }
+    // Content access. The buffer is the only copy of the text (spec 3.2); it is
+    // replaced by every load (bufferReplaced), never by an edit.
+    TextBuffer *buffer() const;
+    QString text() const;
+    bool isEmpty() const;
     void setText(const QString &text);
     // Copies text in without touching any modified flag or emitting a signal.
     // The editor->document bridge (Editor::syncToDocument) uses it so a copy is
@@ -106,8 +119,8 @@ public:
     void remove(qint64 position, qint64 length);
 
     // Undo/Redo
-    bool canUndo() const { return m_content.canUndo(); }
-    bool canRedo() const { return m_content.canRedo(); }
+    bool canUndo() const;
+    bool canRedo() const;
     void undo();
     void redo();
 
@@ -119,13 +132,16 @@ public:
     bool isReadOnly() const { return m_readOnly; }
     void setReadOnly(bool readOnly);
 
-    // Large file support
-    bool isLargeFile() const { return m_largeFileReader != nullptr; }
-    // A LargeFile-mode document holds only part of the file, so saving it would
-    // truncate the file on disk.
+    // Large file support. A LargeFile-mode document is not the file on disk
+    // byte for byte (a prefix, or wrapped lines) or is too large to edit, so
+    // saving it is refused.
     bool isPartialView() const { return m_fileMode == LargeFile; }
+    ViewKind viewKind() const;
     static void setSizeThresholdsForTest(qint64 medium, qint64 large);
-    LargeFileReader *largeFileReader() const { return m_largeFileReader; }
+    // Each takes -1 to restore the automatic value.
+    static void setMemoryBudgetForTest(qint64 bytes);
+    static void setLongLineThresholdForTest(qint64 bytes);
+    static void setUtf16CapForTest(qint64 units);
 
     // Recovery
     bool hasRecoveryFile() const;
@@ -142,21 +158,27 @@ signals:
     void readOnlyChanged(bool readOnly);
     void contentsChanged();
     void saved(const QString &path, const QByteArray &sha1, qint64 size);
+    // A load built a new buffer. Views re-attach to buffer() in their slot.
+    void bufferReplaced();
 
 public slots:
+    // false: the text becomes the save point and a restored draft is no longer
+    // pending (SyncTarget::Clean). true: marks a restored draft (Modified).
     void setModified(bool modified);
 
 private:
-    PieceTable m_content;
+    std::unique_ptr<TextBuffer> m_buffer;
     QString m_filePath;
     QString m_encoding = "UTF-8";
     LineEnding m_lineEnding = Unix;
     QString m_language;
-    bool m_modified = false;
+    bool m_draftDirty = false;
+    bool m_reportedModified = false;  // what modifiedChanged last said
+    int m_signalHold = 0;             // > 0 while an operation batches modifiedChanged
     bool m_readOnly = false;
     FileMode m_fileMode = SmallFile;
+    ViewKind m_viewKind = ViewKind::Editable;
     bool m_isMinified = false;
-    LargeFileReader *m_largeFileReader = nullptr;
     QString m_uuid;
     QString m_lastError;
     bool m_directWriteAvailable = false;
@@ -169,18 +191,31 @@ private:
     QString m_recoveryCopyPath;
     static qint64 s_mediumThreshold;
     static qint64 s_largeThreshold;
+    static qint64 s_memoryBudget;
+    static qint64 s_longLineThreshold;
+    static qint64 s_utf16Cap;
     static bool s_reserveSpace;
 
-    QString decodeLoaded(const QByteArray &data);
+    friend class ModifiedSignalHold;
+    void attachBuffer(std::unique_ptr<TextBuffer> buffer);
+    void refreshModified();
+    QByteArray readWholeFile(QFile &file, FileMode mode, ViewKind *kind);
+    QByteArray readPreview(QFile &file);
+    QByteArray toBufferText(QByteArray data, qint64 *utf16Length);
+    bool takeUtf8Bytes(QByteArray &data, qint64 *utf16Length);
+    void adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> buffer, FileMode mode, ViewKind kind);
     QString adoptLineEndings(const QString &text);
     void setFormatDirty(bool dirty);
     SaveResult refusalFor() const;
+    SaveResult writeBuffer(const QString &filePath, WriteMode mode, QByteArray *sha1, qint64 *size);
+    EncodeResult encodeForSave();
     SaveResult writeAtomic(const QString &path, const QByteArray &data, WriteMode mode);
     SaveResult writeDirect(const QString &path, const QByteArray &data);
     bool reserveSpace(int fd, const QString &path, const QByteArray &original, qint64 size);
     void restoreOriginal(int fd, const QString &path, const QByteArray &original);
-    void finishSave(const QString &path, const QByteArray &written);
+    void finishSave(const QString &path, const QByteArray &sha1, qint64 size);
     static LineEnding detectLineEnding(const QString &text, bool *mixed);
+    static LineEnding lineEndingFromCounts(qint64 crlf, qint64 lf, qint64 cr, bool *mixed);
     static LineEnding defaultLineEnding();
     QString normalizeLineEndings(const QString &text, LineEnding target);
     QString recoveryFilePath() const;
