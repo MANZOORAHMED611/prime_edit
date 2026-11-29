@@ -296,7 +296,12 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
   - `Fold` ports today's heuristic: indent folding for python, yaml, coffeescript, nim and haskell (`editor.cpp:1826-1831`), and brace folding otherwise (`editor.cpp:1875-1970`);
   - semantic style ids 1–11 are fixed (§4.4).
 - **ThemeStyleMap.** `STYLE_DEFAULT` takes the theme background and foreground and the Settings font, followed by `SCI_STYLECLEARALL`. Then each lexer's style ids map to the 11 semantic classes of `highlighter.cpp:15-35`: keyword (bold), type, function, string, number, comment (italic), preprocessor (`variable` colour), operator, tag (`keyword` colour), attribute (`variable`), variable. The per-lexer style tables are data in `themestylemap.cpp`. The map also sets the caret-line, selection and whitespace elements, `STYLE_INDENTGUIDE`, `STYLE_BRACELIGHT`/`BRACEBAD`, `STYLE_LINENUMBER`, the fold-margin colour, marker colours and indicator colours from the matching `Theme` fields (`theme.h:16-65`). It is re-applied on `ThemeManager::themeChanged` and `Settings::fontChanged`.
-- **Arabic fallback fonts.** Today `setupEditor` lists DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic and Amiri after the user's font (`editor.cpp:241-245`). Scintilla passes a single family name to `QFont`, so the same order is registered with `QFont::insertSubstitutions(<primary family>, …)`. **[UNVERIFIED: that PlatQt's `QFont` honours the substitution table. SB3 checks it with a screenshot of Arabic text in the receipt. If it does not, the regression is added to §3.7.2.]**
+- **Arabic fallback fonts.** Today `setupEditor` lists DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic and Amiri after the user's font (`editor.cpp:241-245`). Scintilla passes a single family name to `QFont`, so the same order is registered with `QFont::insertSubstitutions(<primary family>, …)`. **[UNVERIFIED: that PlatQt's `QFont` honours the substitution table. SB3 checks it with a screenshot of Arabic text in the receipt. If it does not, the regression is added to §3.7.2.]** Resolved by SB3: the substitution is honoured.
+- **SC6 (owner, 2026-11-29):** `Noto Color Emoji` is appended last.
+  - The order is DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic, Amiri, Noto Color Emoji.
+  - Emoji outside DejaVu (for example 🎉, U+1F389) then render instead of a missing-glyph box. Accepted side effect: emoji that DejaVu has (😀) also render in colour.
+  - No package dependency is added. Without the font installed, such emoji draw the box as today.
+  - `test_s2_highlight` asserts that `QFont::substitutes(<primary>)` ends with `Noto Color Emoji`. The rendering check is a receipt screenshot, not a CTest.
 
 ### 3.7 Editing features
 
@@ -354,11 +359,12 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 
 | ID | Change | Status |
 |---|---|---|
-| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8). SB3 (2026-11-29) confirmed overlapping glyphs on a mixed line such as "hello مرحبا world", with or without the font substitutions | accepted by the owner (bidi is not a gate; see the gap analysis) |
+| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8). SB3 (2026-11-29) confirmed overlapping glyphs on a mixed line such as "hello مرحبا world", with or without the font substitutions Arabic-led runs measured at zero width (blank lines) are fixed by SC6 (§3.9). | accepted by the owner (bidi is not a gate; see the gap analysis) |
 | R2 | Files of 20–50 MiB lose heuristic folding (Medium uses `STYLES_NONE`, no lexer) | proposed; the owner accepts at the gate or the cut-over (R1-19d); follow-up F7 |
 | R3 | A file under 50 MiB with a line over `L` (for example a 2 MB minified JSON) opens read-only with wrapped lines. Today it opens editable (slowly) | proposed; Q1 |
 | R4 | Embedded CSS in HTML, Vue and Svelte is not highlighted | proposed as an accepted gap |
 | R5 | `L` is enforced only at load: a line longer than `L` that enters by paste, join or draft restore stays editable and may be slow (measured in SB6, §3.5.3) | proposed known limit; F22 |
+| R6 | Inside an Arabic (RTL) run, caret movement, selection and click positions follow logical order, not the visual glyph order (as in Notepad++ without bidi; Scintilla's bidi mode is not implemented on Qt, `Editor.cxx:7443-7445`). Arabic-led lines draw with an LTR base direction: a leading `//` stays at the left (SC6) | accepted by the owner (2026-11-29, SC6) |
 | C1 | `toPlainText()` returns the raw text: U+00A0 no longer reads as a space in Find, Function List, LSP and the plugin API (`EditorAPI::currentText`, a public interface, §3.8.7) | intended (fidelity) |
 | C2 | `selectedText()` returns LF, not U+2029, including through `EditorAPI::selectedText` (§3.8.7) | intended |
 | C3 | Show EOL draws Scintilla's EOL marker instead of `¶`. Because the buffer is LF-only, SB2 sets the `"\n"` representation to the document's ending ("CRLF", "CR" or "LF"). Resolved in SB2: `EditView::DrawEOL` draws the representation (`EditView.cxx:1088-1095`). | intended |
@@ -432,18 +438,42 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
   - Size: 4.6 MB (the needed subtrees: Scintilla `include/ src/ qt/` = 1.9 MB, Lexilla `include/ lexlib/ lexers/ src/Lexilla.cxx` = 2.7 MB, measured).
   - `ScintillaEdit.{h,cpp}` are committed already generated, so Python is not a build dependency.
 - **Pin and integrity.**
-  - `third_party/SCINTILLA_PIN` records the URLs, tarball sha256s (`1622546c…dcacb`, `fa4093ad…f229`, spike §2), versions, the subtree list, the generator command and any per-file sanitizer exception (below).
+  - `third_party/SCINTILLA_PIN` records the URLs, tarball sha256s (`1622546c…dcacb`, `fa4093ad…f229`, spike §2), versions, the subtree list, the generator command, the recorded patches and any per-file sanitizer exception (below).
   - `tools/vendor_scintilla.sh <download-dir>` reproduces the tree from the tarballs. It reuses `fetch_sources.sh`'s download-and-verify step, runs `python3 -I WidgetGen.py`, copies the subset and writes `MANIFEST.sha256`.
   - The CTest `vendor_manifest` runs `sha256sum -c third_party/MANIFEST.sha256` offline. Any edit to vendored code fails CI.
-  - Policy: no local patches, **except the recorded patches listed in `SCINTILLA_PIN` (amendment A6)**. Bumps are deliberate: re-run the script, then commit.
-  - **Amendment A6 (2026-11-29, owner decision):** one recorded patch is carried.
-    - `third_party/patches/0001-qt-measure-widths-ltr.patch` sets `QTextOption::setTextDirection(Qt::LeftToRight)` on the `QTextLayout` in `PlatQt.cpp` `SurfaceImpl::MeasureWidths` and `MeasureWidthsUTF8`.
-    - **Why:** with the default `LayoutDirectionAuto`, a style run whose first strong character is Arabic is laid out RTL. `cursorToX` then returns falling positions ending at 0, so Scintilla gets a zero-width run, which `EditView.cxx:2172` never draws: Arabic-led lines draw blank. Upstream's current `PlatQt.cpp` has the same code, so a bump does not fix it.
-    - **Scope:** measuring only. `drawText` is unchanged and still shapes and orders Arabic, so R1 (overlap inside mixed runs) is unchanged.
-    - **Mechanics:** `tools/vendor_scintilla.sh` applies every `third_party/patches/*.patch` in order after copying the subtrees and before writing `MANIFEST.sha256`, so the manifest records the patched bytes. `vendor_manifest` still fails on any unrecorded edit, and a re-run of the script from the pinned tarballs reproduces the tree exactly.
-    - `SCINTILLA_PIN` lists each patch with its reason and upstream report status. Each patch is reported upstream and dropped on the bump that includes it.
-    - **Test:** `test_s5_rtl` (failing first at 9af5503: Arabic-led runs lay out at 0–7 px, against 102–148 px shaped) must pass.
-  - **Colour-emoji fallback (A6, owner decision):** `ThemeStyleMap`'s font-substitution list appends `Noto Color Emoji` last, so emoji outside DejaVu (for example 🎉, U+1F389) render instead of drawing a missing-glyph box. Side effect, accepted: emoji that DejaVu has (😀) also render in colour.
+  - Policy: no local patches, **except the recorded patches listed in `SCINTILLA_PIN` (spec change SC6)**. Bumps are deliberate: re-run the script, then commit.
+  - **Spec change SC6 (2026-11-29, owner decision):** one recorded patch is carried, `third_party/patches/0001-qt-ltr-text.patch`.
+    - **Contract.** The patch changes `PlatQt.cpp` so that, for every text and every code-page branch (UTF-8, DBCS, single-byte), `SurfaceImpl::MeasureWidths` and `MeasureWidthsUTF8` meet this contract:
+      - (a) `positions[]` is non-decreasing in logical order;
+      - (b) the last position equals `WidthText`/`WidthTextUTF8` of the same text (`QFontMetricsF::horizontalAdvance`) within 1 px;
+      - (c) every byte of one character carries the same position.
+      
+      The probe on the fix branch showed that `QTextOption::setTextDirection(Qt::LeftToRight)` alone fails (a) and (b) for a run that ends inside an RTL item. The patch therefore derives each character's advance from the shaped LTR layout and accumulates the advances in logical order. The patch receipt pastes a probe of positions for the `test_s5_rtl` strings, before and after.
+    - **Why (two causes).**
+      - Under the default `LayoutDirectionAuto`, a style run whose first strong character is Arabic is laid out RTL.
+      - `QTextLine::cursorToX` at the end of an RTL item returns that item's left edge.
+      
+      Scintilla therefore gets a zero-width or short run, and a zero-width run is never drawn (`EditView.cxx:2172`): Arabic-led lines draw blank. Upstream's current `PlatQt.cpp` has the same code, so a bump does not fix it.
+    - **Scope: measuring and drawing agree.** The same patch makes `DrawTextNoClip`, `DrawTextTransparent`, `DrawTextNoClipUTF8` and `DrawTextTransparentUTF8` paint with an LTR base direction (`QPainter::setLayoutDirection(Qt::LeftToRight)`); the Clipped variants call them. A run then occupies `[rc.left, rc.left + WidthText]`, and its neutral characters sit where `MeasureWidths` puts them. Inside a run, Qt's bidi algorithm still shapes and orders Arabic, so R1 (overlap where style runs split an RTL run) is unchanged.
+    - **Mechanics.**
+      - After `copy_subset`, `tools/vendor_scintilla.sh` applies each `third_party/patches/*.patch` in `LC_ALL=C` sorted order with `patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward`. Patch paths are `a/scintilla/…` and `b/scintilla/…`.
+      - The script exits non-zero if any patch fails, or if any `*.orig` or `*.rej` exists under `third_party/`. Only then does it write `MANIFEST.sha256`, so the manifest records the patched bytes. Its `Needs:` line adds `patch`.
+      - A new offline CTest, `vendor_patches`, runs `patch -d third_party -p1 -R --dry-run --fuzz=0` for every patch. This proves each recorded patch is present in the tree.
+      - Reproducibility is shown by a receipt: a script run from the pinned tarballs, then `git status --short third_party` is empty.
+      - Patches fix behaviour only. A sanitizer report is still handled by the Sanitizers rule below, never by a patch.
+    - **`SCINTILLA_PIN`.**
+      - Its policy comment reads "Policy: no local patches except those listed under Recorded patches".
+      - A `# Recorded patches` section lists, per patch: the file name, the functions it touches, the reason (one line), and the upstream report (URL, or "not yet reported").
+      - Each patch is reported upstream.
+      - At each bump the script is run without the patch first. If upstream has fixed it, the patch is deleted; if the patch no longer applies, the bump stops for review.
+    - **Tests** (`test_s5_rtl`, owner per §10.3 SC6-T). Each case is committed failing first and its output recorded.
+      1. The existing rows. The width assertion is tightened to `|layoutWidth − shapedWidth| ≤ 2 px` for the plain-text rows; cpp rows are measured against the sum of `SCI_TEXTWIDTH` per style run.
+      2. Monotonic: on every row, `SCI_POINTXFROMPOSITION` over each character position of line 1 is non-decreasing.
+      3. Hit-test round trip: for each character position p of line 1, `SCI_CHARPOSITIONFROMPOINT(SCI_POINTXFROMPOSITION(p) + 1, y)` returns p.
+      4. Caret: after `SCI_LINEEND` on line 1, `SCI_POINTXFROMPOSITION(caret)` equals the line-end x. After Select All, the selection's end x equals the line-end x.
+      5. Draw order: on the plain-text line `// مرحبا`, the ink of the first two character cells equals the ink of a line `//` rendered in the same fixture.
+      6. A row containing `🎉` keeps (1) and (2).
+      7. The existing R1 reference case stays.
 - **CMake.** `cmake/Scintilla.cmake` mirrors the spike's `CMakeLists.txt`:
   - `scintilla_qt` (33 core files plus the Qt layer, AUTOMOC);
   - `lexilla` (all 125 lexers; `CreateLexer` called directly);
@@ -592,6 +622,8 @@ Positions and columns are UTF-16 code units and lines are 1-based, exactly as `t
 
 **Exempt from SA3 DoD item 2 ("use only the driver, the facade and Document"):** `tst_markdown` uses of `MarkdownPreview` (a `QTextBrowser`, not the editor core) and `test_npp_qw1`'s read of the hash dialog's own `QPlainTextEdit` viewer.
 
+SC-numbered items are spec changes, not assertion amendments; they permit no assertion change.
+
 Nothing else. A port that needs another assertion change stops and goes back to the orchestrator.
 
 ### 5.5 New suites (failing first), registered in `REGRESSION_SUITES`
@@ -605,6 +637,7 @@ Nothing else. A port that needs another assertion change stops and goes back to 
 | `test_s2_highlight` | SB3 | Every `LanguageManager::availableLanguages()` entry resolves to one catalog entry with a non-null lexer. For 10 representative languages (cpp, python, html, json, yaml, bash, sql, markdown, css, and elixir through the JSON rules): a keyword, a comment and a string get the theme's colours. A theme switch re-styles. JsonRuleLexer multi-line comment state crosses lines. Indent folding for python-family languages through the JSON rules. |
 | `test_s3_lsp` | SB4 | Shadow replay (spike §6a, extended): 30 scripted edits (emoji, Arabic, multi-cursor typing, undo/redo, `replaceRange`, column delete, a reload as full replace). The shadow equals the buffer after each flush. `didChangeParams` JSON shape and version increments. `syncKind` parsing for a number, an object and absence. Flush before a completion request. No tracker for a LargeFile document. |
 | `test_s4_views` | SB5 | The minimap shares the buffer (an edit in the editor is visible in the minimap without a copy), never sets read-only, and clicking scrolls. Move to Other View keeps undo. Markdown overlay geometry. Status-bar column in UTF-16 on a line with emoji. Plugin API `cursorPosition` in UTF-16. View-kind notices for all three kinds. Automatic whole-text consumers are off for a LargeView (§3.8.8). 7 (R1-9) In a 60 MiB LargeView, after Ctrl+End, 20 caret moves each update the status bar in ≤ 10 ms (median; a timing case, §5.2 rule 4). 8 (R1-9) Select All in that view plus the status-bar update raises VmRSS by < 1 MiB. 9 (R1-3) Type, Move to Other View, undo: the document reads clean (D1: the constructor applies no `SyncTarget`). |
+| `test_s5_rtl` | SC6-T (ali) | cases (1)–(7) of §3.9 SC6 |
 
 ### 5.6 Receipts that are not CTests
 
@@ -629,8 +662,9 @@ Nothing else. A port that needs another assertion change stops and goes back to 
   - deleted `linenumberarea.*` and `highlighter.*`;
   - `documentmap`, `markdownmode`, `lspbridge`, `mainwindow*.cpp` (157 references, mostly mechanical in Phase A), `statusbar`, `functionlist`;
   - `CMakeLists.txt`, CI, `BUILD.md`;
-  - 18 test files ported.
-- **Behaviour users will notice:** files over 50 MiB open whole (read-only), with the end reachable; long-line files open whole and wrapped (read-only, R3); new highlighting for 77 languages; Show EOL glyph (C3); bookmarks follow their lines (C5); no Arabic RTL layout (R1); no folding at 20–50 MiB (R2).
+  - 18 test files ported;
+  - `third_party/patches/0001-*.patch` (PlatQt measuring and drawing, SC6); the `themestylemap.cpp` fallback list.
+- **Behaviour users will notice:** files over 50 MiB open whole (read-only), with the end reachable; long-line files open whole and wrapped (read-only, R3); new highlighting for 77 languages; Show EOL glyph (C3); bookmarks follow their lines (C5); no Arabic RTL layout (R1); no folding at 20–50 MiB (R2); Arabic-led lines draw (previously blank) with an LTR base direction, and the caret inside Arabic runs follows logical order (R6).
 - **Data:** no change to any on-disk format (session, drafts, settings, macros). 1.0.2 and the new build read each other's files (rehearsed in SB6).
 - **Dependencies:** `libqt6core5compat6` (Depends). The binary grows by Scintilla and Lexilla (measured in SB6).
 
@@ -659,7 +693,7 @@ Nothing else. A port that needs another assertion change stops and goes back to 
 
 ### 7.3 Rollback
 
-- **Code:** revert the single cut-over merge commit. Phase A can stay: it is behaviour-preserving on `QPlainTextEdit`.
+- **Code:** revert the single cut-over merge commit. Phase A can stay: it is behaviour-preserving on `QPlainTextEdit`. SC6 alone: delete the patch file, re-run `tools/vendor_scintilla.sh` from the pinned tarballs (this restores the unpatched tree and MANIFEST), and revert the fallback-list line. `test_s5_rtl` then fails as at 9af5503, which is the expected signal.
 - **Installed app:** reinstall the 1.0.2 `.deb` (kept in `release/`, user-confirmed, sudo, as in Phase 1 §7). No data migration is needed, because no on-disk format changes.
 - **Rehearsal (SB6, before the user installs):**
   1. In a scratch profile (scratch `HOME` and XDG dirs, never `~/.local/share/PrimeEdit` or `~/.config/PrimeEdit`), the new build leaves 3 drafts (Arabic, NBSP, CRLF), a `session.json` with folds and bookmarks, and settings.
@@ -746,6 +780,8 @@ A file not listed is frozen. A change it turns out to need goes back to the orch
 | `tests/regression/editor_driver.h`, ported suites, `tests/validation/*`, `tests/feature/*` | SA3 abdullah | frozen, except A2 (SB5) and A3 (SB2) |
 | `tests/regression/test_s*.cpp`, `tests/regression/CMakeLists.txt` | — | the owning task adds its own suite; abdullah owns the `CMakeLists` list and merges the entries |
 | `third_party/*`, `cmake/Scintilla.cmake`, top-level `CMakeLists.txt`, `.github/workflows/build.yml`, `BUILD.md`, `tools/vendor_scintilla.sh` | — | SB0 abdullah (SB1–SB3 add their source files to `CMakeLists.txt` lists only) |
+| `third_party/patches/*`, and SC6 changes to `third_party/*` and `tools/vendor_scintilla.sh` | — | SC6-V abdullah |
+| `tests/regression/test_s5_rtl.cpp`; the SC6 change to `src/syntax/themestylemap.cpp` (and its test in `test_s2_highlight`) | — | SC6-T ali |
 
 ### 10.2 Phase A (master; behaviour-preserving)
 
@@ -836,6 +872,26 @@ DoD:
 - [ ] `test_s4_views` committed failing first.
 - [ ] The §3.8.3 minimap, §3.8.5 Move to Other View, §3.8.8 consumers off, and view-kind notices (amendment A2) implemented.
 - [ ] `html-docs/guide.html#largefile`, `#multicursor`, `#readonly`, `#shortcuts` and `#splitscreen` and `#themes` updated for §3.5, §3.6 and §3.7.2 (SB5 owns `guide.html`, R1-6).
+
+**SC6-T — RTL tests and emoji fallback.** Owner **ali**. Base: `migration/scintilla`.
+
+DoD:
+- [ ] `test_s5_rtl` cases (1)–(7) of §3.9 committed and failing on the base (output pasted), registered in `REGRESSION_SUITES`.
+- [ ] The `Noto Color Emoji` substitution (§3.6) and its `test_s2_highlight` case.
+- [ ] Screenshots of `// تعليق بالعربية ✓` and of `🎉` in the receipt, after SC6-V lands.
+
+**SC6-V — recorded Scintilla patch.** Owner **abdullah**. Depends on: SC6-T's test commit.
+
+DoD:
+- [ ] The patch meets the §3.9 SC6 contract; a positions probe is pasted.
+- [ ] `vendor_scintilla.sh` applies patches per §3.9 Mechanics. A run from the pinned tarballs, followed by `git status --short third_party`, prints nothing (pasted).
+- [ ] The `vendor_manifest` and `vendor_patches` CTests pass, and each fails on a planted edit (shown, then reverted).
+- [ ] `SCINTILLA_PIN` lists the patch.
+- [ ] `test_s5_rtl` and all suites pass; the ASan/UBSan grep is 0.
+
+Verification: the §10 common block plus the commands above.
+
+Merge order, all into `migration/scintilla` before SB6: SC6-T's test commit → SC6-V → the rest of SC6-T.
 
 **SB6 — integration verification and release candidate.** Owner **abdullah**. Depends on: SB0–SB5 merged.
 
