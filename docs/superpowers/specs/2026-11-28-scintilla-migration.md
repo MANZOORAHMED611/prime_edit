@@ -483,7 +483,7 @@ Every identifier here crosses a workstream boundary, so it is fixed here before 
 | `void Document::replaceContent(const QString &)` | **Phase A (SA2)**: the PieceTable body. SB1: `TextBuffer::replaceAll`. It never touches a modified flag. Used only by `Editor::syncToDocument`, until SB2 makes that a no-op (§3.2 bridge). |
 | Unchanged signatures | `Document::save`, `saveAs`, `writeAtomic`, `writeDirect`, `text`, `setText`, `insert`, `remove`, `undo`, `redo`, `isModified`, `setModified`, `isPartialView`, `isMinified`, `fileMode`, `setSizeThresholdsForTest`; `SaveResult`; `WriteMode`; `DiskState` |
 | Removed | `Document::content()`, the `PieceTable` member, `largeFileReader()`, `isLargeFile()` (always false today; the only callers are the dead Editor viewport paths) |
-| `struct LspContentChange { bool full; int startLine, startChar, endLine, endChar; QString text; }` · `class LspChangeTracker { explicit LspChangeTracker(TextBuffer *); QVector<LspContentChange> takePending(); bool hasPending() const; }` | SB4 internal, consumed by LSPBridge |
+| `struct LspContentChange { bool full; int startLine, startChar, endLine, endChar; QString text; }` · `class LspChangeTracker { explicit LspChangeTracker(TextBuffer *); QVector<LspContentChange> takePending(); bool hasPending() const; }` | SB4 internal, consumed by `LSPClient` (`openDocument`, `trackerFor`, `flushChanges`; amended 2026-11-29, SB4 gate F1) |
 | `enum class LspSyncKind { None, Full, Incremental }` · `LspSyncKind LSPClient::syncKind() const` · `void LSPClient::didChange(const QString &uri, const QVector<LspContentChange> &)` · `static QJsonObject LSPClient::didChangeParams(const QString &uri, int version, const QVector<LspContentChange> &)` | the old `didChange(uri, QString)` stays for Full |
 
 ### 4.2 Editor facade (SA1 on `QPlainTextEdit` → SB2 on `ScintillaEdit`; consumed by SA2, SA3, SB4, SB5)
@@ -887,4 +887,4 @@ Verdict: `docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.m
 - **Phase A output gate (Umar, validated, 4ef8ed3) — carried into Phase B briefs:**
   - G-2: `documentmap.cpp` still hooks `verticalScrollBar()` for scroll changes (compiles on `ScintillaEditBase`). SB5 either adds a facade signal `firstVisibleLineChanged` (from `SCN_UPDATEUI`/`SC_UPDATE_V_SCROLL`) or states that the minimap may use the scroll bar.
   - G-4: facade-routed UI paths with no automated test. SB2's `test_s2_editor` adds `textLength`, `lineFromPosition`/`positionFromLine` and `wordUnderCursor` cases; SB5's `test_s4_views` adds a status-bar length/lines case and a gutter-click case; SB2 adds a print smoke case rendering into a `QPrinter` PDF.
-
+- **SB4 follow-ups (gate F2, 2026-11-29):** a reload that turns a LargeFile document editable does not reopen it on the language server (LSP stays off until the tab is reopened); a Save As that changes the URI is not handled (pre-existing). Both are post-1.1.0 follow-ups.
