@@ -20,10 +20,7 @@ NotificationBar::NotificationBar(QWidget *parent)
     layout->setContentsMargins(8, 4, 8, 4);
 
     m_messageLabel = new QLabel(this);
-    // Unwrapped, a long one-line notice set the label's minimum width and
-    // widened the whole window (1380 px to 2660 px). Wrapped, it grows the
-    // Fixed-height bar instead.
-    m_messageLabel->setWordWrap(true);
+    m_messageLabel->setWordWrap(true);  // a long notice grows the bar, not the window
     m_yesButton = new QPushButton(tr("Yes"), this);
     m_noButton = new QPushButton(tr("No"), this);
     m_dismissButton = new QPushButton(tr("Dismiss"), this);

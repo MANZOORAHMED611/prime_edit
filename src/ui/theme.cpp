@@ -21,10 +21,7 @@ QJsonObject Theme::toJson() const
     obj["background"] = colorToString(background);
     obj["foreground"] = colorToString(foreground);
     obj["selectionBackground"] = colorToString(selectionBackground);
-    // No selection foreground means "keep the syntax colours under the
-    // selection" (Notepad++); an empty string keeps that through a re-import,
-    // where QColor().name() would read back as black.
-    obj["selectionForeground"] = selectionForeground.isValid() ? selectionForeground.name() : QString();
+    obj["selectionForeground"] = selectionForeground.isValid() ? selectionForeground.name() : QString();  // "" = keep syntax colours
     obj["currentLineBackground"] = colorToString(currentLineBackground);
     obj["lineNumberForeground"] = colorToString(lineNumberForeground);
     obj["lineNumberBackground"] = colorToString(lineNumberBackground);
@@ -579,6 +576,11 @@ Theme Theme::solarizedLight()
     return t;
 }
 
+// The selection is Notepad++'s default "Selected text colour"
+// (PowerEditor/src/stylers.model.xml): a light grey band under text that keeps
+// its syntax colours, so the theme has no selection foreground. toJson writes
+// that as "", which fromJson reads back as "none" (QColor().name() would read
+// back as black).
 Theme Theme::notepadpp()
 {
     Theme t;
@@ -588,8 +590,6 @@ Theme Theme::notepadpp()
 
     t.background = QColor("#ffffff");
     t.foreground = QColor("#000000");
-    // Notepad++'s default "Selected text colour" (stylers.model.xml): a light
-    // grey band under text that keeps its syntax colours, so no foreground.
     t.selectionBackground = QColor("#c0c0c0");
     t.selectionForeground = QColor();
     t.currentLineBackground = QColor("#f1f4f9");
