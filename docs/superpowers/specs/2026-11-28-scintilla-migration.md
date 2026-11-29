@@ -359,7 +359,7 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 
 | ID | Change | Status |
 |---|---|---|
-| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8). SB3 (2026-11-29) confirmed overlapping glyphs on a mixed line such as "hello مرحبا world", with or without the font substitutions Arabic-led runs measured at zero width (blank lines) are fixed by SC6 (§3.9). | accepted by the owner (bidi is not a gate; see the gap analysis) |
+| R1 | Mixed Arabic/English: no per-block RTL; overlap where lexer style runs split an RTL run (spike §8). SB3 (2026-11-29) confirmed overlapping glyphs on a mixed line such as "hello مرحبا world", with or without the font substitutions. Arabic-led runs measured at zero width (blank lines) are fixed by SC6 (§3.9). | accepted by the owner (bidi is not a gate; see the gap analysis) |
 | R2 | Files of 20–50 MiB lose heuristic folding (Medium uses `STYLES_NONE`, no lexer) | proposed; the owner accepts at the gate or the cut-over (R1-19d); follow-up F7 |
 | R3 | A file under 50 MiB with a line over `L` (for example a 2 MB minified JSON) opens read-only with wrapped lines. Today it opens editable (slowly) | proposed; Q1 |
 | R4 | Embedded CSS in HTML, Vue and Svelte is not highlighted | proposed as an accepted gap |
@@ -458,7 +458,7 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
     - **Mechanics.**
       - After `copy_subset`, `tools/vendor_scintilla.sh` applies each `third_party/patches/*.patch` in `LC_ALL=C` sorted order with `patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward`. Patch paths are `a/scintilla/…` and `b/scintilla/…`.
       - The script exits non-zero if any patch fails, or if any `*.orig` or `*.rej` exists under `third_party/`. Only then does it write `MANIFEST.sha256`, so the manifest records the patched bytes. Its `Needs:` line adds `patch`.
-      - A new offline CTest, `vendor_patches`, runs `patch -d third_party -p1 -R --dry-run --fuzz=0` for every patch. This proves each recorded patch is present in the tree.
+      - A new offline CTest, `vendor_patches`, runs `patch -f -d third_party -p1 -R --dry-run --fuzz=0 -i <patch>` for every patch. This proves each recorded patch is present in the tree. Do not use `-t`/`--batch`: it passes a patch that was never applied. `-f` keeps a terminal run from blocking on a prompt.
       - Reproducibility is shown by a receipt: a script run from the pinned tarballs, then `git status --short third_party` is empty.
       - Patches fix behaviour only. A sanitizer report is still handled by the Sanitizers rule below, never by a patch.
     - **`SCINTILLA_PIN`.**
@@ -466,13 +466,13 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
       - A `# Recorded patches` section lists, per patch: the file name, the functions it touches, the reason (one line), and the upstream report (URL, or "not yet reported").
       - Each patch is reported upstream.
       - At each bump the script is run without the patch first. If upstream has fixed it, the patch is deleted; if the patch no longer applies, the bump stops for review.
-    - **Tests** (`test_s5_rtl`, owner per §10.3 SC6-T). Each case is committed failing first and its output recorded.
+    - **Tests** (`test_s5_rtl`, owner per §10.3 SC6-T). Cases (1)–(6) are committed failing on the base, with the output recorded. Case (7) passes on the base and after the patch.
       1. The existing rows. The width assertion is tightened to `|layoutWidth − shapedWidth| ≤ 2 px` for the plain-text rows; cpp rows are measured against the sum of `SCI_TEXTWIDTH` per style run.
       2. Monotonic: on every row, `SCI_POINTXFROMPOSITION` over each character position of line 1 is non-decreasing.
       3. Hit-test round trip: for each character position p of line 1, `SCI_CHARPOSITIONFROMPOINT(SCI_POINTXFROMPOSITION(p) + 1, y)` returns p.
-      4. Caret: after `SCI_LINEEND` on line 1, `SCI_POINTXFROMPOSITION(caret)` equals the line-end x. After Select All, the selection's end x equals the line-end x.
+      4. Caret: line-end x is defined independently of the caret, as the text-area left edge plus the case-1 shaped width, ± 2 px. After `SCI_LINEEND` on line 1, `SCI_POINTXFROMPOSITION(caret)` equals that value. Selecting line 1 (`SCI_HOME`, then `SCI_LINEENDEXTEND`) gives a selection whose end x equals the same value.
       5. Draw order: on the plain-text line `// مرحبا`, the ink of the first two character cells equals the ink of a line `//` rendered in the same fixture.
-      6. A row containing `🎉` keeps (1) and (2).
+      6. An Arabic-led row containing `🎉` (for example `🎉 مرحبا`) keeps (1) and (2).
       7. The existing R1 reference case stays.
 - **CMake.** `cmake/Scintilla.cmake` mirrors the spike's `CMakeLists.txt`:
   - `scintilla_qt` (33 core files plus the Qt layer, AUTOMOC);
@@ -876,7 +876,7 @@ DoD:
 **SC6-T — RTL tests and emoji fallback.** Owner **ali**. Base: `migration/scintilla`.
 
 DoD:
-- [ ] `test_s5_rtl` cases (1)–(7) of §3.9 committed and failing on the base (output pasted), registered in `REGRESSION_SUITES`.
+- [ ] `test_s5_rtl` cases (1)–(6) of §3.9 committed and failing on the base (output pasted); case (7) passes on the base. Registered in `REGRESSION_SUITES`.
 - [ ] The `Noto Color Emoji` substitution (§3.6) and its `test_s2_highlight` case.
 - [ ] Screenshots of `// تعليق بالعربية ✓` and of `🎉` in the receipt, after SC6-V lands.
 

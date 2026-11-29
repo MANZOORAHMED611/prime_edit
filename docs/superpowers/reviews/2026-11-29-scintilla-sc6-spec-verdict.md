@@ -33,6 +33,22 @@ Rubric: items 2, 7 and 8 pass; 1, 3 and 6 are blockers; 4 and 5 are concerns.
 
 All nine findings were applied verbatim in the commit that adds this file.
 
-## Re-check
+## Round 2 (scoped re-check of R1-1 to R1-6): approve
 
-Pending.
+Reviewed at 7aa97e3, spec sha256 `fdbf5923…b0531c`.
+
+**Status:** R1-1 to R1-6 are all closed, and no fix introduced a blocker.
+
+**Reviewer evidence:**
+- The four DrawText functions exist at `PlatQt.cpp` 604, 632, 720 and 748; the Clipped variants call them.
+- MeasureWidths has three code-page branches.
+- `SetBidirectional` is a no-op on Qt (`Editor.cxx:7443-7445`).
+- GNU patch 2.7.6 was run with the stated flags. The forward apply exits 0; re-applying exits 1 and leaves a `.rej`, which the checks catch. `vendor_patches` exits 0 on a patched tree and 1 on an unpatched or edited tree.
+
+**New minor findings, all applied in the next commit:**
+- **R2-1:** case 4 could not fail as written (caret compared with itself), and Select All on the fixture ends on line 3. Line-end x is now defined independently, and the case selects line 1.
+- **R2-2:** case 7 (and an LTR-led emoji row) pass on the base, so "all cases fail first" could not be met. Cases 1–6 now fail first and case 7 passes on both; the emoji row is Arabic-led.
+- **R2-3:** `patch -R` blocks on a terminal prompt when a patch is missing. The command now uses `-f`, and the spec forbids `-t`/`--batch` (it gives a false pass).
+- **R2-4:** a missing full stop in R1.
+
+Every SC6-T and SC6-V brief carries: `spec_verdict: docs/superpowers/reviews/2026-11-29-scintilla-sc6-spec-verdict.md — Umar round 2, verdict: approve`.
