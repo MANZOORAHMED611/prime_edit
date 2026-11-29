@@ -30,6 +30,7 @@ set(REGRESSION_SUITES
     test_s1_load
     test_s2_editor
     test_s2_highlight
+    test_s5_rtl
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
