@@ -29,6 +29,7 @@ set(REGRESSION_SUITES
     test_s1_buffer
     test_s1_load
     test_s2_editor
+    test_s4_views
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -55,6 +56,8 @@ endforeach()
 
 # test_s2_editor is split in two halves sharing one header (500-line limit).
 target_sources(test_s2_editor PRIVATE test_s2_editor.h test_s2_editor_rows.cpp)
+# test_s4_views likewise (SB5).
+target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
 
 # Vendored Scintilla/Lexilla are unmodified (spec section 3.9: no local
 # patches). Offline: compares every vendored file against MANIFEST.sha256,

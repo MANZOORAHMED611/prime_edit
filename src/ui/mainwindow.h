@@ -71,6 +71,8 @@ public:
     // Tab access
     TabWidget *tabWidget() const { return m_tabWidget; }
     bool isSplit() const { return m_tabWidget2 != nullptr; }
+    // The plugin-facing editor API (spec 3.8.7), reachable for tests.
+    EditorAPI *editorAPI() const { return m_editorAPI; }
     // Editors of both panes. Anything that must reach every open document
     // (session, unsaved cache, settings) iterates this, not one tab widget.
     QList<Editor*> allEditors() const;
