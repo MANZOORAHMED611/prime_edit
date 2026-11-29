@@ -48,3 +48,20 @@ All accepted:
 
 - A line holding only `// تعليق بالعربية ✓` draws blank. This is a bug, not R1; a fix workstream was dispatched.
 - 🎉 draws as a missing-glyph box.
+
+## Addendum: the Qt 6.4 CI failure (2026-11-29)
+
+**Failure.** PR #13's CI (ubuntu-24.04, Qt 6.4.2) failed `bridgeFlushesEveryDocumentAndGoesToDefinition` (Actual 7, Expected 5).
+
+**Root cause (Umar confirmed it against Qt source).** `lspbridge.cpp` connected four lambda result handlers with `Qt::UniqueConnection`. Qt 6.2.4 ignores that flag for functors (`qobject.cpp:4995`). Qt ≥ 6.3 refuses the connection with a warning (v6.4.2 `qobject.cpp:5074-5077`). On Ubuntu 24.04 and newer, diagnostics, hover, Go to Definition and completion therefore never worked. The bug predates SB4.
+
+**Fix.**
+- b471ebf: no `UniqueConnection` on the lambdas; each handler's context is its editor; the definition handler acts only for the current editor.
+- fae217e: the test fails on any `qt.core.qobject.connect` warning.
+- CI run 46289179784: build and asan both pass, 31 of 31.
+
+**Scoped re-check: validated, 9.30.** Duplicate connections are impossible: `onEditorOpened` has two callers, both with a freshly created editor; reload, re-encode, language change, `bufferReplaced`, session restore and Move to Other View never reach it.
+
+**Minor correction, to apply in a follow-up.** The test comment implies Qt 6.2 shows the defect. It does not: 6.2 neither warns nor refuses, so only CI on Qt ≥ 6.3 can catch a regression.
+
+**Pre-existing issue, follow-up ticket.** `hoverResult` and `completionResult` carry no URI, so every editor on a client shows the popup, background tabs included (since c0629d8). It is now reachable on Qt ≥ 6.3, because completion works there. It needs the same current-editor guard.
