@@ -1,9 +1,11 @@
 # Vendored Scintilla + Lexilla pin (spec 2026-11-28-scintilla-migration.md, section 3.9).
 #
 # tools/vendor_scintilla.sh reads the KEY=VALUE lines below; every other line is
-# a comment for people. Policy: no local patches. To bump, change the URLs and
-# hashes here, re-run the script, and commit the regenerated tree together with
-# MANIFEST.sha256. The vendor_manifest CTest fails on any edit to vendored code.
+# a comment for people. Policy: no local patches except those listed under
+# Recorded patches. To bump, change the URLs and hashes here, re-run the
+# script, and commit the regenerated tree together with MANIFEST.sha256. The
+# vendor_manifest CTest fails on any edit to vendored code; the vendor_patches
+# CTest fails if a recorded patch is missing from the tree.
 
 SCINTILLA_VERSION=5.6.9
 SCINTILLA_URL=https://www.scintilla.org/scintilla569.tgz
@@ -25,3 +27,19 @@ LEXILLA_SHA256=fa4093ad5c48acf49a6f3eca1b75143a5c824ef1a6f5b0ee59e8c3d6a970f229
 # Per-file sanitizer exceptions (-fno-sanitize=<check> on one vendored source,
 # with the reason and the upstream report). Never a global suppression.
 #   none
+
+# Recorded patches (spec change SC6; third_party/patches/, applied by the
+# script after the copy, in byte-wise name order, with
+# patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward).
+# Bump procedure: run the script once with the patches moved aside. If the
+# upstream code is fixed, delete the patch and its entry here; if a patch no
+# longer applies, the script fails and the bump stops for review.
+#
+#   0001-qt-ltr-text.patch
+#     touches:  scintilla/qt/ScintillaEditBase/PlatQt.cpp: SurfaceImpl::MeasureWidths,
+#               SurfaceImpl::MeasureWidthsUTF8 (new static helpers PieceDirection,
+#               PieceEnd, AccumulatePiece, LogicalPositions), DrawTextNoClip,
+#               DrawTextTransparent, DrawTextNoClipUTF8, DrawTextTransparentUTF8
+#     reason:   an Arabic-led style run was measured right to left (zero or
+#               short width, never drawn); measure in logical order, draw LTR
+#     upstream: not yet reported (draft: /tmp/claude-1000/-home-abusulaiman-dev-repository-prime-edit/5c051adb-108e-4ce7-b900-8902688defd5/scratchpad/sc6v/upstream-report.md)

@@ -614,6 +614,7 @@ void SurfaceImpl::DrawTextNoClip(PRectangle rc,
 	GetPainter()->setBackground(QColorFromColourRGBA(back));
 	GetPainter()->setBackgroundMode(Qt::OpaqueMode);
 	QString su = UnicodeFromText(codec, text);
+	GetPainter()->setLayoutDirection(Qt::LeftToRight);
 	GetPainter()->drawText(QPointF(rc.left, ybase), su);
 }
 
@@ -640,6 +641,7 @@ void SurfaceImpl::DrawTextTransparent(PRectangle rc,
 
 	GetPainter()->setBackgroundMode(Qt::TransparentMode);
 	QString su = UnicodeFromText(codec, text);
+	GetPainter()->setLayoutDirection(Qt::LeftToRight);
 	GetPainter()->drawText(QPointF(rc.left, ybase), su);
 }
 
@@ -654,6 +656,109 @@ void SurfaceImpl::PopClip()
 	GetPainter()->restore();
 }
 
+// PrimeEdit recorded patch 0001-qt-ltr-text.patch: logical-order positions.
+//
+// A run measured as one QTextLayout under Qt's default (Auto) direction is
+// laid out right to left when its first strong character is Arabic or
+// Hebrew, and QTextLine::cursorToX then returns visual positions: they run
+// backwards, and the end of the run can map to its left edge. Scintilla gets
+// a zero-width or short run and never draws it. Even with a left-to-right
+// base direction, cursorToX at the boundary of a right-to-left item returns
+// the neighbouring item's edge, so positions are not monotonic.
+//
+// Instead, the run is split into pieces whose strong characters share one
+// direction; each piece is laid out in its own direction, where cursorToX is
+// monotonic, and the character advances are accumulated in logical order.
+// The result: positions never decrease, every unit of a character shares its
+// position, and the last position equals the run's horizontalAdvance.
+
+// 1 for right-to-left letters, 0 for left-to-right letters and digits, -1 for
+// characters that join the current piece. Digits go with left-to-right
+// because inside a right-to-left piece they would form a nested
+// left-to-right item.
+static int PieceDirection(char32_t ch) noexcept
+{
+	switch (QChar::direction(ch)) {
+	case QChar::DirR:
+	case QChar::DirAL:
+		return 1;
+	case QChar::DirL:
+	case QChar::DirEN:
+	case QChar::DirAN:
+		return 0;
+	default:
+		return -1;
+	}
+}
+
+// End (exclusive, in UTF-16 units) of the piece of su that begins at start.
+static int PieceEnd(const QString &su, int start, bool *rtl)
+{
+	int direction = -1;
+	int i = start;
+	while (i < su.size()) {
+		char32_t ch = su.at(i).unicode();
+		int units = 1;
+		if (su.at(i).isHighSurrogate() && i + 1 < su.size() && su.at(i + 1).isLowSurrogate()) {
+			ch = QChar::surrogateToUcs4(su.at(i), su.at(i + 1));
+			units = 2;
+		}
+		const int pieceDirection = PieceDirection(ch);
+		if (pieceDirection >= 0) {
+			if (direction < 0)
+				direction = pieceDirection;
+			else if (pieceDirection != direction)
+				break;
+		}
+		i += units;
+	}
+	*rtl = direction == 1;
+	return i;
+}
+
+// Fills positions[start + 1 .. end] from positions[start] with the advances
+// of su[start, end) laid out in one direction.
+static void AccumulatePiece(const QString &su, int start, int end, bool rtl,
+	const QFont &font, QPaintDevice *device, std::vector<qreal> &positions)
+{
+	QTextLayout tlay(su.mid(start, end - start), font, device);
+	QTextOption option = tlay.textOption();
+	option.setTextDirection(rtl ? Qt::RightToLeft : Qt::LeftToRight);
+	tlay.setTextOption(option);
+	tlay.beginLayout();
+	QTextLine tl = tlay.createLine();
+	tlay.endLayout();
+	std::vector<qreal> advances(end - start);
+	qreal previous = tl.cursorToX(0);
+	qreal sum = 0;
+	for (int i = 0; i < end - start; i++) {
+		const qreal x = tl.cursorToX(i + 1);
+		advances[i] = qAbs(x - previous);
+		sum += advances[i];
+		previous = x;
+	}
+	// Explicit overrides and embeddings (U+202A..U+202E, U+2066..U+2069) can
+	// still mix directions inside a piece and overcount; scale to its advance.
+	const qreal width = tl.horizontalAdvance();
+	const qreal scale = (sum > 0 && qAbs(sum - width) > 0.5) ? width / sum : 1.0;
+	for (int i = 0; i < end - start; i++)
+		positions[start + i + 1] = positions[start + i] + advances[i] * scale;
+}
+
+// x at every UTF-16 boundary of su: element i is the x before su[i].
+static std::vector<qreal> LogicalPositions(const QString &su, const QFont &font, QPaintDevice *device)
+{
+	std::vector<qreal> positions(su.size() + 1, 0.0);
+	int start = 0;
+	while (start < su.size()) {
+		bool rtl = false;
+		const int end = PieceEnd(su, start, &rtl);
+		AccumulatePiece(su, start, end, rtl, font, device, positions);
+		start = end;
+	}
+	return positions;
+}
+
 void SurfaceImpl::MeasureWidths(const Font *font,
 				std::string_view text,
                                 XYPOSITION *positions)
@@ -662,10 +767,8 @@ void SurfaceImpl::MeasureWidths(const Font *font,
 		return;
 	SetCodec(font);
 	QString su = UnicodeFromText(codec, text);
-	QTextLayout tlay(su, *FontPointer(font), GetPaintDevice());
-	tlay.beginLayout();
-	QTextLine tl = tlay.createLine();
-	tlay.endLayout();
+	const std::vector<qreal> logical = LogicalPositions(su, *FontPointer(font), GetPaintDevice());
+	auto xAt = [&logical](size_t index) { return logical[std::min(index, logical.size() - 1)]; };
 	if (mode.codePage == SC_CP_UTF8) {
 		int fit = su.size();
 		int ui=0;
@@ -674,7 +777,7 @@ void SurfaceImpl::MeasureWidths(const Font *font,
 			const unsigned char uch = text[i];
 			const unsigned int byteCount = UTF8BytesOfLead[uch];
 			const int codeUnits = UTF16LengthFromUTF8ByteCount(byteCount);
-			qreal xPosition = tl.cursorToX(ui+codeUnits);
+			qreal xPosition = xAt(ui+codeUnits);
 			for (size_t bytePos=0; (bytePos<byteCount) && (i<text.length()); bytePos++) {
 				positions[i++] = xPosition;
 			}
@@ -691,7 +794,7 @@ void SurfaceImpl::MeasureWidths(const Font *font,
 		int ui = 0;
 		for (size_t i=0; i<text.length();) {
 			size_t lenChar = DBCSIsLeadByte(mode.codePage, text[i]) ? 2 : 1;
-			qreal xPosition = tl.cursorToX(ui+1);
+			qreal xPosition = xAt(ui+1);
 			for (unsigned int bytePos=0; (bytePos<lenChar) && (i<text.length()); bytePos++) {
 				positions[i++] = xPosition;
 			}
@@ -700,7 +803,7 @@ void SurfaceImpl::MeasureWidths(const Font *font,
 	} else {
 		// Single byte encoding
 		for (int i=0; i<static_cast<int>(text.length()); i++) {
-			positions[i] = tl.cursorToX(i+1);
+			positions[i] = xAt(i+1);
 		}
 	}
 }
@@ -730,6 +833,7 @@ void SurfaceImpl::DrawTextNoClipUTF8(PRectangle rc,
 	GetPainter()->setBackground(QColorFromColourRGBA(back));
 	GetPainter()->setBackgroundMode(Qt::OpaqueMode);
 	QString su = QString::fromUtf8(text.data(), static_cast<int>(text.length()));
+	GetPainter()->setLayoutDirection(Qt::LeftToRight);
 	GetPainter()->drawText(QPointF(rc.left, ybase), su);
 }
 
@@ -756,6 +860,7 @@ void SurfaceImpl::DrawTextTransparentUTF8(PRectangle rc,
 
 	GetPainter()->setBackgroundMode(Qt::TransparentMode);
 	QString su = QString::fromUtf8(text.data(), static_cast<int>(text.length()));
+	GetPainter()->setLayoutDirection(Qt::LeftToRight);
 	GetPainter()->drawText(QPointF(rc.left, ybase), su);
 }
 
@@ -766,10 +871,8 @@ void SurfaceImpl::MeasureWidthsUTF8(const Font *font,
 	if (!font)
 		return;
 	QString su = QString::fromUtf8(text.data(), static_cast<int>(text.length()));
-	QTextLayout tlay(su, *FontPointer(font), GetPaintDevice());
-	tlay.beginLayout();
-	QTextLine tl = tlay.createLine();
-	tlay.endLayout();
+	const std::vector<qreal> logical = LogicalPositions(su, *FontPointer(font), GetPaintDevice());
+	auto xAt = [&logical](size_t index) { return logical[std::min(index, logical.size() - 1)]; };
 	int fit = su.size();
 	int ui=0;
 	size_t i=0;
@@ -777,7 +880,7 @@ void SurfaceImpl::MeasureWidthsUTF8(const Font *font,
 		const unsigned char uch = text[i];
 		const unsigned int byteCount = UTF8BytesOfLead[uch];
 		const int codeUnits = UTF16LengthFromUTF8ByteCount(byteCount);
-		qreal xPosition = tl.cursorToX(ui+codeUnits);
+		qreal xPosition = xAt(ui+codeUnits);
 		for (size_t bytePos=0; (bytePos<byteCount) && (i<text.length()); bytePos++) {
 			positions[i++] = xPosition;
 		}
