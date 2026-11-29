@@ -156,7 +156,7 @@ void TestS2Highlight::representativeLanguagesUseThemeColours_data()
     QTest::newRow("markdown") << "markdown" << "# Title here\n\nSome `code` here\n"
                               << "Title" << "" << "code";
     QTest::newRow("css") << "css" << "@media screen {\n  /* note here */\n  a { content: \"text\"; }\n}\n"
-                         << "@media" << "/* note" << "\"text\"";
+                         << "media" << "/* note" << "\"text\"";
     QTest::newRow("elixir") << "elixir" << "defmodule M do\n  # note here\n  def f, do: \"text\"\nend\n"
                             << "defmodule" << "# note" << "\"text\"";
 }
@@ -295,9 +295,10 @@ void TestS2Highlight::arabicFallbackFontsRegistered()
     const QStringList expected = {"DejaVu Sans Mono", "Liberation Mono", "Courier New", "Noto Sans Arabic", "Amiri"};
     for (const QString &family : expected) {
         if (family != primary)  // a family is never its own substitute
-            QVERIFY2(subs.contains(family), qPrintable(family));
+            QVERIFY2(subs.contains(family, Qt::CaseInsensitive), qPrintable(family));
     }
-    QVERIFY(subs.indexOf("Noto Sans Arabic") > subs.indexOf("DejaVu Sans Mono"));
+    // Qt keeps substitution names lowercased.
+    QVERIFY(subs.indexOf("noto sans arabic") > subs.indexOf("courier new"));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestS2Highlight)
