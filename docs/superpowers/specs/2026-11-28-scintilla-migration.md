@@ -529,7 +529,7 @@ Positions and columns are UTF-16 code units and lines are 1-based, exactly as `t
 | Kind | Ids |
 |---|---|
 | Margins | 0 line numbers · 1 bookmarks (16 px) · 2 git (3 px) · 3 fold (16 px). Widths from `editor.h:34-36`. |
-| Markers | 0 `MARK_GIT_ADDED` · 1 `MARK_GIT_MODIFIED` · 2 `MARK_GIT_DELETED` · 3 `MARK_BOOKMARK` · 25–31 Scintilla fold markers |
+| Markers | 0 `MARK_GIT_ADDED` · 1 `MARK_GIT_MODIFIED` · 2 `MARK_GIT_DELETED` · 3 `MARK_BOOKMARK` · 4 `MARK_CURRENT_LINE` (SB3, added 2026-11-29) · 25–31 Scintilla fold markers |
 | Indicators | 8 `IND_FIND_MARK` · 9–12 `IND_DIAG_ERROR`, `WARNING`, `INFO`, `HINT` · 13–31 reserved: 13 smart highlight (F3), 14–18 mark styles (F4) |
 | JsonRuleLexer styles | 0 default · 1 keyword · 2 type · 3 function · 4 string · 5 number · 6 comment · 7 preprocessor · 8 operator · 9 tag · 10 attribute · 11 variable |
 
