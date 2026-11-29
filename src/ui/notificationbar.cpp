@@ -1,5 +1,6 @@
 #include "notificationbar.h"
 #include <QHBoxLayout>
+#include <QResizeEvent>
 
 NotificationBar::NotificationBar(QWidget *parent)
     : QWidget(parent)
@@ -19,6 +20,10 @@ NotificationBar::NotificationBar(QWidget *parent)
     layout->setContentsMargins(8, 4, 8, 4);
 
     m_messageLabel = new QLabel(this);
+    // Unwrapped, a long one-line notice set the label's minimum width and
+    // widened the whole window (1380 px to 2660 px). Wrapped, it grows the
+    // Fixed-height bar instead.
+    m_messageLabel->setWordWrap(true);
     m_yesButton = new QPushButton(tr("Yes"), this);
     m_noButton = new QPushButton(tr("No"), this);
     m_dismissButton = new QPushButton(tr("Dismiss"), this);
@@ -48,6 +53,26 @@ NotificationBar::NotificationBar(QWidget *parent)
 
     setQuestionMode(true);
     hide();
+}
+
+// A word-wrapped QLabel's own size hint wraps at a guessed width, so a short
+// notice was hinted as two lines on a wide window. The layout's height for
+// the bar's real width is the number of lines actually drawn.
+QSize NotificationBar::sizeHint() const
+{
+    QSize hint = QWidget::sizeHint();
+    if (width() > 0 && layout() && layout()->hasHeightForWidth())
+        hint.setHeight(layout()->totalHeightForWidth(width()));
+    return hint;
+}
+
+void NotificationBar::resizeEvent(QResizeEvent *event)
+{
+    QWidget::resizeEvent(event);
+    // A new width changes how many lines the message wraps to; a new height
+    // alone does not, so only a width change asks for a new layout pass.
+    if (event->size().width() != event->oldSize().width())
+        updateGeometry();
 }
 
 void NotificationBar::showMessage(const QString &message)

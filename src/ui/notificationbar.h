@@ -21,10 +21,17 @@ public:
     // rejectLabel emits rejected().
     void showChoice(const QString &message, const QString &acceptLabel, const QString &rejectLabel);
 
+    // The wrapped message's height at the bar's current width, so the Fixed
+    // vertical policy holds the bar at exactly the lines the text needs.
+    QSize sizeHint() const override;
+
 signals:
     void accepted();
     void rejected();
     void actionTriggered();
+
+protected:
+    void resizeEvent(QResizeEvent *event) override;
 
 private:
     void setQuestionMode(bool question);
