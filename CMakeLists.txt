@@ -53,6 +53,7 @@ set(CORE_SOURCES
     src/core/session.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
+    src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
     src/core/remoteconnection.cpp
@@ -150,6 +151,7 @@ set(HEADERS
     src/core/session.h
     src/core/macrorecorder.h
     src/core/lspclient.h
+    src/core/lspchangetracker.h
     src/core/lspmanager.h
     src/core/plugininterface.h
     src/core/pluginmanager.h
