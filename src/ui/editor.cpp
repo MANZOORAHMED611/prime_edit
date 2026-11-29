@@ -258,7 +258,9 @@ void Editor::onUpdateUi()
 }
 
 // D2 rule: a caret that moved into hidden text reveals it. A fold made around
-// a caret that stays put is left alone.
+// a caret that stays put is left alone. Select All (a single selection of the
+// whole document, from any path) reveals nothing: it spans the hidden text and
+// keeps every fold collapsed, as 1.0.2 and Notepad++ do (SB6).
 void Editor::notifyCaret()
 {
     const sptr_t caret = send(SCI_GETCURRENTPOS);
@@ -268,7 +270,9 @@ void Editor::notifyCaret()
     const bool selectionWas = m_lastCaret != m_lastAnchor;
     m_lastCaret = caret;
     m_lastAnchor = anchor;
-    if (!send(SCI_GETALLLINESVISIBLE))
+    const bool wholeDocument = send(SCI_GETSELECTIONS) == 1 && qMin(caret, anchor) == 0
+                            && qMax(caret, anchor) == send(SCI_GETLENGTH);
+    if (!wholeDocument && !send(SCI_GETALLLINESVISIBLE))
         revealRange(qMin(caret, anchor), qMax(caret, anchor));
     emit cursorPositionChanged();
     if (selectionWas || caret != anchor)
