@@ -1,7 +1,7 @@
 // S3 suite: the fake LSP server (test_s3_lsp.h). It logs every message it
 // receives, one JSON object per line, keeps a UTF-16 shadow of each open
-// document by applying the changes it is sent, answers hover with that shadow
-// and definition from it. A shadow that equals the buffer after a flush proves
+// document by applying the changes it is sent, answers hover with that shadow,
+// definition from it and completion with one item. A shadow that equals the buffer after a flush proves
 // the client's ranges, versions and order. It runs before any QApplication.
 #include "test_s3_lsp.h"
 
@@ -145,7 +145,8 @@ void serve(FakeServer *server, const QJsonObject &message)
     } else if (method == QLatin1String("textDocument/definition")) {
         reply(id, definitionFrom(server->text.value(uri), params));
     } else if (message.contains(QStringLiteral("id"))) {
-        reply(id, method == QLatin1String("textDocument/completion") ? QJsonValue(QJsonArray()) : QJsonValue());
+        const QJsonArray oneItem{QJsonObject{{"label", "fake_item"}}};
+        reply(id, method == QLatin1String("textDocument/completion") ? QJsonValue(oneItem) : QJsonValue());
     }
 }
 

@@ -26,8 +26,9 @@ QString editorUri(Editor *editor)
 // completion. Called once per opened editor, so each connection is made once
 // per editor and dies with it. No Qt::UniqueConnection: from Qt 6.3 it is
 // refused for a lambda and the connection is never made (Qt 6.2 ignored it).
-// Every editor on the client hears each definition result, so only the
-// current one, where Go to Definition is invoked, acts on it.
+// Hover, definition and completion results carry no URI, so every editor on
+// the client hears each one; only the current editor, which asked, acts on it.
+// Diagnostics carry their URI and are filtered by it instead.
 void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
 {
     QObject::connect(client, &LSPClient::diagnosticsPublished,
@@ -39,7 +40,8 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
     });
 
     QObject::connect(client, &LSPClient::hoverResult,
-            editor, [editor](const QString &content) {
+            editor, [editor, window](const QString &content) {
+        if (window->currentEditor() != editor) return;
         if (!content.isEmpty()) {
             QToolTip::showText(QCursor::pos(), content, editor);
         }
@@ -57,7 +59,8 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
     });
 
     QObject::connect(client, &LSPClient::completionResult,
-            editor, [editor](const QVector<CompletionItem> &items) {
+            editor, [editor, window](const QVector<CompletionItem> &items) {
+        if (window->currentEditor() != editor) return;
         if (!items.isEmpty()) {
             editor->showLSPCompletions(items);
         }
