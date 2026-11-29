@@ -7,6 +7,7 @@
 #include "core/document.h"
 #include "core/textbuffer.h"
 #include "syntax/lexercatalog.h"
+#include "syntax/themestylemap.h"
 #include "utils/settings.h"
 
 #include <QFont>
@@ -164,7 +165,7 @@ void Editor::connectSignals()
 }
 
 // The Settings font on STYLE_DEFAULT, copied to every style (the lexer's
-// styles too), then the look. SB3's theme style map replaces applyLook.
+// styles too), then the look (ThemeStyleMap).
 void Editor::applySettings()
 {
     const QFont font = Settings::instance().font();
@@ -178,32 +179,11 @@ void Editor::applySettings()
     applyLook();
 }
 
-// The colours the old editor painted itself (text, gutter, folding marks,
-// brace highlight), taken from the current Theme as before.
+// Styles, gutter, markers and indicators from the current Theme
+// (ThemeStyleMap, spec 3.6), then margin widths for the font just set.
 void Editor::applyLook()
 {
-    const Theme theme = ThemeManager::instance().currentTheme();
-    auto bgr = [](const QColor &c) { return sptr_t(c.red() | (c.green() << 8) | (c.blue() << 16)); };
-    send(SCI_STYLESETFORE, STYLE_DEFAULT, bgr(theme.foreground));
-    send(SCI_STYLESETBACK, STYLE_DEFAULT, bgr(theme.background));
-    send(SCI_STYLECLEARALL);
-    send(SCI_STYLESETFORE, STYLE_LINENUMBER, bgr(theme.lineNumberForeground));
-    send(SCI_STYLESETBACK, STYLE_LINENUMBER, bgr(theme.lineNumberBackground));
-    send(SCI_STYLESETBACK, STYLE_BRACELIGHT, bgr(theme.bracketMatchBackground));
-    send(SCI_STYLESETBACK, STYLE_BRACEBAD, bgr(theme.bracketErrorBackground));
-    send(SCI_STYLESETFORE, STYLE_INDENTGUIDE, bgr(theme.indentGuideColor));
-    send(SCI_SETCARETFORE, bgr(theme.foreground));
-    send(SCI_SETWHITESPACEFORE, 1, bgr(theme.whitespaceColor));
-    send(SCI_SETFOLDMARGINCOLOUR, 1, bgr(theme.foldMarginBackground));
-    send(SCI_SETFOLDMARGINHICOLOUR, 1, bgr(theme.foldMarginBackground));
-    send(SCI_INDICSETFORE, IND_FIND_MARK, bgr(theme.markHighlightColor));
-    if (theme.selectionBackground.isValid())
-        send(SCI_SETSELBACK, 1, bgr(theme.selectionBackground));
-    for (int m = SC_MARKNUM_FOLDEREND; m <= SC_MARKNUM_FOLDEROPEN; ++m) {
-        send(SCI_MARKERSETFORE, m, bgr(theme.foldMarginBackground));
-        send(SCI_MARKERSETBACK, m, bgr(theme.lineNumberForeground));
-        send(SCI_MARKERSETBACKSELECTED, m, bgr(theme.foreground));
-    }
+    ThemeStyleMap::apply(this, ThemeManager::instance().currentTheme(), Settings::instance().font());
     updateMarginWidths();
 }
 

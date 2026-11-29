@@ -17,12 +17,6 @@ namespace {
 
 constexpr int kSemanticClasses = STYLE_JSON_VARIABLE;  // ids 1..11
 
-// The caret line's number in the line-number margin. The first marker number
-// spec 4.4 leaves free (0-3 git and bookmark, 25-31 folding). It belongs in
-// src/ui/editorids.h with the others; that file is SB2's, so the move is
-// handed over in the SB3 receipt rather than made here.
-constexpr int MARK_CURRENT_LINE = 4;
-
 sptr_t bgr(const QColor &c)
 {
     return sptr_t(c.red() | (c.green() << 8) | (c.blue() << 16));
