@@ -28,6 +28,25 @@ signals:
     void closeToRightRequested(int index);
     void closeToLeftRequested(int index);
     void closeAllRequested();
+
+    // The flat look (owner's direction, 2026-11-28/29): a clear active tab, a
+    // small close cross shown only on the active and the hovered tab, long
+    // names elided in the middle so the extension stays readable.
+protected:
+    bool event(QEvent *event) override;
+    void mouseMoveEvent(QMouseEvent *event) override;
+    void leaveEvent(QEvent *event) override;
+    void tabInserted(int index) override;
+    void tabRemoved(int index) override;
+    QSize tabSizeHint(int index) const override;
+
+private:
+    void applyStyle();
+    void refreshCloseButtons();
+    void closeTabOfButton(QWidget *button);
+    QString tabToolTipText(int index) const;
+
+    int m_hoverIndex = -1;
 };
 
 class TabWidget : public QTabWidget

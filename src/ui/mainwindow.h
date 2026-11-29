@@ -71,6 +71,8 @@ public:
     // Tab access
     TabWidget *tabWidget() const { return m_tabWidget; }
     bool isSplit() const { return m_tabWidget2 != nullptr; }
+    // The plugin-facing editor API (spec 3.8.7), reachable for tests.
+    EditorAPI *editorAPI() const { return m_editorAPI; }
     // Editors of both panes. Anything that must reach every open document
     // (session, unsaved cache, settings) iterates this, not one tab widget.
     QList<Editor*> allEditors() const;
@@ -392,7 +394,8 @@ private:
     bool anySaveableModified() const;
     void syncEncodingMenu(bool convertible);
     Editor *convertibleEditor();
-    QString partialViewNotice(const Document *doc) const;
+    QString partialViewNotice(const Document *doc) const;   // mainwindow_views.cpp
+    QString partialViewReason(const Document *doc) const;
 
     // Encoding tools (spec D6, D11)
     enum class UnmappableChoice { Cancel, Replace, SaveUtf8 };

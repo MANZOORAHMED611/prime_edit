@@ -40,9 +40,11 @@ MarkdownModeController::MarkdownModeController(QMainWindow *window)
     connect(&m_renderTimer, &QTimer::timeout, this, &MarkdownModeController::renderNow);
 }
 
+// A LargeFile view never counts (spec 3.8.8): the outline and the preview would
+// each build a QString of up to twice the file.
 bool MarkdownModeController::isMarkdown(const Editor *editor)
 {
-    if (!editor || !editor->document()) {
+    if (!editor || !editor->document() || editor->document()->isPartialView()) {
         return false;
     }
     const Document *doc = editor->document();
