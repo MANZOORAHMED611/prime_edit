@@ -365,6 +365,7 @@ The lexer names were checked against the Lexilla 5.5.5 `LexerModule` declaration
 | R4 | Embedded CSS in HTML, Vue and Svelte is not highlighted | proposed as an accepted gap |
 | R5 | `L` is enforced only at load: a line longer than `L` that enters by paste, join or draft restore stays editable and may be slow (measured in SB6, §3.5.3) | proposed known limit; F22 |
 | R6 | Inside an Arabic (RTL) run, caret movement, selection and click positions follow logical order, not the visual glyph order (as in Notepad++ without bidi; Scintilla's bidi mode is not implemented on Qt, `Editor.cxx:7443-7445`). Arabic-led lines draw with an LTR base direction: a leading `//` stays at the left (SC6) | accepted by the owner (2026-11-29, SC6) |
+| R7 | On X11/XWayland, a selection larger than 16 MiB is not offered as the middle-click (PRIMARY) selection; Ctrl+C still copies it (SC7) | accepted by the orchestrator (memory: +175 MB retained per Select All on 60 MiB otherwise); owner may override |
 | C1 | `toPlainText()` returns the raw text: U+00A0 no longer reads as a space in Find, Function List, LSP and the plugin API (`EditorAPI::currentText`, a public interface, §3.8.7) | intended (fidelity) |
 | C2 | `selectedText()` returns LF, not U+2029, including through `EditorAPI::selectedText` (§3.8.7) | intended |
 | C3 | Show EOL draws Scintilla's EOL marker instead of `¶`. Because the buffer is LF-only, SB2 sets the `"\n"` representation to the document's ending ("CRLF", "CR" or "LF"). Resolved in SB2: `EditView::DrawEOL` draws the representation (`EditView.cxx:1088-1095`). | intended |
@@ -424,11 +425,32 @@ Each of those touches I5 or D5. It is not a feature today (Phase 1 removed it). 
 
 **Two returned values change for plugins (R1-15).** `currentText()` and `selectedText()` (`mainwindow.cpp:2401-2426`) now return the raw text: U+00A0 and U+2028 come back as themselves instead of as a space and a line feed (C1), and line breaks inside a selection come back as LF instead of U+2029 (C2). This is a behaviour change on a public interface. It is stated here, and SB6 lists it in `RELEASE_NOTES.md`.
 
+**Selection notifications for LargeFile views (SB5, 2026-11-29; gate F3).** `onSelectionChanged` is not sent to plugins for a LargeFile view, nor when no plugin is loaded. Building the selection string cost up to 171 MB on Select All. This is a plugin-visible change; SB6 lists it in `RELEASE_NOTES.md`.
+
 #### 3.8.8 Automatic whole-text consumers on LargeFile documents
 
 The function list refresh, the Markdown outline and preview, the git gutter, LSP and word-completion scanning would each build a `QString` of up to 2× the file. They are off for LargeFile documents. Find All, Count and Mark stay available on demand. Their transient cost is 2× the view size plus the results, and it is documented in `html-docs/guide.html#largefile`. Making search buffer-based is F1.
 
-**Status bar on every caret move (R1-9).** `StatusBarWidget::updateFromEditor` (`statusbar.cpp:139-141`) reads `selectedText().length()` and `textCursor().position()` on each caret move. After S it calls `selectionLength()` and `cursorPosition()` (§4.2). Both are O(log lines + line length) through the UTF-16 line-character index, which is allocated on **every** tier, LargeFile included. So the status bar never builds a `QString` of the selection, and never scans the file from the start. Select All on a 500 MB view therefore allocates nothing. S4 cases 7–8 measure it.
+**Status bar on every caret move (R1-9).** `StatusBarWidget::updateFromEditor` (`statusbar.cpp:139-141`) reads `selectedText().length()` and `textCursor().position()` on each caret move. After S it calls `selectionLength()` and `cursorPosition()` (§4.2). Both are O(log lines + line length) through the UTF-16 line-character index, which is allocated on **every** tier, LargeFile included. So the status bar never builds a `QString` of the selection, and never scans the file from the start. S4 cases 7–8 measure it.
+
+**X11 primary selection (spec change SC7, 2026-11-29; SB5 gate F2).**
+- **Problem.** On X11, including XWayland (the production path, §3.9), Scintilla's `ScintillaQt::ClaimSelection` (`ScintillaQt.cpp:408-421`) copies the whole selection into the PRIMARY selection on every selection change. The selection is copied in full, through `CopySelectionRange`, then `CopyToModeClipboard(…, QClipboard::Selection)`. The SB5 gate measured +174,872 KiB, retained, for Select All on a 60 MiB view under xcb. The offscreen CTest cannot see this, because `supportsSelection()` is false there.
+- **Change.** A second recorded patch, `third_party/patches/0002-qt-primary-selection-cap.patch`, uses the SC6 mechanics (§3.9) and changes only `ClaimSelection`:
+  - It computes the selection's byte length from the selection ranges, without copying.
+  - If that length exceeds `kPrimarySelectionCap` = 16 MiB, it does not claim PRIMARY and sets `primarySelection = false`.
+  - Otherwise it behaves exactly as today.
+- **Effects.**
+  - Middle-click paste of a selection over 16 MiB does nothing, or pastes whatever another application owns.
+  - Ctrl+C / Ctrl+V (CLIPBOARD) is unchanged: an explicit copy of any size still works.
+- **Contract.**
+  - (a) Under xcb, Select All on a 60 MiB LargeView raises VmRSS by < 1 MiB.
+  - (b) Under xcb, a selection of ≤ 16 MiB still becomes PRIMARY: middle-click paste into a second editor pastes it.
+  - (c) Ctrl+C of a > 16 MiB selection still copies to CLIPBOARD.
+- **Tests.**
+  - Case 8 stays as the offscreen CTest.
+  - (a)–(c) are receipts run under xcb on a nested Xephyr display (the build-tree binary, scratch HOME and XDG dirs), pasted in the SC7-V receipt and re-run as an SB6 G1 row.
+  - Xvfb is not installed and nothing may be installed, so there is no xcb CTest.
+- R7 (§3.7.2) records the behaviour.
 
 ### 3.9 Build and packaging
 
@@ -782,6 +804,7 @@ A file not listed is frozen. A change it turns out to need goes back to the orch
 | `third_party/*`, `cmake/Scintilla.cmake`, top-level `CMakeLists.txt`, `.github/workflows/build.yml`, `BUILD.md`, `tools/vendor_scintilla.sh` | — | SB0 abdullah (SB1–SB3 add their source files to `CMakeLists.txt` lists only) |
 | `third_party/patches/*`, and SC6 changes to `third_party/*` and `tools/vendor_scintilla.sh` | — | SC6-V abdullah |
 | `tests/regression/test_s5_rtl.cpp`; the SC6 change to `src/syntax/themestylemap.cpp` (and its test in `test_s2_highlight`) | — | SC6-T ali |
+| `third_party/patches/0002-*`, and SC7 changes to `third_party/*` | — | SC7-V abdullah |
 
 ### 10.2 Phase A (master; behaviour-preserving)
 
@@ -893,6 +916,16 @@ Verification: the §10 common block plus the commands above.
 
 Merge order, all into `migration/scintilla` before SB6: SC6-T's test commit → SC6-V → the rest of SC6-T.
 
+**SC7-V — PRIMARY-selection cap.** Owner **abdullah**. Base: `migration/scintilla` (after SC6 merges).
+
+DoD:
+- [ ] Patch `0002` per §3.8.8 SC7, applied by the script under the SC6 mechanics.
+- [ ] `vendor_manifest` and `vendor_patches` pass, and each fails on a planted edit.
+- [ ] xcb receipts (a)–(c), each shown failing on the base first where applicable: (a) on the base shows about +175 MB.
+- [ ] `SCINTILLA_PIN` lists the patch.
+- [ ] Upstream report drafted (not posted).
+- [ ] All suites pass; the ASan/UBSan grep is 0.
+
 **SB6 — integration verification and release candidate.** Owner **abdullah**. Depends on: SB0–SB5 merged.
 
 DoD:
@@ -953,3 +986,4 @@ Verdict: `docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.m
   - G-4: facade-routed UI paths with no automated test. SB2's `test_s2_editor` adds `textLength`, `lineFromPosition`/`positionFromLine` and `wordUnderCursor` cases; SB5's `test_s4_views` adds a status-bar length/lines case and a gutter-click case; SB2 adds a print smoke case rendering into a `QPrinter` PDF.
 - **SB4 follow-ups (gate F2, 2026-11-29):** a reload that turns a LargeFile document editable does not reopen it on the language server (LSP stays off until the tab is reopened); a Save As that changes the URI is not handled (pre-existing). Both are post-1.1.0 follow-ups.
 - **SB4 follow-ups from the Qt 6.4 fix (2026-11-29):** (1) hover and completion results reach every editor on a client, so the popup can appear in background tabs. Add the current-editor guard the definition handler has. Fix before 1.1.0, in SB6 or a small task. (2) Correct the `test_s3_lsp` comment: only Qt ≥ 6.3 can detect a refused connection.
+- **SB5 gate observation O1 (2026-11-29):** when any notice shows, the notification bar grows to about 400 px, half the window (the same on base 523f907; `notificationbar.*` is outside SB5's files). Fix before 1.1.0 as a small task.
