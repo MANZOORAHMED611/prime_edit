@@ -275,7 +275,10 @@ void TestS2Editor::printSmokeToPdf()
     QString text;
     for (int i = 1; i <= 400; ++i) text += QStringLiteral("printed line %1\n").arg(i);
     Fixture f(text, QStringLiteral("cpp"));
-    QPrinter printer(QPrinter::HighResolution);
+    // PDF only, and no CUPS server: the test must not reach the machine's
+    // printers, and libcups leaks a PPD cache when it does (LeakSanitizer).
+    qputenv("CUPS_SERVER", "/nonexistent/primeedit-test-cups.sock");
+    QPrinter printer(QPrinterInfo(), QPrinter::HighResolution);
     printer.setOutputFormat(QPrinter::PdfFormat);
     printer.setOutputFileName(dir.filePath("out.pdf"));
     f.editor->printPages(&printer);

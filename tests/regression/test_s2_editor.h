@@ -18,6 +18,7 @@
 #include <QElapsedTimer>
 #include <QMimeData>
 #include <QPrinter>
+#include <QPrinterInfo>
 #include <QProcess>
 
 namespace s2 {
