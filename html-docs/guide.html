@@ -552,18 +552,18 @@ make -j$(nproc)
             <p>Open <strong>Settings &gt; Preferences &gt; Appearance</strong> and pick a theme. It applies at once to every open editor: syntax colors, gutter, fold marks, selection and the current-line band.</p>
 
             <h3>Available Themes</h3>
-            <p>Notepad++ (default), Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark. Custom themes are JSON files imported through the Theme Editor.</p>
+            <p>Notepad++ (default), Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark. Custom themes are JSON files imported through the Theme Editor. Notepad++ keeps its familiar syntax colors, with a softer gutter and current-line band.</p>
 
             <h3>Syntax Highlighting</h3>
-            <p>96 languages. 77 use Lexilla lexers (the lexers Notepad++ uses); 19 use PrimeEdit's rule files: Awk, Crystal, CSV, Dockerfile, Elixir, Fish, Git, GraphQL, HCL, Jsonnet, Meson, Nginx, Pkl, Prolog, reStructuredText, Sass, Terraform, Vim, WebAssembly. Keywords are bold and comments italic. Files opened in the large-file modes are shown without highlighting (see <a href="#largefile">Large Files</a>).</p>
+            <p>96 languages. 77 use Lexilla lexers (the lexers Notepad++ uses); 19 use PrimeEdit's rule files: Awk, Crystal, CSV, Dockerfile, Elixir, Fish, Git, GraphQL, HCL, Jsonnet, Meson, Nginx, Pkl, Prolog, reStructuredText, Sass, Terraform, Vim, WebAssembly. Keywords are bold, comments italic, tags take the keyword color, and attributes, preprocessor lines and variables take the variable color. Files opened in the large-file modes are shown without highlighting (see <a href="#largefile">Large Files</a>).</p>
 
             <h3>Current Line</h3>
-            <p>With <strong>Highlight current line</strong> on, the caret's line gets a background band and its number is marked in the gutter.</p>
+            <p>With <strong>Settings &gt; Preferences &gt; Editor &gt; Highlight current line</strong> on, the caret's line gets a background band and its line number is marked in the gutter; turning it off removes both immediately.</p>
 
             <h3>Arabic and Other Scripts</h3>
-            <p>Characters the editor font lacks fall back to DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic, Amiri.</p>
+            <p>Characters the editor font lacks fall back, in order, to DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic, Amiri.</p>
             <div class="info-box note">
-                <strong>Known limitation:</strong> a line mixing right-to-left and left-to-right text can draw overlapping glyphs (spec &sect;3.7.2 R1, accepted).
+                <strong>Known limitation:</strong> a line mixing right-to-left and left-to-right text can draw overlapping glyphs (spec &sect;3.7.2 R1, accepted by the owner).
             </div>
         </section>
 
@@ -606,7 +606,7 @@ make -j$(nproc)
             <p>The notification bar says which view a file opened in. Opening a very large file can take a few seconds; the mouse pointer shows busy while it loads.</p>
 
             <h3>What the read-only views turn off</h3>
-            <p>In the large view, the long-line view and the preview, Save, Save As, Save All and the encoding and line-ending changes are disabled, and Word Wrap stays off. The Function List, the Markdown outline and preview, and the Git change marks are off too, so nothing copies the whole text in the background.</p>
+            <p>In the large view, the long-line view and the preview, Save, Save As, Save All and the encoding and line-ending changes are disabled, and Word Wrap stays off. The Function List, the Markdown outline and preview, the Git change marks and the language server (LSP) are off too, so nothing copies the whole text in the background.</p>
             <p><strong>Find All</strong>, <strong>Count</strong> and <strong>Mark</strong> still work when you ask for them. While one runs it needs memory of about twice the file's size, plus the results.</p>
 
             <div class="info-box tip">
