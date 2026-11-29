@@ -54,13 +54,29 @@ NotificationBar::NotificationBar(QWidget *parent)
 
 // A word-wrapped QLabel's own size hint wraps at a guessed width, so a short
 // notice was hinted as two lines on a wide window. The layout's height for
-// the bar's real width is the number of lines actually drawn.
+// the width the bar is given is the number of lines actually drawn.
 QSize NotificationBar::sizeHint() const
 {
     QSize hint = QWidget::sizeHint();
-    if (width() > 0 && layout() && layout()->hasHeightForWidth())
-        hint.setHeight(layout()->totalHeightForWidth(width()));
+    const int w = placedWidth();
+    if (w > 0 && layout() && layout()->hasHeightForWidth())
+        hint.setHeight(layout()->totalHeightForWidth(w));
     return hint;
+}
+
+// The bar spans its parent's layout, so the parent's width inside that
+// layout's margins is the bar's. Its own width() is not used: hidden at
+// construction, the bar keeps Qt's default 100 px until a layout places it,
+// and a hint for 100 px is many lines tall, which the Fixed policy turned into
+// a taller window. 0 while the parent is not shown (its width is not laid out
+// yet either), and then the label's own guess stands.
+int NotificationBar::placedWidth() const
+{
+    const QWidget *parent = parentWidget();
+    if (!parent || !parent->isVisible() || !parent->layout())
+        return 0;
+    const QMargins margins = parent->layout()->contentsMargins();
+    return parent->contentsRect().width() - margins.left() - margins.right();
 }
 
 void NotificationBar::resizeEvent(QResizeEvent *event)

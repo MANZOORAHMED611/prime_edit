@@ -36,6 +36,7 @@ protected:
 private:
     void setQuestionMode(bool question);
     void setActionMode();
+    int placedWidth() const;
 
     QLabel *m_messageLabel;
     QPushButton *m_yesButton;
