@@ -88,6 +88,7 @@ private slots:
     void caretLineFollowsSetting();
     void currentLineNumberIsMarked();
     void arabicFallbackFontsRegistered();
+    void colourEmojiFallbackRegisteredLast();
 };
 
 void TestS2Highlight::initTestCase()
@@ -321,6 +322,17 @@ void TestS2Highlight::arabicFallbackFontsRegistered()
     }
     // Qt keeps substitution names lowercased.
     QVERIFY(subs.indexOf("noto sans arabic") > subs.indexOf("courier new"));
+}
+
+// 3.6 SC6: Noto Color Emoji is the last substitution, so emoji DejaVu lacks
+// (for example U+1F389) render instead of a missing-glyph box.
+void TestS2Highlight::colourEmojiFallbackRegisteredLast()
+{
+    Fixture f(QStringLiteral("x\n"), QStringLiteral("cpp"));
+    const QStringList subs = QFont::substitutes(Settings::instance().font().family());
+    QVERIFY(!subs.isEmpty());
+    QVERIFY2(subs.last().compare(QStringLiteral("Noto Color Emoji"), Qt::CaseInsensitive) == 0,
+             qPrintable(subs.join(QStringLiteral(", "))));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestS2Highlight)
