@@ -25,3 +25,23 @@
 - **F1 (minor):** build directories were left in the worktree. Removed.
 - **F2 (minor, migration regression; follow-up before 1.1.0):** `theme.selectionForeground` is unused since the migration. 1.0.2 drew selected text in HighlightedText, while Scintilla keeps the syntax colours, so Notepad++ green and grey sit on `#0078d7` with low contrast. Follow-up task dispatched.
 - **F3 (minor, pre-existing):** the notice label has word wrap off, so a long notice widens the window. Included in the follow-up.
+
+## Addendum: the CI ASan failure, and SC8 (2026-11-29)
+
+**Failure.** After this gate, CI's ASan job failed S4 case 8 twice (+1,880 KiB against 1 MiB). The slim bar (O1) doubled the test's visible viewport, and ASan's quarantine holds freed paint memory, which scales with the viewport.
+
+**First attempt, 0df1026 (`SC_CACHE_PAGE`): rejected by Umar's re-check.**
+- CI still read +1,380 KiB.
+- The commit's claim "Notepad++ does the same" was false: Notepad++ keeps the default `SC_CACHE_CARET`.
+- It costs up to +157 MiB on files with long lines.
+
+**Fix, spec change SC8 / amendment A6 (spec-gated and approved):**
+- 6762b52 reverts 0df1026.
+- 642dcfa wraps case 8's unchanged `delta < 1024` assertion in `#ifdef PRIMEEDIT_TIMING_ASSERTS`, with an ASan `#else` bound of `delta < 32768` KiB.
+- Both CI jobs now verify the define on the `test_s4_views` target.
+
+**Evidence.**
+- Builder, local: Release +0 KiB; strict ASan +552 KiB in the suite, +1,064 and +1,132 KiB alone.
+- CI run 46312563352 on 67cc3c3: build and asan green; the flags.make checks print the expected lines.
+
+**Scoped re-check: validated, 9.5.** F1 and F2 are closed. PR #17 merged as fcf5836. Minor: CI's `--output-on-failure` hides passing output, so the delta figures come from the builder's local run.

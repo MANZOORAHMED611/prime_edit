@@ -263,3 +263,39 @@ void TestS4Views::notificationBarFitsItsText()
              qPrintable(QStringLiteral("choice bar %1 px, limit %2 px").arg(bar->height()).arg(limit)));
     QVERIFY(mw.tabWidget()->height() > mw.height() / 2);
 }
+
+void TestS4Views::longNoticeWrapsWithoutWideningWindow_data()
+{
+    QTest::addColumn<int>("phraseCount");
+    for (int n : {1, 4, 8, 20, 40}) QTest::addRow("%d phrases", n) << n;
+}
+
+// SC7-T gate F3: a long single-line notice widened a 1380 px window to
+// 2660 px. The label wraps instead, and the Fixed-height bar grows to its
+// wrapped height, so all of the text shows without clipping. PR #20 gate V1:
+// nor may the first show size the hidden bar at Qt's default width and so
+// make the window taller (880 px to 1877 px for 20 phrases).
+void TestS4Views::longNoticeWrapsWithoutWideningWindow()
+{
+    QFETCH(int, phraseCount);
+    MainWindow mw;
+    mw.resize(1380, 880);
+    mw.show();
+    QVERIFY(QTest::qWaitForWindowExposed(&mw));
+    auto *bar = mw.findChild<NotificationBar *>();
+    QVERIFY(bar);
+    QStringList phrases;
+    for (int i = 1; i <= phraseCount; ++i) phrases << QStringLiteral("notice phrase number %1 of many").arg(i);
+    mw.showNotification(phrases.join(QStringLiteral(", ")));
+    QTRY_VERIFY(bar->isVisible());
+    QCoreApplication::processEvents();
+    QVERIFY2(mw.width() <= 1380, qPrintable(QStringLiteral("window %1 px wide").arg(mw.width())));
+    QVERIFY2(mw.height() <= 880, qPrintable(QStringLiteral("window %1 px tall").arg(mw.height())));
+    QVERIFY2(bar->width() <= mw.width(), qPrintable(QStringLiteral("bar %1 px wide").arg(bar->width())));
+    QCOMPARE(bar->height(), bar->sizeHint().height());
+    auto *label = bar->findChild<QLabel *>();
+    QVERIFY(label);
+    QVERIFY2(label->height() >= label->heightForWidth(label->width()),
+             qPrintable(QStringLiteral("label %1 px, needs %2 px").arg(label->height())
+                            .arg(label->heightForWidth(label->width()))));
+}

@@ -124,6 +124,22 @@ void applyDefaultStyle(ScintillaEditBase *view, const Theme &theme, const QFont 
     view->send(SCI_STYLECLEARALL);
 }
 
+// Selected text, as 1.0.2 drew it: in the theme's selectionForeground on every
+// kind of selection. A theme without one keeps the syntax colours under the
+// selection, as Notepad++ does; the elements are reset, not left at the
+// previous theme's colour.
+void applySelectionText(ScintillaEditBase *view, const Theme &theme)
+{
+    const int elements[] = {SC_ELEMENT_SELECTION_TEXT, SC_ELEMENT_SELECTION_ADDITIONAL_TEXT,
+                            SC_ELEMENT_SELECTION_SECONDARY_TEXT, SC_ELEMENT_SELECTION_INACTIVE_TEXT};
+    for (int element : elements) {
+        if (theme.selectionForeground.isValid())
+            view->send(SCI_SETELEMENTCOLOUR, element, rgba(theme.selectionForeground));
+        else
+            view->send(SCI_RESETELEMENTCOLOUR, element);
+    }
+}
+
 void applyTextChrome(ScintillaEditBase *view, const Theme &theme)
 {
     view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_CARET, rgba(theme.foreground));
@@ -139,6 +155,7 @@ void applyTextChrome(ScintillaEditBase *view, const Theme &theme)
         const QColor inactive = mix(theme.selectionBackground, theme.background, 0.5);
         view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_SELECTION_INACTIVE_BACK, rgba(inactive));
     }
+    applySelectionText(view, theme);
     view->send(SCI_SETELEMENTCOLOUR, SC_ELEMENT_WHITE_SPACE, rgba(theme.whitespaceColor));
     view->send(SCI_STYLESETFORE, STYLE_INDENTGUIDE, bgr(theme.indentGuideColor));
     view->send(SCI_STYLESETBACK, STYLE_INDENTGUIDE, bgr(theme.background));

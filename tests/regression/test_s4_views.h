@@ -172,4 +172,6 @@ private slots:
     void largeViewCaretMovesUpdateStatusFast();
     void largeViewSelectAllAllocatesNothing();
     void notificationBarFitsItsText();
+    void longNoticeWrapsWithoutWideningWindow_data();
+    void longNoticeWrapsWithoutWideningWindow();
 };
