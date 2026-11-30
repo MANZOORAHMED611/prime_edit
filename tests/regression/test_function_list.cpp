@@ -126,7 +126,8 @@ void TestFunctionList::cppListsDefinitionsNotStatementsOrCalls()
 
 // Allman and K&R braces, a const member with a reference return type,
 // qualified constructor and destructor, an initialiser list, a template, a
-// pointer return, parameters over several lines and an inline class member.
+// pointer return, parameters over several lines, an inline class member and
+// an attribute on the first parameter (gate R2-1).
 void TestFunctionList::cppDefinitionForms()
 {
     const QByteArray text =
@@ -156,12 +157,14 @@ void TestFunctionList::cppDefinitionForms()
         "class Box {\n"
         "public:\n"
         "    int size() const { return n; }\n"
-        "};\n";
+        "};\n"
+        "void onEvent([[maybe_unused]] int id) {\n"
+        "}\n";
     QCOMPARE(names(listedFunctions(QStringLiteral("forms.cpp"), text)),
              (QStringList{QStringLiteral("alpha"), QStringLiteral("Widget::label"),
                           QStringLiteral("Widget::Widget"), QStringLiteral("Widget::~Widget"),
                           QStringLiteral("maxOf"), QStringLiteral("copyName"),
-                          QStringLiteral("size")}));
+                          QStringLiteral("size"), QStringLiteral("onEvent")}));
 }
 
 // Prototypes end in ';' and are not definitions (as in Notepad++). Statements
@@ -205,9 +208,11 @@ void TestFunctionList::cDefinitionsOnly()
         "}\n"
         "int main(void) {\n"
         "    return helper();\n"
+        "}\n"
+        "void quiet([[maybe_unused]] int x) {\n"
         "}\n";
     QCOMPARE(names(listedFunctions(QStringLiteral("prog.c"), text)),
-             (QStringList{QStringLiteral("helper"), QStringLiteral("main")}));
+             (QStringList{QStringLiteral("helper"), QStringLiteral("main"), QStringLiteral("quiet")}));
 }
 
 void TestFunctionList::javaMethodsOnly()
