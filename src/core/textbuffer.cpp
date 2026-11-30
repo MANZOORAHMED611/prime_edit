@@ -252,6 +252,14 @@ void TextBuffer::deleteRange(qint64 pos, qint64 len)
     m_doc->DeleteChars(pos, len);
 }
 
+// DeleteUndoHistory alone puts the save point at the empty history, which
+// would make the restored text read clean; -1 is "no reachable save point".
+void TextBuffer::resetUndoBaseline()
+{
+    m_doc->DeleteUndoHistory();
+    m_doc->SetUndoSavePoint(-1);
+}
+
 bool TextBuffer::undo()
 {
     if (!m_doc->CanUndo())

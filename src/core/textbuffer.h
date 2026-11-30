@@ -77,6 +77,11 @@ public:
     void insertUtf8(qint64 pos, const QByteArray &utf8);
     void deleteRange(qint64 pos, qint64 len);
 
+    // Forgets every undo action and makes the save point unreachable: the
+    // current text becomes the undo baseline but never reads as saved, until
+    // the next setSavePoint (a restored draft, spec 3.3 I2).
+    void resetUndoBaseline();
+
     bool undo();
     bool redo();
     bool canUndo() const;
