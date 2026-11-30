@@ -638,9 +638,12 @@ void MainWindow::moveToOtherView()
 
     int newIdx = target->addTab(editor, icon, title);
     target->setCurrentIndex(newIdx);
-    editor->setFocus();
 
-    checkUnsplitNeeded();
+    checkUnsplitNeeded();  // an unsplit refreshes for the current editor itself
+    if (isSplit()) {
+        focusCurrentEditorIn(target);
+        onTabChanged(target->currentIndex());  // status bar and panels (B6)
+    }
 }
 
 void MainWindow::previousTab()

@@ -148,6 +148,7 @@ void TestUiSweep::statusBarFollowsTheEditorAfterUnsplit()
         const QString expected = QStringLiteral("Length : %1 ").arg(current->textLength());
         const QString shown = statusLabel(mw, QStringLiteral("Length :"));
         QVERIFY2(shown.startsWith(expected), qPrintable(QString("%1: '%2'").arg(slot, shown)));
+        QTRY_VERIFY2(!secondPane(mw), "the closed pane was never deleted");
     }
 }
 

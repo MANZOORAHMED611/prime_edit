@@ -2164,7 +2164,7 @@ void MainWindow::unsplit()
     closed->deleteLater();
 
     focusCurrentEditorIn(m_tabWidget);
-    updateWindowTitle();
+    onTabChanged(m_tabWidget->currentIndex());  // status bar and panels (B6)
 }
 
 void MainWindow::splitVertical()
