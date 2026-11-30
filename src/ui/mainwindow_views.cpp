@@ -75,13 +75,14 @@ QString MainWindow::partialViewNotice(const Document *doc) const
 }
 
 // The start of a save or conversion refusal for a read-only view, by kind.
+// Callers append ", so ...": no "so" here (B19).
 QString MainWindow::partialViewReason(const Document *doc) const
 {
     switch (doc->viewKind()) {
     case ViewKind::LargeView:
-        return tr("'%1' is large, so it is open read-only").arg(doc->displayName());
+        return tr("'%1' is large and open read-only").arg(doc->displayName());
     case ViewKind::LongLineView:
-        return tr("'%1' has lines too long to edit, so it is open read-only").arg(doc->displayName());
+        return tr("'%1' has lines too long to edit and is open read-only").arg(doc->displayName());
     case ViewKind::Preview:
     case ViewKind::Editable:
         break;

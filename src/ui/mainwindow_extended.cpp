@@ -329,14 +329,19 @@ QStringList MainWindow::reopenEncodingNames() const
     return names;
 }
 
-// The current editor when its file can be decoded again: saved, fully
-// loaded, and either unmodified or the user agreed to discard the changes.
+// The current editor when its file can be decoded again: saved, not a
+// LargeFile view, and either unmodified or the user agreed to discard the
+// changes.
 Editor *MainWindow::reopenableEditor()
 {
     Editor *e = currentEditor();
     Document *doc = e ? e->document() : nullptr;
-    if (!doc || doc->isUntitled() || doc->isPartialView()) {
-        showNotification(tr("Reopen with Encoding needs a saved file that is fully loaded."));
+    if (!doc || doc->isUntitled()) {
+        showNotification(tr("Reopen with Encoding needs a saved file."));
+        return nullptr;
+    }
+    if (doc->isPartialView()) {  // every view kind but Editable (B19)
+        showNotification(largeFileRefusal(tr("Reopen with Encoding")));
         return nullptr;
     }
     if (doc->isModified()
