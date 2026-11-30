@@ -42,3 +42,9 @@ Reviewed at bd89c36, spec sha256 `070ad7e2…dabdade9d`.
 The author applied that change verbatim, together with the minor u16 naming note, in the commit that adds this text.
 
 **Status:** no approval yet. Under the review protocol, no approve after the re-check escalates to Mohammed with both positions. Escalated on 2026-11-29. The author does not dispute the reviewer's position and has applied the required change.
+
+## Owner decision on escalation (2026-11-29)
+
+Mohammed approved SC9 as amended in 1d8bd3a, which applies the reviewer's R1-1 change verbatim, when asked after round 2: "Approve SC9 now". **Verdict: approve (owner, on escalation).**
+
+SC9-V and LO1 + LO2 briefs carry: `spec_verdict: docs/superpowers/reviews/2026-11-29-scintilla-sc9-spec-verdict.md — Umar round 2 + owner approval on escalation, verdict: approve`.
