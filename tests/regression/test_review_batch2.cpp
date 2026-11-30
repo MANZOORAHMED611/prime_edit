@@ -148,6 +148,7 @@ private slots:
     void documentMapFollowsStoredPreferenceAtStartup();
     void preferenceReflectsDocumentMapShownFromViewMenu();
     void legacyMinimapKeyDoesNotShowTheMap();
+    void destroyingTheWindowKeepsTheDocumentMapPreference();
     void freshProfileHasSaveRewritesOff();
     void storedSaveRewriteChoicesAreHonoured_data();
     void storedSaveRewriteChoicesAreHonoured();
@@ -354,6 +355,19 @@ void TestReviewBatch2::legacyMinimapKeyDoesNotShowTheMap()
     Settings::instance().load();
     QVERIFY(!Settings::instance().showMinimap());
     QVERIFY(!m_freshDocumentMap);
+}
+
+// R9: tearing the window down hides its docks; that is not the user closing
+// the map, so the preference stays on.
+void TestReviewBatch2::destroyingTheWindowKeepsTheDocumentMapPreference()
+{
+    Settings::instance().setShowMinimap(true);
+    {
+        MainWindow mw;
+        QVERIFY(showActive(mw));
+        QVERIFY(dock(mw, QStringLiteral("Document Map"))->isVisible());
+    }
+    QVERIFY(Settings::instance().showMinimap());
 }
 
 // R10: a fresh profile does not trim trailing whitespace or add a final
