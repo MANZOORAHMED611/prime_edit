@@ -4,6 +4,7 @@
 // with the decode fallback, and drafts whose original opens as a partial view.
 #include "support.h"
 
+#include "core/charsetdetector.h"
 #include "core/document.h"
 #include "core/session.h"
 #include "core/textbuffer.h"
@@ -101,6 +102,7 @@ private slots:
     void previewCutRespectsCodePoints();
     void draftForLongLineOriginalGoesToNewTab();
     void utf16CapForcesPreview();
+    void encodingAndFlagsMatchDetectorPath();
 };
 
 // Case 8a (3.5.4): a 60 MiB file over the Large threshold is whole in the
@@ -381,6 +383,48 @@ void TestS1Load::utf16CapForcesPreview()
     QCOMPARE(doc.viewKind(), ViewKind::Preview);
     QVERIFY(doc.isPartialView());
     QVERIFY(doc.isReadOnly());
+}
+
+// Equivalence guard for the whole-file encoding shortcut (perf/large-open):
+// load must name the encoding the detector names and keep the same EOL and
+// flags. Passes on the base too; it fails if the shortcut ever diverges.
+void TestS1Load::encodingAndFlagsMatchDetectorPath()
+{
+    struct Case {
+        const char *label;
+        QByteArray bytes;
+        const char *encoding;
+        int eol;  // Document::LineEnding, or -1 for the configured default
+        bool mixed, readOnly, lossy;
+    };
+    const QList<Case> cases = {
+        {"utf8 lf", "plain\ntext\n", "UTF-8", Document::Unix, false, false, false},
+        {"utf8 arabic crlf", "\xD8\xA8\xD8\xB3\xD9\x85\r\n\xD9\x84\r\n", "UTF-8", Document::Windows, false, false, false},
+        {"utf8 bom crlf", "\xEF\xBB\xBF" "a\r\nb\r\n", "UTF-8-BOM", Document::Windows, false, false, false},
+        {"utf8 mixed", "a\r\nb\nc\r\n", "UTF-8", Document::Windows, true, false, false},
+        {"utf8 nul mid-line", QByteArray("ab\0cd\nef\n", 9), "UTF-8", Document::Unix, false, false, false},
+        {"utf16le no bom", QByteArray("a\0b\0\r\0\n\0c\0d\0\r\0\n\0", 16), "UTF-16LE", Document::Windows, false, false, false},
+        {"utf16be no bom", QByteArray("\0a\0b\0\n\0c\0\n", 10), "UTF-16BE", Document::Unix, false, false, false},
+        {"cp1252", "\x93quoted\x94 caf\xE9\n", "windows-1252", Document::Unix, false, false, false},
+        {"invalid utf8 overlong", "ab \xC0\xAF cd\n", "UTF-8", Document::Unix, false, true, true},
+        {"empty", "", "UTF-8", -1, false, false, false},
+    };
+    regression::TempDir dir;
+    for (const Case &c : cases) {
+        const QString path = dir.filePath("eq.txt");
+        QVERIFY(regression::writeBytes(path, c.bytes));
+        const CharsetGuess guess = CharsetDetector::detectCharset(c.bytes);
+        const QString detected = guess.hasBom ? guess.name + QStringLiteral("-BOM") : guess.name;
+        Document doc;
+        QVERIFY2(doc.load(path), c.label);
+        QVERIFY2(doc.encoding() == detected, qPrintable(QString("%1: %2 vs detector %3").arg(c.label, doc.encoding(), detected)));
+        QVERIFY2(doc.encoding() == QLatin1String(c.encoding), qPrintable(QString("%1: %2").arg(c.label, doc.encoding())));
+        if (c.eol >= 0)
+            QVERIFY2(doc.lineEnding() == c.eol, c.label);
+        QVERIFY2(doc.hadMixedLineEndings() == c.mixed, c.label);
+        QVERIFY2(doc.isReadOnly() == c.readOnly, c.label);
+        QVERIFY2(doc.wasDecodedLossily() == c.lossy, c.label);
+    }
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestS1Load)

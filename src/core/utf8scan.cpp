@@ -48,9 +48,20 @@ bool asciiWord(const unsigned char *p)
     return (word & 0x8080808080808080ULL) == 0;
 }
 
+// Counted in 64 KiB blocks into a 32-bit total so the compiler vectorises the
+// inner loop; std::count's 64-bit accumulator ran at under 2 GB/s.
 qint64 countByte(const char *data, qint64 size, char byte)
 {
-    return std::count(data, data + size, byte);
+    constexpr qint64 kBlock = 64 * 1024;
+    qint64 total = 0;
+    for (qint64 at = 0; at < size; at += kBlock) {
+        const qint64 end = std::min(size, at + kBlock);
+        quint32 block = 0;
+        for (qint64 i = at; i < end; ++i)
+            block += data[i] == byte;
+        total += block;
+    }
+    return total;
 }
 
 } // namespace
