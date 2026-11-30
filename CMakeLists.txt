@@ -288,11 +288,6 @@ install(FILES resources/prime-edit.desktop
     DESTINATION share/applications
 )
 
-install(FILES resources/icons/notepad-supreme.svg
-    DESTINATION share/icons/hicolor/scalable/apps
-    RENAME prime-edit.svg
-)
-
 install(FILES resources/icons/prime_edit_icon.png
     DESTINATION share/icons/hicolor/256x256/apps
     RENAME prime-edit.png
