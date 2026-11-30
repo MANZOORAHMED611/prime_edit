@@ -258,8 +258,20 @@ void Editor::wheelEvent(QWheelEvent *event)
 
 // Ctrl+click goes to the definition (Q4: not Scintilla's add-a-caret);
 // Alt+press starts a rectangle, or adds a caret if the mouse does not drag.
+bool Editor::selectionPasteAllowed(bool supportsSelection, const QMimeData *selection)
+{
+    return supportsSelection && selection && selection->hasText();
+}
+
 void Editor::mousePressEvent(QMouseEvent *event)
 {
+    // Scintilla pastes PRIMARY on a middle click without checking it (B13).
+    QClipboard *clipboard = QApplication::clipboard();
+    if (event->button() == Qt::MiddleButton && clipboard->supportsSelection()
+        && !selectionPasteAllowed(true, clipboard->mimeData(QClipboard::Selection))) {
+        event->accept();
+        return;
+    }
     if (event->button() == Qt::LeftButton && (event->modifiers() & Qt::ControlModifier)) {
         const sptr_t pos = send(SCI_POSITIONFROMPOINT, event->pos().x(), event->pos().y());
         setSelectionBytes(pos, pos);

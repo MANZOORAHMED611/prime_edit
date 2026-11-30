@@ -31,6 +31,8 @@ enum class SyncTarget { Preserve, Clean, Modified };
 // columns are UTF-16 code units from 0 and lines are 1-based, except
 // firstVisibleLine/setFirstVisibleLine (the 0-based scroll offset) and the
 // fold API, which takes 0-based line numbers as the session stores them.
+class QMimeData;
+
 class Editor : public ScintillaEdit
 {
     Q_OBJECT
@@ -206,6 +208,9 @@ public:
     // nothing is on the clipboard (sweep B13). editor_events.cpp.
     bool canPaste() const;
     void paste();
+    // Whether a middle click may paste PRIMARY: only where the platform has
+    // one and it holds data (Scintilla reads it unchecked too).
+    static bool selectionPasteAllowed(bool supportsSelection, const QMimeData *selection);
 
     void setAutoCloseBrackets(bool enabled) { m_autoCloseBrackets = enabled; }
     bool autoCloseBrackets() const { return m_autoCloseBrackets; }
