@@ -3,7 +3,11 @@
 // wording (sweep bugs B2, B3, B13, B14, B19).
 #include "test_ui_sweep.h"
 
+#include "ui/searchdialog.h"
+
 #include <QContextMenuEvent>
+#include <QGroupBox>
+#include <QTabWidget>
 #include <QToolBar>
 
 using namespace sweep;
@@ -51,6 +55,22 @@ bool chooseFromEditorMenu(Editor *editor, const QString &item, bool *enabled)
     QApplication::sendEvent(area, &event);
     *enabled = chooser.itemEnabled();
     return chooser.sawItem();
+}
+
+// Captions narrower than they need: each visible button or group box whose
+// width is below what its text needs, unless its width is fixed on purpose.
+QStringList clippedCaptions(QWidget *dialog)
+{
+    QStringList clipped;
+    for (QWidget *w : dialog->findChildren<QWidget *>()) {
+        auto *button = qobject_cast<QAbstractButton *>(w);
+        auto *group = qobject_cast<QGroupBox *>(w);
+        if ((!button && !group) || !w->isVisible() || w->minimumWidth() == w->maximumWidth()) continue;
+        const int needs = button ? button->sizeHint().width() : group->minimumSizeHint().width();
+        if (w->width() < needs)
+            clipped << QString("'%1' %2/%3").arg(button ? button->text() : group->title()).arg(w->width()).arg(needs);
+    }
+    return clipped;
 }
 
 } // namespace
@@ -135,4 +155,26 @@ void TestUiSweep::pasteWithEmptyClipboardDoesNothing()
     QVERIFY(chooseFromEditorMenu(editor, QStringLiteral("Paste"), &enabled));
     QVERIFY2(enabled, "control: the editor menu's Paste is off with text to paste");
     QCOMPARE(editor->rawText(), QStringLiteral("kept more"));
+}
+
+// B14: the Find dialog opened 520 px wide against a 637 px layout minimum, so
+// "Find All in Current...", "Find Previous" and "Regular expression" were cut.
+void TestUiSweep::findDialogShowsEveryCaptionWhole()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QVERIFY(QMetaObject::invokeMethod(&mw, "find", Qt::DirectConnection));
+    auto *dialog = mw.findChild<SearchDialog *>();
+    QVERIFY(dialog);
+    QVERIFY(QTest::qWaitForWindowExposed(dialog));
+    auto *tabs = dialog->findChild<QTabWidget *>();
+    QVERIFY(tabs);
+    for (int i = 0; i < tabs->count(); ++i) {
+        tabs->setCurrentIndex(i);
+        QApplication::processEvents();
+        const QStringList clipped = clippedCaptions(dialog);
+        QVERIFY2(clipped.isEmpty(), qPrintable(tabs->tabText(i) + ": " + clipped.join(", ")));
+        QVERIFY2(dialog->width() >= dialog->minimumSizeHint().width(),
+                 qPrintable(QString("%1 < %2").arg(dialog->width()).arg(dialog->minimumSizeHint().width())));
+    }
 }

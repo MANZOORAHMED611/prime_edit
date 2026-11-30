@@ -210,4 +210,5 @@ private slots:
     void printIsOffForLargeFileViews();
     void summaryOfLargeViewBuildsNoWholeText();
     void pasteWithEmptyClipboardDoesNothing();
+    void findDialogShowsEveryCaptionWhole();
 };
