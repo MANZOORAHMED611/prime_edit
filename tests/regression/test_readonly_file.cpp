@@ -103,7 +103,12 @@ private:
     }
 
 private slots:
-    void cleanup() { DocumentManager::instance().closeAllDocuments(); }
+    void cleanup()
+    {
+        DocumentManager::instance().closeAllDocuments();
+        Document::setSizeThresholdsForTest(Document::MEDIUM_FILE_THRESHOLD, Document::LARGE_FILE_THRESHOLD);
+        Document::setLongLineThresholdForTest(-1);
+    }
 
     void fileWithoutWritePermissionOpensReadOnly()
     {
@@ -199,6 +204,102 @@ private slots:
         typeText(editor, QStringLiteral("x"));
         QVERIFY(editor->rawText().startsWith(QLatin1Char('x')));
         QVERIFY(editor->document()->isModified());
+    }
+
+    // Notepad++ parity and 1.0.2 behaviour: a file you may not write can still
+    // be saved elsewhere. The tab then follows the copy and becomes editable.
+    void saveAsFromWriteProtectedFileWritesCopyAndBecomesEditable()
+    {
+        regression::TempDir tmp;
+        const QString path = tmp.filePath(QStringLiteral("readonly.py"));
+        const QString copy = tmp.filePath(QStringLiteral("copy.py"));
+        QVERIFY(regression::writeBytes(path, kOriginal));
+        QVERIFY(QFile::setPermissions(path, kReadOnlyFile));
+        ModeRestorer restore{path};
+
+        MainWindow mw;
+        QVERIFY(showActive(mw));
+        Editor *editor = mw.openFile(path);
+        QVERIFY(editor);
+        Document *doc = editor->document();
+        QVERIFY(doc->isReadOnly());
+
+        QCOMPARE(doc->saveAs(copy), SaveResult::Ok);
+        QCOMPARE(regression::readBytes(copy), kOriginal);
+        QCOMPARE(regression::readBytes(path), kOriginal);
+        QCOMPARE(doc->filePath(), copy);
+        QVERIFY2(!doc->isReadOnly(), "the document stayed read-only after Save As to a writable path");
+        QVERIFY2(!editor->isReadOnly(), "the tab stayed read-only after Save As to a writable path");
+        editor->setFocus();
+        moveTo(editor, 0);
+        typeText(editor, QStringLiteral("x"));
+        QVERIFY(editor->rawText().startsWith(QLatin1Char('x')));
+        QVERIFY(doc->isModified());
+        QCOMPARE(doc->save(), SaveResult::Ok);
+        QCOMPARE(regression::readBytes(copy), QByteArray("x") + kOriginal);
+        QCOMPARE(regression::readBytes(path), kOriginal);
+    }
+
+    // Save, and Save As onto the same unwritable file, stay refused.
+    void saveOfWriteProtectedFileStaysRefused()
+    {
+        regression::TempDir tmp;
+        const QString path = tmp.filePath(QStringLiteral("readonly.py"));
+        QVERIFY(regression::writeBytes(path, kOriginal));
+        QVERIFY(QFile::setPermissions(path, kReadOnlyFile));
+        ModeRestorer restore{path};
+
+        Document doc;
+        QVERIFY(doc.load(path));
+        QCOMPARE(doc.save(), SaveResult::ReadOnly);
+        QVERIFY2(doc.lastError().contains(QStringLiteral("read-only")), qPrintable(doc.lastError()));
+        QCOMPARE(doc.saveAs(path), SaveResult::ReadOnly);
+        QCOMPARE(doc.saveAs(tmp.filePath(QStringLiteral("./readonly.py"))), SaveResult::ReadOnly);
+        QVERIFY(doc.isReadOnly());
+        QCOMPARE(regression::readBytes(path), kOriginal);
+    }
+
+    // Every other read-only cause keeps refusing Save As, also with 0444 on top.
+    void otherReadOnlyCausesStillRefuseSaveAs_data()
+    {
+        QTest::addColumn<QByteArray>("bytes");
+        QTest::addColumn<int>("tier");  // 0 normal, 1 partial view, 2 long-line view
+        QTest::addColumn<bool>("lockFile");
+        QTest::addColumn<int>("expected");
+        const QByteArray lossy("\xFF\xFEh\0i\0\x00\xD8!\0\n\0", 12);
+        const QByteArray lines = QByteArray("abcdefghij\n").repeated(40);
+        const int readOnly = int(SaveResult::ReadOnly);
+        const int partial = int(SaveResult::PartialView);
+        QTest::newRow("lossy decode") << lossy << 0 << false << readOnly;
+        QTest::newRow("lossy decode, 0444") << lossy << 0 << true << readOnly;
+        QTest::newRow("partial view") << lines << 1 << false << partial;
+        QTest::newRow("partial view, 0444") << lines << 1 << true << partial;
+        QTest::newRow("long-line view") << QByteArray(400, 'm') << 2 << false << partial;
+        QTest::newRow("long-line view, 0444") << QByteArray(400, 'm') << 2 << true << partial;
+    }
+
+    void otherReadOnlyCausesStillRefuseSaveAs()
+    {
+        QFETCH(QByteArray, bytes);
+        QFETCH(int, tier);
+        QFETCH(bool, lockFile);
+        QFETCH(int, expected);
+        regression::TempDir tmp;
+        const QString path = tmp.filePath(QStringLiteral("source.txt"));
+        const QString copy = tmp.filePath(QStringLiteral("copy.txt"));
+        QVERIFY(regression::writeBytes(path, bytes));
+        if (lockFile) QVERIFY(QFile::setPermissions(path, kReadOnlyFile));
+        ModeRestorer restore{path};
+        if (tier == 1) Document::setSizeThresholdsForTest(100, 200);
+        if (tier == 2) Document::setLongLineThresholdForTest(100);
+
+        Document doc;
+        QVERIFY(doc.load(path));
+        QVERIFY(doc.isReadOnly());
+        QCOMPARE(int(doc.saveAs(copy)), expected);
+        QVERIFY(!QFile::exists(copy));
+        QVERIFY(doc.isReadOnly());
+        QCOMPARE(doc.filePath(), path);
     }
 };
 
