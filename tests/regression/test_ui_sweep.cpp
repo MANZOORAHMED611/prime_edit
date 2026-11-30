@@ -152,4 +152,26 @@ void TestUiSweep::statusBarFollowsTheEditorAfterUnsplit()
     }
 }
 
+// B7: File > Close All (menu and toolbar) left no tab at all, while the tab
+// menu's Close All and closing the last tab leave one new Untitled tab, as
+// Notepad++ does.
+void TestUiSweep::fileCloseAllLeavesOneUntitledTab()
+{
+    regression::TempDir dir;
+    const QString path = dir.filePath("a.txt");
+    QVERIFY(regression::writeBytes(path, "text\n"));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QVERIFY(mw.openFile(path));
+    QAction *closeAll = menuAction(mw, QStringLiteral("File"), QStringLiteral("Close All"));
+    QVERIFY(closeAll);
+    closeAll->trigger();
+    QCOMPARE(mw.tabWidget()->count(), 1);
+    Editor *left = mw.currentEditor();
+    QVERIFY(left);
+    QVERIFY(left->document()->isUntitled());
+    QVERIFY(left->isEmpty());
+    QTRY_VERIFY2(hasFocusIn(left), qPrintable(focusName()));
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestUiSweep)
