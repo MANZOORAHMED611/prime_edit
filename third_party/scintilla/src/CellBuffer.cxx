@@ -804,6 +804,18 @@ CountWidths CountCharacterWidthsUTF8(std::string_view sv) noexcept {
 	CountWidths cw;
 	size_t remaining = sv.length();
 	while (remaining > 0) {
+		// ASCII fast path: 8 bytes with the high bit clear are 8 one-byte
+		// characters, each counted in the base plane.
+		if (remaining >= 8) {
+			std::uint64_t block;
+			std::memcpy(&block, sv.data(), sizeof(block));
+			if ((block & 0x8080808080808080ULL) == 0) {
+				cw.countBasePlane += 8;
+				sv.remove_prefix(8);
+				remaining -= 8;
+				continue;
+			}
+		}
 		const int utf8Status = UTF8Classify(sv);
 		const int lenChar = utf8Status & UTF8MaskWidth;
 		cw.CountChar(lenChar);

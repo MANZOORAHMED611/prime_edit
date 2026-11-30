@@ -1,0 +1,37 @@
+PrimeEdit recorded patch 0003: an ASCII fast path in CountCharacterWidthsUTF8,
+which builds the UTF-16 line-character index.
+
+Spec: docs/superpowers/specs/2026-11-28-scintilla-migration.md, section 3.9,
+spec change SC9. tools/vendor_scintilla.sh applies it after 0001 and 0002 with
+  patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward
+and the vendor_patches CTest checks that it is present.
+
+CountCharacterWidthsUTF8 classified every byte through UTF8Classify. While at
+least 8 bytes remain and none of the next 8 has the high bit set, it now adds 8
+to countBasePlane and advances 8 bytes; otherwise it takes the existing
+per-character step. For a byte < 0x80 UTF8Classify returns width 1 and
+CountChar(1) adds 1 to countBasePlane, so the fast path does in one step what
+the loop would do in 8, at a position the loop also reaches. The returned
+CountWidths is identical for every input.
+
+--- a/scintilla/src/CellBuffer.cxx
++++ b/scintilla/src/CellBuffer.cxx
+@@ -804,6 +804,18 @@
+ 	CountWidths cw;
+ 	size_t remaining = sv.length();
+ 	while (remaining > 0) {
++		// ASCII fast path: 8 bytes with the high bit clear are 8 one-byte
++		// characters, each counted in the base plane.
++		if (remaining >= 8) {
++			std::uint64_t block;
++			std::memcpy(&block, sv.data(), sizeof(block));
++			if ((block & 0x8080808080808080ULL) == 0) {
++				cw.countBasePlane += 8;
++				sv.remove_prefix(8);
++				remaining -= 8;
++				continue;
++			}
++		}
+ 		const int utf8Status = UTF8Classify(sv);
+ 		const int lenChar = utf8Status & UTF8MaskWidth;
+ 		cw.CountChar(lenChar);

@@ -10,6 +10,7 @@
 
 #include <QFile>
 
+#include <cstring>
 #include <limits>
 
 namespace {
@@ -61,6 +62,20 @@ QString encodingBase(const QString &name)
     return name.endsWith(QLatin1String("-BOM"), Qt::CaseInsensitive) ? name.chopped(4) : name;
 }
 
+// detectedEncoding's answer without its two whole-file passes in the common
+// case. Strictly valid UTF-8 with no NUL byte cannot carry a UTF-16/32 BOM
+// (FF and FE never occur in UTF-8) or be BOM-less UTF-16 (that needs NULs),
+// and strict validity implies the detector's looser UTF-8 check passes, so
+// the detector would say UTF-8. Anything else goes to the detector. *valid
+// keeps the strict verdict for the load to reuse.
+QString wholeFileEncoding(const QByteArray &data, Utf8Scan::Validation *valid)
+{
+    *valid = Utf8Scan::validate(data.constData(), data.size());
+    if (valid->valid && !std::memchr(data.constData(), 0, size_t(data.size())))
+        return data.startsWith(kUtf8Bom) ? QStringLiteral("UTF-8-BOM") : QStringLiteral("UTF-8");
+    return detectedEncoding(data);
+}
+
 } // namespace
 
 // Spec 3.5.1: pick a tier by size, read the whole file within the memory
@@ -106,11 +121,12 @@ QByteArray Document::readWholeFile(QFile &file, FileMode mode, ViewKind *kind)
     if (!fits(QStringLiteral("UTF-8")))
         return QByteArray();
     QByteArray data = file.readAll();
-    m_encoding = m_forcedEncoding.isEmpty() ? detectedEncoding(data) : m_forcedEncoding;
+    Utf8Scan::Validation valid;
+    m_encoding = m_forcedEncoding.isEmpty() ? wholeFileEncoding(data, &valid) : m_forcedEncoding;
     if (!fits(m_encoding))
         return QByteArray();
     qint64 utf16Length = 0;
-    QByteArray utf8 = toBufferText(std::move(data), &utf16Length);
+    QByteArray utf8 = toBufferText(std::move(data), &utf16Length, valid);
     if (utf16Length > s_utf16Cap)
         return QByteArray();
     if (Utf8Scan::longestLine(utf8.constData(), utf8.size()) > s_longLineThreshold)
@@ -138,9 +154,9 @@ QByteArray Document::readPreview(QFile &file)
 // Spec 3.5.1 steps 3-4. Valid UTF-8 is used in place; anything else, including
 // bytes that fail strict validation (B1, R1-2), is decoded and re-encoded. A
 // decode that cannot reproduce the bytes opens the document read-only.
-QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length)
+QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length, Utf8Scan::Validation known)
 {
-    if (takeUtf8Bytes(data, utf16Length))
+    if (takeUtf8Bytes(data, utf16Length, known))
         return data;
     DecodeResult decoded = TextCodec::decode(data, m_encoding);
     data = QByteArray();
@@ -154,14 +170,16 @@ QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length)
 
 // Spec 3.5.1 step 3, in order: strict validation, BOM skip, the T1.8 NUL check
 // on the untouched bytes, then the in-place EOL pass. False sends the bytes to
-// the decode path unchanged.
-bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length)
+// the decode path unchanged. A valid `known` is a strict verdict already taken
+// on these exact bytes; an invalid one means "not taken", so it is redone.
+bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length, Utf8Scan::Validation known)
 {
     const QString canonical = TextCodec::canonicalName(m_encoding);
     const bool bom = canonical == QLatin1String("UTF-8-BOM");
     if ((canonical != QLatin1String("UTF-8") && !bom) || (bom && !data.startsWith(kUtf8Bom)))
         return false;
-    const Utf8Scan::Validation valid = Utf8Scan::validate(data.constData(), data.size());
+    const Utf8Scan::Validation valid =
+        known.valid ? known : Utf8Scan::validate(data.constData(), data.size());
     if (!valid.valid)
         return false;
     if (bom)

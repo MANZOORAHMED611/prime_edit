@@ -14,7 +14,10 @@
 #include <ScintillaEdit.h>
 
 #include <QCryptographicHash>
+#include <QRandomGenerator>
 #include <QSignalSpy>
+
+#include <algorithm>
 
 namespace {
 
@@ -53,6 +56,7 @@ private slots:
     void programmaticSetTextOnReadOnlySucceeds();
     void setTextThenUndoReadsClean();
     void replaceContentKeepsCleanDocumentClean();
+    void eolLineFeedCountMatchesStdCount();
 };
 
 // Case 1 (3.2 [UNVERIFIED]): a document built and loaded with no view, over a
@@ -443,6 +447,36 @@ void TestS1Buffer::replaceContentKeepsCleanDocumentClean()
     doc.replaceContent(QStringLiteral("third\n"));
     QVERIFY(doc.isModified());
     QCOMPARE(modified.count(), 0);
+}
+
+// The LF count in normaliseEols (Utf8Scan's block counter) equals std::count
+// on seeded random buffers, through both its paths: no CR (the whole buffer is
+// counted) and one lone CR (the prefix before it is counted). The lengths
+// straddle the counter's 64 KiB blocks.
+void TestS1Buffer::eolLineFeedCountMatchesStdCount()
+{
+    QRandomGenerator rng(20261129);
+    const QList<qint64> sizes = {0, 1, 7, 65535, 65536, 65537, 3 * 65536 + 17, 300001};
+    const char pool[] = {'\n', 'a', 'z', '\0', char(0xC3), char(0xA9), ' '};
+    for (const qint64 size : sizes) {
+        QByteArray input(size, Qt::Uninitialized);
+        for (char &c : input)
+            c = pool[rng.bounded(int(sizeof pool))];
+        const qint64 expected = std::count(input.cbegin(), input.cend(), '\n');
+        QByteArray noCr = input;
+        QCOMPARE(Utf8Scan::normaliseEols(noCr).lf, expected);
+        if (size < 2)
+            continue;
+        QByteArray withCr = input;
+        const qint64 at = rng.bounded(int(size - 1));
+        withCr[at] = '\r';
+        if (withCr.at(at + 1) == '\n')
+            withCr[at + 1] = 'a';  // keep the CR lone
+        const qint64 lf = std::count(withCr.cbegin(), withCr.cend(), '\n');
+        const Utf8Scan::EolCounts counts = Utf8Scan::normaliseEols(withCr);
+        QVERIFY2(counts.lf == lf && counts.cr == 1 && counts.crlf == 0,
+                 qPrintable(QString("size %1, CR at %2").arg(size).arg(at)));
+    }
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestS1Buffer)

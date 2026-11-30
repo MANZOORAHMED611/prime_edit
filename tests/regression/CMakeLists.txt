@@ -34,6 +34,7 @@ set(REGRESSION_SUITES
     test_s4_views
     test_s5_rtl
     test_ui_icons
+    test_selectall_folds
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
