@@ -184,6 +184,12 @@ void MainWindow::setupUi()
     connect(m_markdownMode, &MarkdownModeController::openFileRequested,
             this, [this](const QString &path) { openFile(path); });
 
+    // Tab changes refresh the list only while it is visible, so showing it
+    // must fill it for the current file (review R2).
+    connect(m_functionListDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+        if (visible) m_functionList->setEditor(currentEditor());
+    });
+
     connect(m_functionList, &FunctionListPanel::functionActivated, this, [this](int line) {
         Editor *e = currentEditor();
         if (e) e->goToLine(line);
@@ -476,6 +482,10 @@ void MainWindow::setupMenus()
     documentMapAction->setChecked(false);
     connect(documentMapAction, &QAction::toggled, m_documentMapDock, &QDockWidget::setVisible);
     connect(m_documentMapDock, &QDockWidget::visibilityChanged, documentMapAction, &QAction::setChecked);
+
+    QAction *functionListAction = m_functionListDock->toggleViewAction();
+    functionListAction->setText(tr("Functio&n List"));
+    m_viewMenu->addAction(functionListAction);
 
     QAction *markdownPreviewAction = m_viewMenu->addAction(tr("Mar&kdown Preview"), this, [this]() {
         m_markdownMode->cycle(currentEditor()); // Source -> Side by side -> Rendered
