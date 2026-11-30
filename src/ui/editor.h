@@ -240,6 +240,7 @@ private:
     void attachBuffer();
     void applyDocumentSettings();
     void setupView();
+    void setupKeyBindings();
     void setupTimers();
     void connectSignals();
     void applySettings();

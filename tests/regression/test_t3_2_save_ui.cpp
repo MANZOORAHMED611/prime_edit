@@ -149,18 +149,20 @@ void TestT32SaveUi::cleanup()
 
 // D7: a failed save must leave the document modified, also after the user types
 // and undoes, and the error dialog must not offer a direct write (0444 target).
+// The write permission is removed after the open: a file opened without it is
+// read-only (D12, B4) and takes no keystrokes to save.
 void TestT32SaveUi::failedSaveStaysModifiedAfterTypeAndUndo()
 {
     regression::TempDir tmp;
     const QString path = tmp.filePath(QStringLiteral("locked.txt"));
     QVERIFY(regression::writeBytes(path, "original\n"));
-    QVERIFY(QFile::setPermissions(path, kReadOnlyFile));
-    ModeRestorer restore{path};
 
     MainWindow mw;
     QVERIFY(showActive(mw));
     Editor *editor = mw.openFile(path);
     QVERIFY(editor);
+    QVERIFY(QFile::setPermissions(path, kReadOnlyFile));
+    ModeRestorer restore{path};
     typeAtEnd(editor, QStringLiteral("x"));
     {
         PromptAnswerer ok(QMessageBox::Ok);

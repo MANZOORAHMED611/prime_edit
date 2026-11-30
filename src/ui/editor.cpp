@@ -126,11 +126,26 @@ void Editor::setupView()
     send(SCI_INDICSETUNDER, IND_FIND_MARK, 1);
     setupMargins();
     setupMarkers();
+    setupKeyBindings();
     const Document::FileMode mode = m_document ? m_document->fileMode() : Document::SmallFile;
     // A LargeFile view is read-only and up to 2^31 UTF-16 units: no wrap.
     const bool wrap = mode != Document::LargeFile && Settings::instance().wordWrap();
     send(SCI_SETWRAPMODE, wrap ? SC_WRAP_WORD : SC_WRAP_NONE);
     m_lineNumbersVisible = Settings::instance().showLineNumbers();
+}
+
+// Home and End as Notepad++ binds them (Parameters.cpp, scintKeyDefs): on a
+// wrapped line they stop at the visual row first, and pressed again go to the
+// logical line's first non-blank or end. Without wrap they are VCHOME and
+// LINEEND. Alt (display row), Alt+Shift (rectangle) and Ctrl keep
+// Scintilla's defaults, which are Notepad++'s too.
+void Editor::setupKeyBindings()
+{
+    constexpr int shift = SCMOD_SHIFT << 16;
+    send(SCI_ASSIGNCMDKEY, SCK_HOME, SCI_VCHOMEWRAP);
+    send(SCI_ASSIGNCMDKEY, SCK_HOME + shift, SCI_VCHOMEWRAPEXTEND);
+    send(SCI_ASSIGNCMDKEY, SCK_END, SCI_LINEENDWRAP);
+    send(SCI_ASSIGNCMDKEY, SCK_END + shift, SCI_LINEENDWRAPEXTEND);
 }
 
 void Editor::setupTimers()

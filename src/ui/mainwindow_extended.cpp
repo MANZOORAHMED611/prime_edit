@@ -394,6 +394,9 @@ void MainWindow::showOpenNotices(Document *doc)
         showNotification(partialViewNotice(doc));
     } else if (doc->wasDecodedLossily()) {
         showReopenNotice(doc);
+    } else if (doc->isReadOnly() && !QFileInfo(doc->filePath()).isWritable()) {
+        showNotification(tr("'%1' is read-only: you do not have permission to write to it.")
+                             .arg(doc->displayName()));
     }
 }
 

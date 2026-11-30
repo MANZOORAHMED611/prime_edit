@@ -119,6 +119,10 @@ public:
     // The editor->document bridge (Editor::syncToDocument) uses it so a copy is
     // never mistaken for an edit; setText is the edit path and sets modified.
     void replaceContent(const QString &text);
+    // Puts back text the user had not saved (a cached draft or a recovery
+    // file). The text is the undo baseline, as in 1.0.2: undo cannot step back
+    // to the text it replaced, and the document is modified until saved.
+    void restoreUnsavedText(const QString &text);
 
     // Editing
     void insert(qint64 position, const QString &text);
@@ -182,6 +186,9 @@ private:
     bool m_reportedModified = false;  // what modifiedChanged last said
     int m_signalHold = 0;             // > 0 while an operation batches modifiedChanged
     bool m_readOnly = false;
+    // Read-only only because the file has no write permission (D12, B4): Save
+    // As to another path is allowed and re-checks it. Any setReadOnly clears it.
+    bool m_onlyWriteProtected = false;
     FileMode m_fileMode = SmallFile;
     ViewKind m_viewKind = ViewKind::Editable;
     bool m_isMinified = false;
@@ -212,7 +219,7 @@ private:
     void adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> buffer, FileMode mode, ViewKind kind);
     QString adoptLineEndings(const QString &text);
     void setFormatDirty(bool dirty);
-    SaveResult refusalFor() const;
+    SaveResult refusalFor(const QString &target) const;
     SaveResult writeBuffer(const QString &filePath, WriteMode mode, QByteArray *sha1, qint64 *size);
     EncodeResult encodeForSave();
     SaveResult writeAtomic(const QString &path, const QByteArray &data, WriteMode mode);
