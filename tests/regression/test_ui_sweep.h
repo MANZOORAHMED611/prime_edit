@@ -188,4 +188,5 @@ private slots:
     void closeSplitFocusesTheEditor();
     void statusBarFollowsTheEditorAfterUnsplit();
     void fileCloseAllLeavesOneUntitledTab();
+    void newSplitPaneGetsHalfTheWindow();
 };

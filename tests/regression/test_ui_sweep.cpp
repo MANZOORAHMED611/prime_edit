@@ -174,4 +174,21 @@ void TestUiSweep::fileCloseAllLeavesOneUntitledTab()
     QTRY_VERIFY2(hasFocusIn(left), qPrintable(focusName()));
 }
 
+// B15: a new split pane got about a tenth of the width, eliding its tab.
+void TestUiSweep::newSplitPaneGetsHalfTheWindow()
+{
+    for (const char *slot : {"splitVertical", "splitHorizontal"}) {
+        MainWindow mw;
+        QVERIFY(showActive(mw));
+        QVERIFY(QMetaObject::invokeMethod(&mw, slot, Qt::DirectConnection));
+        QVERIFY(mw.isSplit());
+        auto *splitter = qobject_cast<QSplitter *>(mw.tabWidget()->parentWidget());
+        QVERIFY(splitter);
+        QTRY_COMPARE(splitter->sizes().size(), 2);
+        const QList<int> sizes = splitter->sizes();
+        QVERIFY2(qAbs(sizes[0] - sizes[1]) <= 1,
+                 qPrintable(QString("%1: %2 / %3").arg(slot).arg(sizes[0]).arg(sizes[1])));
+    }
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestUiSweep)
