@@ -343,7 +343,8 @@ Editor *MainWindow::reopenableEditor()
         && QMessageBox::question(this, tr("Reopen with Encoding"),
                                  tr("Reopening '%1' discards your unsaved changes. Continue?")
                                      .arg(doc->displayName()),
-                                 QMessageBox::Discard | QMessageBox::Cancel) != QMessageBox::Discard) {
+                                 QMessageBox::Discard | QMessageBox::Cancel,
+                                 QMessageBox::Cancel) != QMessageBox::Discard) {
         return nullptr;
     }
     return e;

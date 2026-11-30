@@ -1006,7 +1006,7 @@ void MainWindow::reloadFromDisk()
         && QMessageBox::question(this, tr("Reload"),
                                  tr("Reload '%1' from disk? Your unsaved changes will be lost.")
                                      .arg(editor->document()->displayName()),
-                                 QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
     reloadEditor(editor);
