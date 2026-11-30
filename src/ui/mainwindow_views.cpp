@@ -8,7 +8,6 @@
 #include "lspbridge.h"
 #include "markdownmode.h"
 #include "core/document.h"
-#include "utils/settings.h"
 
 #include <QAction>
 #include <QDockWidget>
@@ -42,18 +41,15 @@ void MainWindow::onTabChanged(int index)
     showPendingReloadBar();
 }
 
-// View > Document Map and View > Function List (review R2, R9). The map's
-// item keeps the preference in step, so Preferences never contradicts the
-// dock. Tab changes refresh the Function List only while it is visible, so
-// becoming visible must fill it for the current file.
+// View > Document Map and View > Function List (review R2, R9). Both are the
+// docks' own toggle actions, which follow show and close but not tabbing or
+// minimising (visibilityChanged fires for those too). Tab changes refresh the
+// Function List only while it is visible, so becoming visible fills it.
 void MainWindow::setupPanelMenuItems()
 {
-    QAction *documentMapAction = m_viewMenu->addAction(tr("Document &Map"));
-    documentMapAction->setCheckable(true);
-    documentMapAction->setChecked(Settings::instance().showMinimap());
-    connect(documentMapAction, &QAction::toggled, m_documentMapDock, &QDockWidget::setVisible);
-    connect(documentMapAction, &QAction::toggled, this, [](bool on) { Settings::instance().setShowMinimap(on); });
-    connect(m_documentMapDock, &QDockWidget::visibilityChanged, documentMapAction, &QAction::setChecked);
+    QAction *documentMapAction = m_documentMapDock->toggleViewAction();
+    documentMapAction->setText(tr("Document &Map"));
+    m_viewMenu->addAction(documentMapAction);
 
     QAction *functionListAction = m_functionListDock->toggleViewAction();
     functionListAction->setText(tr("Functio&n List"));

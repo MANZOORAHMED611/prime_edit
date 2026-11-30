@@ -97,12 +97,12 @@ QWidget *PreferencesDialog::createEditorPage()
     m_wordWrapCheck = new QCheckBox(tr("Word wrap"), displayGroup);
     m_lineNumbersCheck = new QCheckBox(tr("Show line numbers"), displayGroup);
     m_highlightLineCheck = new QCheckBox(tr("Highlight current line"), displayGroup);
-    m_minimapCheck = new QCheckBox(tr("Show Document Map"), displayGroup);
+    m_minimapCheck = new QCheckBox(tr("Show minimap"), displayGroup);
 
     displayLayout->addWidget(m_wordWrapCheck);
     displayLayout->addWidget(m_lineNumbersCheck);
     displayLayout->addWidget(m_highlightLineCheck);
-    displayLayout->addWidget(m_minimapCheck);
+    m_minimapCheck->setVisible(false);  // never decided the map at startup (R9)
 
     layout->addWidget(displayGroup);
     layout->addStretch();

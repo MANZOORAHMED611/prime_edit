@@ -95,8 +95,6 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
-    // Teardown hides the docks; that is not the user closing the map (R9).
-    disconnect(m_documentMapDock, &QDockWidget::visibilityChanged, nullptr, nullptr);
     PluginManager::instance().unloadAllPlugins();
     DocumentManager::instance().stopRecoveryTimer();
     delete m_editorAPI;
@@ -172,7 +170,7 @@ void MainWindow::setupUi()
     m_documentMapDock->setWidget(m_documentMap);
     m_documentMapDock->setAllowedAreas(Qt::RightDockWidgetArea);
     addDockWidget(Qt::RightDockWidgetArea, m_documentMapDock);
-    m_documentMapDock->setVisible(Settings::instance().showMinimap());
+    m_documentMapDock->hide();
 
     // Setup function list dock widget
     m_functionList = new FunctionListPanel(this);

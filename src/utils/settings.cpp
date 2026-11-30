@@ -45,7 +45,7 @@ void Settings::load()
         m_insertSpaces = editor.value("insertSpaces").toBool(m_insertSpaces);
         m_wordWrap = editor.value("wordWrap").toBool(m_wordWrap);
         m_showLineNumbers = editor.value("lineNumbers").toBool(m_showLineNumbers);
-        m_showMinimap = editor.value("documentMap").toBool(m_showMinimap);
+        m_showMinimap = editor.value("minimap").toBool(m_showMinimap);
         m_highlightCurrentLine = editor.value("highlightCurrentLine").toBool(m_highlightCurrentLine);
         m_autoSave = editor.value("autoSave").toBool(m_autoSave);
         m_autoSaveInterval = editor.value("autoSaveInterval").toInt(m_autoSaveInterval);
@@ -115,7 +115,7 @@ QJsonObject Settings::toJson() const
     editor["insertSpaces"] = m_insertSpaces;
     editor["wordWrap"] = m_wordWrap;
     editor["lineNumbers"] = m_showLineNumbers;
-    editor["documentMap"] = m_showMinimap;
+    editor["minimap"] = m_showMinimap;
     editor["highlightCurrentLine"] = m_highlightCurrentLine;
     editor["autoSave"] = m_autoSave;
     editor["autoSaveInterval"] = m_autoSaveInterval;
@@ -154,7 +154,7 @@ void Settings::reset()
     m_insertSpaces = true;
     m_wordWrap = false;
     m_showLineNumbers = true;
-    m_showMinimap = false;
+    m_showMinimap = true;
     m_highlightCurrentLine = true;
     m_autoSave = false;
     m_autoSaveInterval = 30000;
