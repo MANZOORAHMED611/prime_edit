@@ -7,6 +7,7 @@
 #include "functionlist.h"
 #include "lspbridge.h"
 #include "markdownmode.h"
+#include "tabwidget.h"
 #include "core/document.h"
 
 #include <QDockWidget>
@@ -37,6 +38,16 @@ void MainWindow::onTabChanged(int index)
 
     updateGitBranch();
     showPendingReloadBar();
+    if (activeTabWidget() == m_tabWidget) focusCurrentEditorIn(m_tabWidget);
+}
+
+// Typing goes to the document, never to the tab bar (B5): the pane's current
+// editor takes keyboard focus and the pane becomes the active one.
+void MainWindow::focusCurrentEditorIn(TabWidget *tw)
+{
+    if (!tw) return;
+    m_lastActiveTabWidget = tw;
+    if (QWidget *editor = tw->currentWidget()) editor->setFocus();
 }
 
 // The open notice, by view kind (A2): a LargeView holds the whole file, so it

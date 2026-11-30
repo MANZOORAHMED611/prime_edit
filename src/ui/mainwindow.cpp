@@ -729,6 +729,7 @@ void MainWindow::newFile()
     int index = m_tabWidget->addTab(editor, title);
     m_tabWidget->setTabIcon(index, TabBar::iconForFile(QString()));
     m_tabWidget->setCurrentIndex(index);
+    focusCurrentEditorIn(m_tabWidget);
 
     if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
 
@@ -805,6 +806,7 @@ Editor *MainWindow::openFile(const QString &filePath)
     int index = m_tabWidget->addTab(editor, doc->displayName());
     m_tabWidget->setTabIcon(index, TabBar::iconForFile(path));
     m_tabWidget->setCurrentIndex(index);
+    focusCurrentEditorIn(m_tabWidget);
     showOpenNotices(doc);
 
     if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
@@ -2157,12 +2159,11 @@ void MainWindow::unsplit()
     // that menu, a child of the pane's tab bar, is still on the stack (B1).
     TabWidget *closed = m_tabWidget2;
     m_tabWidget2 = nullptr;
-    m_lastActiveTabWidget = m_tabWidget;
     disconnect(closed, nullptr, this, nullptr);
     closed->hide();
     closed->deleteLater();
 
-    m_tabWidget->setFocus();
+    focusCurrentEditorIn(m_tabWidget);
     updateWindowTitle();
 }
 
@@ -2196,6 +2197,7 @@ void MainWindow::onTab2Changed(int index)
     Q_UNUSED(index);
     // Only update if the second tab widget is focused
     if (activeTabWidget() == m_tabWidget2) {
+        focusCurrentEditorIn(m_tabWidget2);
         updateWindowTitle();
         updateStatusBar();
         updateMenuState();

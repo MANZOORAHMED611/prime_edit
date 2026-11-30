@@ -386,6 +386,7 @@ private:
     bool isDocumentShownElsewhere(const Editor *editor) const;
     void onTab2Changed(int index);
     void checkUnsplitNeeded();
+    void focusCurrentEditorIn(TabWidget *tw);                // mainwindow_views.cpp
 
     // Save path: every function takes the editor, never the focused one
     bool saveEditor(Editor *editor);
