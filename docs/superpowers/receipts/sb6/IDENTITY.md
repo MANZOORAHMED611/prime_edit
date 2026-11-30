@@ -16,3 +16,10 @@
   - sha256 `b68ba2197c0164891edec74039c892a617cf503fca2cd055dfa7f7d871069b6b`
   - Packaged `usr/bin/prime-edit` sha256 `193e21df748113069b27480e9f0326640cace9b0fb0732929c670fcbf4a040e7`
 - Supersedes the candidate above (`afb30243…`).
+
+## Rebuild without the placeholder icon (2026-11-30)
+
+- The package above also installed the pre-rebrand placeholder SVG as `hicolor/scalable/apps/prime-edit.svg`, which launchers show instead of the PrimeEdit PNG. Fixed on `sb6/integration`, with the new `package_icons` test.
+- **Suites:** Release 42 of 42 offscreen.
+- **Package** sha256 `34ac1fda0b49eeabbd8c77438f874129436a7a2e15300dd2d18ec06758bd263e`. Packaged `usr/bin/prime-edit` is unchanged: sha256 `193e21df748113069b27480e9f0326640cace9b0fb0732929c670fcbf4a040e7`.
+- Supersedes `b68ba219…`.
