@@ -1349,6 +1349,11 @@ void MainWindow::printFile()
 {
     Editor *editor = currentEditor();
     if (!editor) return;
+    // The preview lays out the whole text: minutes for a LargeFile view (B2).
+    if (isLargeFileView(editor)) {
+        showNotification(largeFileRefusal(tr("Print")));
+        return;
+    }
 
     QPrinter printer(QPrinter::HighResolution);
     QPrintPreviewDialog preview(&printer, this);
@@ -1935,7 +1940,7 @@ void MainWindow::updateMenuState()
     if (m_saveAllAction) m_saveAllAction->setEnabled(anySaveableModified());
     syncEncodingMenu(saveable && isConvertible(editor->document()));
     if (m_closeAction) m_closeAction->setEnabled(hasEditor);
-    if (m_printAction) m_printAction->setEnabled(hasEditor);
+    if (m_printAction) m_printAction->setEnabled(hasEditor && !isLargeFileView(editor));
 
     // Edit operations
     if (m_undoAction) m_undoAction->setEnabled(canUndo);

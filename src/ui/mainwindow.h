@@ -400,6 +400,8 @@ private:
     Editor *convertibleEditor();
     QString partialViewNotice(const Document *doc) const;   // mainwindow_views.cpp
     QString partialViewReason(const Document *doc) const;
+    bool isLargeFileView(const Editor *editor) const;
+    QString largeFileRefusal(const QString &command) const;
 
     // Encoding tools (spec D6, D11)
     enum class UnmappableChoice { Cancel, Replace, SaveUtf8 };

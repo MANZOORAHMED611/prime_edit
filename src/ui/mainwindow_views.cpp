@@ -88,3 +88,16 @@ QString MainWindow::partialViewReason(const Document *doc) const
     }
     return tr("Only part of '%1' is loaded").arg(doc->displayName());
 }
+
+// Whole-text commands (Print, Summary's word count) are off for a LargeFile
+// view, whatever its kind (spec 3.8.8): its text is up to 2^31 UTF-16 units.
+bool MainWindow::isLargeFileView(const Editor *editor) const
+{
+    return editor && editor->document()
+        && editor->document()->fileMode() == Document::LargeFile;
+}
+
+QString MainWindow::largeFileRefusal(const QString &command) const
+{
+    return tr("%1 isn't available for large-file views.").arg(command);
+}
