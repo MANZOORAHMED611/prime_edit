@@ -164,7 +164,8 @@ void TestReviewBatch2::functionListFollowsEdits()
     QTRY_COMPARE_WITH_TIMEOUT(tree->model()->rowCount(), 1, 500);
     editor->setFocus();
     moveTo(editor, editor->textLength());
-    typeText(editor, QStringLiteral("\nvoid gamma()\n"));
+    keyChord(editor, Qt::Key_Return);
+    typeText(editor, QStringLiteral("void gamma()"));
     QTRY_COMPARE(tree->model()->rowCount(), 2);
 }
 
