@@ -7,6 +7,7 @@
 #include "ui/functionlist.h"
 #include "ui/mainwindow.h"
 
+#include <QElapsedTimer>
 #include <QStandardItemModel>
 #include <QTreeView>
 #include <QtTest>
@@ -104,6 +105,11 @@ private slots:
     void cppDeclarationsAndStatementsAreNotListed();
     void cDefinitionsOnly();
     void javaMethodsOnly();
+    void returnTypeOnItsOwnLine();
+    void oneLineTemplates();
+    void javaPackagePrivateConstructors();
+    void cppNotListedFalsely();
+    void longRunWithoutBodyStaysFastAndListsLaterFunctions();
 };
 
 // The README sample: four functions, and neither while/if/for/switch nor the
@@ -232,6 +238,111 @@ void TestFunctionList::javaMethodsOnly()
     QCOMPARE(names(listedFunctions(QStringLiteral("Counter.java"), text)),
              (QStringList{QStringLiteral("Counter"), QStringLiteral("add"),
                           QStringLiteral("names")}));
+}
+
+// Gate M1: GNU/BSD style puts the return type on its own line. The entry's
+// line is the name's line.
+void TestFunctionList::returnTypeOnItsOwnLine()
+{
+    const QByteArray text =
+        "static int\n"
+        "helper (int x)\n"
+        "{\n"
+        "    return x;\n"
+        "}\n"
+        "int\n"
+        "main(void)\n"
+        "{\n"
+        "    return helper(1);\n"
+        "}\n";
+    for (const char *file : {"gnu.c", "gnu.cpp"}) {
+        const QList<Entry> entries = listedFunctions(QString::fromLatin1(file), text);
+        QCOMPARE(names(entries), (QStringList{QStringLiteral("helper"), QStringLiteral("main")}));
+        QCOMPARE(entries.at(0).line, 2);
+        QCOMPARE(entries.at(1).line, 7);
+    }
+}
+
+// Gate M2: "template <...>" on the same line as the function.
+void TestFunctionList::oneLineTemplates()
+{
+    const QByteArray text =
+        "template <typename T> T maxOf(T a, T b) {\n"
+        "    return a < b ? b : a;\n"
+        "}\n"
+        "template <typename T, typename U> auto add(T t, U u) -> decltype(t + u) {\n"
+        "    return t + u;\n"
+        "}\n"
+        "template<typename T> T minOf(T a, T b) { return a < b ? a : b; }\n"
+        "template <typename T, typename A = std::allocator<T>> void fill(std::vector<T, A> &v) {\n"
+        "}\n";
+    QCOMPARE(names(listedFunctions(QStringLiteral("tmpl.cpp"), text)),
+             (QStringList{QStringLiteral("maxOf"), QStringLiteral("add"), QStringLiteral("minOf"),
+                          QStringLiteral("fill")}));
+}
+
+// Gate M3: constructors without an access modifier, nested classes included.
+void TestFunctionList::javaPackagePrivateConstructors()
+{
+    const QByteArray text =
+        "class C {\n"
+        "    C() {\n"
+        "    }\n"
+        "    C(int a) {\n"
+        "        this();\n"
+        "    }\n"
+        "    static class Inner {\n"
+        "        Inner() {}\n"
+        "    }\n"
+        "}\n";
+    QCOMPARE(names(listedFunctions(QStringLiteral("C.java"), text)),
+             (QStringList{QStringLiteral("C"), QStringLiteral("C"), QStringLiteral("Inner")}));
+}
+
+// Gate M4 and minor notes: if constexpr, a thread started with a lambda,
+// call operators, conversion operators and a function returning a function
+// pointer are not listed under a wrong name.
+void TestFunctionList::cppNotListedFalsely()
+{
+    const QByteArray text =
+        "template <typename T>\n"
+        "void f(T t)\n"
+        "{\n"
+        "    if constexpr (std::is_integral_v<T>) {\n"
+        "    }\n"
+        "    std::thread worker([this]() {\n"
+        "    });\n"
+        "}\n"
+        "struct Op {\n"
+        "    int operator()(int x) const { return x; }\n"
+        "    explicit operator bool() const { return true; }\n"
+        "};\n"
+        "static void (*get_handler(int sig))(int)\n"
+        "{\n"
+        "    return nullptr;\n"
+        "}\n";
+    QCOMPARE(names(listedFunctions(QStringLiteral("false.cpp"), text)), QStringList{QStringLiteral("f")});
+}
+
+// Gate B1: a long stretch with no ';', '{' or '}' made every signature-like
+// line scan to its end and back (seconds on the GUI thread), and past PCRE2's
+// match limit the later functions were dropped.
+void TestFunctionList::longRunWithoutBodyStaysFastAndListsLaterFunctions()
+{
+    QByteArray text = "int early(void)\n{\n}\n";
+    for (int i = 0; i < 2000; ++i) text += "int f(x)\n";
+    text += ";\nint later(void)\n{\n}\nint later2(void)\n{\n}\n";
+    for (const char *file : {"long.c", "long.cpp", "Long.java"}) {
+        QElapsedTimer timer;
+        timer.start();
+        const QStringList listed = names(listedFunctions(QString::fromLatin1(file), text));
+        const qint64 ms = timer.elapsed();
+        QCOMPARE(listed, (QStringList{QStringLiteral("early"), QStringLiteral("later"),
+                                      QStringLiteral("later2")}));
+#ifdef PRIMEEDIT_TIMING_ASSERTS
+        QVERIFY2(ms < 1500, qPrintable(QStringLiteral("%1: %2 ms").arg(QString::fromLatin1(file)).arg(ms)));
+#endif
+    }
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestFunctionList)
