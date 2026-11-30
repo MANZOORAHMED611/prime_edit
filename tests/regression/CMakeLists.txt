@@ -67,7 +67,7 @@ target_sources(test_s3_lsp PRIVATE test_s3_lsp.h test_s3_lsp_server.cpp test_s3_
 # test_s4_views is split in two halves sharing one header (SB5).
 target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
 # test_ui_sweep is split in two halves sharing one header (500-line limit).
-target_sources(test_ui_sweep PRIVATE test_ui_sweep.h)
+target_sources(test_ui_sweep PRIVATE test_ui_sweep.h test_ui_sweep_large.cpp)
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file

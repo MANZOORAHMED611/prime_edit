@@ -189,4 +189,6 @@ private slots:
     void statusBarFollowsTheEditorAfterUnsplit();
     void fileCloseAllLeavesOneUntitledTab();
     void newSplitPaneGetsHalfTheWindow();
+    // test_ui_sweep_large.cpp: LargeFile views, paste, dialogs and wording.
+    void printIsOffForLargeFileViews();
 };
