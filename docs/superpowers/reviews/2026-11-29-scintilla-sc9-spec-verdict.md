@@ -25,6 +25,20 @@ Reviewer's source check (R1-5): the equivalence claim holds.
 
 **Re-check scope:** R1-1 to R1-3.
 
-## Re-check
+## Round 2 (scoped re-check of R1-1 to R1-3): revise on R1-1
 
-Pending.
+Reviewed at bd89c36, spec sha256 `070ad7e2…dabdade9d`.
+
+| ID | Status |
+|---|---|
+| R1-2 | closed |
+| R1-3 | closed |
+| R1-1 | open |
+
+**Why R1-1 stayed open.** The harness substitution is acceptable in principle. But `settled_ms` counts from launch, and SB6's invocation gives about 10 s for a 4.9 s open, so the pass rule was still undefined.
+
+**Required change, from the reviewer:** pin the invocation to `peb_run.sh OUT BIN "settle:4000,120000;sb;exit" <file>`; quiet 4000 ms; read the first settled event; paste the `sb` line count; record that only viewport paints are counted; use the same invocation for G2. The reviewer wrote: "Making the R1-1 change closes it."
+
+The author applied that change verbatim, together with the minor u16 naming note, in the commit that adds this text.
+
+**Status:** no approval yet. Under the review protocol, no approve after the re-check escalates to Mohammed with both positions. Escalated on 2026-11-29. The author does not dispute the reviewer's position and has applied the required change.
