@@ -4,6 +4,8 @@
 
 PrimeEdit is a C++ editor built on Qt 6, with the Scintilla editing engine and Lexilla syntax highlighting (the same engine Notepad++ uses). It handles everything from quick edits to multi-hundred-megabyte log files, and adds multi-cursor editing, split views, Git marks and optional language-server support, in one lightweight native application.
 
+![PrimeEdit 1.1.0 editing a C++ file in the Notepad++ theme](docs/images/screenshot.png)
+
 **Latest release: [1.1.0](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.0)** — see the [release notes](RELEASE_NOTES.md).
 
 ---
