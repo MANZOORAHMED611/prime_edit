@@ -221,3 +221,24 @@ void TestUiSweep::onlyPlainPasteChordsPaste()
     QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier);
     QCOMPARE(editor->rawText(), QStringLiteral("x"));
 }
+
+// B13 follow-up (Umar note 2): a middle click pastes the X11 PRIMARY
+// selection through the same unchecked Scintilla path. Offscreen has no
+// PRIMARY (supportsSelection() is false), so a null selection cannot be
+// produced here: the guard's predicate is tested directly, and the click
+// itself is driven to show it never pastes offscreen.
+void TestUiSweep::middleClickPasteNeedsSelectionData()
+{
+    QMimeData text;
+    text.setText(QStringLiteral("p"));
+    QVERIFY(!Editor::selectionPasteAllowed(true, nullptr));
+    QVERIFY(!Editor::selectionPasteAllowed(false, &text));
+    QVERIFY(Editor::selectionPasteAllowed(true, &text));
+
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = mw.currentEditor();
+    QVERIFY(editor);
+    QTest::mouseClick(editor->viewport(), Qt::MiddleButton, Qt::NoModifier, QPoint(20, 5));
+    QCOMPARE(editor->rawText(), QString());
+}

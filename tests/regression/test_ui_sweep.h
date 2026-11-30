@@ -19,6 +19,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QMimeData>
 #include <QTimer>
 
 namespace sweep {
@@ -212,6 +213,7 @@ private slots:
     void summaryOfLargeViewBuildsNoWholeText();
     void pasteWithEmptyClipboardDoesNothing();
     void onlyPlainPasteChordsPaste();
+    void middleClickPasteNeedsSelectionData();
     void findDialogShowsEveryCaptionWhole();
     void largeViewRefusalsReadCleanly();
 };
