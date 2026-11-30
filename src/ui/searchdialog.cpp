@@ -10,9 +10,11 @@ SearchDialog::SearchDialog(QWidget *parent)
     : QDialog(parent)
 {
     setWindowTitle(tr("Search"));
-    setMinimumWidth(520);
 
+    // The layout sets the minimum size: a fixed 520 px minimum overrode it and
+    // cut captions on every tab, at any scale (B14).
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
+    mainLayout->setSizeConstraint(QLayout::SetMinimumSize);
 
     m_tabWidget = new QTabWidget(this);
     mainLayout->addWidget(m_tabWidget);
