@@ -91,15 +91,18 @@ void FunctionListPanel::refresh()
     int counted = 0;  // line breaks before this offset are in lineNumber
     while (it.hasNext()) {
         const QRegularExpressionMatch match = it.next();
-        // Use first non-empty capture group (supports alternation patterns)
+        // The first non-empty capture group is the name (patterns use
+        // alternation). Its line, not the match's, is the entry's line: a
+        // match can start at a return type on the line above.
         QString funcName;
+        int offset = 0;
         for (int g = 1; g <= match.lastCapturedIndex() && funcName.isEmpty(); ++g) {
             funcName = match.captured(g).trimmed();
+            offset = int(match.capturedStart(g));
         }
         if (funcName.isEmpty()) {
             continue;
         }
-        const int offset = int(match.capturedStart(0));
         lineNumber += int(QStringView(text).mid(counted, offset - counted).count(QLatin1Char('\n')));
         counted = offset;
 
