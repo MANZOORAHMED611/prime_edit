@@ -61,6 +61,9 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+
+    // The Help > About text; public so a test can check the version it shows.
+    static QString aboutText();
     ~MainWindow() override;
 
     // Navigation

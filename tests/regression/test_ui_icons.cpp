@@ -40,6 +40,7 @@ private slots:
     void fileBadgeHasDevicePixelsAtEachScale_data();
     void fileBadgeHasDevicePixelsAtEachScale();
     void modifiedBadgeHasDevicePixelsAtDoubleScale();
+    void aboutShowsApplicationVersion();
 };
 
 void TestUiIcons::cleanup()
@@ -88,6 +89,17 @@ void TestUiIcons::modifiedBadgeHasDevicePixelsAtDoubleScale()
     auto *tabs = mw.findChild<TabWidget *>();
     QVERIFY(tabs);
     QTRY_COMPARE(devicePixels(tabs->tabIcon(tabs->currentIndex()), 2.0), QSize(32, 32));
+}
+
+// Help > About must show the running version, not a hard-coded one
+// (1.1.0 shipped saying "PrimeEdit 1.0").
+void TestUiIcons::aboutShowsApplicationVersion()
+{
+    const QString previous = QCoreApplication::applicationVersion();
+    QCoreApplication::setApplicationVersion(QStringLiteral("9.8.7"));
+    const QString text = MainWindow::aboutText();
+    QCoreApplication::setApplicationVersion(previous);
+    QVERIFY2(text.contains(QStringLiteral("PrimeEdit 9.8.7")), qPrintable(text));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestUiIcons)

@@ -1673,13 +1673,17 @@ void MainWindow::resetZoom()
     }
 }
 
+QString MainWindow::aboutText()
+{
+    return tr("<h2>PrimeEdit 1.0</h2>"
+              "<p>A native editor for structured documents, where content is "
+              "validated, enforced, and executable.</p>"
+              "<p>Built with Qt %1</p>").arg(QT_VERSION_STR);
+}
+
 void MainWindow::showAbout()
 {
-    QMessageBox::about(this, tr("About PrimeEdit"),
-        tr("<h2>PrimeEdit 1.0</h2>"
-           "<p>A native editor for structured documents, where content is "
-           "validated, enforced, and executable.</p>"
-           "<p>Built with Qt %1</p>").arg(QT_VERSION_STR));
+    QMessageBox::about(this, tr("About PrimeEdit"), aboutText());
 }
 
 void MainWindow::showPreferences()
