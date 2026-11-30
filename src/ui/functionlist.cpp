@@ -55,6 +55,9 @@ namespace {
 
 // The definition's functionRegex for a language given as an id ("cpp") or a
 // display name ("C++"); resolved like the lexer, so "C++" finds cpp.json.
+// The C, C++ and Java patterns scan at most 500 characters from a parameter
+// list's '(' to its body's '{', atomically, so matching stays linear on long
+// runs without ';' '{' '}'. A signature longer than that is not listed.
 QRegularExpression functionRegex(const QString &language)
 {
     const QString name = LexerCatalog::definitionName(language);
