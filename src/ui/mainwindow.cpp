@@ -2153,8 +2153,14 @@ void MainWindow::unsplit()
         Q_UNUSED(idx);
     }
 
-    delete m_tabWidget2;
+    // Deferred: a close chosen from pane 2's own tab menu reaches here while
+    // that menu, a child of the pane's tab bar, is still on the stack (B1).
+    TabWidget *closed = m_tabWidget2;
     m_tabWidget2 = nullptr;
+    m_lastActiveTabWidget = m_tabWidget;
+    disconnect(closed, nullptr, this, nullptr);
+    closed->hide();
+    closed->deleteLater();
 
     m_tabWidget->setFocus();
     updateWindowTitle();
