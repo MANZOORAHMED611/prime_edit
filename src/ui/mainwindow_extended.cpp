@@ -329,14 +329,19 @@ QStringList MainWindow::reopenEncodingNames() const
     return names;
 }
 
-// The current editor when its file can be decoded again: saved, fully
-// loaded, and either unmodified or the user agreed to discard the changes.
+// The current editor when its file can be decoded again: saved, not a
+// LargeFile view, and either unmodified or the user agreed to discard the
+// changes.
 Editor *MainWindow::reopenableEditor()
 {
     Editor *e = currentEditor();
     Document *doc = e ? e->document() : nullptr;
-    if (!doc || doc->isUntitled() || doc->isPartialView()) {
-        showNotification(tr("Reopen with Encoding needs a saved file that is fully loaded."));
+    if (!doc || doc->isUntitled()) {
+        showNotification(tr("Reopen with Encoding needs a saved file."));
+        return nullptr;
+    }
+    if (doc->isPartialView()) {  // every view kind but Editable (B19)
+        showNotification(largeFileRefusal(tr("Reopen with Encoding")));
         return nullptr;
     }
     if (doc->isModified()
@@ -641,9 +646,12 @@ void MainWindow::moveToOtherView()
 
     int newIdx = target->addTab(editor, icon, title);
     target->setCurrentIndex(newIdx);
-    editor->setFocus();
 
-    checkUnsplitNeeded();
+    checkUnsplitNeeded();  // an unsplit refreshes for the current editor itself
+    if (isSplit()) {
+        focusCurrentEditorIn(target);
+        onTabChanged(target->currentIndex());  // status bar and panels (B6)
+    }
 }
 
 void MainWindow::previousTab()
@@ -761,12 +769,14 @@ void MainWindow::showSummary()
 {
     Editor *editor = currentEditor();
     if (!editor) return;
-    QString text = editor->rawText();
-    int lines = text.count('\n') + 1;
-    int words = text.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).count();
-    int chars = text.length();
+    // Lines and characters come from the buffer. Counting words needs the
+    // whole text, which a LargeFile view never builds (spec 3.8.8, B3).
+    const QString words = isLargeFileView(editor)
+        ? tr("not counted for large-file views")
+        : QString::number(editor->rawText().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).count());
     QMessageBox::information(this, tr("Summary"),
-        tr("Lines: %1\nWords: %2\nCharacters: %3").arg(lines).arg(words).arg(chars));
+        tr("Lines: %1\nWords: %2\nCharacters: %3")
+            .arg(editor->lineCount()).arg(words).arg(editor->textLength()));
 }
 
 // --- LSP Operations ---
