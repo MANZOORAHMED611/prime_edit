@@ -17,20 +17,20 @@ PrimeEdit 1.1.0 replaces the editing engine. The text you type, open and save no
 
 ### Highlighting and editing
 - Syntax highlighting for 77 languages now comes from Lexilla's lexers; the other 19 keep PrimeEdit's own rules. Highlighting now works on files up to 20 MB (1.0.2 stopped at 5 MB).
-- Select All keeps your folds closed.
 - Code folding follows the language. In C and C++, the line with the closing brace folds together with the block, as in Notepad++.
 - Bookmarks and Git change marks move with their lines while you edit.
+- A no-break space (U+00A0) is no longer treated as an ordinary space in Find, the Function List and language servers: it is matched as the character it is.
+- With word wrap on, the column in the status bar counts from the start of the line, not from the start of the wrapped row on screen (as in Notepad++).
 - Undo history is kept when you move a tab to the other view.
 - Show End of Line draws the file's line ending as a small label (CRLF, CR or LF) instead of `¶`.
 - In HTML, Vue and Svelte files, CSS inside `<style>` blocks is not highlighted (Notepad++ behaves the same).
 
 ### Arabic and other right-to-left text
-- Lines that start with Arabic text are now drawn. In 1.0.2 some of them showed up blank.
-- Lines are laid out left to right. A leading `//` stays on the left, and mixed lines such as `hello مرحبا world` no longer overlap.
+- 1.0.2 laid out a line that starts with Arabic from right to left, so a leading `//` sat on the right. 1.1.0 lays out every line from left to right: a leading `//` stays on the left. Arabic letters are still shaped and joined.
 - Inside an Arabic run, the caret, selection and mouse clicks follow the order the characters were typed, not the order they appear on screen (as in Notepad++). Clicking inside a joined letter pair such as lam-alef can land on either letter.
 
 ### Colour emoji
-- Emoji are drawn in colour through Noto Color Emoji.
+- Emoji are drawn in colour when the Noto Color Emoji font is installed.
 
 ### The new look
 - Toolbar icons are 24 px, and tab badges stay sharp on scaled (HiDPI) screens.
@@ -49,10 +49,11 @@ PrimeEdit 1.1.0 replaces the editing engine. The text you type, open and save no
 
 ## For plugin authors
 
-The plugin interface has no signature changes. Three things behave differently:
+The plugin interface has no signature changes. Four things behave differently:
 
 - `EditorAPI::currentText()` returns the text exactly as stored: a no-break space (U+00A0) and U+2028 come back as themselves. In 1.0.2 they came back as a space and a line feed.
 - `EditorAPI::selectedText()` returns line breaks as LF (`\n`). In 1.0.2 they came back as U+2029.
+- `EditorAPI::cursorColumn()` counts from the start of the logical line when word wrap is on. In 1.0.2 it counted from the start of the wrapped (visual) row.
 - `onSelectionChanged` is not sent for read-only whole-file views of big files, and is not built at all when no plugin is loaded.
 
 ## Known limitations
@@ -66,11 +67,13 @@ The plugin interface has no signature changes. Three things behave differently:
 
 PrimeEdit carries three small recorded patches to Scintilla, listed with their reasons in `third_party/SCINTILLA_PIN`:
 
-- Lines that start with Arabic text are measured and drawn correctly.
+- Text measuring and drawing on Qt keeps Arabic runs in place on left-to-right lines.
 - Middle-click (PRIMARY) selection is capped at 4 MB.
 - A faster UTF-16 position index, which speeds up opening large files.
 
 ## Installing
+
+After upgrading, a few folds saved by 1.0.2 (for example on `} else` lines) open expanded once, because the new C++ folding does not treat those lines as fold starts. Text, bookmarks and unsaved drafts carry over exactly.
 
 Before installing, save every untitled or modified tab (File > Save As), quit PrimeEdit, and copy `~/.local/share/PrimeEdit/sessions/unsaved/` somewhere safe. To go back, reinstall the 1.0.2 package; no data needs converting.
 
