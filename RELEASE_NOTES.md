@@ -101,7 +101,7 @@ PrimeEdit carries three small recorded patches to Scintilla, listed with their r
 
 After upgrading, a few folds saved by 1.0.2 (for example on `} else` lines) open expanded once, because the new C++ folding does not treat those lines as fold starts. Text, bookmarks and unsaved drafts carry over exactly.
 
-Before installing, save every untitled or modified tab (File > Save As), quit PrimeEdit, and copy `~/.local/share/PrimeEdit/sessions/unsaved/` somewhere safe. To go back, reinstall the 1.0.2 package; no data needs converting.
+Before installing, save every untitled or modified tab (File > Save As), quit PrimeEdit, and copy `~/.local/share/PrimeEdit/PrimeEdit/sessions/unsaved/` somewhere safe. To go back, reinstall the 1.0.2 package; no data needs converting.
 
 ---
 
