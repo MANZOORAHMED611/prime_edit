@@ -143,6 +143,7 @@ private slots:
     void functionListFollowsEdits();
     void destructivePromptsDefaultToKeepingEdits_data();
     void destructivePromptsDefaultToKeepingEdits();
+    void settingsMenuHasNoDisabledPlaceholders();
 
 private:
     bool m_freshTrim = true;
@@ -270,6 +271,23 @@ void TestReviewBatch2::destructivePromptsDefaultToKeepingEdits()
     QVERIFY(presser.closedByKey());
     QVERIFY(editor->document()->isModified());
     QVERIFY(editor->toPlainText().contains(QStringLiteral("unsaved")));
+}
+
+// R4: no Settings item is shown permanently disabled. Style Configurator and
+// Shortcut Mapper are hidden for 1.1.0 until they exist.
+void TestReviewBatch2::settingsMenuHasNoDisabledPlaceholders()
+{
+    MainWindow mw;
+    QMenu *menu = topMenu(mw, QStringLiteral("Settings"));
+    QVERIFY(menu);
+    for (QAction *a : menu->actions()) {
+        if (a->isSeparator() || !a->isVisible()) continue;
+        QVERIFY2(a->isEnabled(), qPrintable(plain(a)));
+    }
+    for (const QString &label : {QStringLiteral("Style Configurator..."), QStringLiteral("Shortcut Mapper...")}) {
+        QAction *a = findItem(menu, label);
+        QVERIFY2(!a || !a->isVisible(), qPrintable(label));
+    }
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestReviewBatch2)
