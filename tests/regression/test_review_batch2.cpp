@@ -1,7 +1,8 @@
 // Review batch 2 for 1.1.0 (Umar's screenshot review): R2 Function List
 // filled when shown, R3 Cancel by default on prompts that discard edits, R4 no
-// permanently disabled Settings items, R9 the Document Map preference applied
-// at startup, R10 save-time rewrites off for a fresh profile.
+// permanently disabled Settings items, R9 Document Map hidden at startup as in
+// 1.0.2 and kept open when tabbed, R10 save-time rewrites off for a fresh
+// profile; no dead Preferences controls.
 #include "support.h"
 
 #include "core/document.h"
