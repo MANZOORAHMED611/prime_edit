@@ -550,7 +550,7 @@
 <header class="hero">
     <img src="prime_edit_icon.png" alt="PrimeEdit" class="hero-icon">
     <h1>A fast native text editor<br>for <span>Linux</span></h1>
-    <p class="tagline">Native C++ performance. 96 syntax languages. Multi-cursor editing, Git integration, LSP support, and split-screen views — in a ~7MB binary.</p>
+    <p class="tagline">Native C++ performance. 96 syntax languages. Multi-cursor editing, Git integration, LSP support, and split-screen views — in a ~9MB binary.</p>
 
     <div class="hero-buttons">
         <a href="#download" class="btn btn-primary">Download v1.0</a>
@@ -563,7 +563,7 @@
             <div class="label">Languages</div>
         </div>
         <div class="hero-stat">
-            <div class="number">~7MB</div>
+            <div class="number">~9MB</div>
             <div class="label">Binary</div>
         </div>
         <div class="hero-stat">
@@ -580,7 +580,7 @@
 <!-- What It Is -->
 <section>
     <div class="what-it-is">
-        <p>PrimeEdit is a production-grade text editor built in C++17 on Qt 6, designed for fast, reliable editing on Linux. It handles everything from quick config edits to multi-gigabyte log files, with the editing power of VS Code and the speed of a native application.</p>
+        <p>PrimeEdit is a production-grade text editor built in C++17 on Qt 6, designed for fast, reliable editing on Linux. It handles everything from quick config edits to log files over a gigabyte, with the editing power of VS Code and the speed of a native application.</p>
     </div>
 </section>
 
@@ -595,12 +595,12 @@
         <div class="cap-card">
             <div class="cap-icon">1GB</div>
             <h3>Large files, no compromise</h3>
-            <p>Memory-mapped I/O with viewport loading. Only visible lines stay in memory. A 93MB minified JSON opens instantly at ~1MB RSS.</p>
+            <p>Files over 50MB open whole, read-only, and you can scroll to the last line. A 500MB file opens in about 3 seconds; a 100MB single-line JSON file in about 1.6 seconds.</p>
             <ul>
-                <li>Files over 1GB at &lt;200MB RAM</li>
-                <li>Minified file detection</li>
-                <li>Chunked lazy loading</li>
-                <li>Background search with progressive results</li>
+                <li>Files over 1GB open whole, read-only, when memory allows</li>
+                <li>Long-line view: lines over 1MB wrapped, read-only</li>
+                <li>2MB preview when a file is too big for the memory available</li>
+                <li>Find All, Count and Mark work on large files</li>
             </ul>
         </div>
 
@@ -611,7 +611,7 @@
             <ul>
                 <li>Multi-cursor editing (Ctrl+D, Ctrl+Shift+L)</li>
                 <li>Split-screen views</li>
-                <li>96 syntax languages</li>
+                <li>96 syntax languages (77 on Lexilla lexers)</li>
                 <li>LSP integration (go-to-def, rename, diagnostics)</li>
                 <li>Git gutter indicators and commit dialog</li>
                 <li>Plugin system with C++ API</li>
@@ -624,9 +624,9 @@
             <h3>Native performance</h3>
             <p>Not Electron. Not a wrapper. A ground-up C++ application that starts in under a second and stays fast.</p>
             <ul>
-                <li>~7MB binary</li>
+                <li>~9MB binary</li>
                 <li>&lt;1 second startup</li>
-                <li>PieceTable buffer with unlimited undo</li>
+                <li>Scintilla editing engine (as in Notepad++) with unlimited undo</li>
                 <li>9 built-in themes</li>
                 <li>Session restore and crash recovery</li>
                 <li>Desktop integration (file associations, icons)</li>
@@ -662,7 +662,7 @@
                     <td>Binary size</td>
                     <td>~5MB</td>
                     <td>~300MB</td>
-                    <td><span class="check">~7MB</span></td>
+                    <td><span class="check">~9MB</span></td>
                 </tr>
                 <tr>
                     <td>Startup time</td>
@@ -674,7 +674,7 @@
                     <td>1GB+ files</td>
                     <td><span class="partial">Partial</span></td>
                     <td><span class="cross">No</span></td>
-                    <td><span class="check">Yes</span></td>
+                    <td><span class="check">Yes (read-only)</span></td>
                 </tr>
                 <tr>
                     <td>Multi-cursor editing</td>

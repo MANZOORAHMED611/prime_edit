@@ -708,7 +708,7 @@
                     <div class="label">Languages</div>
                 </div>
                 <div class="hero-stat">
-                    <div class="number">~7MB</div>
+                    <div class="number">~9MB</div>
                     <div class="label">Binary</div>
                 </div>
                 <div class="hero-stat">
@@ -744,20 +744,20 @@
             <div style="background: linear-gradient(135deg, #1D4ED8 0%, #1e40af 100%); border-radius: var(--radius); padding: 24px 28px; margin-bottom: 20px;">
                 <p style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.75); margin-bottom: 10px;">Category-Defining Capability</p>
                 <p style="font-size: 18px; font-weight: 700; margin-bottom: 12px; line-height: 1.4; color: #ffffff;">Built for Files Other Editors Cannot Open</p>
-                <p style="color: rgba(255,255,255,0.9); margin-bottom: 16px; font-size: 14px;">PrimeEdit handles files up to 1GB+ at ~95MB memory usage. Memory-mapped I/O, sparse 1000-line indexing, viewport-based rendering, and progressive regex search. A 93MB single-line minified JSON that hangs VS Code opens in PrimeEdit instantly at ~1MB RSS.</p>
+                <p style="color: rgba(255,255,255,0.9); margin-bottom: 16px; font-size: 14px;">PrimeEdit opens files over 50MB whole, read-only, on Scintilla, the editing engine Notepad++ uses. A 500MB file opens in about 3 seconds and you can scroll to its last line. A 100MB single-line minified JSON opens whole in about 1.6 seconds, with its long lines wrapped. Files over 1GB open whole too, when the memory available allows.</p>
                 <div style="display: flex; gap: 24px; flex-wrap: wrap;">
-                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ mmap I/O</span>
-                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Sparse line index</span>
-                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Viewport rendering</span>
-                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Background regex search</span>
-                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Minified file detection</span>
+                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Whole-file large view</span>
+                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Long-line view</span>
+                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Memory-budget check</span>
+                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Find All, Count and Mark on large files</span>
+                    <span style="font-size: 13px; color: rgba(255,255,255,0.85);">✓ Lexilla highlighting</span>
                 </div>
             </div>
 
             <div style="background: var(--bg-code); border-radius: var(--radius); padding: 20px 24px; margin-bottom: 24px;">
                 <p style="font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 12px; letter-spacing: 0.3px; text-transform: uppercase;">Core Strengths</p>
                 <ul style="margin: 0; padding-left: 20px; line-height: 2;">
-                    <li>Handles massive files (1GB+) without memory blowup &mdash; 93MB minified JSON opens at ~1MB RSS</li>
+                    <li>Opens massive files whole and read-only &mdash; a 500MB file in about 3 seconds, a 100MB minified JSON in about 1.6 seconds</li>
                     <li>Native C++ performance &mdash; no Electron, no JVM, no runtime overhead</li>
                     <li>Full-featured editing &mdash; multi-cursor, split-screen, macros, column selection, code folding</li>
                     <li>Built-in LSP, Git gutter, SSH remote editing, and plugin system</li>
@@ -765,7 +765,7 @@
                 </ul>
             </div>
 
-            <p class="lead">PrimeEdit is a fast, native text editor for Linux &mdash; built for performance, large files, and serious editing workflows. 96 syntax languages, LSP integration, and a full editing feature set in a ~7MB binary that starts in under a second.</p>
+            <p class="lead">PrimeEdit is a fast, native text editor for Linux &mdash; built for performance, large files, and serious editing workflows. 96 syntax languages, LSP integration, and a full editing feature set in a ~9MB binary that starts in under a second.</p>
         </section>
 
         <div class="divider"></div>
@@ -783,12 +783,12 @@
                 <div class="feature-card">
                     <div class="card-icon">&#128202;</div>
                     <h3>Large File Engineers</h3>
-                    <p>Open files VS Code cannot. 1GB at 95MB RSS. Memory-mapped, viewport-loaded, background-indexed. Scrolls at 60fps. Regex search with progressive results.</p>
+                    <p>Open files VS Code cannot. Files over 50MB open whole and read-only, and <kbd>Ctrl</kbd>+<kbd>End</kbd> reaches the last line. Files with lines too long to edit open wrapped. Find All, Count and Mark work across the whole file.</p>
                 </div>
                 <div class="feature-card">
                     <div class="card-icon">&#128187;</div>
                     <h3>Server &amp; DevOps Engineers</h3>
-                    <p>SSH remote file editing, integrated terminal, Git gutter and commit dialog, and a ~7MB binary that installs anywhere. Edit config files on remote servers without leaving the editor.</p>
+                    <p>SSH remote file editing, integrated terminal, Git gutter and commit dialog, and a ~9MB binary that installs anywhere. Edit config files on remote servers without leaving the editor.</p>
                 </div>
                 <div class="feature-card">
                     <div class="card-icon">&#9998;</div>
@@ -813,9 +813,9 @@
                 <thead><tr><th>Feature</th><th>VS Code</th><th>Sublime Text</th><th>Kate</th><th>PrimeEdit</th></tr></thead>
                 <tbody>
                     <tr><td>Native (not Electron)</td><td>No</td><td>Yes</td><td>Yes</td><td><strong>Yes</strong></td></tr>
-                    <tr><td>Binary size</td><td>~300MB</td><td>~30MB</td><td>~50MB</td><td><strong>~7MB</strong></td></tr>
+                    <tr><td>Binary size</td><td>~300MB</td><td>~30MB</td><td>~50MB</td><td><strong>~9MB</strong></td></tr>
                     <tr><td>Startup time</td><td>~3s</td><td>&lt;1s</td><td>~2s</td><td><strong>&lt;1s</strong></td></tr>
-                    <tr><td>1GB+ files</td><td>No</td><td>Partial</td><td>No</td><td><strong>Yes</strong></td></tr>
+                    <tr><td>1GB+ files</td><td>No</td><td>Partial</td><td>No</td><td><strong>Yes (read-only)</strong></td></tr>
                     <tr><td>Multi-cursor</td><td>Yes</td><td>Yes</td><td>Yes</td><td><strong>Yes</strong></td></tr>
                     <tr><td>Split-screen</td><td>Yes</td><td>Yes</td><td>Yes</td><td><strong>Yes</strong></td></tr>
                     <tr><td>LSP</td><td>Yes</td><td>Partial</td><td>Yes</td><td><strong>Yes</strong></td></tr>
@@ -835,8 +835,8 @@
             <h2><span class="section-number"></span> Why Switch to PrimeEdit</h2>
             <div style="background: var(--bg-code); border-radius: var(--radius); padding: 24px 28px;">
                 <ul style="margin: 0; padding-left: 20px; line-height: 2.2; color: var(--text-light);">
-                    <li><strong>VS Code slows down with large files</strong> &mdash; PrimeEdit does not. A 93MB file that hangs VS Code opens at ~1MB RSS.</li>
-                    <li><strong>Electron overhead vs native performance</strong> &mdash; ~300MB runtime vs a ~7MB binary that starts in under a second.</li>
+                    <li><strong>VS Code slows down with large files</strong> &mdash; PrimeEdit opens a 100MB single-line JSON file whole, read-only, in about 1.6 seconds.</li>
+                    <li><strong>Electron overhead vs native performance</strong> &mdash; ~300MB runtime vs a ~9MB binary that starts in under a second.</li>
                     <li><strong>Built-in features instead of extension dependency</strong> &mdash; Git gutter, LSP, remote editing, and terminal are included, not plugins to hunt down.</li>
                     <li><strong>Instant startup, predictable behavior</strong> &mdash; no background processes, no update daemons, no telemetry.</li>
                     <li><strong>Open source, MIT licensed</strong> &mdash; own it, fork it, extend it.</li>
@@ -870,22 +870,29 @@
                 <div class="arch-layer">
                     <div class="arch-box">
                         <div class="box-title">Core</div>
-                        <div class="box-items">Document &middot; PieceTable &middot; DocumentManager<br>Session &middot; Encoding &middot; CharsetDetector<br>GitGutter &middot; PluginManager &middot; RemoteConnection</div>
+                        <div class="box-items">Document &middot; TextBuffer &middot; Utf8Scan &middot; DocumentManager<br>Session &middot; Encoding &middot; CharsetDetector<br>GitGutter &middot; PluginManager &middot; RemoteConnection</div>
                     </div>
                     <div class="arch-box">
                         <div class="box-title">Intelligence</div>
-                        <div class="box-items">LSPClient &middot; LSPManager<br>SearchEngine &middot; LLMEvaluator</div>
+                        <div class="box-items">LSPClient &middot; LSPManager &middot; LspChangeTracker<br>SearchEngine &middot; LLMEvaluator</div>
                     </div>
                     <div class="arch-box">
                         <div class="box-title">Syntax</div>
-                        <div class="box-items">SyntaxHighlighter<br>LanguageManager<br>96 JSON Definitions</div>
+                        <div class="box-items">LexerCatalog &middot; LanguageManager<br>JsonRuleLexer (19 JSON rule files)<br>ThemeStyleMap</div>
+                    </div>
+                </div>
+                <div class="arch-connector">&darr;</div>
+                <div class="arch-layer">
+                    <div class="arch-box highlight">
+                        <div class="box-title">Editing Engine (vendored in third_party/)</div>
+                        <div class="box-items">Scintilla 5.6.9 with its own Qt layer (ScintillaEdit) &middot; one Scintilla document per open file, shared by every view<br>Lexilla 5.5.5 &middot; 77 lexers, the ones Notepad++ uses</div>
                     </div>
                 </div>
                 <div class="arch-connector">&darr;</div>
                 <div class="arch-layer">
                     <div class="arch-box">
                         <div class="box-title">Platform</div>
-                        <div class="box-items">Qt Widgets &middot; QProcess (LSP/Git/SSH) &middot; QNetworkAccessManager (LLM) &middot; QFileSystemWatcher &middot; mmap (Large Files)</div>
+                        <div class="box-items">Qt Widgets &middot; Qt Core5Compat (Scintilla on Qt 6) &middot; QProcess (LSP/Git/SSH) &middot; QNetworkAccessManager (LLM) &middot; QFileSystemWatcher</div>
                     </div>
                 </div>
             </div>
@@ -896,8 +903,10 @@
                     <tr><td>Language</td><td>C++17</td><td>Performance-critical native application</td></tr>
                     <tr><td>GUI Framework</td><td>Qt 5/6</td><td>Cross-toolkit widget library with dual support</td></tr>
                     <tr><td>Build System</td><td>CMake 3.16+</td><td>Cross-platform build configuration</td></tr>
-                    <tr><td>Text Buffer</td><td>PieceTable</td><td>Efficient insertions/deletions with undo</td></tr>
-                    <tr><td>Large Files</td><td>mmap + Line Index</td><td>Memory-mapped I/O with viewport loading</td></tr>
+                    <tr><td>Editor Widget</td><td>Scintilla 5.6.9 (ScintillaEdit)</td><td>The editing engine Notepad++ uses; <code>Editor</code> subclasses <code>ScintillaEdit</code></td></tr>
+                    <tr><td>Text Buffer</td><td>Scintilla document (TextBuffer)</td><td>The only copy of the text, owned by the <code>Document</code>; undo history, save point and read-only flag live here</td></tr>
+                    <tr><td>Syntax Highlighting</td><td>Lexilla 5.5.5 + JSON rules</td><td>77 languages on Lexilla lexers, 19 on PrimeEdit's JSON rule files</td></tr>
+                    <tr><td>Large Files</td><td>Whole-file load, tiered</td><td>Large view (over 50 MB), long-line view (a line over 1 MB), 2 MB preview (over the memory budget)</td></tr>
                     <tr><td>LSP Transport</td><td>JSON-RPC over stdio</td><td>Language server protocol communication</td></tr>
                     <tr><td>LLM Integration</td><td>HTTP/JSON (Ollama/OpenAI)</td><td>AI-assisted text evaluation endpoint</td></tr>
                     <tr><td>Git</td><td>QProcess</td><td>Git diff, commit, branch operations</td></tr>
@@ -914,14 +923,17 @@
             <h2><span class="section-number">02</span> Building from Source</h2>
 
             <h3>Prerequisites</h3>
-            <pre><code># Ubuntu/Debian (Qt6)
-sudo apt install qt6-base-dev qt6-tools-dev qt6-svg-dev cmake build-essential
+            <pre><code># Ubuntu 22.04 (Qt6). libqt6core5compat6-dev is required: the vendored
+# Scintilla Qt layer links QTextCodec, which Qt 6 moved to Core5Compat.
+sudo apt install qt6-base-dev libqt6svg6-dev libqt6core5compat6-dev libgl-dev cmake build-essential
+# Ubuntu 24.04 names the Core5Compat dev package qt6-5compat-dev.
 
-# Fedora (Qt6)
+# Fedora (Qt6) - also install your distribution's Qt 6 Core5Compat dev package
 sudo dnf install qt6-qtbase-devel qt6-qtsvg-devel cmake gcc-c++
 
-# Arch Linux (Qt6)
+# Arch Linux (Qt6) - also install your distribution's Qt 6 Core5Compat package
 sudo pacman -S qt6-base qt6-svg cmake base-devel</code></pre>
+            <p>Scintilla 5.6.9 and Lexilla 5.5.5 are vendored under <code>third_party/</code> and built with the editor, so they need no separate install or network access. See <code>BUILD.md</code> for the full instructions.</p>
 
             <h3>Build &amp; Run</h3>
             <pre><code>git clone https://github.com/MANZOORAHMED611/prime_edit.git prime-edit
@@ -944,7 +956,7 @@ make -j$(nproc)
         <!-- Editing & Navigation -->
         <section id="editing">
             <h2><span class="section-number">03</span> Editing &amp; Navigation</h2>
-            <p class="lead">Full-featured text editing powered by a PieceTable buffer &mdash; enabling O(1) insertions, efficient undo history, and minimal memory churn even under heavy edits. Unlimited undo/redo and extensive line operations.</p>
+            <p class="lead">Full-featured text editing powered by Scintilla, the editing engine Notepad++ uses. Unlimited undo/redo, kept when you move a tab to the other view, and extensive line operations.</p>
 
             <div class="feature-grid">
                 <div class="feature-card">
@@ -965,7 +977,7 @@ make -j$(nproc)
                 <div class="feature-card">
                     <div class="card-icon">&middot;</div>
                     <h3>Whitespace Visualization</h3>
-                    <p>Toggle spaces (centered dots), tabs (arrows), and EOL symbols (pilcrow). Each independently toggleable via View menu.</p>
+                    <p>Toggle spaces (centered dots), tabs (arrows), and end-of-line marks, drawn as a small label naming the file's line ending (CRLF, CR or LF). Each independently toggleable via View menu.</p>
                 </div>
                 <div class="feature-card">
                     <div class="card-icon">&#9474;</div>
@@ -1042,7 +1054,7 @@ make -j$(nproc)
         <!-- Bracket Features -->
         <section id="brackets">
             <h2><span class="section-number">06</span> Bracket Features</h2>
-            <p class="lead">Smart bracket handling with auto-close, rainbow coloring, and pair navigation.</p>
+            <p class="lead">Smart bracket handling with auto-close, match highlighting, and pair navigation.</p>
 
             <div class="feature-grid">
                 <div class="feature-card">
@@ -1054,11 +1066,6 @@ make -j$(nproc)
                     <div class="card-icon">&#10140;</div>
                     <h3>Skip-Over &amp; Pair Delete</h3>
                     <p>Typing a closing bracket when the cursor is before one skips over it instead of inserting a duplicate. Backspace on an empty pair deletes both characters.</p>
-                </div>
-                <div class="feature-card">
-                    <div class="card-icon">&#127752;</div>
-                    <h3>Rainbow Bracket Coloring</h3>
-                    <p>Brackets are colored by nesting depth with 6 cycling colors. Matching pairs share the same color, making deeply nested code easy to read at a glance.</p>
                 </div>
                 <div class="feature-card">
                     <div class="card-icon">&#8596;</div>
@@ -1088,14 +1095,14 @@ make -j$(nproc)
         <!-- Code Folding -->
         <section id="folding">
             <h2><span class="section-number">08</span> Code Folding</h2>
-            <p>Block-caching fold implementation (reliable on Qt5 and Qt6):</p>
+            <p>Folding follows the language:</p>
             <ul>
-                <li><strong>Brace-based folding</strong> for C-like languages (C, C++, Java, JavaScript, Rust, Go, etc.)</li>
-                <li><strong>Indent-based folding</strong> for Python, YAML, and similar languages</li>
+                <li>The <strong>77 Lexilla languages</strong> fold by their lexer, as in Notepad++. In C and C++ the closing-brace line folds together with the block</li>
+                <li>The <strong>19 JSON-rule languages</strong> fold by indentation or by braces, as before</li>
                 <li>Fold All / Unfold All via menu or keyboard</li>
-                <li>Fold level controls (<kbd>Alt</kbd>+<kbd>1</kbd> through <kbd>Alt</kbd>+<kbd>8</kbd>)</li>
-                <li>Folded regions show <code>[...]</code> inline indicator</li>
+                <li>Click the arrow markers in the fold margin to fold or unfold a block</li>
                 <li>Fold state persists across sessions</li>
+                <li>Files over 20 MB have no folding (they open without a lexer)</li>
             </ul>
         </section>
 
@@ -1104,33 +1111,42 @@ make -j$(nproc)
         <!-- Large File Handling -->
         <section id="largefile">
             <h2><span class="section-number">09</span> Large File Handling</h2>
-            <p class="lead">PrimeEdit handles files that other editors cannot open. Files over 1GB are first-class citizens.</p>
+            <p class="lead">PrimeEdit opens large files whole. Files over 50 MB are read-only views of the entire file, and you can scroll to the last line.</p>
 
+            <h3>How a File Opens</h3>
+            <p>The view depends on the file's size and its longest line. Sizes are in MB of 1,048,576 bytes.</p>
             <table>
-                <thead><tr><th>Metric</th><th>Measured Result</th><th>Mechanism</th></tr></thead>
+                <thead><tr><th>File</th><th>View</th><th>Editable</th><th>Highlighting and folding</th></tr></thead>
                 <tbody>
-                    <tr><td>1GB file memory</td><td><strong>95MB RSS</strong> (target was &lt;200MB)</td><td>Sparse line index + madvise page release</td></tr>
-                    <tr><td>500MB file memory</td><td>108MB RSS</td><td>Sparse index (every 1000th line)</td></tr>
-                    <tr><td>100MB file memory</td><td>109MB RSS</td><td>Sparse index activated at 100MB threshold</td></tr>
-                    <tr><td>Regex search 1GB</td><td>Progressive results</td><td>1MB chunk processing with overlap deduplication</td></tr>
-                    <tr><td>Syntax highlight</td><td>No UI block</td><td>Only viewport (~1000 lines) highlighted at a time</td></tr>
+                    <tr><td>Up to 20 MB</td><td>Normal</td><td>Yes</td><td>Yes</td></tr>
+                    <tr><td>20 to 50 MB</td><td>Normal</td><td>Yes</td><td>No</td></tr>
+                    <tr><td>Over 50 MB</td><td><strong>Large view:</strong> the whole file</td><td>No (read-only)</td><td>No</td></tr>
+                    <tr><td>A line over 1 MB (any size)</td><td><strong>Long-line view:</strong> the whole file, long lines wrapped every 4,096 bytes</td><td>No (read-only)</td><td>No</td></tr>
+                    <tr><td>The load would need more than 60% of the memory available</td><td><strong>Preview:</strong> the first 2 MB only</td><td>No (read-only)</td><td>No</td></tr>
                 </tbody>
             </table>
 
             <h3>How It Works</h3>
             <ul>
-                <li>Files &gt;10MB trigger <strong>large file mode</strong> automatically</li>
-                <li>File is memory-mapped via <code>QFileDevice::map()</code> &mdash; no full load into RAM</li>
-                <li>Files &lt;100MB: <strong>full line index</strong> (every line offset stored for instant random access)</li>
-                <li>Files &gt;100MB: <strong>sparse line index</strong> (every 1,000th line offset &mdash; reduces index from ~160MB to ~160KB for 20M-line files)</li>
-                <li><code>madvise(MADV_DONTNEED)</code> releases scanned pages during index build &mdash; prevents mmap from faulting entire file into resident memory</li>
-                <li>Only visible lines plus a 500-line buffer are loaded into the editor</li>
-                <li>Scrollbar maps to the line index with buffer hysteresis (reloads only when within 100 lines of edge)</li>
-                <li>Files &gt;100MB open in read-only mode by default</li>
+                <li>The whole file is read into one Scintilla document, owned by the <code>Document</code>. Every view of the file, including the document map, shows that one copy</li>
+                <li>Valid UTF-8 is loaded without converting through <code>QString</code>; line endings are normalised in place</li>
+                <li>Before reading, PrimeEdit projects the memory the load needs and compares it with 60% of the memory available (<code>MemAvailable</code>). A file over that budget opens as a 2 MB preview, with a notice</li>
+                <li>A line over 1 MB forces the long-line view, because Scintilla lays out a whole line before it paints it. Its inserted breaks are not in the file, so the view cannot be saved and copied text contains them</li>
+                <li>In the read-only views the Function List, the Markdown outline and preview, the Git change marks and the language server are off, so nothing copies the whole text in the background. Find All, Count and Mark still work when you ask for them</li>
+                <li>Editing files over 50 MB is planned, not in 1.1.0</li>
             </ul>
 
-            <h3>Verified Results (Stress Test)</h3>
-            <p>All file sizes from 1MB to 1GB tested and verified. See <a href="#benchmarks">Performance Benchmarks</a> for full results.</p>
+            <h3>Measured Results (1.1.0)</h3>
+            <table>
+                <thead><tr><th>Case</th><th>Result</th></tr></thead>
+                <tbody>
+                    <tr><td>500 MB multi-line file</td><td>Opens whole in about 2.9&ndash;3.4 s, depending on system load; <kbd>Ctrl</kbd>+<kbd>End</kbd> reaches the last line</td></tr>
+                    <tr><td>500 MB file memory</td><td>Peak about 1.1 GB above the editor's idle memory while opening; settles at about 620 MB above it</td></tr>
+                    <tr><td>100 MB single-line JSON</td><td>Opens whole in the long-line view in about 1.6 s</td></tr>
+                    <tr><td>Files over 1 GB</td><td>Open whole, read-only, when they fit the memory budget; otherwise as a 2 MB preview</td></tr>
+                </tbody>
+            </table>
+            <p>See <a href="#benchmarks">Performance Benchmarks</a> for more.</p>
         </section>
 
         <div class="divider"></div>
@@ -1172,7 +1188,6 @@ make -j$(nproc)
             <h2><span class="section-number">11</span> Find in Files</h2>
             <p>Search across files on disk with directory picker, semicolon-separated glob filters (e.g., <code>*.cpp;*.h</code>), recursive subdirectory option, and hidden folder inclusion.</p>
             <p>Results appear in the <strong>Search Results Panel</strong> (bottom dock), grouped by file. Double-click any result to open the file and navigate to the match.</p>
-            <p>For large files, PrimeEdit uses <strong>threaded chunk-based search</strong> with progressive result streaming and progress reporting.</p>
         </section>
 
         <div class="divider"></div>
@@ -1187,17 +1202,19 @@ make -j$(nproc)
 
         <!-- Gutter -->
         <section id="gutter">
-            <h2><span class="section-number">13</span> Three-Column Gutter</h2>
-            <p>The editor gutter has three distinct columns:</p>
+            <h2><span class="section-number">13</span> Editor Gutter</h2>
+            <p>The editor gutter is made of Scintilla margins, left to right:</p>
 
             <table>
                 <thead><tr><th>Column</th><th>Width</th><th>Function</th></tr></thead>
                 <tbody>
-                    <tr><td>Bookmark Margin</td><td>16px</td><td>Click to toggle bookmarks (blue circle). <kbd>Ctrl</kbd>+<kbd>F2</kbd> toggles bookmark, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F2</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F2</kbd> navigates between bookmarks.</td></tr>
-                    <tr><td>Line Numbers</td><td>Variable</td><td>Current line highlighted. Correct absolute numbers for large-file viewport loading.</td></tr>
-                    <tr><td>Fold Margin</td><td>16px</td><td>Click <code>[-]</code>/<code>[+]</code> indicators to fold/unfold code blocks.</td></tr>
+                    <tr><td>Line Numbers</td><td>Fits the largest line number</td><td>The current line's number is marked when current-line highlighting is on.</td></tr>
+                    <tr><td>Bookmark Margin</td><td>16px or the line height, whichever is larger</td><td>Click to toggle a bookmark. <kbd>Ctrl</kbd>+<kbd>F2</kbd> toggles bookmark, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F2</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F2</kbd> navigates between bookmarks. Bookmarks move with their lines while you edit.</td></tr>
+                    <tr><td>Git Change Marks</td><td>3px, shown when the file has changes</td><td>Added, modified and deleted lines against Git. The marks move with their lines while you edit.</td></tr>
+                    <tr><td>Fold Margin</td><td>16px or the line height, whichever is larger</td><td>Click the arrow markers to fold or unfold code blocks.</td></tr>
                 </tbody>
             </table>
+            <p>In the read-only large-file views the bookmark and fold margins are hidden.</p>
         </section>
 
         <div class="divider"></div>
@@ -1205,15 +1222,16 @@ make -j$(nproc)
         <!-- Syntax Highlighting -->
         <section id="syntax">
             <h2><span class="section-number">14</span> Syntax Highlighting</h2>
-            <p class="lead">Data-driven syntax highlighting powered by JSON definition files. No hardcoded language rules.</p>
+            <p class="lead">96 languages: 77 on Lexilla lexers (the lexers Notepad++ uses), 19 on PrimeEdit's own JSON rule files. Highlighting works on files up to 20 MB.</p>
 
             <h3>How It Works</h3>
             <ul>
-                <li>Each language is defined in a <code>resources/syntax/&lt;language&gt;.json</code> file</li>
-                <li>Definitions include: keywords, types, builtins, comment patterns, string delimiters, number patterns, function patterns, preprocessor prefix</li>
-                <li>The <code>SyntaxHighlighter</code> reads the JSON and generates regex rules at runtime</li>
-                <li>Colors come from the active <strong>Theme</strong> &mdash; switching themes updates syntax colors live</li>
+                <li>Each language has a <code>resources/syntax/&lt;language&gt;.json</code> definition: keywords, types, builtins, comment patterns, string delimiters, number patterns, function patterns, preprocessor prefix</li>
+                <li><code>LexerCatalog</code> maps each language to a Lexilla lexer (for example <code>cpp</code> for C, C++, Java, JavaScript and TypeScript; <code>python</code>; <code>hypertext</code> for HTML and PHP) and feeds it the keyword sets from the JSON definition</li>
+                <li>The 19 languages without a fitting Lexilla lexer &mdash; Awk, Crystal, CSV, Dockerfile, Elixir, Fish, Git, GraphQL, HCL, Jsonnet, Meson, Nginx, Pkl, Prolog, reStructuredText, Sass, Terraform, Vim, WebAssembly &mdash; are highlighted by <code>JsonRuleLexer</code>, which runs the JSON definition's regex rules</li>
+                <li>Colors come from the active <strong>Theme</strong> through <code>ThemeStyleMap</code> &mdash; switching themes updates syntax colors live</li>
                 <li>Language is auto-detected from file extension, filename, shebang line, or content heuristics</li>
+                <li>Files over 20 MB open without highlighting; CSS inside HTML, Vue and Svelte <code>&lt;style&gt;</code> blocks is not highlighted (as in Notepad++)</li>
             </ul>
 
             <h3>Adding a New Language</h3>
@@ -1227,10 +1245,9 @@ make -j$(nproc)
   "multiLineCommentEnd": "*/",
   "stringDelimiters": ["\"", "'"],
   "numberPattern": "\\b[0-9]+\\b",
-  "functionPattern": "\\b([a-zA-Z_]\\w*)\\s*\\(",
-  "foldBased": "brace"
+  "functionPattern": "\\b([a-zA-Z_]\\w*)\\s*\\("
 }</code></pre>
-            <p>Register in <code>resources/resources.qrc</code> and add extension mappings in <code>languagemanager.cpp</code>.</p>
+            <p>Register in <code>resources/resources.qrc</code> and add extension mappings in <code>languagemanager.cpp</code>. A new language with no entry in <code>LexerCatalog</code> is highlighted by <code>JsonRuleLexer</code> from this file and folds by braces. To use a Lexilla lexer instead, add the language to the catalog's table in <code>src/syntax/lexercatalog.cpp</code>.</p>
         </section>
 
         <div class="divider"></div>
@@ -1823,35 +1840,27 @@ Examples:
         <!-- Performance Benchmarks -->
         <section id="benchmarks">
             <h2><span class="section-number">32</span> Performance Benchmarks</h2>
-            <p class="lead">Validated against real test files from 1MB to 1GB. Every number below is measured, not estimated.</p>
+            <p class="lead">Measured on the PrimeEdit 1.1.0 Release build during its release gates. Memory is given above the editor's own idle memory (one empty tab), except where it says total.</p>
 
-            <h3>Large File Stress Test Results</h3>
+            <h3>1.1.0 Results</h3>
             <table>
-                <thead><tr><th>File Size</th><th>Lines</th><th>RSS Memory</th><th>Status</th></tr></thead>
+                <thead><tr><th>Case</th><th>Result</th><th>Notes</th></tr></thead>
                 <tbody>
-                    <tr><td>1MB (2.2MB)</td><td>20,000</td><td>151MB</td><td>OK &mdash; normal mode (full QTextDocument)</td></tr>
-                    <tr><td>10MB (22MB)</td><td>200,000</td><td>131MB</td><td>OK &mdash; large file mode, full line index</td></tr>
-                    <tr><td>20MB (44MB)</td><td>400,000</td><td>154MB</td><td>OK &mdash; large file mode, full line index</td></tr>
-                    <tr><td>50MB (110MB)</td><td>1,000,000</td><td>109MB</td><td>OK &mdash; large file mode, full line index</td></tr>
-                    <tr><td>100MB (221MB)</td><td>2,000,000</td><td>109MB</td><td>OK &mdash; sparse index activated</td></tr>
-                    <tr><td>200MB (442MB)</td><td>4,000,000</td><td>109MB</td><td>OK &mdash; sparse index, viewport loading</td></tr>
-                    <tr><td>500MB (1.1GB)</td><td>10,000,000</td><td>108MB</td><td>OK &mdash; sparse index, viewport loading</td></tr>
-                    <tr><td><strong>1GB (2.2GB)</strong></td><td><strong>20,000,000</strong></td><td><strong>95MB</strong></td><td><strong>OK &mdash; under 200MB target</strong></td></tr>
+                    <tr><td>500 MB multi-line file, open</td><td>2.9&ndash;3.4 s</td><td>Whole file, read-only large view; the time depends on system load. The last line is reachable</td></tr>
+                    <tr><td>500 MB file, memory</td><td>Peak about 1.1 GB; settled about 620 MB</td><td>The whole file is held in memory</td></tr>
+                    <tr><td>100 MB single-line JSON, open</td><td>About 1.6 s</td><td>Whole file, read-only long-line view, lines wrapped every 4,096 bytes</td></tr>
+                    <tr><td>Files over 1 GB</td><td>Open whole, read-only</td><td>When the load fits 60% of the memory available; otherwise a 2 MB preview</td></tr>
+                    <tr><td>10 small files open, idle</td><td>About 59 MB total</td><td>Includes the editor's own memory</td></tr>
+                    <tr><td>Startup</td><td>About 0.24 s</td><td>Target: under 1 s</td></tr>
                 </tbody>
             </table>
 
-            <h3>Key Optimization: Sparse Line Index</h3>
-            <p>Files over 100MB use a <strong>sparse line index</strong> that records every 1,000th line offset instead of every line. This reduces the index from ~160MB (20M entries) to ~160KB (20K entries). <code>madvise(MADV_DONTNEED)</code> releases scanned pages during index construction, preventing the memory-mapped file from faulting into resident memory.</p>
+            <h3>Typing on Long Lines</h3>
+            <p>Lines up to 1 MB stay editable. In a highlighted file, typing at the end of a line longer than about 16 KB takes more than 50 ms per key to show; on the same lines 1.1.0 is about 4&times; faster than 1.0.2. A file with a line over 1 MB opens in the read-only long-line view.</p>
 
-            <table>
-                <thead><tr><th>Metric</th><th>Before Optimization</th><th>After Optimization</th><th>Reduction</th></tr></thead>
-                <tbody>
-                    <tr><td>1GB file RSS</td><td>1,181 MB</td><td>95 MB</td><td>92%</td></tr>
-                    <tr><td>500MB file RSS</td><td>1,193 MB</td><td>108 MB</td><td>91%</td></tr>
-                    <tr><td>200MB file RSS</td><td>579 MB</td><td>109 MB</td><td>81%</td></tr>
-                    <tr><td>100MB file RSS</td><td>343 MB</td><td>109 MB</td><td>68%</td></tr>
-                </tbody>
-            </table>
+            <div class="info-box note">
+                <strong>Earlier figures:</strong> the 1.0 tables that stood here measured a memory-mapped viewport that showed only part of a large file. 1.1.0 opens the whole file, so its memory grows with the file's size; those 1.0 figures no longer apply.
+            </div>
 
             <h3>Running Benchmarks</h3>
             <pre><code>./benchmarks/bench_largefile.sh ./build/PrimeEdit</code></pre>
@@ -1864,6 +1873,9 @@ Examples:
         <section id="qa">
             <h2><span class="section-number">33</span> Quality Assurance</h2>
             <p class="lead">Two full audit passes identified and fixed 60 issues across every component. Zero known critical issues remain.</p>
+            <div class="info-box note">
+                <strong>Release record for 1.0.</strong> This audit predates the 1.1.0 editing engine. Components it names, such as the PieceTable, <code>LargeFileReader</code>, the memory-mapped large-file path and <code>QTextDocument</code>, no longer back the editor in 1.1.0.
+            </div>
 
             <h3>Audit Summary</h3>
             <table>
@@ -1928,6 +1940,9 @@ Examples:
         <section id="validation">
             <h2><span class="section-number">34</span> Validation Test Suite</h2>
             <p class="lead">148 automated tests across 12 categories. Every claimed capability is verified programmatically.</p>
+            <div class="info-box note">
+                <strong>Release record for 1.0.</strong> This suite validated the 1.0 build. Its PieceTable and Large File Reader categories test classes that remain in the source tree but no longer back the editor in 1.1.0.
+            </div>
 
             <div class="info-box tip">
                 <strong>Result: 148 passed, 0 failed.</strong> Every word in this documentation is backed by a passing test.
