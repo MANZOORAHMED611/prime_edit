@@ -81,6 +81,8 @@ void verifyModifiedEverywhere(const MainWindow &window, Editor *editor)
     QVERIFY2(editor->document()->isModified(), "document reads clean");
     QVERIFY2(contentModified(editor), "view reads clean (buffer at its save point)");
     QVERIFY2(tabTitle(window, editor).endsWith(" *"), qPrintable(tabTitle(window, editor)));
+    // contentModified also reads the draft flag; this guards the buffer itself.
+    QVERIFY2(!editor->document()->buffer()->isSavePoint(), "buffer reads saved");
 }
 
 void quit(MainWindow &window)
@@ -159,8 +161,8 @@ void TestRestoreUndo::undoActionDisabledAfterRestore()
             undoAction = action;
     }
     QVERIFY(undoAction);
-    QVERIFY(!editor->canUndo());
     QVERIFY2(!undoAction->isEnabled(), "Undo is offered on a restored tab");
+    QVERIFY(!editor->canUndo());
 }
 
 // Type after restore, then undo past the typing: back to the restored text,
