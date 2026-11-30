@@ -21,7 +21,6 @@ PrimeEdit 1.1.0 replaces the editing engine. The text you type, open and save no
 - Bookmarks and Git change marks move with their lines while you edit.
 - A no-break space (U+00A0) is no longer treated as an ordinary space in Find, the Function List and language servers: it is matched as the character it is.
 - With word wrap on, the column in the status bar counts from the start of the line, not from the start of the wrapped row on screen (as in Notepad++).
-- Undo history is kept when you move a tab to the other view.
 - Show End of Line draws the file's line ending as a small label (CRLF, CR or LF) instead of `¶`.
 - In HTML, Vue and Svelte files, CSS inside `<style>` blocks is not highlighted (Notepad++ behaves the same).
 
@@ -46,6 +45,33 @@ PrimeEdit 1.1.0 replaces the editing engine. The text you type, open and save no
 - For C and C++, a language server starts only inside a project: when `compile_commands.json`, `build/compile_commands.json` or `compile_flags.txt` is found in the file's folder or a parent folder. Loose files no longer show false errors. Other languages are unchanged.
 - Changes are sent to the language server as small edits when the server supports it, instead of the whole file on every change.
 - Read-only whole-file views of big files are not sent to a language server.
+
+### New commands (Notepad++ parity)
+- **Edit > Line Operations:** sort (lexicographic, ignoring case, locale, integers, decimals, by length; ascending and descending), reverse, randomize, remove duplicate or empty lines, and insert a blank line above or below.
+- **Edit > Blank Operations:** trim trailing, leading or both, EOL to space, and remove unnecessary blanks and line ends. **Edit > EOL Conversion** converts to Windows, Unix or Macintosh line endings.
+- **Case:** Proper Case, Sentence case, iNVERT cASE and ranDOM cASE, each with Notepad++'s shortcuts.
+- **Comment and indent:** single-line and block comment and uncomment, using each language's comment marks, and Increase / Decrease Line Indent.
+- **Insert and copy:** date and time (short or long), and copy the file's full path, name or folder.
+- **Tools:** MD5, SHA-1, SHA-256 and SHA-512 of the selection, the document or a file; Base64 and URL encode and decode; ASCII to hex and back.
+- **Search:** Select and Find Next / Previous, Go to Matching Brace (Ctrl+B), select everything between matching braces, and bookmark line operations. The Find dialog gains "In selection" and "Replace All in All Opened Documents" (it changes the open tabs only and never saves). Find Previous now wraps around correctly.
+- **Encoding > Character Sets:** 46 code pages in 16 regions; choosing one reopens the file in that encoding.
+- **Command line:** Notepad++'s `-nN -cN -pN -lLANG -ro` options, alongside `--line`, `--column`, `--position`, `--language` and `--read-only`.
+- Ctrl+K now comments the current line. Before, it deleted to the end of the line.
+
+### Fixes
+- A file you have no permission to write to now opens read-only, with a notice saying so. Before, the error appeared only when you tried to save. File > Save As to another file still works, and the tab becomes editable again.
+- After an unsaved draft is restored at startup, Undo no longer removes the restored text, and the tab stays marked as modified.
+- With word wrap on, Home and End first go to the start or end of the wrapped row on screen, then to the start or end of the line, as in Notepad++.
+- Closing the last tab of the second view, or Close All, from that tab's right-click menu no longer crashes PrimeEdit. After closing the split or moving a tab, the status bar and side panels follow the tab you are now in, and the editor keeps keyboard focus after you open, create or switch tabs.
+- A new split view opens at 50/50.
+- File > Close All leaves one new Untitled tab instead of an empty window.
+- Pasting with an empty clipboard no longer crashes PrimeEdit; Paste is greyed out until there is something to paste.
+- Print is turned off for read-only whole-file views of big files, and View > Summary counts their lines and characters correctly.
+- The Find dialog is sized so that no label is cut off.
+- The Function List fills in as soon as it is shown, and has its own item in the View menu.
+- When a file changes on disk while you have unsaved edits, the Reload and Reopen prompts default to keeping your edits.
+- About shows the project tagline.
+- Preferences no longer shows the "Trim trailing whitespace on save" and "Insert final newline on save" options, because they never took effect. The Style Configurator and Shortcut Mapper, which were placeholders, are hidden until they are built.
 
 ## For plugin authors
 
