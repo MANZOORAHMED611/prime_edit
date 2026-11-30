@@ -152,6 +152,7 @@ private slots:
     void freshProfileHasSaveRewritesOff();
     void storedSaveRewriteChoicesAreHonoured_data();
     void storedSaveRewriteChoicesAreHonoured();
+    void preferencesHasNoInertSaveRewriteControls();
 
 private:
     bool m_freshTrim = true;
@@ -425,6 +426,20 @@ void TestReviewBatch2::storedSaveRewriteChoicesAreHonoured()
     s.load();
     QCOMPARE(s.trimTrailingWhitespace(), stored);
     QCOMPARE(s.insertFinalNewline(), stored);
+}
+
+// R10 (gate m2): no save path reads these two preferences, so Preferences
+// does not offer them (same rule as R4: no dead controls).
+void TestReviewBatch2::preferencesHasNoInertSaveRewriteControls()
+{
+    PreferencesDialog prefs;
+    for (QCheckBox *c : prefs.findChildren<QCheckBox *>()) {
+        const QString text = c->text().remove(QLatin1Char('&'));
+        if (text == QStringLiteral("Trim trailing whitespace on save")
+            || text == QStringLiteral("Insert final newline on save")) {
+            QVERIFY2(c->isHidden(), qPrintable(text));
+        }
+    }
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestReviewBatch2)
