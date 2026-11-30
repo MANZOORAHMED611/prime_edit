@@ -129,6 +129,18 @@ void Document::replaceContent(const QString &text)
         m_buffer->setSavePoint();
 }
 
+void Document::restoreUnsavedText(const QString &text)
+{
+    {
+        const ModifiedSignalHold hold(this);
+        const ReadOnlyLift lift(m_buffer.get());
+        m_buffer->replaceAll(text.toUtf8());
+        m_buffer->resetUndoBaseline();
+        m_draftDirty = true;
+    }
+    emit contentsChanged();
+}
+
 void Document::insert(qint64 position, const QString &text)
 {
     {
@@ -188,6 +200,7 @@ void Document::setLanguage(const QString &language)
 // Read-only lives on the buffer, so every view of it shares it (spec 3.2).
 void Document::setReadOnly(bool readOnly)
 {
+    m_onlyWriteProtected = false;
     m_buffer->setReadOnly(readOnly);
     if (m_readOnly != readOnly) {
         m_readOnly = readOnly;
@@ -236,9 +249,7 @@ bool Document::loadRecovery()
     QString text = QString::fromUtf8(file.readAll());
     file.close();
 
-    setText(text);
-    setModified(true);
-
+    restoreUnsavedText(text);
     return true;
 }
 

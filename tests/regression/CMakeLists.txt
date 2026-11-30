@@ -36,6 +36,10 @@ set(REGRESSION_SUITES
     test_ui_icons
     test_selectall_folds
     test_review_batch2
+    test_ui_sweep
+    test_readonly_file
+    test_restore_undo
+    test_wrap_home_end
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -66,6 +70,8 @@ target_sources(test_s2_editor PRIVATE test_s2_editor.h test_s2_editor_rows.cpp)
 target_sources(test_s3_lsp PRIVATE test_s3_lsp.h test_s3_lsp_server.cpp test_s3_lsp_project.cpp)
 # test_s4_views is split in two halves sharing one header (SB5).
 target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
+# test_ui_sweep is split in two halves sharing one header (500-line limit).
+target_sources(test_ui_sweep PRIVATE test_ui_sweep.h test_ui_sweep_large.cpp)
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file

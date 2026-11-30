@@ -7,6 +7,7 @@
 #include "functionlist.h"
 #include "lspbridge.h"
 #include "markdownmode.h"
+#include "tabwidget.h"
 #include "core/document.h"
 
 #include <QAction>
@@ -39,6 +40,16 @@ void MainWindow::onTabChanged(int index)
 
     updateGitBranch();
     showPendingReloadBar();
+    if (activeTabWidget() == m_tabWidget) focusCurrentEditorIn(m_tabWidget);
+}
+
+// Typing goes to the document, never to the tab bar (B5): the pane's current
+// editor takes keyboard focus and the pane becomes the active one.
+void MainWindow::focusCurrentEditorIn(TabWidget *tw)
+{
+    if (!tw) return;
+    m_lastActiveTabWidget = tw;
+    if (QWidget *editor = tw->currentWidget()) editor->setFocus();
 }
 
 // View > Document Map and View > Function List (review R2, R9). Both are the
@@ -84,16 +95,30 @@ QString MainWindow::partialViewNotice(const Document *doc) const
 }
 
 // The start of a save or conversion refusal for a read-only view, by kind.
+// Callers append ", so ...": no "so" here (B19).
 QString MainWindow::partialViewReason(const Document *doc) const
 {
     switch (doc->viewKind()) {
     case ViewKind::LargeView:
-        return tr("'%1' is large, so it is open read-only").arg(doc->displayName());
+        return tr("'%1' is large and open read-only").arg(doc->displayName());
     case ViewKind::LongLineView:
-        return tr("'%1' has lines too long to edit, so it is open read-only").arg(doc->displayName());
+        return tr("'%1' has lines too long to edit and is open read-only").arg(doc->displayName());
     case ViewKind::Preview:
     case ViewKind::Editable:
         break;
     }
     return tr("Only part of '%1' is loaded").arg(doc->displayName());
+}
+
+// Whole-text commands (Print, Summary's word count) are off for a LargeFile
+// view, whatever its kind (spec 3.8.8): its text is up to 2^31 UTF-16 units.
+bool MainWindow::isLargeFileView(const Editor *editor) const
+{
+    return editor && editor->document()
+        && editor->document()->fileMode() == Document::LargeFile;
+}
+
+QString MainWindow::largeFileRefusal(const QString &command) const
+{
+    return tr("%1 isn't available for large-file views.").arg(command);
 }
