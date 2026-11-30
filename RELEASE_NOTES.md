@@ -1,3 +1,24 @@
+# PrimeEdit 1.1.1 — Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new dependencies
+
+A bug-fix release. Sessions, unsaved drafts, settings and macros from 1.1.0 and 1.0.x carry over unchanged.
+
+## Fixes
+
+### Function List (C, C++ and Java)
+- Only function definitions are listed. Before, `if`, `while`, `for`, `switch` and calls such as `std::sort(...)` appeared as functions.
+- Now listed, where 1.1.0 missed them: constructors and destructors (`Widget::Widget`, `Widget::~Widget`), functions returning a pointer or a reference, and member functions defined inside a class.
+- Declarations ending in `;` are not listed, as in Notepad++.
+- A long stretch of text without `;`, `{` or `}` no longer slows the editor down or hides the functions after it.
+- Double-clicking an entry goes to the line with the function's name, also when the return type is on the line above.
+- Known limits: a signature longer than 500 characters, from `(` to `{`, is not listed. Old-style K&R C definitions are not listed.
+
+## Other changes
+- The repository now has an MIT `LICENSE` file and an updated README.
+
+---
+
 # PrimeEdit 1.1.0 — Release Notes
 
 **Platform:** Linux (x86_64) · Qt 6.2 · new package dependency: `libqt6core5compat6`
