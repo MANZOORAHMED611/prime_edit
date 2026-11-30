@@ -1011,7 +1011,7 @@ DoD:
 - [ ] Rollback rehearsal per §7.3, in both directions.
 - [ ] Candidate `prime-edit_1.1.0_amd64.deb` built in a scratch directory. `dpkg-deb -I` shows the §3.9 Depends and no `qt6-wayland`; `dpkg-deb -c` shows the licence files; `ldd` on the staged binary resolves everything.
 - [ ] `RELEASE_NOTES.md` entry listing §3.7.2, and the plugin-visible changes in §3.8.7: `EditorAPI::currentText`/`selectedText` (R1-15) and `onSelectionChanged` not sent for LargeFile views (SB5 gate F3).
-- [ ] SC7 receipts (a)–(d) re-run under Xephyr on the integrated branch.
+- [x] SC7 receipts (a)–(d) on the integrated branch: **waived by owner decision (Mohammed, 2026-11-29)**. The SC7-V receipts stand, because patch 0002 and `ScintillaQt.cpp/.h` are byte-identical to the SC7-V-validated tree (653040c; `git diff --stat` empty, SB6 gate). xvfb is not installed and visible test windows are forbidden.
 
 After SB6: Umar output gates (SB2–SB5 per tier rules, plus the sampled parallel gate where its rule falls), Abu Bakr's integration check, then the single cut-over merge. Mohammed installs, following the §7.3 pre-install procedure.
 
@@ -1075,3 +1075,8 @@ Verdict: `docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.m
 - **SC9 result and follow-up (2026-11-29):**
   - **G1 is a reported miss under §1, within 15 %.** 500 MB settled medians: 3,105 ms (builder, load 9–13), 3,216 ms (gate, load about 18) and 3,390 ms (gate, load 24–33), against 3.0 s. This includes about 0.25 s of app startup. SC9 alone saves about 1 s; LO-only measured 4,360 ms. G2 passes at 1,528–1,574 ms.
   - **Follow-up (SC9-V gate F2; existed before SC9):** for U+FFFE and U+FFFF, the UTF-16 line-character index counts 1 unit but `Document::CountUTF16` counts 3. `Editor::utf16Pos` (`editor_facade.cpp:29-30`) and `LspChangeTracker::positionOf` (`lspchangetracker.cpp:83`) mix the two, so a UTF-16 position after such a character on the same line is off by 2 per character. It is rare but valid UTF-8. It needs a ticket with a failing test first.
+- **SB6 gate notes (2026-11-29):**
+  - **G1 median:** 2,913 ms at load about 13 (gate), and 3,074 ms at load about 20 (builder). At normal load it passes; under heavy load it is a within-15 % miss.
+  - **G4 startup against 1.0.2:** +8.4 % (gate, 8 alternating runs) and +10.6–11.9 % (builder). 1.0.2's own spread is ±5 %, so the ≤ 10 % clause sits inside the noise; this is a reported row under the 15 % line. Absolute startup is about 0.24 s, against a 1 s target.
+  - **Arabic layout against 1.0.2, correcting earlier wording:** 1.0.2 drew Arabic-led lines as right-to-left paragraphs, with a leading `//` on the right; they were never blank. The blank runs and the overlap were defects of Scintilla's Qt layer, found during the migration and fixed by SC6 before any release. Against 1.0.2, the user-visible change is R6: an LTR base direction with logical-order caret. §6's "(previously blank)" refers to the pre-SC6 Scintilla build, not to 1.0.2.
+  - **Folds across versions:** a 1.0.2 session's folds on `} else` lines are not Lexilla C++ fold headers (C4), so they open expanded after the upgrade, one time only. Text, bookmarks and drafts are exact.
