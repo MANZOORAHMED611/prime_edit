@@ -14,6 +14,7 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QClipboard>
 #include <QLabel>
 #include <QMenu>
 #include <QMenuBar>
@@ -208,4 +209,5 @@ private slots:
     // test_ui_sweep_large.cpp: LargeFile views, paste, dialogs and wording.
     void printIsOffForLargeFileViews();
     void summaryOfLargeViewBuildsNoWholeText();
+    void pasteWithEmptyClipboardDoesNothing();
 };

@@ -3,6 +3,9 @@
 // wording (sweep bugs B2, B3, B13, B14, B19).
 #include "test_ui_sweep.h"
 
+#include <QContextMenuEvent>
+#include <QToolBar>
+
 using namespace sweep;
 
 namespace {
@@ -26,6 +29,28 @@ Editor *openLongLineView(MainWindow &mw, const regression::TempDir &dir)
     Document::setLongLineThresholdForTest(1024);
     Editor *editor = mw.openFile(path);
     return editor && editor->document()->viewKind() == ViewKind::LongLineView ? editor : nullptr;
+}
+
+QAction *toolbarAction(MainWindow &mw, const QString &text)
+{
+    auto *bar = mw.findChild<QToolBar *>(QStringLiteral("MainToolBar"));
+    for (QAction *a : bar ? bar->actions() : QList<QAction *>()) {
+        if (a->text() == text) return a;
+    }
+    return nullptr;
+}
+
+// A right-click in the editor's text area, choosing `item` from its menu.
+// Returns whether the item was there and enabled.
+bool chooseFromEditorMenu(Editor *editor, const QString &item, bool *enabled)
+{
+    QWidget *area = editor->viewport();
+    const QPoint pos(area->width() / 2, 5);
+    PopupChooser chooser(item);
+    QContextMenuEvent event(QContextMenuEvent::Mouse, pos, area->mapToGlobal(pos));
+    QApplication::sendEvent(area, &event);
+    *enabled = chooser.itemEnabled();
+    return chooser.sawItem();
 }
 
 } // namespace
@@ -77,4 +102,37 @@ void TestUiSweep::summaryOfLargeViewBuildsNoWholeText()
     QVERIFY2(shown.contains(QStringLiteral("Characters: %1").arg(editor->textLength())), qPrintable(shown));
     // The text alone is 32 MiB as a QString.
     QVERIFY2(grewKiB < 12 * 1024, qPrintable(QString("peak RSS +%1 KiB").arg(grewKiB)));
+}
+
+// B13: with nothing on the clipboard (QClipboard::mimeData() null, as on the
+// offscreen platform or after a clipboard owner exits), every Paste reached
+// Scintilla's IsRectangularInMime(nullptr) and crashed. Paste is a no-op and
+// is offered disabled.
+void TestUiSweep::pasteWithEmptyClipboardDoesNothing()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = mw.currentEditor();
+    QVERIFY(editor);
+    editor->insertText(QStringLiteral("kept"));
+    QApplication::clipboard()->clear();
+    QVERIFY2(!QApplication::clipboard()->mimeData(), "the platform keeps clipboard data after clear()");
+
+    QAction *toolbarPaste = toolbarAction(mw, QStringLiteral("Paste"));
+    QVERIFY(toolbarPaste);
+    QVERIFY2(!toolbarPaste->isEnabled(), "toolbar Paste is enabled with an empty clipboard");
+    bool enabled = true;
+    QVERIFY(chooseFromEditorMenu(editor, QStringLiteral("Paste"), &enabled));
+    QVERIFY2(!enabled, "the editor menu's Paste is enabled with an empty clipboard");
+
+    QVERIFY(QMetaObject::invokeMethod(&mw, "paste", Qt::DirectConnection));
+    editor->setFocus();
+    QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier);
+    QCOMPARE(editor->rawText(), QStringLiteral("kept"));
+
+    QApplication::clipboard()->setText(QStringLiteral(" more"));
+    QTRY_VERIFY2(toolbarPaste->isEnabled(), "control: toolbar Paste stays off with text to paste");
+    QVERIFY(chooseFromEditorMenu(editor, QStringLiteral("Paste"), &enabled));
+    QVERIFY2(enabled, "control: the editor menu's Paste is off with text to paste");
+    QCOMPARE(editor->rawText(), QStringLiteral("kept more"));
 }
