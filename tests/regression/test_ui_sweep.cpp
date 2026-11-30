@@ -132,4 +132,23 @@ void TestUiSweep::closeSplitFocusesTheEditor()
     QTRY_VERIFY2(hasFocusIn(mw.tabWidget()->currentWidget()), qPrintable(focusName()));
 }
 
+// B6: after Close Split, and after Move to Other View emptied pane 2, the
+// status bar stayed blank although a document was current.
+void TestUiSweep::statusBarFollowsTheEditorAfterUnsplit()
+{
+    for (const char *slot : {"closeSplit", "moveToOtherView"}) {
+        regression::TempDir dir;
+        MainWindow mw;
+        QVERIFY(showActive(mw));
+        QVERIFY(openSplitState(mw, dir));
+        QVERIFY(QMetaObject::invokeMethod(&mw, slot, Qt::DirectConnection));
+        QVERIFY(!mw.isSplit());
+        Editor *current = mw.currentEditor();
+        QVERIFY(current);
+        const QString expected = QStringLiteral("Length : %1 ").arg(current->textLength());
+        const QString shown = statusLabel(mw, QStringLiteral("Length :"));
+        QVERIFY2(shown.startsWith(expected), qPrintable(QString("%1: '%2'").arg(slot, shown)));
+    }
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestUiSweep)

@@ -186,4 +186,5 @@ private slots:
     void openNewAndStartupFocusTheEditor();
     void switchingTabsFocusesTheEditor();
     void closeSplitFocusesTheEditor();
+    void statusBarFollowsTheEditorAfterUnsplit();
 };
