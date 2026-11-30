@@ -74,6 +74,58 @@ bool writeSettings(const QJsonObject &root)
     return regression::writeBytes(settingsFile(), QJsonDocument(root).toJson());
 }
 
+// Answers the next QMessageBox the way a user at the keyboard would: records
+// its default button, then presses the key on the focused button. Any other
+// dialog that follows (Reopen's encoding list) is rejected.
+class PromptKeyPresser : public QObject
+{
+public:
+    explicit PromptKeyPresser(int key) : m_key(key)
+    {
+        connect(&m_timer, &QTimer::timeout, this, [this]() { poll(); });
+        m_timer.start(20);
+    }
+    bool seen() const { return m_seen; }
+    QMessageBox::StandardButton defaultButton() const { return m_default; }
+
+private:
+    void poll()
+    {
+        QWidget *modal = QApplication::activeModalWidget();
+        auto *box = qobject_cast<QMessageBox *>(modal);
+        if (box && !m_seen) {
+            m_seen = true;
+            m_default = box->defaultButton() ? box->standardButton(box->defaultButton())
+                                             : QMessageBox::NoButton;
+            QWidget *target = box->focusWidget() ? box->focusWidget() : box;
+            QTest::keyClick(target, Qt::Key(m_key));
+        } else if (auto *dialog = qobject_cast<QDialog *>(modal)) {
+            dialog->reject();  // a key that did not close the box, or a later dialog
+        }
+    }
+    QTimer m_timer;
+    int m_key;
+    bool m_seen = false;
+    QMessageBox::StandardButton m_default = QMessageBox::NoButton;
+};
+
+QAction *firstCharacterSet(MainWindow &mw)
+{
+    QAction *sets = findItem(topMenu(mw, QStringLiteral("Encoding")), QStringLiteral("Character Sets"));
+    if (!sets || !sets->menu() || sets->menu()->actions().isEmpty()) return nullptr;
+    QMenu *region = sets->menu()->actions().first()->menu();
+    return region && !region->actions().isEmpty() ? region->actions().first() : nullptr;
+}
+
+QAction *promptAction(MainWindow &mw, const QString &which)
+{
+    if (which == QLatin1String("reload"))
+        return findItem(topMenu(mw, QStringLiteral("File")), QStringLiteral("Reload from Disk"));
+    if (which == QLatin1String("reopen"))
+        return findItem(topMenu(mw, QStringLiteral("Encoding")), QStringLiteral("Reopen with Encoding..."));
+    return firstCharacterSet(mw);
+}
+
 } // namespace
 
 class TestReviewBatch2 : public QObject
@@ -86,6 +138,8 @@ private slots:
     void viewMenuTogglesFunctionList();
     void functionListFillsWhenDockShown();
     void functionListFollowsEdits();
+    void destructivePromptsDefaultToKeepingEdits_data();
+    void destructivePromptsDefaultToKeepingEdits();
 
 private:
     bool m_freshTrim = true;
@@ -167,6 +221,51 @@ void TestReviewBatch2::functionListFollowsEdits()
     keyChord(editor, Qt::Key_Return);
     typeText(editor, QStringLiteral("void gamma()"));
     QTRY_COMPARE(tree->model()->rowCount(), 2);
+}
+
+void TestReviewBatch2::destructivePromptsDefaultToKeepingEdits_data()
+{
+    QTest::addColumn<QString>("which");
+    QTest::addColumn<int>("key");
+    QTest::addColumn<int>("expectedDefault");
+    const int no = QMessageBox::No;
+    const int cancel = QMessageBox::Cancel;
+    QTest::newRow("reload, Return") << QStringLiteral("reload") << int(Qt::Key_Return) << no;
+    QTest::newRow("reload, Escape") << QStringLiteral("reload") << int(Qt::Key_Escape) << no;
+    QTest::newRow("reopen, Return") << QStringLiteral("reopen") << int(Qt::Key_Return) << cancel;
+    QTest::newRow("reopen, Escape") << QStringLiteral("reopen") << int(Qt::Key_Escape) << cancel;
+    QTest::newRow("charset, Return") << QStringLiteral("charset") << int(Qt::Key_Return) << cancel;
+    QTest::newRow("charset, Escape") << QStringLiteral("charset") << int(Qt::Key_Escape) << cancel;
+}
+
+// R3: File > Reload from Disk, Encoding > Reopen with Encoding and Encoding >
+// Character Sets on a modified file ask first. The safe answer is the
+// default, so Return or Escape keeps the unsaved edits.
+void TestReviewBatch2::destructivePromptsDefaultToKeepingEdits()
+{
+    QFETCH(QString, which);
+    QFETCH(int, key);
+    QFETCH(int, expectedDefault);
+    regression::TempDir tmp;
+    const QString path = tmp.filePath(QStringLiteral("edit.txt"));
+    QVERIFY(regression::writeBytes(path, "saved\n"));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = mw.openFile(path);
+    QVERIFY(editor);
+    editor->setFocus();
+    moveTo(editor, editor->textLength());
+    typeText(editor, QStringLiteral("unsaved"));
+    QVERIFY(editor->document()->isModified());
+    QAction *action = promptAction(mw, which);
+    QVERIFY(action);
+
+    PromptKeyPresser presser(key);
+    action->trigger();
+    QVERIFY(presser.seen());
+    QCOMPARE(int(presser.defaultButton()), expectedDefault);
+    QVERIFY(editor->document()->isModified());
+    QVERIFY(editor->toPlainText().contains(QStringLiteral("unsaved")));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestReviewBatch2)
