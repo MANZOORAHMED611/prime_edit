@@ -200,6 +200,7 @@ void Document::setLanguage(const QString &language)
 // Read-only lives on the buffer, so every view of it shares it (spec 3.2).
 void Document::setReadOnly(bool readOnly)
 {
+    m_onlyWriteProtected = false;
     m_buffer->setReadOnly(readOnly);
     if (m_readOnly != readOnly) {
         m_readOnly = readOnly;

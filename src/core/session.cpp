@@ -427,7 +427,7 @@ bool Session::placeDraft(MainWindow *window, const QJsonObject &draft, QSet<Edit
                                  "This one was restored in a new tab.");
         } else if (opened && opened->document()
                    && (opened->document()->isReadOnly() || opened->document()->isPartialView())) {
-            // Save As refuses a read-only document, so the draft could never be saved.
+            // The draft can't be placed in a read-only tab; restore it in an editable one.
             notice = QObject::tr("%1 opened read-only. Its unsaved text was restored in a new tab.");
         } else if (opened && opened->document() && opened->document()->filePath() == original) {
             editor = opened;

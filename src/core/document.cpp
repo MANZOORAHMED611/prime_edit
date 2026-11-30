@@ -68,6 +68,16 @@ bool targetWritable(const QString &path)
     return ::access(QFile::encodeName(path).constData(), W_OK) == 0;
 }
 
+// Same file on disk: one inode, whatever the spelling, symlink or hard link.
+// A target that does not exist yet can only match by its cleaned path.
+bool isSameFile(const QString &a, const QString &b)
+{
+    struct stat sa {}, sb {};
+    if (targetExists(a, &sa) && targetExists(b, &sb))
+        return sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino;
+    return QFileInfo(a).absoluteFilePath() == QFileInfo(b).absoluteFilePath();
+}
+
 // Writes all of data from offset 0, looping on short writes. On false, errno
 // says why.
 bool writeAllFromStart(int fd, const QByteArray &data)
@@ -114,11 +124,13 @@ SaveResult Document::save(WriteMode mode)
 
 // A partial view holds only part of the file and a read-only document was
 // opened from bytes it cannot reproduce; writing either would destroy data.
-SaveResult Document::refusalFor() const
+// A document read-only only for lack of write permission may still be saved
+// to another file (Notepad++ and 1.0.2 behaviour), never onto its own.
+SaveResult Document::refusalFor(const QString &target) const
 {
     if (isPartialView())
         return SaveResult::PartialView;
-    if (m_readOnly)
+    if (m_readOnly && !(m_onlyWriteProtected && !isSameFile(target, m_filePath)))
         return SaveResult::ReadOnly;
     return SaveResult::Ok;
 }
@@ -129,7 +141,7 @@ SaveResult Document::saveAs(const QString &filePath, WriteMode mode)
     m_lastSaveWasDirect = false;
     m_lastDiskState = DiskState::Unchanged;
     m_recoveryCopyPath.clear();
-    const SaveResult refusal = refusalFor();
+    const SaveResult refusal = refusalFor(filePath);
     if (refusal != SaveResult::Ok) {
         m_lastError = refusal == SaveResult::PartialView
             ? tr("Only part of this file is loaded, so it cannot be saved.")
@@ -142,6 +154,8 @@ SaveResult Document::saveAs(const QString &filePath, WriteMode mode)
     if (result != SaveResult::Ok)
         return result;
     finishSave(filePath, sha1, size);
+    if (m_onlyWriteProtected && QFileInfo(m_filePath).isWritable())
+        setReadOnly(false);  // bound to a writable copy now
     return SaveResult::Ok;
 }
 

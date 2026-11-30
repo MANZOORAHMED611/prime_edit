@@ -9,6 +9,7 @@
 #include "utils/settings.h"
 
 #include <QFile>
+#include <QFileInfo>
 
 #include <cstring>
 #include <limits>
@@ -201,15 +202,20 @@ bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length, Utf8Scan::Va
 }
 
 // Load and reload are Clean (D1): the new buffer is at its save point, and the
-// conversion and draft flags go with the old text.
+// conversion and draft flags go with the old text. A file without write
+// permission opens read-only (D12): its edits could never be saved. An
+// unwritable directory alone does not count; D7 offers "Save directly" for it.
 void Document::adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> buffer,
                            FileMode mode, ViewKind kind)
 {
     m_fileMode = mode;
     m_viewKind = kind;
     m_isMinified = kind == ViewKind::LongLineView;
-    if (kind != ViewKind::Editable)
+    const bool otherCause = kind != ViewKind::Editable || m_readOnly;  // m_readOnly: the decode's verdict
+    const bool writeProtected = !QFileInfo(filePath).isWritable();
+    if (otherCause || writeProtected)
         setReadOnly(true);
+    m_onlyWriteProtected = writeProtected && !otherCause;
     attachBuffer(std::move(buffer));
     m_filePath = filePath;
     m_formatDirty = m_draftDirty = false;
