@@ -1,0 +1,11 @@
+{"event":"app_constructed","status":{"VmHWM":21220,"VmRSS":21220},"t_ms":34.7}
+{"event":"first_editor_paint","ms":228.004252,"status":{"VmHWM":55416,"VmRSS":55416},"t_ms":228.1}
+{"event":"settled","first_paint_ms":228.004252,"paints":1,"settled_ms":228.004252,"status":{"VmHWM":55416,"VmRSS":55416},"t_ms":1729.9,"timed_out":false}
+{"call_ms":96.5805069999999,"event":"open","first_paint_ms":212.736044,"ok":true,"path":"<repo>/sb6-receipts/data/line_64k.json","status":{"VmHWM":62260,"VmRSS":62260},"t_ms":1943.1}
+{"event":"settled","first_paint_ms":228.004252,"paints":2,"settled_ms":1942.738342,"status":{"VmHWM":62260,"VmRSS":62260},"t_ms":3444.5,"timed_out":false}
+{"event":"settled","first_paint_ms":228.004252,"paints":3,"settled_ms":3700.137252,"status":{"VmHWM":62332,"VmRSS":62332},"t_ms":4203,"timed_out":false}
+{"event":"keys","key":"X","ms":[217.63,217.29,207.09,210.82,208.18,210.42,210.29,208.91,206.06,206.95,205.72,225.86,203.16,205.19,205.29,194.61,214.59,196.11,202.41,202.01],"status":{"VmHWM":62932,"VmRSS":62932},"t_ms":10369}
+{"event":"settled","first_paint_ms":228.004252,"paints":23,"settled_ms":10268.584675,"status":{"VmHWM":63000,"VmRSS":63000},"t_ms":11105.4,"timed_out":false}
+{"event":"tab","head":"","index":0,"pane":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status_bar":["Plain Text","Length : 1    Lines : 1","Ln : 1    Col : 1    Sel : 0    Pos : 0","INS","sb6/integration"],"t_ms":11124.4,"title":"Untitled 1","tooltip":"","utf8_bytes":0}
+{"event":"tab","head":"[{\"id\":0,\"name\":\"item0\",\"ok\":true},{\"id\":1,\"name\":\"item1\",\"ok\":true},{\"id\":2,\"name\":\"item2\",\"ok\":true},{\"id\":3,\"name\":\"i","index":1,"pane":0,"sha256":"710a7e87ccc65e70ec0197ba11992983be58df9094d794736cf40f1bfeb77f78","status_bar":["JSON","Length : 65557    Lines : 1","Ln : 1    Col : 65557    Sel : 0    Pos : 65556","INS","sb6/integration"],"t_ms":11257.1,"title":"line_64k.json *","tooltip":"","utf8_bytes":65556}
+{"event":"exit","status":{"VmHWM":63000,"VmRSS":63000},"t_ms":11357.7}

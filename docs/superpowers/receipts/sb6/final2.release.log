@@ -1,0 +1,77 @@
+Test project <repo>/build
+      Start  9: test_t1_6_instance
+      Start 11: test_t1_10_session_autosave
+      Start 23: test_i1_roundtrip
+      Start 15: test_t2_1_modified
+      Start 22: test_t3_4_reload
+      Start  2: crash_test
+      Start 28: test_s2_editor
+      Start 31: test_s4_views
+ 1/36 Test #31: test_s4_views ....................   Passed    4.04 sec
+      Start 10: test_t1_7_watch
+ 2/36 Test #28: test_s2_editor ...................   Passed    4.09 sec
+      Start 26: test_s1_buffer
+ 3/36 Test  #2: crash_test .......................   Passed    5.68 sec
+      Start 27: test_s1_load
+ 4/36 Test #26: test_s1_buffer ...................   Passed    3.14 sec
+      Start 30: test_s3_lsp
+ 5/36 Test #22: test_t3_4_reload .................   Passed    7.58 sec
+      Start 18: test_t2_4_readonly
+ 6/36 Test #10: test_t1_7_watch ..................   Passed    3.55 sec
+      Start  4: test_t1_1_save
+ 7/36 Test #15: test_t2_1_modified ...............   Passed    7.76 sec
+      Start  8: test_t1_5_cache
+ 8/36 Test #23: test_i1_roundtrip ................   Passed    7.85 sec
+      Start 13: test_t1_11b_drafts
+ 9/36 Test #27: test_s1_load .....................   Passed    2.54 sec
+      Start 21: test_t3_3_encoding_ui
+10/36 Test  #4: test_t1_1_save ...................   Passed    1.07 sec
+      Start 24: test_npp_qw1
+11/36 Test #18: test_t2_4_readonly ...............   Passed    1.10 sec
+      Start  3: tst_markdown
+12/36 Test  #8: test_t1_5_cache ..................   Passed    1.15 sec
+      Start 20: test_t3_2_save_ui
+13/36 Test #13: test_t1_11b_drafts ...............   Passed    1.20 sec
+      Start 19: test_t3_1_split
+14/36 Test #21: test_t3_3_encoding_ui ............   Passed    1.11 sec
+      Start 17: test_t2_3_folding
+15/36 Test #30: test_s3_lsp ......................   Passed    2.23 sec
+      Start 29: test_s2_highlight
+16/36 Test  #3: tst_markdown .....................   Passed    0.80 sec
+      Start 14: test_t1_12_short_write
+17/36 Test #19: test_t3_1_split ..................   Passed    0.47 sec
+      Start  7: test_t1_4_persistence
+18/36 Test #20: test_t3_2_save_ui ................   Passed    0.66 sec
+      Start 33: test_ui_icons
+19/36 Test #24: test_npp_qw1 .....................   Passed    0.96 sec
+      Start 16: test_t2_2_sync
+20/36 Test #17: test_t2_3_folding ................   Passed    0.36 sec
+      Start 12: test_t1_11a_direct_write
+21/36 Test #14: test_t1_12_short_write ...........   Passed    0.24 sec
+      Start 32: test_s5_rtl
+22/36 Test #29: test_s2_highlight ................   Passed    0.28 sec
+      Start  5: test_t1_2_flags
+23/36 Test  #7: test_t1_4_persistence ............   Passed    0.27 sec
+      Start  1: test_runner
+24/36 Test #33: test_ui_icons ....................   Passed    0.27 sec
+      Start 25: test_s0_probe
+25/36 Test #16: test_t2_2_sync ...................   Passed    0.25 sec
+      Start  6: test_t1_3_encoding
+26/36 Test  #5: test_t1_2_flags ..................   Passed    0.14 sec
+      Start 35: vendor_manifest
+27/36 Test #12: test_t1_11a_direct_write .........   Passed    0.19 sec
+      Start 36: vendor_patches
+28/36 Test  #1: test_runner ......................   Passed    0.11 sec
+      Start 34: test_selectall_folds
+29/36 Test #36: vendor_patches ...................   Passed    0.01 sec
+30/36 Test #32: test_s5_rtl ......................   Passed    0.18 sec
+31/36 Test #35: vendor_manifest ..................   Passed    0.03 sec
+32/36 Test #25: test_s0_probe ....................   Passed    0.09 sec
+33/36 Test  #6: test_t1_3_encoding ...............   Passed    0.05 sec
+34/36 Test #34: test_selectall_folds .............   Passed    0.25 sec
+35/36 Test #11: test_t1_10_session_autosave ......   Passed   14.12 sec
+36/36 Test  #9: test_t1_6_instance ...............   Passed   65.81 sec
+
+100% tests passed, 0 tests failed out of 36
+
+Total Test time (real) =  65.81 sec

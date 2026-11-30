@@ -1,0 +1,8 @@
+HEAD 24c8d11b8ff0bf5e6ed9ce836a6d439b5484b4b9 (binary built from 8a19f20; 24c8d11 changes only RELEASE_NOTES.md)
+binary: <repo>/build/PrimeEdit (2026-11-29 22:44:17.088584606 -0500 9190816)
+u8_500m.txt r1 load: 21.04 18.90 17.03
+u8_500m.txt r2 load: 20.87 18.90 17.04
+u8_500m.txt r3 load: 20.46 18.89 17.06
+100mb.json r1 load: 19.62 18.74 17.02
+100mb.json r2 load: 19.17 18.66 17.00
+100mb.json r3 load: 18.28 18.48 16.95

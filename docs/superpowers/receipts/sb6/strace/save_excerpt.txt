@@ -1,0 +1,12 @@
+900625 17:22:35.989791 write(3, "\1\0\0\0\0\0\0\0", 8) = 8
+900625 17:22:35.989826 write(3, "\1\0\0\0\0\0\0\0", 8) = 8
+900625 17:22:36.542058 openat(AT_FDCWD, "/proc/self/status", O_RDONLY|O_CLOEXEC) = 22
+900625 17:22:36.542401 openat(AT_FDCWD, "<repo>/sb6-receipts/strace/run.jsonl", O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666) = 22
+900625 17:22:36.542539 write(22, "{\"event\":\"settled\",\"first_paint_"..., 155) = 155
+900625 17:22:36.542615 write(3, "\1\0\0\0\0\0\0\0", 8) = 8
+900625 17:22:36.543025 openat(AT_FDCWD, "<repo>/sb6-receipts/strace", O_RDWR|O_CLOEXEC|O_TMPFILE, 0600) = 22
+900625 17:22:36.543253 write(22, "xhello\n", 7) = 7
+900625 17:22:36.543320 fdatasync(22)    = 0
+900625 17:22:36.544058 fdatasync(22)    = 0
+900625 17:22:36.544450 rename("<repo>/sb6-receipts/strace/small.txt.HNnIRi", "<repo>/sb6-receipts/strace/small.txt") = 0
+900625 17:22:36.544737 write(3, "\1\0\0\0\0\0\0\0", 8) = 8

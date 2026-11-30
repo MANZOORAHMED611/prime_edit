@@ -1,0 +1,4 @@
+{"event":"app_constructed","status":{"VmHWM":21164,"VmRSS":21164},"t_ms":35.1}
+{"event":"first_editor_paint","ms":544.403767,"status":{"VmHWM":62832,"VmRSS":62832},"t_ms":544.5}
+{"event":"rss","label":"ten","status":{"VmHWM":63144,"VmRSS":63144},"t_ms":5218.7}
+{"event":"exit","status":{"VmHWM":63144,"VmRSS":63144},"t_ms":5269}

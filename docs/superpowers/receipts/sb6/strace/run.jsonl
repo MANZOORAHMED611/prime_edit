@@ -1,0 +1,7 @@
+{"event":"app_constructed","status":{"VmHWM":21668,"VmRSS":21668},"t_ms":50.5}
+{"event":"first_editor_paint","ms":378.971795,"status":{"VmHWM":57936,"VmRSS":57936},"t_ms":379.2}
+{"call_ms":36.349341000000095,"event":"open","first_paint_ms":40.24943800000028,"ok":true,"path":"<repo>/sb6-receipts/strace/small.txt","status":{"VmHWM":58192,"VmRSS":58192},"t_ms":3564.9}
+{"event":"settled","first_paint_ms":378.971795,"paints":2,"settled_ms":3564.317946,"status":{"VmHWM":58208,"VmRSS":58208},"t_ms":4372.9,"timed_out":false}
+{"event":"settled","first_paint_ms":378.971795,"paints":3,"settled_ms":4376.404887,"status":{"VmHWM":58228,"VmRSS":58228},"t_ms":4929.3,"timed_out":false}
+{"event":"action","name":"Save","ok":true,"t_ms":4932.3}
+{"event":"exit","status":{"VmHWM":58252,"VmRSS":58252},"t_ms":6485.7}

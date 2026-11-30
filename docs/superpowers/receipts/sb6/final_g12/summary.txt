@@ -1,0 +1,12 @@
+u8_500m.txt r1 first_paint_ms=3074 settled_ms=3074 VmHWM=1164888 KiB VmRSS=693280 KiB timed_out=False
+    ['Length : 500000000    Lines : 6250001']
+u8_500m.txt r2 first_paint_ms=3502 settled_ms=3502 VmHWM=1161512 KiB VmRSS=693392 KiB timed_out=False
+    ['Length : 500000000    Lines : 6250001']
+u8_500m.txt r3 first_paint_ms=2912 settled_ms=2912 VmHWM=1164472 KiB VmRSS=693580 KiB timed_out=False
+    ['Length : 500000000    Lines : 6250001']
+100mb.json r1 first_paint_ms=1440 settled_ms=1577 VmHWM=233600 KiB VmRSS=153532 KiB timed_out=False
+    ['Length : 97125101    Lines : 23708']
+100mb.json r2 first_paint_ms=1451 settled_ms=1585 VmHWM=234808 KiB VmRSS=153524 KiB timed_out=False
+    ['Length : 97125101    Lines : 23708']
+100mb.json r3 first_paint_ms=1462 settled_ms=1610 VmHWM=234488 KiB VmRSS=153400 KiB timed_out=False
+    ['Length : 97125101    Lines : 23708']

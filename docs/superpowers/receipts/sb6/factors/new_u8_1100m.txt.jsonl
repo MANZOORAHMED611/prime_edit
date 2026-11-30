@@ -1,0 +1,11 @@
+{"event":"app_constructed","status":{"VmHWM":22140,"VmRSS":22140},"t_ms":33.8}
+{"event":"first_editor_paint","ms":252.568881,"status":{"VmHWM":58264,"VmRSS":58264},"t_ms":252.7}
+{"event":"rss","label":"B","status":{"VmHWM":58276,"VmRSS":58276},"t_ms":4974.5}
+{"call_ms":11607.944434,"event":"open","first_paint_ms":11619.414449000002,"ok":true,"path":"<repo>/sb6-receipts/data/u8_1100m.txt","status":{"VmHWM":2523432,"VmRSS":1502316},"t_ms":16660}
+{"event":"settled","first_paint_ms":252.568881,"paints":2,"settled_ms":16644.140984,"status":{"VmHWM":2523432,"VmRSS":1502332},"t_ms":18670.4,"timed_out":false}
+{"event":"status_bar","t_ms":18671,"texts":["Plain Text","Length : 1100000000    Lines : 13750001","Ln : 1    Col : 1    Sel : 0    Pos : 0","INS","sb6/integration"]}
+{"event":"keys","key":"Ctrl+End","ms":[7.5],"status":{"VmHWM":2523432,"VmRSS":1502332},"t_ms":18829}
+{"event":"settled","first_paint_ms":252.568881,"paints":3,"settled_ms":18728.67545,"status":{"VmHWM":2523432,"VmRSS":1502340},"t_ms":20029.3,"timed_out":false}
+{"event":"rss","label":"settled","status":{"VmHWM":2523432,"VmRSS":1502340},"t_ms":20029.5}
+{"event":"status_bar","t_ms":20080,"texts":["Plain Text","Length : 1100000000    Lines : 13750001","Ln : 13750001    Col : 1    Sel : 0    Pos : 1100000000","INS","sb6/integration"]}
+{"event":"exit","status":{"VmHWM":2523432,"VmRSS":1502344},"t_ms":20130.2}

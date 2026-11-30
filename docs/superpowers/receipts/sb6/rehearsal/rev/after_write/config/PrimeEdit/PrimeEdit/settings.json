@@ -1,0 +1,28 @@
+{
+    "editor": {
+        "autoSave": false,
+        "autoSaveInterval": 30000,
+        "fontFamily": "DejaVu Sans Mono",
+        "fontSize": 10,
+        "highlightCurrentLine": true,
+        "insertSpaces": true,
+        "lineNumbers": true,
+        "minimap": true,
+        "tabWidth": 4,
+        "wordWrap": true
+    },
+    "files": {
+        "encoding": "UTF-8",
+        "insertFinalNewline": true,
+        "lineEnding": "LF",
+        "trimTrailingWhitespace": true
+    },
+    "recentFiles": [
+        "<repo>/sb6-receipts/rehearsal/rev/files/crlf.txt",
+        "<repo>/sb6-receipts/rehearsal/rev/files/sample.cpp"
+    ],
+    "restoreSession": true,
+    "theme": {
+        "name": "Notepad++"
+    }
+}

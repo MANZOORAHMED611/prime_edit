@@ -1,0 +1,9 @@
+fallocate(4, 0, 0, 65536)               = -1 EOPNOTSUPP (Operation not supported) (INJECTED)
+pwrite64(4, "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"..., 65536, 0) = 8192
+pwrite64(4, "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"..., 57344, 8192) = -1 EFBIG (File too large)
+--- SIGXFSZ {si_signo=SIGXFSZ, si_code=SI_USER, si_pid=903186, si_uid=1000} ---
+pwrite64(4, "oooooooooooooooooooooooooooooooo"..., 4096, 0) = 4096
+ftruncate(4, 4096)                      = 0
+fsync(4)                                = 0
+save result=4 (IoError=4) diskState=1 (Unchanged=0 Restored=1 Damaged=2) lastError=[File too large] bytesIdentical=1
++++ exited with 0 +++

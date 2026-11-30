@@ -1,0 +1,5 @@
+{"event":"app_constructed","status":{"VmHWM":21840,"VmRSS":21840},"t_ms":36.1}
+{"event":"first_editor_paint","ms":1451.065194,"status":{"VmHWM":234808,"VmRSS":153480},"t_ms":1451.2}
+{"event":"settled","first_paint_ms":1451.065194,"paints":2,"settled_ms":1585.027286,"status":{"VmHWM":234808,"VmRSS":153524},"t_ms":5587.2,"timed_out":false}
+{"event":"status_bar","t_ms":5587.9,"texts":["JSON","Length : 97125101    Lines : 23708","Ln : 1    Col : 1    Sel : 0    Pos : 0","INS","sb6/integration"]}
+{"event":"exit","status":{"VmHWM":234808,"VmRSS":153524},"t_ms":5638}
