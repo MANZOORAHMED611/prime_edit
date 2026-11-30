@@ -761,12 +761,14 @@ void MainWindow::showSummary()
 {
     Editor *editor = currentEditor();
     if (!editor) return;
-    QString text = editor->rawText();
-    int lines = text.count('\n') + 1;
-    int words = text.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).count();
-    int chars = text.length();
+    // Lines and characters come from the buffer. Counting words needs the
+    // whole text, which a LargeFile view never builds (spec 3.8.8, B3).
+    const QString words = isLargeFileView(editor)
+        ? tr("not counted for large-file views")
+        : QString::number(editor->rawText().split(QRegularExpression("\\s+"), Qt::SkipEmptyParts).count());
     QMessageBox::information(this, tr("Summary"),
-        tr("Lines: %1\nWords: %2\nCharacters: %3").arg(lines).arg(words).arg(chars));
+        tr("Lines: %1\nWords: %2\nCharacters: %3")
+            .arg(editor->lineCount()).arg(words).arg(editor->textLength()));
 }
 
 // --- LSP Operations ---
