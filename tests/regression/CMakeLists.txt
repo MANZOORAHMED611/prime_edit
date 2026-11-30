@@ -35,6 +35,7 @@ set(REGRESSION_SUITES
     test_s5_rtl
     test_ui_icons
     test_selectall_folds
+    test_review_batch2
     test_ui_sweep
     test_readonly_file
     test_restore_undo

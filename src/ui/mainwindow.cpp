@@ -469,11 +469,7 @@ void MainWindow::setupMenus()
 
     m_viewMenu->addSeparator();
 
-    QAction *documentMapAction = m_viewMenu->addAction(tr("Document &Map"));
-    documentMapAction->setCheckable(true);
-    documentMapAction->setChecked(false);
-    connect(documentMapAction, &QAction::toggled, m_documentMapDock, &QDockWidget::setVisible);
-    connect(m_documentMapDock, &QDockWidget::visibilityChanged, documentMapAction, &QAction::setChecked);
+    setupPanelMenuItems();
 
     QAction *markdownPreviewAction = m_viewMenu->addAction(tr("Mar&kdown Preview"), this, [this]() {
         m_markdownMode->cycle(currentEditor()); // Source -> Side by side -> Rendered
@@ -566,10 +562,9 @@ void MainWindow::setupMenus()
     // ============================================================
     m_settingsMenu = menuBar()->addMenu(tr("&Settings"));
     m_settingsMenu->addAction(tr("&Preferences..."), this, &MainWindow::showPreferences);
-    QAction *styleConfigAction = m_settingsMenu->addAction(tr("&Style Configurator..."));
-    styleConfigAction->setEnabled(false);
-    QAction *shortcutMapperAction = m_settingsMenu->addAction(tr("&Shortcut Mapper..."));
-    shortcutMapperAction->setEnabled(false);
+    // Not built yet: hidden for 1.1.0 rather than shown permanently disabled.
+    m_settingsMenu->addAction(tr("&Style Configurator..."))->setVisible(false);
+    m_settingsMenu->addAction(tr("&Shortcut Mapper..."))->setVisible(false);
 
     // ============================================================
     // Tools menu (Command Palette only)
@@ -1006,7 +1001,7 @@ void MainWindow::reloadFromDisk()
         && QMessageBox::question(this, tr("Reload"),
                                  tr("Reload '%1' from disk? Your unsaved changes will be lost.")
                                      .arg(editor->document()->displayName()),
-                                 QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
     reloadEditor(editor);
@@ -1692,9 +1687,9 @@ void MainWindow::resetZoom()
 
 QString MainWindow::aboutText()
 {
-    return tr("<h2>PrimeEdit %2</h2>"
-              "<p>A native editor for structured documents, where content is "
-              "validated, enforced, and executable.</p>"
+    // nowrap: the narrow About box otherwise breaks the name from the version.
+    return tr("<h2 style=\"white-space:nowrap\">PrimeEdit %2</h2>"
+              "<p>A fast, native text editor for Linux.</p>"
               "<p>Built with Qt %1</p>").arg(QT_VERSION_STR, QCoreApplication::applicationVersion());
 }
 

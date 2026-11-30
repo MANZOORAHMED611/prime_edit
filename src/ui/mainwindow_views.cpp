@@ -10,8 +10,10 @@
 #include "tabwidget.h"
 #include "core/document.h"
 
+#include <QAction>
 #include <QDockWidget>
 #include <QFileInfo>
+#include <QMenu>
 
 void MainWindow::onTabChanged(int index)
 {
@@ -48,6 +50,24 @@ void MainWindow::focusCurrentEditorIn(TabWidget *tw)
     if (!tw) return;
     m_lastActiveTabWidget = tw;
     if (QWidget *editor = tw->currentWidget()) editor->setFocus();
+}
+
+// View > Document Map and View > Function List (review R2, R9). Both are the
+// docks' own toggle actions, which follow show and close but not tabbing or
+// minimising (visibilityChanged fires for those too). Tab changes refresh the
+// Function List only while it is visible, so becoming visible fills it.
+void MainWindow::setupPanelMenuItems()
+{
+    QAction *documentMapAction = m_documentMapDock->toggleViewAction();
+    documentMapAction->setText(tr("Document &Map"));
+    m_viewMenu->addAction(documentMapAction);
+
+    QAction *functionListAction = m_functionListDock->toggleViewAction();
+    functionListAction->setText(tr("Functio&n List"));
+    m_viewMenu->addAction(functionListAction);
+    connect(m_functionListDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+        if (visible) m_functionList->setEditor(currentEditor());
+    });
 }
 
 // The open notice, by view kind (A2): a LargeView holds the whole file, so it

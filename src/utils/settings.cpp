@@ -162,8 +162,8 @@ void Settings::reset()
     m_restoreSession = true;
     m_defaultEncoding = "UTF-8";
     m_defaultLineEnding = "LF";
-    m_trimTrailingWhitespace = true;
-    m_insertFinalNewline = true;
+    m_trimTrailingWhitespace = false;
+    m_insertFinalNewline = false;
     m_recentFiles.clear();
     m_customSettings.clear();
 

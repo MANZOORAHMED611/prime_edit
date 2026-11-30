@@ -398,6 +398,7 @@ private:
     bool anySaveableModified() const;
     void syncEncodingMenu(bool convertible);
     Editor *convertibleEditor();
+    void setupPanelMenuItems();                              // mainwindow_views.cpp
     QString partialViewNotice(const Document *doc) const;   // mainwindow_views.cpp
     QString partialViewReason(const Document *doc) const;
     bool isLargeFileView(const Editor *editor) const;

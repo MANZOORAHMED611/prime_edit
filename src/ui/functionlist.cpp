@@ -38,13 +38,13 @@ FunctionListPanel::FunctionListPanel(QWidget *parent)
 void FunctionListPanel::setEditor(Editor *editor)
 {
     if (m_editor) {
-        disconnect(m_editor, nullptr, &m_debounceTimer, nullptr);
+        disconnect(m_editor.data(), nullptr, &m_debounceTimer, nullptr);
     }
 
     m_editor = editor;
 
     if (m_editor) {
-        connect(m_editor, &Editor::textChanged,
+        connect(m_editor.data(), &Editor::textChanged,
                 &m_debounceTimer, qOverload<>(&QTimer::start));
     }
 

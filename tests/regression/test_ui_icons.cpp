@@ -10,6 +10,10 @@
 #include "ui/mainwindow.h"
 #include "ui/tabwidget.h"
 
+#include <QAbstractTextDocumentLayout>
+#include <QTextBlock>
+#include <QTextDocument>
+#include <QTextLayout>
 #include <QToolBar>
 
 namespace {
@@ -100,6 +104,18 @@ void TestUiIcons::aboutShowsApplicationVersion()
     const QString text = MainWindow::aboutText();
     QCoreApplication::setApplicationVersion(previous);
     QVERIFY2(text.contains(QStringLiteral("PrimeEdit 9.8.7")), qPrintable(text));
+    // The tagline is the project's own one-line description (review R1).
+    QVERIFY2(text.contains(QStringLiteral("A fast, native text editor for Linux.")), qPrintable(text));
+    QVERIFY2(!text.contains(QStringLiteral("structured documents")), qPrintable(text));
+
+    // The heading stays on one line even in a box too narrow for it.
+    QTextDocument doc;
+    doc.setHtml(text);
+    doc.setTextWidth(60);
+    doc.documentLayout()->documentSize();
+    const QTextBlock heading = doc.firstBlock();
+    QVERIFY2(heading.text().contains(QStringLiteral("9.8.7")), qPrintable(heading.text()));
+    QCOMPARE(heading.layout()->lineCount(), 1);
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestUiIcons)
