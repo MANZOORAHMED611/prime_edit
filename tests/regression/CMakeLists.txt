@@ -88,6 +88,12 @@ add_test(NAME vendor_patches
     COMMAND sh -c "for p in third_party/patches/*.patch; do [ -e \"$p\" ] || continue; echo \"checking $p\"; patch -f -d third_party -p1 -R --dry-run --fuzz=0 -i \"$PWD/$p\" || exit 1; done"
     WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
 
+# The package ships one app icon, the PrimeEdit PNG, as 1.0.2 did. A
+# scalable icon of the same name wins over it in the launcher, and the old
+# pre-rebrand placeholder SVG once shipped that way.
+add_test(NAME package_icons
+    COMMAND sh -c "d=$(mktemp -d) && cmake --install \"$0\" --prefix \"$d\" >/dev/null && found=$(cd \"$d\" && find share/icons share/pixmaps -type f 2>/dev/null | sort) && rm -rf \"$d\" && echo \"$found\" && [ \"$found\" = share/icons/hicolor/256x256/apps/prime-edit.png ]" ${PROJECT_BINARY_DIR})
+
 # P1.12 case 5: a failed fdatasync is not reachable on ext4 from CTest, so the
 # receipt runs this driver under tools/fdatasync_eio_shim.c. Not a test and not
 # built by default.
