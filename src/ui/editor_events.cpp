@@ -7,7 +7,10 @@
 #include "core/macrorecorder.h"
 
 #include <QApplication>
+#include <QClipboard>
+#include <QContextMenuEvent>
 #include <QKeyEvent>
+#include <QMenu>
 #include <QMimeData>
 #include <QMouseEvent>
 #include <QWheelEvent>
@@ -91,7 +94,64 @@ bool Editor::handleShortcut(QKeyEvent *event)
         pasteAtColumn();
         return true;
     }
+    // Scintilla's own Ctrl+V and Shift+Insert would paste unchecked (B13).
+    if ((event->key() == Qt::Key_V && ctrl && !shift) || (event->key() == Qt::Key_Insert && shift && !ctrl)) {
+        paste();
+        return true;
+    }
     return false;
+}
+
+bool Editor::canPaste() const
+{
+    const QMimeData *data = QApplication::clipboard()->mimeData();
+    return !isReadOnly() && data && data->hasText();
+}
+
+void Editor::paste()
+{
+    if (!canPaste())
+        return;
+    ScintillaEdit::paste();
+    notifyCaret();
+}
+
+// Scintilla's own menu, with the same items, except that Paste goes through
+// paste() and is offered only when canPaste() (B13).
+void Editor::contextMenuEvent(QContextMenuEvent *event)
+{
+    const QPoint at = viewport()->mapFrom(this, event->pos());
+    const sptr_t pos = send(SCI_POSITIONFROMPOINT, at.x(), at.y());
+    if (send(SCI_GETSELECTIONEMPTY) || pos < send(SCI_GETSELECTIONSTART) || pos > send(SCI_GETSELECTIONEND))
+        send(SCI_SETEMPTYSELECTION, pos);
+    const bool writable = !isReadOnly();
+    const bool selected = hasSelection();
+    QMenu menu(this);
+    QAction *undoItem = menu.addAction(tr("Undo"));
+    undoItem->setEnabled(writable && canUndo());
+    QAction *redoItem = menu.addAction(tr("Redo"));
+    redoItem->setEnabled(writable && canRedo());
+    menu.addSeparator();
+    QAction *cutItem = menu.addAction(tr("Cut"));
+    cutItem->setEnabled(writable && selected);
+    QAction *copyItem = menu.addAction(tr("Copy"));
+    copyItem->setEnabled(selected);
+    QAction *pasteItem = menu.addAction(tr("Paste"));
+    pasteItem->setEnabled(canPaste());
+    QAction *deleteItem = menu.addAction(tr("Delete"));
+    deleteItem->setEnabled(writable && selected);
+    menu.addSeparator();
+    QAction *selectAllItem = menu.addAction(tr("Select All"));
+    QAction *chosen = menu.exec(event->globalPos());
+    if (chosen == undoItem) undo();
+    else if (chosen == redoItem) redo();
+    else if (chosen == cutItem) cut();
+    else if (chosen == copyItem) copy();
+    else if (chosen == pasteItem) paste();
+    else if (chosen == deleteItem) send(SCI_CLEAR);
+    else if (chosen == selectAllItem) selectAll();
+    notifyCaret();
+    event->accept();
 }
 
 // Row 27: typing a closer before the same closer steps over it; an opener is

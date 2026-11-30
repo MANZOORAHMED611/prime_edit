@@ -77,9 +77,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupSessionAutosave();
 
     // Clipboard tracking for Paste action
-    connect(QApplication::clipboard(), &QClipboard::dataChanged, this, [this]() {
-        if (m_pasteAction) m_pasteAction->setEnabled(!QApplication::clipboard()->text().isEmpty());
-    });
+    connect(QApplication::clipboard(), &QClipboard::dataChanged, this, &MainWindow::syncPasteActions);
 
     // Start recovery timer
     DocumentManager::instance().startRecoveryTimer();
@@ -671,6 +669,16 @@ void MainWindow::setupToolBar()
     ToolbarManager *toolbarMgr = new ToolbarManager(this, this);
     toolbarMgr->createToolbars();
     m_mainToolBar = toolbarMgr->toolbar();
+    m_toolbarPasteAction = toolbarMgr->action(QStringLiteral("paste"));
+}
+
+// Edit > Paste and the toolbar's Paste follow Editor::canPaste (B13).
+void MainWindow::syncPasteActions()
+{
+    Editor *editor = currentEditor();
+    const bool canPaste = editor && editor->canPaste();
+    if (m_pasteAction) m_pasteAction->setEnabled(canPaste);
+    if (m_toolbarPasteAction) m_toolbarPasteAction->setEnabled(canPaste);
 }
 
 void MainWindow::setupStatusBar()
@@ -1947,7 +1955,7 @@ void MainWindow::updateMenuState()
     if (m_redoAction) m_redoAction->setEnabled(canRedo);
     if (m_cutAction) m_cutAction->setEnabled(hasSelection);
     if (m_copyAction) m_copyAction->setEnabled(hasSelection);
-    if (m_pasteAction) m_pasteAction->setEnabled(hasEditor && !QApplication::clipboard()->text().isEmpty());
+    syncPasteActions();
 
     // Search
     if (m_findAction) m_findAction->setEnabled(hasEditor);

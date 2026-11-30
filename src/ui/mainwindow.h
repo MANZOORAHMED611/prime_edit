@@ -401,6 +401,7 @@ private:
     QString partialViewNotice(const Document *doc) const;   // mainwindow_views.cpp
     QString partialViewReason(const Document *doc) const;
     bool isLargeFileView(const Editor *editor) const;
+    void syncPasteActions();
     QString largeFileRefusal(const QString &command) const;
 
     // Encoding tools (spec D6, D11)
@@ -485,6 +486,7 @@ private:
     QAction *m_cutAction = nullptr;
     QAction *m_copyAction = nullptr;
     QAction *m_pasteAction = nullptr;
+    QAction *m_toolbarPasteAction = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
     QAction *m_findAction = nullptr;

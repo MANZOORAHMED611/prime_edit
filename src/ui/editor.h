@@ -201,6 +201,12 @@ public:
     void selectAllOccurrences();
     bool hasMultipleCursors() const;
 
+    // Every paste goes through these, never ScintillaEdit's: Scintilla's Qt
+    // paste dereferences QClipboard::mimeData() unchecked, and it is null when
+    // nothing is on the clipboard (sweep B13). editor_events.cpp.
+    bool canPaste() const;
+    void paste();
+
     void setAutoCloseBrackets(bool enabled) { m_autoCloseBrackets = enabled; }
     bool autoCloseBrackets() const { return m_autoCloseBrackets; }
 
@@ -216,6 +222,7 @@ public slots:
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
