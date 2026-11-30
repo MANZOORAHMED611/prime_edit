@@ -7,15 +7,17 @@ PrimeEdit 1.1.0 replaces the editing engine. The text you type, open and save no
 ## What changes for you
 
 ### Big files
-- Files over 50 MB now open **whole**, read-only, and you can scroll to the very end. In 1.0.2 you saw only the first 2 MB.
+- Files over 50 MB now open **whole**, read-only, and you can scroll to the very end. In 1.0.2 you saw only the first 2 MB. A 500 MB file opens in about 3.1–3.4 seconds, and what you see is the whole file, not a preview.
 - Files whose lines are too long to edit (for example a minified JSON file) open read-only, with long lines wrapped every 4,096 bytes. A notice says so, and text you copy from such a file contains those breaks. Before, a file like this under 50 MB opened editable but very slowly.
 - If a file does not fit in the memory available, PrimeEdit still opens its first 2 MB as a preview, with a notice, as before.
 - Files between 20 and 50 MB stay editable but have no syntax colours and no code folding. In 1.0.2 they had brace and indent folding.
 - Files between 20 and 50 MB with lines over 8,000 characters now open editable. In 1.0.2 they opened read-only.
+- Lines up to 1 MB stay editable. Typing at the end of a line longer than about 16 KB takes longer than 50 ms per key to show (in a highlighted file), but it is about 4× faster than in 1.0.2.
 - A very long line that reaches an editable file after it opens (by pasting it, joining lines, or restoring an unsaved draft) stays editable, but typing on it can be slow.
 
 ### Highlighting and editing
 - Syntax highlighting for 77 languages now comes from Lexilla's lexers; the other 19 keep PrimeEdit's own rules. Highlighting now works on files up to 20 MB (1.0.2 stopped at 5 MB).
+- Select All keeps your folds closed.
 - Code folding follows the language. In C and C++, the line with the closing brace folds together with the block, as in Notepad++.
 - Bookmarks and Git change marks move with their lines while you edit.
 - Undo history is kept when you move a tab to the other view.
@@ -58,6 +60,15 @@ The plugin interface has no signature changes. Three things behave differently:
 - Right-to-left paragraphs are not laid out right to left (bidi is not supported).
 - Files over 50 MB are read-only. Editing them is planned.
 - Clone to Other View remains unavailable.
+- Known issue: on a line that contains the rare characters U+FFFE or U+FFFF, positions after them that are counted in UTF-16 (the status bar column, plugin positions, language-server positions) are off by 2. A fix is planned.
+
+## Scintilla changes carried by PrimeEdit
+
+PrimeEdit carries three small recorded patches to Scintilla, listed with their reasons in `third_party/SCINTILLA_PIN`:
+
+- Lines that start with Arabic text are measured and drawn correctly.
+- Middle-click (PRIMARY) selection is capped at 4 MB.
+- A faster UTF-16 position index, which speeds up opening large files.
 
 ## Installing
 
