@@ -183,4 +183,7 @@ private slots:
     // test_ui_sweep.cpp: panes, tabs and focus.
     void closingLastPane2TabFromItsMenuKeepsRunning();
     void closeAllFromPane2TabMenuKeepsRunning();
+    void openNewAndStartupFocusTheEditor();
+    void switchingTabsFocusesTheEditor();
+    void closeSplitFocusesTheEditor();
 };

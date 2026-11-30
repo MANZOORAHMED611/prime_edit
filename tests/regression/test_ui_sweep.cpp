@@ -87,4 +87,49 @@ void TestUiSweep::closeAllFromPane2TabMenuKeepsRunning()
     QVERIFY(tabTitles(mw.tabWidget()).contains(QStringLiteral("main.cpp")));
 }
 
+// B5: after startup, open and new, keyboard focus stayed on the tab bar, so
+// typing did nothing until the user clicked into the text.
+void TestUiSweep::openNewAndStartupFocusTheEditor()
+{
+    regression::TempDir dir;
+    const QString path = dir.filePath("notes.txt");
+    QVERIFY(regression::writeBytes(path, "one\ntwo\n"));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QTRY_VERIFY2(hasFocusIn(mw.currentEditor()), qPrintable("startup: " + focusName()));
+
+    Editor *opened = mw.openFile(path);
+    QVERIFY(opened);
+    QTRY_VERIFY2(hasFocusIn(opened), qPrintable("open: " + focusName()));
+
+    mw.tabWidget()->tabBar()->setFocus();
+    mw.newFile();
+    QTRY_VERIFY2(hasFocusIn(mw.currentEditor()), qPrintable("new: " + focusName()));
+}
+
+// B5: choosing a tab left focus on the tab bar.
+void TestUiSweep::switchingTabsFocusesTheEditor()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *first = mw.currentEditor();
+    mw.newFile();
+    mw.tabWidget()->tabBar()->setFocus();
+    QTRY_VERIFY(mw.tabWidget()->tabBar()->hasFocus());
+    mw.tabWidget()->setCurrentIndex(0);
+    QTRY_VERIFY2(hasFocusIn(first), qPrintable(focusName()));
+}
+
+// B5: Close Split focused the tab widget, not its current editor.
+void TestUiSweep::closeSplitFocusesTheEditor()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QVERIFY(openSplitState(mw, dir));
+    QVERIFY(QMetaObject::invokeMethod(&mw, "closeSplit", Qt::DirectConnection));
+    QVERIFY(!mw.isSplit());
+    QTRY_VERIFY2(hasFocusIn(mw.tabWidget()->currentWidget()), qPrintable(focusName()));
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestUiSweep)
