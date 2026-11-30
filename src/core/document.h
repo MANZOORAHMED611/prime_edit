@@ -7,6 +7,8 @@
 #include <QUuid>
 #include <memory>
 
+#include "utf8scan.h"
+
 class QFile;
 class TextBuffer;
 struct EncodeResult;
@@ -201,8 +203,8 @@ private:
     void refreshModified();
     QByteArray readWholeFile(QFile &file, FileMode mode, ViewKind *kind);
     QByteArray readPreview(QFile &file);
-    QByteArray toBufferText(QByteArray data, qint64 *utf16Length);
-    bool takeUtf8Bytes(QByteArray &data, qint64 *utf16Length);
+    QByteArray toBufferText(QByteArray data, qint64 *utf16Length, Utf8Scan::Validation known = {});
+    bool takeUtf8Bytes(QByteArray &data, qint64 *utf16Length, Utf8Scan::Validation known);
     void adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> buffer, FileMode mode, ViewKind kind);
     QString adoptLineEndings(const QString &text);
     void setFormatDirty(bool dirty);
