@@ -45,8 +45,6 @@ void Settings::load()
         m_insertSpaces = editor.value("insertSpaces").toBool(m_insertSpaces);
         m_wordWrap = editor.value("wordWrap").toBool(m_wordWrap);
         m_showLineNumbers = editor.value("lineNumbers").toBool(m_showLineNumbers);
-        // Not "minimap": 1.0.2 wrote it as true for every profile while never
-        // showing the map at startup, so it records no choice (review R9).
         m_showMinimap = editor.value("documentMap").toBool(m_showMinimap);
         m_highlightCurrentLine = editor.value("highlightCurrentLine").toBool(m_highlightCurrentLine);
         m_autoSave = editor.value("autoSave").toBool(m_autoSave);

@@ -8,9 +8,12 @@
 #include "lspbridge.h"
 #include "markdownmode.h"
 #include "core/document.h"
+#include "utils/settings.h"
 
+#include <QAction>
 #include <QDockWidget>
 #include <QFileInfo>
+#include <QMenu>
 
 void MainWindow::onTabChanged(int index)
 {
@@ -37,6 +40,27 @@ void MainWindow::onTabChanged(int index)
 
     updateGitBranch();
     showPendingReloadBar();
+}
+
+// View > Document Map and View > Function List (review R2, R9). The map's
+// item keeps the preference in step, so Preferences never contradicts the
+// dock. Tab changes refresh the Function List only while it is visible, so
+// becoming visible must fill it for the current file.
+void MainWindow::setupPanelMenuItems()
+{
+    QAction *documentMapAction = m_viewMenu->addAction(tr("Document &Map"));
+    documentMapAction->setCheckable(true);
+    documentMapAction->setChecked(Settings::instance().showMinimap());
+    connect(documentMapAction, &QAction::toggled, m_documentMapDock, &QDockWidget::setVisible);
+    connect(documentMapAction, &QAction::toggled, this, [](bool on) { Settings::instance().setShowMinimap(on); });
+    connect(m_documentMapDock, &QDockWidget::visibilityChanged, documentMapAction, &QAction::setChecked);
+
+    QAction *functionListAction = m_functionListDock->toggleViewAction();
+    functionListAction->setText(tr("Functio&n List"));
+    m_viewMenu->addAction(functionListAction);
+    connect(m_functionListDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
+        if (visible) m_functionList->setEditor(currentEditor());
+    });
 }
 
 // The open notice, by view kind (A2): a LargeView holds the whole file, so it

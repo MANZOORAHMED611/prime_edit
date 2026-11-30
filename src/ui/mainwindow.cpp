@@ -184,12 +184,6 @@ void MainWindow::setupUi()
     connect(m_markdownMode, &MarkdownModeController::openFileRequested,
             this, [this](const QString &path) { openFile(path); });
 
-    // Tab changes refresh the list only while it is visible, so showing it
-    // must fill it for the current file (review R2).
-    connect(m_functionListDock, &QDockWidget::visibilityChanged, this, [this](bool visible) {
-        if (visible) m_functionList->setEditor(currentEditor());
-    });
-
     connect(m_functionList, &FunctionListPanel::functionActivated, this, [this](int line) {
         Editor *e = currentEditor();
         if (e) e->goToLine(line);
@@ -477,17 +471,7 @@ void MainWindow::setupMenus()
 
     m_viewMenu->addSeparator();
 
-    QAction *documentMapAction = m_viewMenu->addAction(tr("Document &Map"));
-    documentMapAction->setCheckable(true);
-    documentMapAction->setChecked(Settings::instance().showMinimap());
-    connect(documentMapAction, &QAction::toggled, m_documentMapDock, &QDockWidget::setVisible);
-    // The preference records the map's state, so Preferences never contradicts it.
-    connect(documentMapAction, &QAction::toggled, this, [](bool on) { Settings::instance().setShowMinimap(on); });
-    connect(m_documentMapDock, &QDockWidget::visibilityChanged, documentMapAction, &QAction::setChecked);
-
-    QAction *functionListAction = m_functionListDock->toggleViewAction();
-    functionListAction->setText(tr("Functio&n List"));
-    m_viewMenu->addAction(functionListAction);
+    setupPanelMenuItems();
 
     QAction *markdownPreviewAction = m_viewMenu->addAction(tr("Mar&kdown Preview"), this, [this]() {
         m_markdownMode->cycle(currentEditor()); // Source -> Side by side -> Rendered
@@ -581,12 +565,8 @@ void MainWindow::setupMenus()
     m_settingsMenu = menuBar()->addMenu(tr("&Settings"));
     m_settingsMenu->addAction(tr("&Preferences..."), this, &MainWindow::showPreferences);
     // Not built yet: hidden for 1.1.0 rather than shown permanently disabled.
-    QAction *styleConfigAction = m_settingsMenu->addAction(tr("&Style Configurator..."));
-    styleConfigAction->setEnabled(false);
-    styleConfigAction->setVisible(false);
-    QAction *shortcutMapperAction = m_settingsMenu->addAction(tr("&Shortcut Mapper..."));
-    shortcutMapperAction->setEnabled(false);
-    shortcutMapperAction->setVisible(false);
+    m_settingsMenu->addAction(tr("&Style Configurator..."))->setVisible(false);
+    m_settingsMenu->addAction(tr("&Shortcut Mapper..."))->setVisible(false);
 
     // ============================================================
     // Tools menu (Command Palette only)

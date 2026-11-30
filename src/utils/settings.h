@@ -92,7 +92,10 @@ private:
     bool m_insertSpaces = true;
     bool m_wordWrap = false;
     bool m_showLineNumbers = true;
-    bool m_showMinimap = false;  // Document Map; hidden unless chosen
+    // Document Map, stored as "documentMap". Not "minimap": 1.0.2 wrote that
+    // as true for every profile while never showing the map at startup, so it
+    // records no choice (review R9).
+    bool m_showMinimap = false;
     bool m_highlightCurrentLine = true;
     bool m_autoSave = false;
     int m_autoSaveInterval = 30000;
