@@ -1,5 +1,7 @@
 #include "functionlist.h"
 #include "editor.h"
+#include "core/document.h"
+#include "syntax/lexercatalog.h"
 
 #include <QVBoxLayout>
 #include <QFile>
@@ -36,80 +38,70 @@ FunctionListPanel::FunctionListPanel(QWidget *parent)
 void FunctionListPanel::setEditor(Editor *editor)
 {
     if (m_editor) {
-        disconnect(m_editor, nullptr, &m_debounceTimer, nullptr);
+        disconnect(m_editor.data(), nullptr, &m_debounceTimer, nullptr);
     }
 
     m_editor = editor;
 
     if (m_editor) {
-        connect(m_editor, &Editor::textChanged,
+        connect(m_editor.data(), &Editor::textChanged,
                 &m_debounceTimer, qOverload<>(&QTimer::start));
     }
 
     refresh();
 }
 
+namespace {
+
+// The definition's functionRegex for a language given as an id ("cpp") or a
+// display name ("C++"); resolved like the lexer, so "C++" finds cpp.json.
+QRegularExpression functionRegex(const QString &language)
+{
+    const QString name = LexerCatalog::definitionName(language);
+    QFile file(QStringLiteral(":/syntax/%1.json").arg(name));
+    if (name.isEmpty() || !file.open(QIODevice::ReadOnly)) {
+        return QRegularExpression();
+    }
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    const QString pattern = doc.object().value(QStringLiteral("functionRegex")).toString();
+    if (pattern.isEmpty()) {
+        return QRegularExpression();
+    }
+    return QRegularExpression(pattern, QRegularExpression::MultilineOption);
+}
+
+} // namespace
+
+// Lists the functions of the current editor. Never for a LargeFile view, whose
+// text would be a QString of up to twice the file (spec 3.8.8).
 void FunctionListPanel::refresh()
 {
     m_model->removeRows(0, m_model->rowCount());
-
-    if (!m_editor) {
+    if (!m_editor || !m_editor->document() || m_editor->document()->isPartialView()) {
+        return;
+    }
+    const QRegularExpression regex = functionRegex(m_editor->language());
+    if (regex.pattern().isEmpty() || !regex.isValid()) {
         return;
     }
 
-    QString lang = m_editor->language().toLower();
-    if (lang.isEmpty()) {
-        return;
-    }
-
-    QFile file(QStringLiteral(":/syntax/%1.json").arg(lang));
-    if (!file.open(QIODevice::ReadOnly)) {
-        return;
-    }
-
-    QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
-    file.close();
-
-    if (doc.isNull() || !doc.isObject()) {
-        return;
-    }
-
-    QString regexStr = doc.object().value(
-        QStringLiteral("functionRegex")).toString();
-    if (regexStr.isEmpty()) {
-        return;
-    }
-
-    QRegularExpression regex(
-        regexStr,
-        QRegularExpression::MultilineOption);
-    if (!regex.isValid()) {
-        return;
-    }
-
-    QString text = m_editor->toPlainText();
+    const QString text = m_editor->toPlainText();
     QRegularExpressionMatchIterator it = regex.globalMatch(text);
-
+    int lineNumber = 1;
+    int counted = 0;  // line breaks before this offset are in lineNumber
     while (it.hasNext()) {
-        QRegularExpressionMatch match = it.next();
+        const QRegularExpressionMatch match = it.next();
         // Use first non-empty capture group (supports alternation patterns)
         QString funcName;
-        for (int g = 1; g <= match.lastCapturedIndex(); ++g) {
+        for (int g = 1; g <= match.lastCapturedIndex() && funcName.isEmpty(); ++g) {
             funcName = match.captured(g).trimmed();
-            if (!funcName.isEmpty()) break;
         }
         if (funcName.isEmpty()) {
             continue;
         }
-
-        // Calculate line number from the match offset
-        int offset = match.capturedStart(0);
-        int lineNumber = 1;
-        for (int i = 0; i < offset && i < text.size(); ++i) {
-            if (text.at(i) == QLatin1Char('\n')) {
-                ++lineNumber;
-            }
-        }
+        const int offset = int(match.capturedStart(0));
+        lineNumber += int(QStringView(text).mid(counted, offset - counted).count(QLatin1Char('\n')));
+        counted = offset;
 
         auto *item = new QStandardItem(funcName);
         item->setData(lineNumber, Qt::UserRole);

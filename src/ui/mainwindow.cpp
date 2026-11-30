@@ -77,9 +77,7 @@ MainWindow::MainWindow(QWidget *parent)
     setupSessionAutosave();
 
     // Clipboard tracking for Paste action
-    connect(QApplication::clipboard(), &QClipboard::dataChanged, this, [this]() {
-        if (m_pasteAction) m_pasteAction->setEnabled(!QApplication::clipboard()->text().isEmpty());
-    });
+    connect(QApplication::clipboard(), &QClipboard::dataChanged, this, &MainWindow::syncPasteActions);
 
     // Start recovery timer
     DocumentManager::instance().startRecoveryTimer();
@@ -471,11 +469,7 @@ void MainWindow::setupMenus()
 
     m_viewMenu->addSeparator();
 
-    QAction *documentMapAction = m_viewMenu->addAction(tr("Document &Map"));
-    documentMapAction->setCheckable(true);
-    documentMapAction->setChecked(false);
-    connect(documentMapAction, &QAction::toggled, m_documentMapDock, &QDockWidget::setVisible);
-    connect(m_documentMapDock, &QDockWidget::visibilityChanged, documentMapAction, &QAction::setChecked);
+    setupPanelMenuItems();
 
     QAction *markdownPreviewAction = m_viewMenu->addAction(tr("Mar&kdown Preview"), this, [this]() {
         m_markdownMode->cycle(currentEditor()); // Source -> Side by side -> Rendered
@@ -568,10 +562,9 @@ void MainWindow::setupMenus()
     // ============================================================
     m_settingsMenu = menuBar()->addMenu(tr("&Settings"));
     m_settingsMenu->addAction(tr("&Preferences..."), this, &MainWindow::showPreferences);
-    QAction *styleConfigAction = m_settingsMenu->addAction(tr("&Style Configurator..."));
-    styleConfigAction->setEnabled(false);
-    QAction *shortcutMapperAction = m_settingsMenu->addAction(tr("&Shortcut Mapper..."));
-    shortcutMapperAction->setEnabled(false);
+    // Not built yet: hidden for 1.1.0 rather than shown permanently disabled.
+    m_settingsMenu->addAction(tr("&Style Configurator..."))->setVisible(false);
+    m_settingsMenu->addAction(tr("&Shortcut Mapper..."))->setVisible(false);
 
     // ============================================================
     // Tools menu (Command Palette only)
@@ -671,6 +664,16 @@ void MainWindow::setupToolBar()
     ToolbarManager *toolbarMgr = new ToolbarManager(this, this);
     toolbarMgr->createToolbars();
     m_mainToolBar = toolbarMgr->toolbar();
+    m_toolbarPasteAction = toolbarMgr->action(QStringLiteral("paste"));
+}
+
+// Edit > Paste and the toolbar's Paste follow Editor::canPaste (B13).
+void MainWindow::syncPasteActions()
+{
+    Editor *editor = currentEditor();
+    const bool canPaste = editor && editor->canPaste();
+    if (m_pasteAction) m_pasteAction->setEnabled(canPaste);
+    if (m_toolbarPasteAction) m_toolbarPasteAction->setEnabled(canPaste);
 }
 
 void MainWindow::setupStatusBar()
@@ -729,6 +732,7 @@ void MainWindow::newFile()
     int index = m_tabWidget->addTab(editor, title);
     m_tabWidget->setTabIcon(index, TabBar::iconForFile(QString()));
     m_tabWidget->setCurrentIndex(index);
+    focusCurrentEditorIn(m_tabWidget);
 
     if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
 
@@ -788,7 +792,9 @@ Editor *MainWindow::openFile(const QString &filePath)
         return existing;
     }
 
+    QApplication::setOverrideCursor(Qt::WaitCursor);  // spec 3.10: a large view loads for seconds
     Document *doc = DocumentManager::instance().openDocument(path);
+    QApplication::restoreOverrideCursor();
     if (!doc) {
         QMessageBox::warning(this, tr("Error"), tr("Could not open file: %1").arg(path));
         return nullptr;
@@ -803,6 +809,7 @@ Editor *MainWindow::openFile(const QString &filePath)
     int index = m_tabWidget->addTab(editor, doc->displayName());
     m_tabWidget->setTabIcon(index, TabBar::iconForFile(path));
     m_tabWidget->setCurrentIndex(index);
+    focusCurrentEditorIn(m_tabWidget);
     showOpenNotices(doc);
 
     if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
@@ -966,8 +973,8 @@ void MainWindow::reportSaveFailure(Document *doc, SaveResult result)
     const QString name = doc->displayName();
     switch (result) {
     case SaveResult::PartialView:
-        showNotification(tr("Only part of '%1' is loaded, so it cannot be saved. "
-                            "The file on disk is unchanged.").arg(name));
+        showNotification(tr("%1, so it cannot be saved. The file on disk is unchanged.")
+                             .arg(partialViewReason(doc)));
         break;
     case SaveResult::ReadOnly:
         showNotification(tr("'%1' is read-only, so it cannot be saved. "
@@ -994,7 +1001,7 @@ void MainWindow::reloadFromDisk()
         && QMessageBox::question(this, tr("Reload"),
                                  tr("Reload '%1' from disk? Your unsaved changes will be lost.")
                                      .arg(editor->document()->displayName()),
-                                 QMessageBox::Yes | QMessageBox::No) != QMessageBox::Yes) {
+                                 QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
     reloadEditor(editor);
@@ -1089,7 +1096,8 @@ bool MainWindow::closeTab(TabWidget *tw, int index)
 
 bool MainWindow::closeAllFiles()
 {
-    // Prevent closeFile from creating new tabs while we're closing all
+    // Prevent closeTab from creating a new tab after each close; one is
+    // created at the end instead.
     m_closingAll = true;
 
     // Close pane 2 first (it unsplits when empty), then pane 1. Each close names
@@ -1108,6 +1116,7 @@ bool MainWindow::closeAllFiles()
         }
     }
     m_closingAll = false;
+    newFile();  // one empty tab, as closing the last tab leaves (B7, Notepad++)
     return true;
 }
 
@@ -1265,33 +1274,6 @@ void MainWindow::dropEvent(QDropEvent *event)
     }
 }
 
-void MainWindow::onTabChanged(int index)
-{
-    Q_UNUSED(index);
-    updateWindowTitle();
-    updateStatusBar();
-    updateMenuState();
-
-    if (m_documentMap) {
-        m_documentMap->setEditor(currentEditor());
-    }
-
-    if (m_functionListDock && m_functionListDock->isVisible() && m_functionList) {
-        m_functionList->setEditor(currentEditor());
-    }
-
-    if (m_lspBridge) {
-        m_lspBridge->onEditorChanged(currentEditor());
-    }
-
-    if (m_markdownMode) {
-        m_markdownMode->setActiveEditor(currentEditor());
-    }
-
-    updateGitBranch();
-    showPendingReloadBar();
-}
-
 void MainWindow::onTabCloseRequested(int index)
 {
     // Both panes' tab bars connect here. Route by the sender, not by focus:
@@ -1370,6 +1352,11 @@ void MainWindow::printFile()
 {
     Editor *editor = currentEditor();
     if (!editor) return;
+    // The preview lays out the whole text: minutes for a LargeFile view (B2).
+    if (isLargeFileView(editor)) {
+        showNotification(largeFileRefusal(tr("Print")));
+        return;
+    }
 
     QPrinter printer(QPrinter::HighResolution);
     QPrintPreviewDialog preview(&printer, this);
@@ -1698,13 +1685,17 @@ void MainWindow::resetZoom()
     }
 }
 
+QString MainWindow::aboutText()
+{
+    // nowrap: the narrow About box otherwise breaks the name from the version.
+    return tr("<h2 style=\"white-space:nowrap\">PrimeEdit %2</h2>"
+              "<p>A fast, native text editor for Linux.</p>"
+              "<p>Built with Qt %1</p>").arg(QT_VERSION_STR, QCoreApplication::applicationVersion());
+}
+
 void MainWindow::showAbout()
 {
-    QMessageBox::about(this, tr("About PrimeEdit"),
-        tr("<h2>PrimeEdit 1.0</h2>"
-           "<p>A native editor for structured documents, where content is "
-           "validated, enforced, and executable.</p>"
-           "<p>Built with Qt %1</p>").arg(QT_VERSION_STR));
+    QMessageBox::about(this, tr("About PrimeEdit"), aboutText());
 }
 
 void MainWindow::showPreferences()
@@ -1952,14 +1943,14 @@ void MainWindow::updateMenuState()
     if (m_saveAllAction) m_saveAllAction->setEnabled(anySaveableModified());
     syncEncodingMenu(saveable && isConvertible(editor->document()));
     if (m_closeAction) m_closeAction->setEnabled(hasEditor);
-    if (m_printAction) m_printAction->setEnabled(hasEditor);
+    if (m_printAction) m_printAction->setEnabled(hasEditor && !isLargeFileView(editor));
 
     // Edit operations
     if (m_undoAction) m_undoAction->setEnabled(canUndo);
     if (m_redoAction) m_redoAction->setEnabled(canRedo);
     if (m_cutAction) m_cutAction->setEnabled(hasSelection);
     if (m_copyAction) m_copyAction->setEnabled(hasSelection);
-    if (m_pasteAction) m_pasteAction->setEnabled(hasEditor && !QApplication::clipboard()->text().isEmpty());
+    syncPasteActions();
 
     // Search
     if (m_findAction) m_findAction->setEnabled(hasEditor);
@@ -2011,9 +2002,10 @@ Editor *MainWindow::createEditor(Document *document)
     connect(editor, &Editor::textChanged, this, []() {
         PluginManager::instance().broadcastTextChanged();
     });
+    // 3.8.8: no selection string for a LargeFile view, nor with no plugin.
     connect(editor, &Editor::selectionChanged, this, [editor]() {
-        PluginManager::instance().broadcastSelectionChanged(
-            editor->selectedText());
+        if (editor->document()->isPartialView() || PluginManager::instance().plugins().isEmpty()) return;
+        PluginManager::instance().broadcastSelectionChanged(editor->selectedText());
     });
 
     // Undo/redo state tracking
@@ -2155,6 +2147,10 @@ void MainWindow::splitView(Qt::Orientation orientation)
     m_tabWidget2 = new TabWidget(this);
     m_splitter->addWidget(m_tabWidget2);
     connectTabWidget(m_tabWidget2);
+    // Half each, as Notepad++ splits; the new pane's size hint alone gave it a
+    // tenth of the window (B15).
+    const int total = orientation == Qt::Horizontal ? m_splitter->width() : m_splitter->height();
+    m_splitter->setSizes({total / 2, total - total / 2});
     // The new pane starts empty. Splitting never clones the current document:
     // a Document is shown by at most one editor (spec D5).
 }
@@ -2173,11 +2169,19 @@ void MainWindow::unsplit()
         Q_UNUSED(idx);
     }
 
-    delete m_tabWidget2;
+    // Deferred: a close chosen from pane 2's own tab menu reaches here while
+    // that menu, a child of the pane's tab bar, is still on the stack (B1).
+    TabWidget *closed = m_tabWidget2;
     m_tabWidget2 = nullptr;
+    disconnect(closed, nullptr, this, nullptr);
+    closed->hide();
+    // Out of the splitter now, so a split made before the deferred delete
+    // runs sees only pane 1. Children, the running menu among them, stay.
+    closed->setParent(nullptr);
+    closed->deleteLater();
 
-    m_tabWidget->setFocus();
-    updateWindowTitle();
+    focusCurrentEditorIn(m_tabWidget);
+    onTabChanged(m_tabWidget->currentIndex());  // status bar and panels (B6)
 }
 
 void MainWindow::splitVertical()
@@ -2210,6 +2214,7 @@ void MainWindow::onTab2Changed(int index)
     Q_UNUSED(index);
     // Only update if the second tab widget is focused
     if (activeTabWidget() == m_tabWidget2) {
+        focusCurrentEditorIn(m_tabWidget2);
         updateWindowTitle();
         updateStatusBar();
         updateMenuState();

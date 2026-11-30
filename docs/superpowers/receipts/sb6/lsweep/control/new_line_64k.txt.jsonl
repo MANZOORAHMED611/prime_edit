@@ -1,0 +1,11 @@
+{"event":"app_constructed","status":{"VmHWM":21920,"VmRSS":21920},"t_ms":34.6}
+{"event":"first_editor_paint","ms":260.148472,"status":{"VmHWM":58060,"VmRSS":58060},"t_ms":260.2}
+{"event":"settled","first_paint_ms":260.148472,"paints":1,"settled_ms":260.148472,"status":{"VmHWM":58076,"VmRSS":58076},"t_ms":1780.1,"timed_out":false}
+{"call_ms":21.589138999999932,"event":"open","first_paint_ms":62.3325319999999,"ok":true,"path":"<repo>/sb6-receipts/data/line_64k.txt","status":{"VmHWM":58772,"VmRSS":58772},"t_ms":1842.9}
+{"event":"settled","first_paint_ms":260.148472,"paints":3,"settled_ms":1891.018586,"status":{"VmHWM":58792,"VmRSS":58792},"t_ms":3409.5,"timed_out":false}
+{"event":"settled","first_paint_ms":260.148472,"paints":4,"settled_ms":3415.439393,"status":{"VmHWM":58812,"VmRSS":58812},"t_ms":3964.9,"timed_out":false}
+{"event":"keys","key":"X","ms":[41.74,40.26,40.24,38.63,39.65,38.82,39.26,39.16,38.63,37.98,38.67,37.86,38.45,39.38,38.14,37.27,39.52,38.75,41.85,41.39],"status":{"VmHWM":59716,"VmRSS":59716},"t_ms":6757}
+{"event":"settled","first_paint_ms":260.148472,"paints":24,"settled_ms":6656.539385,"status":{"VmHWM":59788,"VmRSS":59788},"t_ms":7460.2,"timed_out":false}
+{"event":"tab","head":"","index":0,"pane":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status_bar":["Plain Text","Length : 0    Lines : 1","Ln : 1    Col : 1    Sel : 0    Pos : 0","INS","sb6/integration"],"t_ms":7480.6,"title":"Untitled 1","tooltip":"","utf8_bytes":0}
+{"event":"tab","head":"[{\"id\":0,\"name\":\"item0\",\"ok\":true},{\"id\":1,\"name\":\"item1\",\"ok\":true},{\"id\":2,\"name\":\"item2\",\"ok\":true},{\"id\":3,\"name\":\"i","index":1,"pane":0,"sha256":"710a7e87ccc65e70ec0197ba11992983be58df9094d794736cf40f1bfeb77f78","status_bar":["Plain Text","Length : 65556    Lines : 1","Ln : 1    Col : 1    Sel : 65556    Pos : 0","INS","sb6/integration"],"t_ms":7508,"title":"line_64k.txt *","tooltip":"","utf8_bytes":65556}
+{"event":"exit","status":{"VmHWM":59792,"VmRSS":59792},"t_ms":7636.6}

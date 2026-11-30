@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(PrimeEdit VERSION 1.0.2 LANGUAGES CXX)
+project(PrimeEdit VERSION 1.1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -37,15 +37,23 @@ else()
     set(QT_VERSION_MAJOR 6)
 endif()
 
+# Vendored editor component: scintilla_qt and lexilla (third_party/).
+include(cmake/Scintilla.cmake)
+
 # Define source files
 set(CORE_SOURCES
     src/core/document.cpp
+    src/core/document_edit.cpp
+    src/core/document_load.cpp
+    src/core/textbuffer.cpp
+    src/core/utf8scan.cpp
     src/core/documentmanager.cpp
     src/core/encoding.cpp
     src/core/piecetable.cpp
     src/core/session.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
+    src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
     src/core/remoteconnection.cpp
@@ -71,6 +79,7 @@ set(CORE_SOURCES
 set(UI_SOURCES
     src/ui/mainwindow.cpp
     src/ui/mainwindow_extended.cpp
+    src/ui/mainwindow_views.cpp
     src/ui/mainwindow_npp.cpp
     src/ui/mainwindow_npp_format.cpp
     src/ui/mainwindow_npp_tools.cpp
@@ -81,12 +90,16 @@ set(UI_SOURCES
     src/ui/editor_transforms.cpp
     src/ui/editor_facade.cpp
     src/ui/editor_print.cpp
+    src/ui/editor_events.cpp
+    src/ui/editor_margins.cpp
+    src/ui/editor_search.cpp
+    src/ui/editor_lineops.cpp
+    src/ui/editor_completion.cpp
     src/ui/statusbar.cpp
     src/ui/searchdialog.cpp
     src/ui/searchresultspanel.cpp
     src/ui/incrementalsearchbar.cpp
     src/ui/preferencesdialog.cpp
-    src/ui/linenumberarea.cpp
     src/ui/fileexplorer.cpp
     src/ui/commandpalette.cpp
     src/ui/gitstatusdelegate.cpp
@@ -116,7 +129,11 @@ set(UI_SOURCES
 )
 
 set(SYNTAX_SOURCES
-    src/syntax/highlighter.cpp
+    src/syntax/jsonrulelexer.cpp
+    src/syntax/jsonrules.cpp
+    src/syntax/lexercatalog.cpp
+    src/syntax/themestylemap.cpp
+    src/syntax/themestyletables.cpp
     src/syntax/languagemanager.cpp
 )
 
@@ -127,12 +144,15 @@ set(UTILS_SOURCES
 
 set(HEADERS
     src/core/document.h
+    src/core/textbuffer.h
+    src/core/utf8scan.h
     src/core/documentmanager.h
     src/core/encoding.h
     src/core/piecetable.h
     src/core/session.h
     src/core/macrorecorder.h
     src/core/lspclient.h
+    src/core/lspchangetracker.h
     src/core/lspmanager.h
     src/core/plugininterface.h
     src/core/pluginmanager.h
@@ -155,12 +175,12 @@ set(HEADERS
     src/ui/mainwindow.h
     src/ui/tabwidget.h
     src/ui/editor.h
+    src/ui/editorids.h
     src/ui/statusbar.h
     src/ui/searchdialog.h
     src/ui/searchresultspanel.h
     src/ui/incrementalsearchbar.h
     src/ui/preferencesdialog.h
-    src/ui/linenumberarea.h
     src/ui/fileexplorer.h
     src/ui/commandpalette.h
     src/ui/gitstatusdelegate.h
@@ -187,7 +207,11 @@ set(HEADERS
     src/ui/endpointconfigdialog.h
     src/ui/validationpanel.h
     src/ui/plugindialog.h
-    src/syntax/highlighter.h
+    src/syntax/jsonrulelexer.h
+    src/syntax/jsonrules.h
+    src/syntax/lexercatalog.h
+    src/syntax/themestylemap.h
+    src/syntax/themestyletables.h
     src/syntax/languagemanager.h
     src/utils/fileutils.h
     src/utils/settings.h
@@ -223,7 +247,20 @@ target_link_libraries(prime-edit-core PUBLIC
     Qt${QT_VERSION_MAJOR}::Network
     Qt${QT_VERSION_MAJOR}::Svg
     Qt${QT_VERSION_MAJOR}::Concurrent
+    scintilla_qt
+    lexilla
 )
+
+# Timing assertions run only in non-sanitizer Release builds (spec
+# 2026-11-28-scintilla-migration.md, section 5.2 rule 4): sanitizers and Debug
+# distort time. Elsewhere the timing cases print their measurements and assert
+# nothing about time; their functional assertions still run. Spec change SC8
+# (amendment A6): the same gate holds S4 case 8's 1 MiB peak-RSS assert
+# (test_s4_views largeViewSelectAllAllocatesNothing); without it the case
+# asserts only < 32 MiB, because ASan's quarantine counts freed paint memory.
+if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_CXX_FLAGS MATCHES "-fsanitize")
+    target_compile_definitions(prime-edit-core PUBLIC PRIMEEDIT_TIMING_ASSERTS=1)
+endif()
 
 # ICU is required: TextCodec converts legacy encodings through ucnv (libicuuc).
 # A silent fallback when ICU is missing is how the encoding corruption shipped.
@@ -251,14 +288,20 @@ install(FILES resources/prime-edit.desktop
     DESTINATION share/applications
 )
 
-install(FILES resources/icons/notepad-supreme.svg
-    DESTINATION share/icons/hicolor/scalable/apps
-    RENAME prime-edit.svg
-)
-
 install(FILES resources/icons/prime_edit_icon.png
     DESTINATION share/icons/hicolor/256x256/apps
     RENAME prime-edit.png
+)
+
+# The vendored libraries' HPND licences require their notices to ship.
+install(FILES third_party/scintilla/License.txt
+    DESTINATION share/doc/prime-edit
+    RENAME scintilla-License.txt
+)
+
+install(FILES third_party/lexilla/License.txt
+    DESTINATION share/doc/prime-edit
+    RENAME lexilla-License.txt
 )
 
 # Opt-in only. The user-level .desktop shares its ID with the packaged

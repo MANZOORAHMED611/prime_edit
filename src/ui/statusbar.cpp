@@ -165,8 +165,9 @@ void StatusBarWidget::updateFromEditor(Editor *editor)
         QString lang = doc->language();
         setLanguage(lang.isEmpty() ? "Plain Text" : lang);
 
-        // characterCount() counted the final paragraph separator: keep the +1.
-        setLength(editor->textLength() + 1, editor->lineCount());
+        // The UTF-16 length of the text. QTextDocument::characterCount() added
+        // one for its final paragraph separator; there is none now (SB5).
+        setLength(editor->textLength(), editor->lineCount());
     }
 }
 

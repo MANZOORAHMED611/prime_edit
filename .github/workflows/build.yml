@@ -23,10 +23,23 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qt6-base-dev libqt6svg6-dev libgl-dev libicu-dev cmake build-essential
+            qt6-base-dev libqt6svg6-dev qt6-5compat-dev libgl-dev libicu-dev cmake build-essential
+
+      # Receipt for the Core5Compat dev package name on this runner (spec
+      # 2026-11-28-scintilla-migration.md, section 3.9): vendored Scintilla's Qt
+      # layer links QTextCodec, which Qt 6 moved to Core5Compat.
+      - name: Core5Compat package
+        run: apt-cache policy qt6-5compat-dev
 
       - name: Configure
         run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      # Spec section 5.2 rule 4: timing assertions only in non-sanitizer Release.
+      # SC8: test_s4_views must see it too (S4 case 8's 1 MiB memory assert).
+      - name: Timing asserts defined
+        run: |
+          grep -H PRIMEEDIT_TIMING_ASSERTS=1 build/CMakeFiles/prime-edit-core.dir/flags.make
+          grep -H PRIMEEDIT_TIMING_ASSERTS=1 build/tests/regression/CMakeFiles/test_s4_views.dir/flags.make
 
       - name: Build
         run: cmake --build build -j"$(nproc)"
@@ -54,12 +67,30 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            qt6-base-dev libqt6svg6-dev libgl-dev libicu-dev cmake build-essential
+            qt6-base-dev libqt6svg6-dev qt6-5compat-dev libgl-dev libicu-dev cmake build-essential
+
+      # Receipt for the Core5Compat dev package name on this runner (spec
+      # 2026-11-28-scintilla-migration.md, section 3.9): vendored Scintilla's Qt
+      # layer links QTextCodec, which Qt 6 moved to Core5Compat.
+      - name: Core5Compat package
+        run: apt-cache policy qt6-5compat-dev
 
       - name: Configure
         run: >-
           cmake -S . -B asan -DCMAKE_BUILD_TYPE=Debug
           -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"
+
+      # Spec section 5.2 rule 4: no timing assertions under sanitizers.
+      # SC8: nor in test_s4_views (S4 case 8 asserts < 32 MiB here).
+      - name: Timing asserts not defined
+        run: |
+          for f in asan/CMakeFiles/prime-edit-core.dir/flags.make \
+                   asan/tests/regression/CMakeFiles/test_s4_views.dir/flags.make; do
+            grep -H CXX_DEFINES "$f"
+            if grep -q PRIMEEDIT_TIMING_ASSERTS "$f"; then
+              exit 1
+            fi
+          done
 
       - name: Build
         run: cmake --build asan -j"$(nproc)"

@@ -1,3 +1,110 @@
+# PrimeEdit 1.1.0 — Release Notes
+
+**Platform:** Linux (x86_64) · Qt 6.2 · new package dependency: `libqt6core5compat6`
+
+PrimeEdit 1.1.0 replaces the editing engine. The text you type, open and save now lives in Scintilla 5.6.9 with Lexilla 5.5.5 syntax highlighting, the engine Notepad++ uses. No file format changes: sessions, unsaved drafts, settings and macros written by 1.0.2 open in 1.1.0, and the reverse.
+
+## What changes for you
+
+### Big files
+- Files over 50 MB now open **whole**, read-only, and you can scroll to the very end. In 1.0.2 you saw only the first 2 MB. A 500 MB file opens in about 3.1–3.4 seconds, and what you see is the whole file, not a preview.
+- Files whose lines are too long to edit (for example a minified JSON file) open read-only, with long lines wrapped every 4,096 bytes. A notice says so, and text you copy from such a file contains those breaks. Before, a file like this under 50 MB opened editable but very slowly.
+- If a file does not fit in the memory available, PrimeEdit still opens its first 2 MB as a preview, with a notice, as before.
+- Files between 20 and 50 MB stay editable but have no syntax colours and no code folding. In 1.0.2 they had brace and indent folding.
+- Files between 20 and 50 MB with lines over 8,000 characters now open editable. In 1.0.2 they opened read-only.
+- Lines up to 1 MB stay editable. Typing at the end of a line longer than about 16 KB takes longer than 50 ms per key to show (in a highlighted file), but it is about 4× faster than in 1.0.2.
+- A very long line that reaches an editable file after it opens (by pasting it, joining lines, or restoring an unsaved draft) stays editable, but typing on it can be slow.
+
+### Highlighting and editing
+- Syntax highlighting for 77 languages now comes from Lexilla's lexers; the other 19 keep PrimeEdit's own rules. Highlighting now works on files up to 20 MB (1.0.2 stopped at 5 MB).
+- Code folding follows the language. In C and C++, the line with the closing brace folds together with the block, as in Notepad++.
+- Bookmarks and Git change marks move with their lines while you edit.
+- A no-break space (U+00A0) is no longer treated as an ordinary space in Find, the Function List and language servers: it is matched as the character it is.
+- With word wrap on, the column in the status bar counts from the start of the line, not from the start of the wrapped row on screen (as in Notepad++).
+- Show End of Line draws the file's line ending as a small label (CRLF, CR or LF) instead of `¶`.
+- In HTML, Vue and Svelte files, CSS inside `<style>` blocks is not highlighted (Notepad++ behaves the same).
+
+### Arabic and other right-to-left text
+- 1.0.2 laid out a line that starts with Arabic from right to left, so a leading `//` sat on the right. 1.1.0 lays out every line from left to right: a leading `//` stays on the left. Arabic letters are still shaped and joined.
+- Inside an Arabic run, the caret, selection and mouse clicks follow the order the characters were typed, not the order they appear on screen (as in Notepad++). Clicking inside a joined letter pair such as lam-alef can land on either letter.
+
+### Colour emoji
+- Emoji are drawn in colour when the Noto Color Emoji font is installed.
+
+### The new look
+- Toolbar icons are 24 px, and tab badges stay sharp on scaled (HiDPI) screens.
+- Tabs are flat, with their own close button, and long names are shortened in the middle.
+- The Notepad++ theme has softer window chrome.
+- Selection: in the Notepad++ theme the selection is a light grey band and the text keeps its syntax colours, as in Notepad++. The other themes draw selected text in the theme's selection text colour, as 1.0.2 did.
+- Long notices wrap onto more lines instead of widening or stretching the window.
+
+### Middle-click paste (X11 / XWayland)
+- A selection larger than 4 MB is not offered for middle-click paste. Ctrl+C still copies a selection of any size. This stops a large Select All from costing well over 100 MB of memory.
+
+### Language servers
+- For C and C++, a language server starts only inside a project: when `compile_commands.json`, `build/compile_commands.json` or `compile_flags.txt` is found in the file's folder or a parent folder. Loose files no longer show false errors. Other languages are unchanged.
+- Changes are sent to the language server as small edits when the server supports it, instead of the whole file on every change.
+- Read-only whole-file views of big files are not sent to a language server.
+
+### New commands (Notepad++ parity)
+- **Edit > Line Operations:** sort (lexicographic, ignoring case, locale, integers, decimals, by length; ascending and descending), reverse, randomize, remove duplicate or empty lines, and insert a blank line above or below.
+- **Edit > Blank Operations:** trim trailing, leading or both, EOL to space, and remove unnecessary blanks and line ends. **Edit > EOL Conversion** converts to Windows, Unix or Macintosh line endings.
+- **Case:** Proper Case, Sentence case, iNVERT cASE and ranDOM cASE, each with Notepad++'s shortcuts.
+- **Comment and indent:** single-line and block comment and uncomment, using each language's comment marks, and Increase / Decrease Line Indent.
+- **Insert and copy:** date and time (short or long), and copy the file's full path, name or folder.
+- **Tools:** MD5, SHA-1, SHA-256 and SHA-512 of the selection, the document or a file; Base64 and URL encode and decode; ASCII to hex and back.
+- **Search:** Select and Find Next / Previous, Go to Matching Brace (Ctrl+B), select everything between matching braces, and bookmark line operations. The Find dialog gains "In selection" and "Replace All in All Opened Documents" (it changes the open tabs only and never saves). Find Previous now wraps around correctly.
+- **Encoding > Character Sets:** 46 code pages in 16 regions; choosing one reopens the file in that encoding.
+- **Command line:** Notepad++'s `-nN -cN -pN -lLANG -ro` options, alongside `--line`, `--column`, `--position`, `--language` and `--read-only`.
+- Ctrl+K now comments the current line. Before, it deleted to the end of the line.
+
+### Fixes
+- A file you have no permission to write to now opens read-only, with a notice saying so. Before, the error appeared only when you tried to save. File > Save As to another file still works, and the tab becomes editable again.
+- After an unsaved draft is restored at startup, Undo no longer removes the restored text, and the tab stays marked as modified.
+- With word wrap on, Home and End first go to the start or end of the wrapped row on screen, then to the start or end of the line, as in Notepad++.
+- Closing the last tab of the second view, or Close All, from that tab's right-click menu no longer crashes PrimeEdit. After closing the split or moving a tab, the status bar and side panels follow the tab you are now in, and the editor keeps keyboard focus after you open, create or switch tabs.
+- A new split view opens at 50/50.
+- File > Close All leaves one new Untitled tab instead of an empty window.
+- Pasting with an empty clipboard no longer crashes PrimeEdit; Paste is greyed out until there is something to paste.
+- Print is turned off for read-only whole-file views of big files, and View > Summary counts their lines and characters correctly.
+- The Find dialog is sized so that no label is cut off.
+- The Function List fills in as soon as it is shown, and has its own item in the View menu.
+- When a file changes on disk while you have unsaved edits, the Reload and Reopen prompts default to keeping your edits.
+- About shows the project tagline.
+- Preferences no longer shows the "Trim trailing whitespace on save" and "Insert final newline on save" options, because they never took effect. The Style Configurator and Shortcut Mapper, which were placeholders, are hidden until they are built.
+
+## For plugin authors
+
+The plugin interface has no signature changes. Four things behave differently:
+
+- `EditorAPI::currentText()` returns the text exactly as stored: a no-break space (U+00A0) and U+2028 come back as themselves. In 1.0.2 they came back as a space and a line feed.
+- `EditorAPI::selectedText()` returns line breaks as LF (`\n`). In 1.0.2 they came back as U+2029.
+- `EditorAPI::cursorColumn()` counts from the start of the logical line when word wrap is on. In 1.0.2 it counted from the start of the wrapped (visual) row.
+- `onSelectionChanged` is not sent for read-only whole-file views of big files, and is not built at all when no plugin is loaded.
+
+## Known limitations
+
+- Right-to-left paragraphs are not laid out right to left (bidi is not supported).
+- Files over 50 MB are read-only. Editing them is planned.
+- Clone to Other View remains unavailable.
+- Known issue: on a line that contains the rare characters U+FFFE or U+FFFF, positions after them that are counted in UTF-16 (the status bar column, plugin positions, language-server positions) are off by 2. A fix is planned.
+
+## Scintilla changes carried by PrimeEdit
+
+PrimeEdit carries three small recorded patches to Scintilla, listed with their reasons in `third_party/SCINTILLA_PIN`:
+
+- Text measuring and drawing on Qt keeps Arabic runs in place on left-to-right lines.
+- Middle-click (PRIMARY) selection is capped at 4 MB.
+- A faster UTF-16 position index, which speeds up opening large files.
+
+## Installing
+
+After upgrading, a few folds saved by 1.0.2 (for example on `} else` lines) open expanded once, because the new C++ folding does not treat those lines as fold starts. Text, bookmarks and unsaved drafts carry over exactly.
+
+Before installing, save every untitled or modified tab (File > Save As), quit PrimeEdit, and copy `~/.local/share/PrimeEdit/sessions/unsaved/` somewhere safe. To go back, reinstall the 1.0.2 package; no data needs converting.
+
+---
+
 # PrimeEdit 1.0 — Release Notes
 
 **Released:** March 2026  

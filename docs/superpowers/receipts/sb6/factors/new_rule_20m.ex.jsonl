@@ -1,0 +1,11 @@
+{"event":"app_constructed","status":{"VmHWM":21932,"VmRSS":21932},"t_ms":33.8}
+{"event":"first_editor_paint","ms":243.106543,"status":{"VmHWM":58080,"VmRSS":58080},"t_ms":243.2}
+{"event":"rss","label":"B","status":{"VmHWM":58100,"VmRSS":58100},"t_ms":4740.2}
+{"call_ms":306.517707,"event":"open","first_paint_ms":319.3145259999992,"ok":true,"path":"<repo>/sb6-receipts/data/rule_20m.ex","status":{"VmHWM":129936,"VmRSS":129936},"t_ms":5112.7}
+{"event":"settled","first_paint_ms":243.106543,"paints":2,"settled_ms":5109.757489,"status":{"VmHWM":129936,"VmRSS":129936},"t_ms":7122.4,"timed_out":false}
+{"event":"status_bar","t_ms":7122.6,"texts":["Elixir","Length : 20967360    Lines : 1070591","Ln : 1    Col : 1    Sel : 0    Pos : 0","INS","sb6/integration"]}
+{"event":"keys","key":"Ctrl+End","ms":[4536.53],"status":{"VmHWM":129936,"VmRSS":129936},"t_ms":11821}
+{"event":"settled","first_paint_ms":243.106543,"paints":3,"settled_ms":11709.310246,"status":{"VmHWM":129936,"VmRSS":129936},"t_ms":13027.5,"timed_out":false}
+{"event":"rss","label":"settled","status":{"VmHWM":129936,"VmRSS":129936},"t_ms":13027.7}
+{"event":"status_bar","t_ms":13078.5,"texts":["Elixir","Length : 20967360    Lines : 1070591","Ln : 1070591    Col : 1    Sel : 0    Pos : 20967360","INS","sb6/integration"]}
+{"event":"exit","status":{"VmHWM":129936,"VmRSS":129936},"t_ms":13128.9}

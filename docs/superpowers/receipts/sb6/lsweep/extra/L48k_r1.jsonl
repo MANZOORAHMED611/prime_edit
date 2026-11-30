@@ -1,0 +1,9 @@
+{"event":"app_constructed","status":{"VmHWM":22148,"VmRSS":22148},"t_ms":37.1}
+{"event":"first_editor_paint","ms":252.962366,"status":{"VmHWM":58080,"VmRSS":58080},"t_ms":253.1}
+{"event":"settled","first_paint_ms":252.962366,"paints":1,"settled_ms":252.962366,"status":{"VmHWM":58096,"VmRSS":58096},"t_ms":1754.7,"timed_out":false}
+{"call_ms":31.96718399999986,"event":"open","first_paint_ms":57.55558599999995,"ok":true,"path":"<repo>/sb6-receipts/data/line_48k.json","status":{"VmHWM":59648,"VmRSS":59648},"t_ms":1812.8}
+{"event":"settled","first_paint_ms":252.962366,"paints":3,"settled_ms":1865.308055,"status":{"VmHWM":59648,"VmRSS":59648},"t_ms":3382.6,"timed_out":false}
+{"event":"settled","first_paint_ms":252.962366,"paints":4,"settled_ms":3388.393002,"status":{"VmHWM":59648,"VmRSS":59648},"t_ms":3938.9,"timed_out":false}
+{"event":"keys","key":"X","ms":[57.13,53.59,47.23,48.32,39.49,40.1,40.8,39.86,55.65,48.35,50.96,47.8,49.78,50.95,49.25,55.21,52,40.06,38.58,44.8],"status":{"VmHWM":60064,"VmRSS":60064},"t_ms":6896.5}
+{"event":"settled","first_paint_ms":252.962366,"paints":24,"settled_ms":6795.965907,"status":{"VmHWM":60072,"VmRSS":60072},"t_ms":7599.9,"timed_out":false}
+{"event":"exit","status":{"VmHWM":60072,"VmRSS":60072},"t_ms":7600}

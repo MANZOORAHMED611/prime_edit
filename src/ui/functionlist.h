@@ -1,6 +1,7 @@
 #ifndef FUNCTIONLIST_H
 #define FUNCTIONLIST_H
 
+#include <QPointer>
 #include <QWidget>
 #include <QTreeView>
 #include <QStandardItemModel>
@@ -27,7 +28,9 @@ private slots:
 private:
     QTreeView *m_treeView;
     QStandardItemModel *m_model;
-    Editor *m_editor = nullptr;
+    // Guarded: while hidden the panel is not told of tab changes, so its
+    // editor can be closed under it.
+    QPointer<Editor> m_editor;
     QTimer m_debounceTimer;
 };
 

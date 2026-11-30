@@ -1,131 +1,105 @@
-// Editor side of the Notepad++-style transforms. The transforms themselves are
-// pure functions (core/texttransforms.h); this file only picks the text they
-// read and writes their result back. textInRange and replaceRange are the only
-// places that touch QTextDocument, so the Scintilla port rewrites only them.
+// Editor side of the Notepad++-style transforms (spec 3.7.1 rows 25, 39-44).
+// The transforms are pure functions (core/texttransforms.h); this file picks
+// the text they read and writes the result back. textInRange and replaceRange
+// are the only replacement point; positions are UTF-16.
 #include "editor.h"
-#include "linenumberarea.h"
-#include "syntax/highlighter.h"
-
-#include <QTextBlock>
-#include <QTextCursor>
+#include "core/document.h"
+#include "syntax/lexercatalog.h"
 
 QString Editor::textInRange(int start, int end) const
 {
-    QTextCursor cursor(QPlainTextEdit::document());
-    cursor.setPosition(start);
-    cursor.setPosition(end, QTextCursor::KeepAnchor);
-    QString text = cursor.selectedText();
-    text.replace(QChar::ParagraphSeparator, QLatin1Char('\n'));
-    return text;
+    return QString::fromUtf8(bytesInRange(bytePos(start), bytePos(end)));
 }
 
-// One edit block, so the change is one undo step. It is a user edit, not a
-// synced one: the modificationChanged hook marks the Document modified.
+// One undo action. A user edit, not a synced one: the save point moves.
 void Editor::replaceRange(int start, int end, const QString &text, bool selectResult)
 {
-    QTextCursor cursor(QPlainTextEdit::document());
-    cursor.setPosition(start);
-    cursor.setPosition(end, QTextCursor::KeepAnchor);
-    cursor.beginEditBlock();
-    cursor.insertText(text);
-    cursor.endEditBlock();
-    if (selectResult) {
-        cursor.setPosition(start);
-        cursor.setPosition(start + int(text.size()), QTextCursor::KeepAnchor);
-    }
-    setTextCursor(cursor);
+    const sptr_t from = bytePos(start);
+    const QByteArray utf8 = text.toUtf8();
+    send(SCI_BEGINUNDOACTION);
+    send(SCI_SETTARGETRANGE, from, bytePos(end));
+    send(SCI_REPLACETARGET, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    send(SCI_ENDUNDOACTION);
+    const sptr_t after = from + utf8.size();
+    setSelectionBytes(selectResult ? from : after, after);
 }
 
 QPair<int, int> Editor::scopeRange(TransformScope scope) const
 {
-    const QTextCursor cursor = textCursor();
-    const QTextDocument *doc = QPlainTextEdit::document();
+    const QPair<int, int> sel = selectionRange();
+    const bool any = sel.first != sel.second;
     if (scope == TransformScope::Selection)
-        return {cursor.selectionStart(), cursor.selectionEnd()};
-    if (scope == TransformScope::Document
-        || (!cursor.hasSelection() && scope == TransformScope::LinesOrDocument))
-        return {0, doc->characterCount() - 1};
-
-    const QTextBlock first = doc->findBlock(cursor.selectionStart());
-    QTextBlock last = doc->findBlock(cursor.selectionEnd());
+        return sel;
+    if (scope == TransformScope::Document || (!any && scope == TransformScope::LinesOrDocument))
+        return {0, textLength()};
+    const int first = lineFromPosition(sel.first);
+    int last = lineFromPosition(sel.second);
     // A selection that ends at column 0 of a later line does not include it,
     // as in Notepad++.
-    if (cursor.hasSelection() && last != first && cursor.selectionEnd() == last.position())
-        last = last.previous();
-    return {first.position(), last.position() + last.length() - 1};
+    if (any && last != first && sel.second == positionFromLine(last))
+        --last;
+    return {positionFromLine(first), positionFromLine(last) + lineLength(last)};
 }
 
 // Notepad++ Insert Blank Line Above/Below Current: an empty line with no
-// indentation, and the cursor on it.
+// indentation, and the caret on it.
 void Editor::insertBlankLine(bool above)
 {
     if (isReadOnly())
         return;
-    const QTextBlock block = textCursor().block();
-    const int at = above ? block.position() : block.position() + block.length() - 1;
+    const int line = currentLine();
+    const int at = above ? positionFromLine(line) : positionFromLine(line) + lineLength(line);
     replaceRange(at, at, QStringLiteral("\n"), false);
-    QTextCursor cursor = textCursor();
-    cursor.setPosition(above ? at : at + 1);
-    setTextCursor(cursor);
-}
-
-void Editor::setBookmarks(const QSet<int> &lines)
-{
-    m_bookmarks = lines;
-    m_lineNumberArea->update();
+    setCursorPosition(above ? at : at + 1);
 }
 
 // Notepad++ Select and Find Next: with nothing selected, the word under the
-// cursor becomes the selection.
+// caret becomes the selection.
 QString Editor::selectWordIfNoSelection()
 {
-    QTextCursor cursor = textCursor();
-    if (!cursor.hasSelection()) {
-        cursor.select(QTextCursor::WordUnderCursor);
-        setTextCursor(cursor);
+    if (send(SCI_GETSELECTIONEMPTY)) {
+        const sptr_t caret = caretPos();
+        setSelectionBytes(send(SCI_WORDSTARTPOSITION, caret, 1), send(SCI_WORDENDPOSITION, caret, 1));
     }
-    return textInRange(cursor.selectionStart(), cursor.selectionEnd());
+    const QPair<int, int> sel = selectionRange();
+    return textInRange(sel.first, sel.second);
 }
 
-// Selects from the brace at (or before) the cursor to its match, both included.
+// Selects from the brace at (or before) the caret to its match, both included.
 bool Editor::selectBetweenMatchingBraces()
 {
-    const TextTransforms::BracePair pair = TextTransforms::matchingBrace(rawText(), textCursor().position());
+    const TextTransforms::BracePair pair = TextTransforms::matchingBrace(rawText(), cursorPosition());
     if (!pair.isValid())
         return false;
-    QTextCursor cursor = textCursor();
-    cursor.setPosition(qMin(pair.brace, pair.match));
-    cursor.setPosition(qMax(pair.brace, pair.match) + 1, QTextCursor::KeepAnchor);
-    setTextCursor(cursor);
+    select(qMin(pair.brace, pair.match), qMax(pair.brace, pair.match) + 1);
     return true;
 }
 
-// Command-line navigation (-n -c -p). A column past the end of the line
-// stops at its end; a line or position past the document is ignored.
+// Command-line navigation (-n -c -p). A column past the end of the line stops
+// at its end; a line or position past the document is ignored.
 void Editor::goToLineColumn(int line, int column)
 {
-    const QTextBlock block = QPlainTextEdit::document()->findBlockByNumber(line - 1);
-    if (!block.isValid())
+    if (line < 1 || line > lineCount())
         return;
-    QTextCursor cursor(block);
-    cursor.setPosition(block.position() + qBound(0, column - 1, block.length() - 1));
-    setTextCursor(cursor);
-    centerCursor();
+    const int pos = positionFromLine(line) + qBound(0, column - 1, lineLength(line));
+    send(SCI_ENSUREVISIBLEENFORCEPOLICY, line - 1);
+    setCursorPosition(pos);
+    send(SCI_VERTICALCENTRECARET);
 }
 
 void Editor::goToPosition(int position)
 {
-    if (position < 0 || position >= QPlainTextEdit::document()->characterCount())
+    if (position < 0 || position > textLength())
         return;
-    QTextCursor cursor = textCursor();
-    cursor.setPosition(position);
-    setTextCursor(cursor);
-    centerCursor();
+    const sptr_t pos = bytePos(position);
+    send(SCI_ENSUREVISIBLEENFORCEPOLICY, send(SCI_LINEFROMPOSITION, pos));
+    setSelectionBytes(pos, pos);
+    send(SCI_VERTICALCENTRECARET);
 }
 
 TextTransforms::CommentSyntax Editor::commentSyntax() const
 {
-    return m_highlighter->commentSyntax();
+    return LexerCatalog::commentSyntax(language());
 }
 
 bool Editor::applyTextTransform(TransformScope scope, const TextTransform &fn)
@@ -139,14 +113,10 @@ bool Editor::applyTextTransform(TransformScope scope, const TextTransform &fn)
     const QString after = fn(before);
     if (after == before)
         return false;
-    const bool hadSelection = textCursor().hasSelection();
-    const int caret = textCursor().position();
+    const bool hadSelection = hasSelection();
+    const int caret = cursorPosition();
     replaceRange(range.first, range.second, after, hadSelection);
-    if (!hadSelection) {
-        // Keep the caret where it was rather than at the end of the new text
-        QTextCursor cursor = textCursor();
-        cursor.setPosition(qMin(caret, QPlainTextEdit::document()->characterCount() - 1));
-        setTextCursor(cursor);
-    }
+    if (!hadSelection)
+        setCursorPosition(qMin(caret, textLength()));  // the caret stays put
     return true;
 }

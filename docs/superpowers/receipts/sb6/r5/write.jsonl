@@ -1,0 +1,6 @@
+{"event":"app_constructed","status":{"VmHWM":21960,"VmRSS":21960},"t_ms":34.4}
+{"event":"first_editor_paint","ms":252.594457,"status":{"VmHWM":58184,"VmRSS":58184},"t_ms":252.7}
+{"event":"settled","first_paint_ms":252.594457,"paints":1,"settled_ms":252.594457,"status":{"VmHWM":58188,"VmRSS":58188},"t_ms":1272.6,"timed_out":false}
+{"event":"pasted","file":"<repo>/sb6-receipts/data/line_5m.txt","ok":true,"t_ms":4030.6}
+{"event":"settled","first_paint_ms":252.594457,"paints":2,"settled_ms":4335.972492,"status":{"VmHWM":127356,"VmRSS":127356},"t_ms":5343,"timed_out":false}
+{"event":"status_bar","t_ms":5343.7,"texts":["Plain Text","Length : 5242880    Lines : 1","Ln : 1    Col : 5242881    Sel : 0    Pos : 5242880","INS","sb6/integration"]}

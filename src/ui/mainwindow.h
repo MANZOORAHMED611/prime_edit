@@ -61,6 +61,9 @@ class MainWindow : public QMainWindow
 
 public:
     explicit MainWindow(QWidget *parent = nullptr);
+
+    // The Help > About text; public so a test can check the version it shows.
+    static QString aboutText();
     ~MainWindow() override;
 
     // Navigation
@@ -71,6 +74,8 @@ public:
     // Tab access
     TabWidget *tabWidget() const { return m_tabWidget; }
     bool isSplit() const { return m_tabWidget2 != nullptr; }
+    // The plugin-facing editor API (spec 3.8.7), reachable for tests.
+    EditorAPI *editorAPI() const { return m_editorAPI; }
     // Editors of both panes. Anything that must reach every open document
     // (session, unsaved cache, settings) iterates this, not one tab widget.
     QList<Editor*> allEditors() const;
@@ -381,6 +386,7 @@ private:
     bool isDocumentShownElsewhere(const Editor *editor) const;
     void onTab2Changed(int index);
     void checkUnsplitNeeded();
+    void focusCurrentEditorIn(TabWidget *tw);                // mainwindow_views.cpp
 
     // Save path: every function takes the editor, never the focused one
     bool saveEditor(Editor *editor);
@@ -392,7 +398,12 @@ private:
     bool anySaveableModified() const;
     void syncEncodingMenu(bool convertible);
     Editor *convertibleEditor();
-    QString partialViewNotice(const Document *doc) const;
+    void setupPanelMenuItems();                              // mainwindow_views.cpp
+    QString partialViewNotice(const Document *doc) const;   // mainwindow_views.cpp
+    QString partialViewReason(const Document *doc) const;
+    bool isLargeFileView(const Editor *editor) const;
+    void syncPasteActions();
+    QString largeFileRefusal(const QString &command) const;
 
     // Encoding tools (spec D6, D11)
     enum class UnmappableChoice { Cancel, Replace, SaveUtf8 };
@@ -476,6 +487,7 @@ private:
     QAction *m_cutAction = nullptr;
     QAction *m_copyAction = nullptr;
     QAction *m_pasteAction = nullptr;
+    QAction *m_toolbarPasteAction = nullptr;
     QAction *m_undoAction = nullptr;
     QAction *m_redoAction = nullptr;
     QAction *m_findAction = nullptr;

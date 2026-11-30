@@ -1,0 +1,36 @@
+bin=<repo>/sb6-receipts/pe102/usr/bin/prime-edit rc=0 profile=<repo>/sb6-receipts/rehearsal/rev/profile
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:09.35
+	Maximum resident set size (kbytes): 107640
+{"event":"app_constructed","status":{"VmHWM":21304,"VmRSS":21304},"t_ms":34.4}
+{"event":"first_editor_paint","ms":313.50016,"status":{"VmHWM":57120,"VmRSS":57120},"t_ms":313.6}
+{"event":"settled","first_paint_ms":313.50016,"paints":1,"settled_ms":313.50016,"status":{"VmHWM":57120,"VmRSS":57120},"t_ms":1818.1,"timed_out":false}
+{"event":"action","name":"Toggle Bookmark","ok":true,"t_ms":2243.5}
+{"event":"action","name":"Toggle Bookmark","ok":true,"t_ms":2549.7}
+{"event":"action","name":"Word Wrap","ok":true,"t_ms":2602}
+{"event":"action","name":"New","ok":true,"t_ms":2669.7}
+{"event":"pasted","file":"<repo>/sb6-receipts/rehearsal/inputs/arabic.txt","ok":true,"t_ms":3027.4}
+{"event":"action","name":"New","ok":true,"t_ms":3097}
+{"event":"pasted","file":"<repo>/sb6-receipts/rehearsal/inputs/nbsp.txt","ok":true,"t_ms":3448.9}
+{"event":"settled","first_paint_ms":313.50016,"paints":31,"settled_ms":8254.300899,"status":{"VmHWM":57988,"VmRSS":57988},"t_ms":8509.8,"timed_out":true}
+{"event":"tab","head":"#include \"tabwidget.h\"\n#include \"editor.h\"\n#include \"core/document.h\"\n#include <QMouseEvent>\n#include <QPushButton>\n#inc","index":0,"pane":0,"sha256":"0f06ac5fe5144da06e4625fde71886557c06a3fa6a080ee65a08fc1b2baa77d2","status_bar":["C++","Length : 11597    Lines : 368","Ln : 9    Col : 1    Sel : 0    Pos : 183","INS","sb6/integration"],"t_ms":8531.6,"title":"sample.cpp","tooltip":"","utf8_bytes":11596}
+{"event":"tab","head":"first line\nsecond line\nthird line\n tail","index":1,"pane":0,"sha256":"3b824f9d66250ab63e54ba80c403022f30e0676bade579231e476db88cfcf8c0","status_bar":["Plain Text","Length : 40    Lines : 4","Ln : 4    Col : 6    Sel : 0    Pos : 39","INS","sb6/integration"],"t_ms":8549,"title":"crlf.txt *","tooltip":"","utf8_bytes":39}
+{"event":"tab","head":"// تعليق بالعربية ✓\nمرحبا بالعالم\nhello مرحبا world\n","index":2,"pane":0,"sha256":"ae23acab3750b9e1ca27cdbf5a431249a674345444e7b2e0d18e303bcf0eec34","status_bar":["Plain Text","Length : 53    Lines : 4","Ln : 4    Col : 1    Sel : 0    Pos : 52","INS","sb6/integration"],"t_ms":8565.3,"title":"Untitled *","tooltip":"","utf8_bytes":84}
+{"event":"tab","head":"a b c\nprice: 100 SAR\n","index":3,"pane":0,"sha256":"c2e63b242ceb845af0f1a94b8b1dc1edf992f53a069ef6d689af343790202b25","status_bar":["Plain Text","Length : 22    Lines : 3","Ln : 3    Col : 1    Sel : 0    Pos : 21","INS","sb6/integration"],"t_ms":8580,"title":"Untitled *","tooltip":"","utf8_bytes":25}
+{"event":"action","name":"Fold All","ok":true,"t_ms":8800}
+bin=<repo>/build/PrimeEdit rc=0 profile=<repo>/sb6-receipts/rehearsal/rev/profile
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:02.02
+	Maximum resident set size (kbytes): 49704
+{"event":"app_constructed","status":{"VmHWM":22112,"VmRSS":22112},"t_ms":33.3}
+{"event":"first_editor_paint","ms":360.096192,"status":{"VmHWM":59476,"VmRSS":59476},"t_ms":360.2}
+{"event":"settled","first_paint_ms":360.096192,"paints":1,"settled_ms":360.096192,"status":{"VmHWM":59484,"VmRSS":59484},"t_ms":1868.4,"timed_out":false}
+{"event":"tab","head":"// تعليق بالعربية ✓\nمرحبا بالعالم\nhello مرحبا world\n","index":0,"pane":0,"sha256":"ae23acab3750b9e1ca27cdbf5a431249a674345444e7b2e0d18e303bcf0eec34","status_bar":["Plain Text","Length : 52    Lines : 4","Ln : 1    Col : 1    Sel : 52    Pos : 0","INS","sb6/integration"],"t_ms":1869.2,"title":"Untitled *","tooltip":"","utf8_bytes":84}
+{"event":"tab","head":"a b c\nprice: 100 SAR\n","index":1,"pane":0,"sha256":"c2e63b242ceb845af0f1a94b8b1dc1edf992f53a069ef6d689af343790202b25","status_bar":["Plain Text","Length : 21    Lines : 3","Ln : 1    Col : 1    Sel : 21    Pos : 0","INS","sb6/integration"],"t_ms":1892,"title":"Untitled *","tooltip":"","utf8_bytes":25}
+{"event":"tab","head":"first line\nsecond line\nthird line\n tail","index":2,"pane":0,"sha256":"3b824f9d66250ab63e54ba80c403022f30e0676bade579231e476db88cfcf8c0","status_bar":["Plain Text","Length : 39    Lines : 4","Ln : 1    Col : 1    Sel : 39    Pos : 0","INS","sb6/integration"],"t_ms":1912.1,"title":"crlf.txt *","tooltip":"","utf8_bytes":39}
+{"event":"tab","head":"#include \"tabwidget.h\"\n#include \"editor.h\"\n#include \"core/document.h\"\n#include <QMouseEvent>\n#include <QPushButton>\n#inc","index":3,"pane":0,"sha256":"0f06ac5fe5144da06e4625fde71886557c06a3fa6a080ee65a08fc1b2baa77d2","status_bar":["C++","Length : 11596    Lines : 368","Ln : 1    Col : 1    Sel : 11596    Pos : 0","INS","sb6/integration"],"t_ms":1938.1,"title":"sample.cpp","tooltip":"","utf8_bytes":11596}
+{"event":"exit","status":{"VmHWM":59624,"VmRSS":59624},"t_ms":2038.8}
+bin=<repo>/build/PrimeEdit rc=0 profile=<repo>/sb6-receipts/rehearsal/rev/profile
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 0:01.88
+	Maximum resident set size (kbytes): 51148
+{"event":"app_constructed","status":{"VmHWM":22068,"VmRSS":22068},"t_ms":36.1}
+{"event":"first_editor_paint","ms":359.765428,"status":{"VmHWM":59544,"VmRSS":59544},"t_ms":359.9}
+{"event":"settled","first_paint_ms":359.765428,"paints":1,"settled_ms":359.765428,"status":{"VmHWM":59552,"VmRSS":59552},"t_ms":1879.5,"timed_out":false}

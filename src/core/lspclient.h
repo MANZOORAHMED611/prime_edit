@@ -8,6 +8,13 @@
 #include <QString>
 #include <QMap>
 #include <QVector>
+#include <QPointer>
+#include <map>
+#include <memory>
+
+#include "lspchangetracker.h"
+
+class Document;
 
 struct CompletionItem {
     QString label;
@@ -31,6 +38,10 @@ struct Location {
     int character;
 };
 
+// capabilities.textDocumentSync from the initialize result (spec 3.8.1):
+// 2 incremental, 1 full, 0 or absent sends no didChange.
+enum class LspSyncKind { None, Full, Incremental };
+
 class LSPClient : public QObject
 {
     Q_OBJECT
@@ -45,9 +56,25 @@ public:
 
     // Document synchronization
     void didOpen(const QString &uri, const QString &languageId, const QString &text);
-    void didChange(const QString &uri, const QString &text);
+    void didChange(const QString &uri, const QString &text);  // Full sync
+    void didChange(const QString &uri, const QVector<LspContentChange> &changes);
     void didClose(const QString &uri);
     void didSave(const QString &uri);
+
+    // Tracked documents (spec 3.8.1). openDocument sends didOpen and starts
+    // recording the document's edits; it refuses LargeFile documents, whose
+    // buffer is not the file. A load resends the whole text; destroying the
+    // document sends didClose. flushChanges sends every tracked document's
+    // pending edits as the server's sync kind asks. Every textDocument/
+    // request flushes first, so its position matches the server's text.
+    bool openDocument(Document *doc, const QString &uri, const QString &languageId);
+    const LspChangeTracker *trackerFor(const Document *doc) const;
+    void flushChanges();
+
+    LspSyncKind syncKind() const { return m_syncKind; }
+    static LspSyncKind parseSyncKind(const QJsonObject &serverCapabilities);
+    static QJsonObject didChangeParams(const QString &uri, int version,
+                                       const QVector<LspContentChange> &changes);
 
     // Language features
     void completion(const QString &uri, int line, int character);
@@ -84,6 +111,21 @@ private:
     void handleNotification(const QString &method, const QJsonObject &params);
 
     QJsonObject parseMessage(const QByteArray &data);
+    void writeMessage(const QJsonObject &message);
+    void sendPositionRequest(const QString &method, const QString &uri, int line, int character,
+                             QJsonObject params = QJsonObject());
+    void handleInitializeResult(const QJsonObject &result);
+    static QVector<CompletionItem> parseCompletionItems(const QJsonValue &result);
+    static Location parseLocation(const QJsonObject &location);
+
+    struct OpenDocument {
+        QPointer<Document> doc;
+        QString uri;
+        std::unique_ptr<LspChangeTracker> tracker;
+    };
+    void onBufferReplaced(Document *doc);
+    void forgetDocument(const Document *doc);
+    void flushDocument(OpenDocument &open);
 
     QProcess *m_process;
     QString m_serverCommand;
@@ -96,6 +138,8 @@ private:
     QByteArray m_buffer;
     QMap<int, QString> m_pendingRequests;  // id -> method
     QMap<QString, int> m_documentVersions;  // uri -> version counter
+    LspSyncKind m_syncKind = LspSyncKind::None;
+    std::map<const Document *, OpenDocument> m_openDocuments;
 };
 
 #endif // LSPCLIENT_H

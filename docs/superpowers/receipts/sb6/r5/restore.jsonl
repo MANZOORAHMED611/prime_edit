@@ -1,0 +1,8 @@
+{"event":"app_constructed","status":{"VmHWM":21924,"VmRSS":21924},"t_ms":34}
+{"event":"first_editor_paint","ms":3291.818682,"status":{"VmHWM":106116,"VmRSS":106116},"t_ms":3291.9}
+{"event":"settled","first_paint_ms":3291.818682,"paints":2,"settled_ms":3379.104307,"status":{"VmHWM":106116,"VmRSS":106116},"t_ms":5390.5,"timed_out":false}
+{"event":"status_bar","t_ms":5391.1,"texts":["Plain Text","Length : 5242880    Lines : 1","Ln : 1    Col : 1    Sel : 0    Pos : 0","INS","sb6/integration"]}
+{"event":"settled","first_paint_ms":3291.818682,"paints":3,"settled_ms":5707.794943,"status":{"VmHWM":106116,"VmRSS":106116},"t_ms":6715.5,"timed_out":false}
+{"event":"keys","key":"X","ms":[2904.55,2949,3105.94,3272.1,2844.05,2883.26,2993.12,3226.21,3136.45,3204.48],"status":{"VmHWM":147324,"VmRSS":118168},"t_ms":38521.9}
+{"event":"status_bar","t_ms":38841.1,"texts":["Plain Text","Length : 5242890    Lines : 1","Ln : 1    Col : 5242891    Sel : 0    Pos : 5242890","INS","sb6/integration"]}
+{"event":"exit","status":{"VmHWM":147324,"VmRSS":128280},"t_ms":38891.4}

@@ -1,0 +1,2159 @@
+UpdateCTestConfiguration  from :<repo>/asan/DartConfiguration.tcl
+UpdateCTestConfiguration  from :<repo>/asan/DartConfiguration.tcl
+Test project <repo>/asan
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 9
+      Start  9: test_t1_6_instance
+
+9: Test command: <repo>/asan/tests/regression/test_t1_6_instance
+9: Environment variables: 
+9:  QT_QPA_PLATFORM=offscreen
+9:  HOME=<repo>/asan/tests/regression/home-test_t1_6_instance
+9:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_6_instance/.config
+9:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_6_instance/.local/share
+9:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_6_instance/.cache
+9:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_6_instance/run
+9:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+9: Test timeout computed to be: 300
+test 23
+      Start 23: test_i1_roundtrip
+
+23: Test command: <repo>/asan/tests/regression/test_i1_roundtrip
+23: Environment variables: 
+23:  QT_QPA_PLATFORM=offscreen
+23:  HOME=<repo>/asan/tests/regression/home-test_i1_roundtrip
+23:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_i1_roundtrip/.config
+23:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_i1_roundtrip/.local/share
+23:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_i1_roundtrip/.cache
+23:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_i1_roundtrip/run
+23:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+23: Test timeout computed to be: 300
+test 31
+      Start 31: test_s4_views
+
+31: Test command: <repo>/asan/tests/regression/test_s4_views
+31: Environment variables: 
+31:  QT_QPA_PLATFORM=offscreen
+31:  HOME=<repo>/asan/tests/regression/home-test_s4_views
+31:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s4_views/.config
+31:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s4_views/.local/share
+31:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s4_views/.cache
+31:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s4_views/run
+31:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+31: Test timeout computed to be: 300
+test 2
+      Start  2: crash_test
+
+2: Test command: <repo>/asan/tests/validation/crash_test
+2: Environment variables: 
+2:  QT_QPA_PLATFORM=offscreen
+2:  HOME=<repo>/asan/tests/validation/home-crash_test
+2:  XDG_CONFIG_HOME=<repo>/asan/tests/validation/home-crash_test/.config
+2:  XDG_DATA_HOME=<repo>/asan/tests/validation/home-crash_test/.local/share
+2:  XDG_CACHE_HOME=<repo>/asan/tests/validation/home-crash_test/.cache
+2: Test timeout computed to be: 300
+test 28
+      Start 28: test_s2_editor
+
+28: Test command: <repo>/asan/tests/regression/test_s2_editor
+28: Environment variables: 
+28:  QT_QPA_PLATFORM=offscreen
+28:  HOME=<repo>/asan/tests/regression/home-test_s2_editor
+28:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s2_editor/.config
+28:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s2_editor/.local/share
+28:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s2_editor/.cache
+28:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s2_editor/run
+28:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+28: Test timeout computed to be: 300
+test 27
+      Start 27: test_s1_load
+
+27: Test command: <repo>/asan/tests/regression/test_s1_load
+27: Environment variables: 
+27:  QT_QPA_PLATFORM=offscreen
+27:  HOME=<repo>/asan/tests/regression/home-test_s1_load
+27:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s1_load/.config
+27:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s1_load/.local/share
+27:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s1_load/.cache
+27:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s1_load/run
+27:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+27: Test timeout computed to be: 300
+test 26
+      Start 26: test_s1_buffer
+
+26: Test command: <repo>/asan/tests/regression/test_s1_buffer
+26: Environment variables: 
+26:  QT_QPA_PLATFORM=offscreen
+26:  HOME=<repo>/asan/tests/regression/home-test_s1_buffer
+26:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s1_buffer/.config
+26:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s1_buffer/.local/share
+26:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s1_buffer/.cache
+26:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s1_buffer/run
+26:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+26: Test timeout computed to be: 300
+test 11
+      Start 11: test_t1_10_session_autosave
+
+11: Test command: <repo>/asan/tests/regression/test_t1_10_session_autosave
+11: Environment variables: 
+11:  QT_QPA_PLATFORM=offscreen
+11:  HOME=<repo>/asan/tests/regression/home-test_t1_10_session_autosave
+11:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_10_session_autosave/.config
+11:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_10_session_autosave/.local/share
+11:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_10_session_autosave/.cache
+11:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_10_session_autosave/run
+11:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+11: Test timeout computed to be: 300
+23: ********* Start testing of TestI1Roundtrip *********
+23: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+23: PASS   : TestI1Roundtrip::initTestCase()
+31: ********* Start testing of TestS4Views *********
+31: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+31: PASS   : TestS4Views::initTestCase()
+28: ********* Start testing of TestS2Editor *********
+28: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+28: PASS   : TestS2Editor::initTestCase()
+27: ********* Start testing of TestS1Load *********
+27: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+27: PASS   : TestS1Load::initTestCase()
+11: ********* Start testing of TestT110SessionAutosave *********
+11: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+11: PASS   : TestT110SessionAutosave::initTestCase()
+26: ********* Start testing of TestS1Buffer *********
+26: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+9: ********* Start testing of TestT16Instance *********
+9: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+26: PASS   : TestS1Buffer::initTestCase()
+2: ============================================================
+2:   PrimeEdit Crash & Stress Test Suite
+2: ============================================================
+2: 
+2: === 1. MAINWINDOW LIFECYCLE ===
+9: PASS   : TestT16Instance::initTestCase()
+31: QWARN  : TestS4Views::minimapSharesTheBuffer() This plugin does not support propagateSizeHints()
+2:   Create and destroy MainWindow ... This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::minimapSharesTheBuffer() This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8/LF) This plugin does not support propagateSizeHints()
+9: PASS   : TestT16Instance::secondLaunchForwardsAbsolutePathAndExitsZero()
+31: PASS   : TestS4Views::minimapSharesTheBuffer()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-8/LF)
+31: QWARN  : TestS4Views::minimapNeverSetsReadOnlyAndIgnoresKeys() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::minimapNeverSetsReadOnlyAndIgnoresKeys() This plugin does not support propagateSizeHints()
+11: PASS   : TestT110SessionAutosave::openFileIsPersistedWithoutQuit()
+31: QWARN  : TestS4Views::minimapNeverSetsReadOnlyAndIgnoresKeys() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8-BOM/LF) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::minimapNeverSetsReadOnlyAndIgnoresKeys()
+2:   Create multiple MainWindows ... This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: PASS   : TestI1Roundtrip::byDetection(UTF-8-BOM/LF)
+31: QWARN  : TestS4Views::minimapClickScrollsTheEditor() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::minimapClickScrollsTheEditor() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+2:   Close with no tabs ... This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+2: 
+2: === 2. TAB OPERATIONS — RAPID FIRE ===
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16LE/LF)
+31: PASS   : TestS4Views::minimapClickScrollsTheEditor()
+2:   Open and close 50 tabs rapidly ... This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE-BOM/LF) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::minimapFollowsTabsAndReloads() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::minimapFollowsTabsAndReloads() This plugin does not support propagateSizeHints()
+26: PASS   : TestS1Buffer::bufferBuiltWithoutViewAttachesToView()
+26: PASS   : TestS1Buffer::bufferEditsUndoAndReadOnly()
+26: PASS   : TestS1Buffer::bufferUtf16Positions()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16LE-BOM/LF)
+31: PASS   : TestS4Views::minimapFollowsTabsAndReloads()
+11: PASS   : TestT110SessionAutosave::closedFileIsDroppedWithoutQuit()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16BE/LF)
+31: QWARN  : TestS4Views::moveToOtherViewKeepsUndo() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::moveToOtherViewKeepsUndo() This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::moveToOtherViewKeepsUndo()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE-BOM/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16BE-BOM/LF)
+31: QWARN  : TestS4Views::moveThenUndoReadsClean() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::moveThenUndoReadsClean() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-32LE-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-32LE-BOM/LF) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::moveThenUndoReadsClean()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-32LE-BOM/LF)
+31: QWARN  : TestS4Views::statusBarColumnIsUtf16() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::statusBarColumnIsUtf16() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1252/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1252/LF) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::statusBarColumnIsUtf16()
+23: PASS   : TestI1Roundtrip::byDetection(windows-1252/LF)
+31: QWARN  : TestS4Views::statusBarLengthAndLines() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::statusBarLengthAndLines() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::statusBarLengthAndLines()
+23: PASS   : TestI1Roundtrip::byDetection(Shift_JIS/LF)
+11: PASS   : TestT110SessionAutosave::failedWriteIsRetried()
+31: QWARN  : TestS4Views::gutterClicksToggleBookmarkAndFold() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::gutterClicksToggleBookmarkAndFold() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::gutterClicksToggleBookmarkAndFold()
+23: PASS   : TestI1Roundtrip::byDetection(ISO-8859-6/LF)
+11: QWARN  : TestT110SessionAutosave::corruptHoldSurvivesRealStartup() This plugin does not support propagateSizeHints()
+11: QWARN  : TestT110SessionAutosave::corruptHoldSurvivesRealStartup() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::tabCloseCrossOnActiveOrHoveredTab() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::tabCloseCrossOnActiveOrHoveredTab() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(windows-1256/LF)
+31: PASS   : TestS4Views::tabCloseCrossOnActiveOrHoveredTab()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8/CRLF) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-8/CRLF)
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8-BOM/CRLF) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-8-BOM/CRLF)
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16LE/CRLF)
+11: PASS   : TestT110SessionAutosave::corruptHoldSurvivesRealStartup()
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16LE-BOM/CRLF)
+31: QWARN  : TestS4Views::viewKindNoticesNameTheView() This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::viewKindNoticesNameTheView()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16BE/CRLF)
+31: QWARN  : TestS4Views::wholeTextConsumersOffForLargeView() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::wholeTextConsumersOffForLargeView() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE-BOM/CRLF) This plugin does not support propagateSizeHints()
+28: QWARN  : TestS2Editor::ctrlEndReachesEndOfLargeFile() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16BE-BOM/CRLF)
+31: QWARN  : TestS4Views::wholeTextConsumersOffForLargeView() This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::wholeTextConsumersOffForLargeView()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-32LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-32LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::markdownOverlayCoversTheEditor() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::markdownOverlayCoversTheEditor() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-32LE-BOM/CRLF)
+31: PASS   : TestS4Views::markdownOverlayCoversTheEditor()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(windows-1252/CRLF)
+31: QWARN  : TestS4Views::pluginCursorPositionIsUtf16() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::pluginCursorPositionIsUtf16() This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::pluginCursorPositionIsUtf16()
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetection(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+26: QINFO  : TestS1Buffer::saveFastPathWritesBufferBytesWithoutCopy() 40 MiB save: peak RSS delta 8 KiB
+26: PASS   : TestS1Buffer::saveFastPathWritesBufferBytesWithoutCopy()
+2:   Open, type, close 20 tabs ... This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::largeViewCaretMovesUpdateStatusFast() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::largeViewCaretMovesUpdateStatusFast() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(Shift_JIS/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetection(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(ISO-8859-6/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(windows-1256/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-8/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-8-BOM/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-8-BOM/CR)
+9: PASS   : TestT16Instance::holderThatNeverAcksMakesSecondLaunchExitOne()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16LE/CR)
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16LE-BOM/CR) This plugin does not support propagateSizeHints()
+2:   Switch tabs rapidly ... This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16LE-BOM/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16BE/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-16BE-BOM/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-16BE-BOM/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-32LE-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(UTF-32LE-BOM/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(UTF-32LE-BOM/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(windows-1252/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(Shift_JIS/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(ISO-8859-6/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1256/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(windows-1256/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(windows-1256/CR)
+23: QWARN  : TestI1Roundtrip::byDetection(empty) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(empty) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(empty)
+23: QWARN  : TestI1Roundtrip::byDetection(no-newline) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(no-newline) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(no-newline)
+23: QWARN  : TestI1Roundtrip::byDetection(U+00A0/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(U+00A0/LF) This plugin does not support propagateSizeHints()
+26: QINFO  : TestS1Buffer::bomSaveCopiesTextOnce() 40 MiB UTF-8-BOM save, ending 0: peak RSS delta 49172 KiB (limit 61440)
+23: PASS   : TestI1Roundtrip::byDetection(U+00A0/LF)
+28: QWARN  : TestS2Editor::ctrlEndReachesEndOfLargeFile() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(U+2028/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(U+2028/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(U+2028/LF)
+28: PASS   : TestS2Editor::ctrlEndReachesEndOfLargeFile()
+23: QWARN  : TestI1Roundtrip::byDetection(lone-CR-terminated) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(lone-CR-terminated) This plugin does not support propagateSizeHints()
+27: PASS   : TestS1Load::largeFileHoldsWholeTextAtDocumentLevel()
+23: PASS   : TestI1Roundtrip::byDetection(lone-CR-terminated)
+28: QWARN  : TestS2Editor::longLineJsonEndReachable() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(lone-CR-only) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetection(lone-CR-only) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetection(lone-CR-only)
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-8/LF)
+2:   Close current tab when it's the only one ... This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+2: 
+2: === 3. EDITOR OPERATIONS ON EMPTY DOCUMENT ===
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/LF)
+2:   All operations on empty editor ... This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+2:   Search on empty document ... This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/LF)
+2:   Bracket matching on empty document ... This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+2: 
+2: === 4. UNDO/REDO STRESS ===
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/LF) This plugin does not support propagateSizeHints()
+2:   1000 insert + undo + redo cycles ... [32mOK[0m
+2:   Undo on empty PieceTable ... [32mOK[0m
+2:   Undo past beginning ... [32mOK[0m
+2:   Grouped undo — 500 operations in one group ... [32mOK[0m
+2:   Nested undo groups ... [32mOK[0m
+2:   endUndoGroup without begin ... [32mOK[0m
+2: 
+2: === 5. THEME SWITCHING — ALL PERMUTATIONS ===
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/LF)
+26: QINFO  : TestS1Buffer::bomSaveCopiesTextOnce() 40 MiB UTF-8-BOM save, ending 1: peak RSS delta 44896 KiB (limit 61440)
+2:   Switch through all 9 themes ... This plugin does not support propagateSizeHints()
+26: PASS   : TestS1Buffer::bomSaveCopiesTextOnce()
+2: This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/LF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/LF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/LF) This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/LF)
+2:   Rapid theme switching 50 times ... This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1252/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1252/LF) This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(windows-1252/LF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/LF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/LF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(windows-1256/LF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-8/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/CRLF) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::largeViewCaretMovesUpdateStatusFast() This plugin does not support propagateSizeHints()
+31: QINFO  : TestS4Views::largeViewCaretMovesUpdateStatusFast() caret move + status update: median 295 us, max 590 us
+31: QINFO  : TestS4Views::largeViewCaretMovesUpdateStatusFast() caret move + status update, median: 0 ms (target 10 ms)
+31: PASS   : TestS4Views::largeViewCaretMovesUpdateStatusFast()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/CRLF) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::largeViewSelectAllAllocatesNothing() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::largeViewSelectAllAllocatesNothing() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/CRLF)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(windows-1252/CRLF)
+2:   Theme switch with multiple editors open ... This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/CRLF)
+11: PASS   : TestT110SessionAutosave::processRecordsFilesBeforeCrash()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/CRLF)
+2: [32mOK[0m
+2: 
+2: === 6. SEARCH ENGINE EDGE CASES ===
+2:   Search with empty pattern ... [32mOK[0m
+2:   Search with empty text ... [32mOK[0m
+2:   Invalid regex ... [32mOK[0m
+2:   Search with very long pattern ... [32mOK[0m
+2:   Replace in empty text ... [32mOK[0m
+2:   Extended mode — all escape sequences ... [32mOK[0m
+2: 
+2: === 7. LARGE FILE READER EDGE CASES ===
+2:   Open non-existent file ... [32mOK[0m
+2:   Open empty file ... [32mOK[0m
+2:   Read line beyond bounds ... [32mOK[0m
+2:   Close and access ... [32mOK[0m
+2: 
+2: === 8. DOCUMENT OPERATIONS ===
+2:   Save untitled document to valid path ... [32mOK[0m
+2:   Load then immediately save ... [32mOK[0m
+2:   Set encoding to every supported type ... [32mOK[0m
+2:   Set all line endings ... [32mOK[0m
+2:   Insert at every position ... [32mOK[0m
+2:   Remove at every position ... [32mOK[0m
+2:   Remove beyond text length ... [32mOK[0m
+2: 
+2: === 9. CHARSET DETECTION EDGE CASES ===
+2:   Detect empty data ... [32mOK[0m
+2:   Detect single byte ... [32mOK[0m
+2:   Detect all nulls ... [32mOK[0m
+2:   Detect random high bytes ... [32mOK[0m
+2:   Detect truncated UTF-8 ... [32mOK[0m
+2: 
+2: === 10. SCHEMA VALIDATION EDGE CASES ===
+2:   Validate empty text ... [32mOK[0m
+2:   Validate with no schema loaded ... [32mOK[0m
+2:   Load invalid schema JSON ... [32mOK[0m
+2:   Rule with invalid regex pattern ... [32mOK[0m
+2: 
+2: === 11. ENCODING EDGE CASES ===
+2:   Encode/decode empty string ... [32mOK[0m
+2:   Encode with unknown encoding name ... [32mOK[0m
+2:   Decode with unknown encoding name ... [32mOK[0m
+2: 
+2: === 12. MACRO RECORDER EDGE CASES ===
+2:   Stop without start ... [32mOK[0m
+2:   Playback with no recording ... [32mOK[0m
+2:   Save empty macro ... [32mOK[0m
+2:   Delete non-existent macro ... [32mOK[0m
+2:   Load non-existent macro ... [32mOK[0m
+2: 
+2: === 13. SETTINGS EDGE CASES ===
+2:   Set font size to extremes ... [32mOK[0m
+2:   Set tab width to extremes ... [32mOK[0m
+2:   Set empty font family ... [32mOK[0m
+2:   Set empty theme name ... [32mOK[0m
+2: 
+2: === 14. EDITOR — EXTREME CONTENT ===
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(windows-1256/CRLF)
+2:   Paste 100,000 characters ... This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-8/CR)
+2:   10,000 lines with bookmarks on each ... This plugin does not support propagateSizeHints()
+11: PASS   : TestT110SessionAutosave::noWriteBeforeEnabled()
+2: [32mOK[0m
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/CR) This plugin does not support propagateSizeHints()
+2:   Very long single line (1MB) ... This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-8-BOM/CR)
+2: [32mOK[0m
+27: QINFO  : TestS1Load::longLineJsonOpensAsLongLineView() load tests/100mb.json: 6594 ms (target 2500 ms)
+26: PASS   : TestS1Buffer::strictValidationMatchesLosslessDecode()
+26: PASS   : TestS1Buffer::byteEolPassesMatchQStringPath()
+26: PASS   : TestS1Buffer::byteEolPassesMatchDocumentLoad()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+27: PASS   : TestS1Load::longLineJsonOpensAsLongLineView()
+26: PASS   : TestS1Buffer::saveConversionsMatchTodaysEncode()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+26: PASS   : TestS1Buffer::slotEditingDuringSaveSignalsCannotDangle()
+26: PASS   : TestS1Buffer::modifiedTracksSavePointAcrossUndo()
+27: PASS   : TestS1Load::tierSelectionAtThresholdsAndBudget()
+26: PASS   : TestS1Buffer::programmaticSetTextOnReadOnlySucceeds()
+26: PASS   : TestS1Buffer::setTextThenUndoReadsClean()
+26: PASS   : TestS1Buffer::replaceContentKeepsCleanDocumentClean()
+26: PASS   : TestS1Buffer::cleanupTestCase()
+26: Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted, 15561ms
+26: ********* Finished testing of TestS1Buffer *********
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+28: QWARN  : TestS2Editor::longLineJsonEndReachable() This plugin does not support propagateSizeHints()
+ 1/35 Test #26: test_s1_buffer ...................   Passed   15.76 sec
+test 22
+      Start 22: test_t3_4_reload
+
+22: Test command: <repo>/asan/tests/regression/test_t3_4_reload
+22: Environment variables: 
+22:  QT_QPA_PLATFORM=offscreen
+22:  HOME=<repo>/asan/tests/regression/home-test_t3_4_reload
+22:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t3_4_reload/.config
+22:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t3_4_reload/.local/share
+22:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t3_4_reload/.cache
+22:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t3_4_reload/run
+22:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+22: Test timeout computed to be: 300
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE/CR)
+2:   Unicode stress — mixed scripts ... This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+22: ********* Start testing of TestT34Reload *********
+22: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+22: PASS   : TestT34Reload::initTestCase()
+2: [32mOK[0m
+2: 
+2: === 15. OPEN FILE + THEME SWITCH + CLOSE (THE CRASH COMBO) ===
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16LE-BOM/CR)
+2:   Open file, switch to Olive, close ... This plugin does not support propagateSizeHints()
+28: QINFO  : TestS2Editor::longLineJsonEndReachable() openFile tests/100mb.json to first paint: 6933 ms (target 2500 ms)
+28: QINFO  : TestS2Editor::longLineJsonEndReachable() SCI_DOCUMENTEND on tests/100mb.json: 0 ms (target 200 ms)
+28: PASS   : TestS2Editor::longLineJsonEndReachable()
+28: PASS   : TestS2Editor::typingUndoRedoPaste()
+28: PASS   : TestS2Editor::lineNumberMargin()
+28: PASS   : TestS2Editor::bookmarksAreMarkers()
+11: PASS   : TestT110SessionAutosave::unchangedStateDoesNotRewrite()
+2: This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::ownSaveShowsNoBar() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::ownSaveShowsNoBar() This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::ownSaveShowsNoBar() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE/CR)
+11: QWARN  : TestT110SessionAutosave::closeStopsAutosave() This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+11: PASS   : TestT110SessionAutosave::closeStopsAutosave()
+11: PASS   : TestT110SessionAutosave::cleanupTestCase()
+11: Totals: 10 passed, 0 failed, 0 skipped, 0 blacklisted, 16190ms
+11: ********* Finished testing of TestT110SessionAutosave *********
+27: QWARN  : TestS1Load::previewOverBudgetShowsPartNotice() This plugin does not support propagateSizeHints()
+27: QWARN  : TestS1Load::previewOverBudgetShowsPartNotice() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/CR) This plugin does not support propagateSizeHints()
+ 2/35 Test #11: test_t1_10_session_autosave ......   Passed   16.46 sec
+test 15
+      Start 15: test_t2_1_modified
+
+15: Test command: <repo>/asan/tests/regression/test_t2_1_modified
+15: Environment variables: 
+15:  QT_QPA_PLATFORM=offscreen
+15:  HOME=<repo>/asan/tests/regression/home-test_t2_1_modified
+15:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t2_1_modified/.config
+15:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t2_1_modified/.local/share
+15:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t2_1_modified/.cache
+15:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t2_1_modified/run
+15:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+15: Test timeout computed to be: 300
+2:   Open file, switch all themes, close ... This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-16BE-BOM/CR)
+27: QWARN  : TestS1Load::previewOverBudgetShowsPartNotice() This plugin does not support propagateSizeHints()
+27: PASS   : TestS1Load::previewOverBudgetShowsPartNotice()
+15: ********* Start testing of TestT21Modified *********
+15: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+27: PASS   : TestS1Load::reflowNeverSplitsCodePoint()
+15: PASS   : TestT21Modified::initTestCase()
+27: PASS   : TestS1Load::mediumIsEditableAndRoundTripsUtf16()
+27: PASS   : TestS1Load::invalidUtf8OpensThroughDecodePath()
+2: This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/CR) This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+15: QWARN  : TestT21Modified::editAfterRtlPassIsModified_latin() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(UTF-32LE-BOM/CR)
+15: QWARN  : TestT21Modified::editAfterRtlPassIsModified_latin() This plugin does not support propagateSizeHints()
+15: QWARN  : TestT21Modified::editAfterRtlPassIsModified_latin() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(windows-1252/CR)
+27: PASS   : TestS1Load::previewCutRespectsCodePoints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(Shift_JIS/CR)
+27: PASS   : TestS1Load::draftForLongLineOriginalGoesToNewTab()
+28: PASS   : TestS2Editor::gitGutterMarksAddedLine()
+27: PASS   : TestS1Load::utf16CapForcesPreview()
+27: PASS   : TestS1Load::cleanupTestCase()
+27: Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 17328ms
+27: ********* Finished testing of TestS1Load *********
+28: PASS   : TestS2Editor::lexerFolding()
+28: WARNING: TestS2Editor::wrapAndTabs() Keyboard event not accepted by receiving widget
+28: PASS   : TestS2Editor::wrapAndTabs()
+2:   Untitled with content, switch theme, close, verify save ... This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+28: PASS   : TestS2Editor::wordWrapLeavesLargeViewUnwrapped()
+28: PASS   : TestS2Editor::zoom()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+28: PASS   : TestS2Editor::goToLineAndColumn()
+28: PASS   : TestS2Editor::findWrapsBothWays()
+28: PASS   : TestS2Editor::markAllAndSelectedText()
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::columnSelectionAndEditor() Keyboard event not accepted by receiving widget
+28: PASS   : TestS2Editor::columnSelectionAndEditor()
+28: WARNING: TestS2Editor::multiCursor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::multiCursor() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::multiCursor() Keyboard event not accepted by receiving widget
+28: PASS   : TestS2Editor::multiCursor()
+28: QWARN  : TestS2Editor::diagnosticsAndCompletion() This plugin does not support raise()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(ISO-8859-6/CR)
+2: [32mOK[0m
+2: 
+2: === 16. SESSION SAVE/RESTORE STRESS ===
+22: PASS   : TestT34Reload::ownSaveShowsNoBar()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1256/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(windows-1256/CR) This plugin does not support propagateSizeHints()
+2:   Save and restore session with 10 tabs ... This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilently() This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilently() This plugin does not support propagateSizeHints()
+28: QWARN  : TestS2Editor::diagnosticsAndCompletion() This plugin does not support raise()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(windows-1256/CR)
+28: PASS   : TestS2Editor::diagnosticsAndCompletion()
+22: QWARN  : TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilently() This plugin does not support propagateSizeHints()
+28: PASS   : TestS2Editor::ctrlClickMovesCaret()
+28: PASS   : TestS2Editor::lineOperationsAndTransforms()
+28: PASS   : TestS2Editor::whitespaceEolIndentGuides()
+28: PASS   : TestS2Editor::bracketsAndIndent()
+28: PASS   : TestS2Editor::snippetExpandsOnTab()
+28: WARNING: TestS2Editor::macroPlayback() Keyboard event not accepted by receiving widget
+28: PASS   : TestS2Editor::macroPlayback()
+28: WARNING: TestS2Editor::readOnlyNavigates() Keyboard event not accepted by receiving widget
+28: WARNING: TestS2Editor::readOnlyNavigates() Keyboard event not accepted by receiving widget
+28: PASS   : TestS2Editor::readOnlyNavigates()
+ 3/35 Test #27: test_s1_load .....................   Passed   18.00 sec
+test 18
+      Start 18: test_t2_4_readonly
+
+18: Test command: <repo>/asan/tests/regression/test_t2_4_readonly
+18: Environment variables: 
+18:  QT_QPA_PLATFORM=offscreen
+18:  HOME=<repo>/asan/tests/regression/home-test_t2_4_readonly
+18:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t2_4_readonly/.config
+18:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t2_4_readonly/.local/share
+18:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t2_4_readonly/.cache
+18:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t2_4_readonly/run
+18:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+18: Test timeout computed to be: 300
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(empty) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(empty) This plugin does not support propagateSizeHints()
+18: ********* Start testing of TestT24ReadOnly *********
+18: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+18: PASS   : TestT24ReadOnly::initTestCase()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(empty)
+28: QWARN  : TestS2Editor::dropFileAndText() This plugin does not support propagateSizeHints()
+28: QWARN  : TestS2Editor::dropFileAndText() This plugin does not support propagateSizeHints()
+28: QWARN  : TestS2Editor::dropFileAndText() Scintilla: Assertion [false] failed at <repo>/third_party/scintilla/qt/ScintillaEditBase/ScintillaEditBase.cpp 317
+28: 
+28: QWARN  : TestS2Editor::dropFileAndText() Scintilla: Assertion [false] failed at <repo>/third_party/scintilla/qt/ScintillaEditBase/ScintillaEditBase.cpp 317
+28: 
+28: PASS   : TestS2Editor::dropFileAndText()
+28: PASS   : TestS2Editor::nppMembers()
+28: PASS   : TestS2Editor::facadePositions()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(no-newline) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(no-newline) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(no-newline)
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(U+00A0/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(U+00A0/LF) This plugin does not support propagateSizeHints()
+28: PASS   : TestS2Editor::printSmokeToPdf()
+28: PASS   : TestS2Editor::cleanupTestCase()
+28: Totals: 29 passed, 0 failed, 0 skipped, 0 blacklisted, 18505ms
+28: ********* Finished testing of TestS2Editor *********
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(U+00A0/LF)
+2: This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(U+2028/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(U+2028/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(U+2028/LF)
+22: QWARN  : TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilently() This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilently() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(lone-CR-terminated) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(lone-CR-terminated) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(lone-CR-terminated)
+ 4/35 Test #28: test_s2_editor ...................   Passed   19.20 sec
+test 30
+      Start 30: test_s3_lsp
+
+30: Test command: <repo>/asan/tests/regression/test_s3_lsp
+30: Environment variables: 
+30:  QT_QPA_PLATFORM=offscreen
+30:  HOME=<repo>/asan/tests/regression/home-test_s3_lsp
+30:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s3_lsp/.config
+30:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s3_lsp/.local/share
+30:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s3_lsp/.cache
+30:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s3_lsp/run
+30:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+30: Test timeout computed to be: 300
+30: ********* Start testing of TestS3Lsp *********
+30: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+30: PASS   : TestS3Lsp::initTestCase()
+30: PASS   : TestS3Lsp::trackerRecordsUtf16Ranges()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(lone-CR-only) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byDetectionMediumMode(lone-CR-only) This plugin does not support propagateSizeHints()
+15: PASS   : TestT21Modified::editAfterRtlPassIsModified_latin()
+2: [32mOK[0m
+2: 
+2: === 17. LSP CLIENT EDGE CASES ===
+2:   Create LSPClient with non-existent server ... [32mOK[0m
+2:   Send requests before initialization ... [32mOK[0m
+2:   Shutdown without initialize ... [32mOK[0m
+2: 
+2: === 18. CONCURRENT OPERATIONS ===
+23: PASS   : TestI1Roundtrip::byDetectionMediumMode(lone-CR-only)
+15: QWARN  : TestT21Modified::editAfterRtlPassIsModified_arabic() This plugin does not support propagateSizeHints()
+15: QWARN  : TestT21Modified::editAfterRtlPassIsModified_arabic() This plugin does not support propagateSizeHints()
+15: QWARN  : TestT21Modified::editAfterRtlPassIsModified_arabic() This plugin does not support propagateSizeHints()
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+30: WARNING: TestS3Lsp::shadowReplayThirtyEdits() Keyboard event not accepted by receiving widget
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+2:   Edit while search is active ... This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+30: PASS   : TestS3Lsp::shadowReplayThirtyEdits()
+30: PASS   : TestS3Lsp::didChangeParamsShape()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/LF)
+30: PASS   : TestS3Lsp::syncKindParsing()
+2:   Theme switch during text modification ... This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+2: This plugin does not support propagateSizeHints()
+2: [32mOK[0m
+2: 
+2: ============================================================
+2:   RESULTS: 70 passed, 0 crashed, 70 total
+2:   [32mNO CRASHES DETECTED[0m
+2: ============================================================
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/LF)
+22: QWARN  : TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilently() This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::externalChangeWithUnsavedEditsShowsBarAndNeverReloadsSilently()
+30: PASS   : TestS3Lsp::fullAndNoneSync()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/LF) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::backgroundTabGetsTheBarOnActivationAndReloadsItsEditor() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/LF) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::backgroundTabGetsTheBarOnActivationAndReloadsItsEditor() This plugin does not support propagateSizeHints()
+30: PASS   : TestS3Lsp::flushBeforeCompletionRequest()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/LF) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::backgroundTabGetsTheBarOnActivationAndReloadsItsEditor() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(windows-1252/LF)
+30: PASS   : TestS3Lsp::largeFileGetsNoTracker()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+ 5/35 Test  #2: crash_test .......................   Passed   20.65 sec
+test 4
+      Start  4: test_t1_1_save
+
+4: Test command: <repo>/asan/tests/regression/test_t1_1_save
+4: Environment variables: 
+4:  QT_QPA_PLATFORM=offscreen
+4:  HOME=<repo>/asan/tests/regression/home-test_t1_1_save
+4:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_1_save/.config
+4:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_1_save/.local/share
+4:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_1_save/.cache
+4:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_1_save/run
+4:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+4: Test timeout computed to be: 300
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/LF) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/LF)
+30: QWARN  : TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition() This plugin does not support propagateSizeHints()
+4: ********* Start testing of TestT11Save *********
+4: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+4: PASS   : TestT11Save::initTestCase()
+4: PASS   : TestT11Save::enospcLeavesOriginalIntact()
+4: PASS   : TestT11Save::readOnlyFileGivesIoError()
+4: PASS   : TestT11Save::readOnlyDirectoryOffersDirectWrite()
+4: PASS   : TestT11Save::hardLinkIsKept()
+4: PASS   : TestT11Save::symlinkAndModeKeptWithAtomicReplace()
+4: PASS   : TestT11Save::readOnlyDocumentRefusesSave()
+30: QWARN  : TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/LF)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/LF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(windows-1256/LF)
+30: QWARN  : TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition() This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+30: PASS   : TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CRLF)
+30: QWARN  : TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor() This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor() This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CRLF) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor() This plugin does not support raise()
+30: QWARN  : TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor() This plugin does not support raise()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CRLF)
+30: PASS   : TestS3Lsp::hoverAndCompletionShowOnlyInCurrentEditor()
+15: PASS   : TestT21Modified::editAfterRtlPassIsModified_arabic()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(no marker) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(no marker) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(no marker) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CRLF)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+30: PASS   : TestS3Lsp::cppServerStartsOnlyInsideProject(no marker)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CRLF) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_commands.json beside) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CRLF)
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_commands.json beside) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_commands.json beside) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+30: PASS   : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_commands.json beside)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CRLF) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::largeViewSelectAllAllocatesNothing() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CRLF)
+31: QWARN  : TestS4Views::largeViewSelectAllAllocatesNothing() This plugin does not support propagateSizeHints()
+18: WARNING: TestT24ReadOnly::partialView51MiBRefusesEdits() Keyboard event not accepted by receiving widget
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(marker in a parent) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::largeViewSelectAllAllocatesNothing() This plugin does not support propagateSizeHints()
+18: WARNING: TestT24ReadOnly::partialView51MiBRefusesEdits() Keyboard event not accepted by receiving widget
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(marker in a parent) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(marker in a parent) This plugin does not support propagateSizeHints()
+31: QINFO  : TestS4Views::largeViewSelectAllAllocatesNothing() Select All + status update: peak RSS +824 KiB
+31: PASS   : TestS4Views::largeViewSelectAllAllocatesNothing()
+22: QWARN  : TestT34Reload::backgroundTabGetsTheBarOnActivationAndReloadsItsEditor() This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::backgroundTabGetsTheBarOnActivationAndReloadsItsEditor()
+18: PASS   : TestT24ReadOnly::partialView51MiBRefusesEdits()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CRLF) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CRLF)
+30: PASS   : TestS3Lsp::cppServerStartsOnlyInsideProject(marker in a parent)
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeEmptyLines) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeEmptyLines) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(removeEmptyLines)
+31: QWARN  : TestS4Views::notificationBarFitsItsText() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::notificationBarFitsItsText() This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::notificationBarFitsItsText() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt beside) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeEmptyLinesWithBlanks) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeEmptyLinesWithBlanks) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::notificationBarFitsItsText()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(removeEmptyLinesWithBlanks)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(UTF-16LE/CR)
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt beside) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt beside) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeConsecutiveDuplicateLines) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeConsecutiveDuplicateLines) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(removeConsecutiveDuplicateLines)
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(1 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(1 phrases) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(1 phrases) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::longNoticeWrapsWithoutWideningWindow(1 phrases)
+30: PASS   : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt beside)
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(trimLeadingWhitespace) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(trimLeadingWhitespace) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(trimLeadingWhitespace)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(UTF-16BE/CR)
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_commands.json in a parent) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(trimLeadingAndTrailing) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(trimLeadingAndTrailing) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(trimLeadingAndTrailing)
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_commands.json in a parent) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_commands.json in a parent) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(4 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(4 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(4 phrases) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CR) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::longNoticeWrapsWithoutWideningWindow(4 phrases)
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(eolToSpace) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(eolToSpace) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(eolToSpace)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CR) This plugin does not support propagateSizeHints()
+30: PASS   : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_commands.json in a parent)
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(windows-1252/CR)
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeUnnecessaryBlanks) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(removeUnnecessaryBlanks) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(8 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(8 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(8 phrases) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(removeUnnecessaryBlanks)
+31: PASS   : TestS4Views::longNoticeWrapsWithoutWideningWindow(8 phrases)
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_flags.txt is no marker) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(tabToSpace) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(tabToSpace) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_flags.txt is no marker) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CR) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_flags.txt is no marker) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(tabToSpace)
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(Shift_JIS/CR)
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(20 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(20 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(20 phrases) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::longNoticeWrapsWithoutWideningWindow(20 phrases)
+30: PASS   : TestS3Lsp::cppServerStartsOnlyInsideProject(build/compile_flags.txt is no marker)
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(spaceToTabAll) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(spaceToTabAll) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(spaceToTabAll)
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+15: PASS   : TestT21Modified::rtlPassLeavesLatinBlocksAlone()
+15: PASS   : TestT21Modified::cleanupTestCase()
+15: Totals: 5 passed, 0 failed, 0 skipped, 0 blacklisted, 7942ms
+15: ********* Finished testing of TestT21Modified *********
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CR) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(ISO-8859-6/CR)
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt is a directory) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(spaceToTabLeading) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::textCommandsKeepNoBreakSpace(spaceToTabLeading) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::textCommandsKeepNoBreakSpace(spaceToTabLeading)
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(40 phrases) This plugin does not support propagateSizeHints()
+ 6/35 Test #15: test_t2_1_modified ...............   Passed    8.16 sec
+test 10
+      Start 10: test_t1_7_watch
+
+10: Test command: <repo>/asan/tests/regression/test_t1_7_watch
+10: Environment variables: 
+10:  QT_QPA_PLATFORM=offscreen
+10:  HOME=<repo>/asan/tests/regression/home-test_t1_7_watch
+10:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_7_watch/.config
+10:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_7_watch/.local/share
+10:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_7_watch/.cache
+10:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_7_watch/run
+10:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+10: Test timeout computed to be: 300
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(40 phrases) This plugin does not support propagateSizeHints()
+31: QWARN  : TestS4Views::longNoticeWrapsWithoutWideningWindow(40 phrases) This plugin does not support propagateSizeHints()
+31: PASS   : TestS4Views::longNoticeWrapsWithoutWideningWindow(40 phrases)
+31: PASS   : TestS4Views::cleanupTestCase()
+31: Totals: 24 passed, 0 failed, 0 skipped, 0 blacklisted, 24548ms
+31: ********* Finished testing of TestS4Views *********
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt is a directory) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt is a directory) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CR) This plugin does not support propagateSizeHints()
+10: ********* Start testing of TestT17Watch *********
+10: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+10: PASS   : TestT17Watch::initTestCase()
+10: PASS   : TestT17Watch::savedSignalCarriesWrittenBytes()
+18: WARNING: TestT24ReadOnly::partialViewMinified21MiBRefusesEdits() Keyboard event not accepted by receiving widget
+22: QWARN  : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(lossy decode) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(lossy decode) This plugin does not support propagateSizeHints()
+18: WARNING: TestT24ReadOnly::partialViewMinified21MiBRefusesEdits() Keyboard event not accepted by receiving widget
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CR) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CR) This plugin does not support propagateSizeHints()
+18: PASS   : TestT24ReadOnly::partialViewMinified21MiBRefusesEdits()
+22: QWARN  : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(lossy decode) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CR) This plugin does not support propagateSizeHints()
+18: WARNING: TestT24ReadOnly::readOnlyAfterBindingRefusesEdits() Keyboard event not accepted by receiving widget
+18: WARNING: TestT24ReadOnly::readOnlyAfterBindingRefusesEdits() Keyboard event not accepted by receiving widget
+18: PASS   : TestT24ReadOnly::readOnlyAfterBindingRefusesEdits()
+18: PASS   : TestT24ReadOnly::cleanupTestCase()
+18: Totals: 5 passed, 0 failed, 0 skipped, 0 blacklisted, 6731ms
+18: ********* Finished testing of TestT24ReadOnly *********
+23: QWARN  : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CR) This plugin does not support propagateSizeHints()
+30: PASS   : TestS3Lsp::cppServerStartsOnlyInsideProject(compile_flags.txt is a directory)
+22: PASS   : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(lossy decode)
+23: PASS   : TestI1Roundtrip::byReopenWithEncoding(windows-1256/CR)
+ 7/35 Test #18: test_t2_4_readonly ...............   Passed    6.94 sec
+test 8
+      Start  8: test_t1_5_cache
+
+8: Test command: <repo>/asan/tests/regression/test_t1_5_cache
+8: Environment variables: 
+8:  QT_QPA_PLATFORM=offscreen
+8:  HOME=<repo>/asan/tests/regression/home-test_t1_5_cache
+8:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_5_cache/.config
+8:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_5_cache/.local/share
+8:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_5_cache/.cache
+8:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_5_cache/run
+8:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+8: Test timeout computed to be: 300
+22: QWARN  : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(no write permission) This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(no write permission) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::serverWithoutMarkersStartsAnywhere() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(CRLF-majority) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(CRLF-majority) This plugin does not support propagateSizeHints()
+8: ********* Start testing of TestT15Cache *********
+8: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+8: PASS   : TestT15Cache::initTestCase()
+22: QWARN  : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(no write permission) This plugin does not support propagateSizeHints()
+22: PASS   : TestT34Reload::conversionsRefusedOnReadOnlyDocuments(no write permission)
+30: QWARN  : TestS3Lsp::serverWithoutMarkersStartsAnywhere() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(CRLF-majority) This plugin does not support propagateSizeHints()
+30: QWARN  : TestS3Lsp::serverWithoutMarkersStartsAnywhere() This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(CRLF-majority)
+22: QWARN  : TestT34Reload::saveAsDefaultsToARestoredDraftsOriginalPath() This plugin does not support propagateSizeHints()
+22: QWARN  : TestT34Reload::saveAsDefaultsToARestoredDraftsOriginalPath() This plugin does not support propagateSizeHints()
+30: PASS   : TestS3Lsp::serverWithoutMarkersStartsAnywhere()
+30: PASS   : TestS3Lsp::cleanupTestCase()
+30: Totals: 19 passed, 0 failed, 0 skipped, 0 blacklisted, 5991ms
+30: ********* Finished testing of TestS3Lsp *********
+22: QWARN  : TestT34Reload::saveAsDefaultsToARestoredDraftsOriginalPath() This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(LF-majority) This plugin does not support propagateSizeHints()
+23: QWARN  : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(LF-majority) This plugin does not support propagateSizeHints()
+8: PASS   : TestT15Cache::recoveryTable(unsaved only)
+4: PASS   : TestT11Save::partialViewOver50MbRefusesSaveAndConversion()
+22: PASS   : TestT34Reload::saveAsDefaultsToARestoredDraftsOriginalPath()
+22: PASS   : TestT34Reload::cleanupTestCase()
+22: Totals: 18 passed, 0 failed, 0 skipped, 0 blacklisted, 9508ms
+22: ********* Finished testing of TestT34Reload *********
+23: QWARN  : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(LF-majority) This plugin does not support propagateSizeHints()
+23: PASS   : TestI1Roundtrip::mixedLineEndingsNormaliseToMajorityWithNotice(LF-majority)
+23: PASS   : TestI1Roundtrip::cleanupTestCase()
+23: Totals: 100 passed, 0 failed, 0 skipped, 0 blacklisted, 25311ms
+23: ********* Finished testing of TestI1Roundtrip *********
+8: PASS   : TestT15Cache::recoveryTable(incomplete write)
+ 8/35 Test #30: test_s3_lsp ......................   Passed    6.35 sec
+test 21
+      Start 21: test_t3_3_encoding_ui
+
+21: Test command: <repo>/asan/tests/regression/test_t3_3_encoding_ui
+21: Environment variables: 
+21:  QT_QPA_PLATFORM=offscreen
+21:  HOME=<repo>/asan/tests/regression/home-test_t3_3_encoding_ui
+21:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t3_3_encoding_ui/.config
+21:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t3_3_encoding_ui/.local/share
+21:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t3_3_encoding_ui/.cache
+21:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t3_3_encoding_ui/run
+21:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+21: Test timeout computed to be: 300
+ 9/35 Test #31: test_s4_views ....................   Passed   25.57 sec
+test 24
+      Start 24: test_npp_qw1
+
+24: Test command: <repo>/asan/tests/regression/test_npp_qw1
+24: Environment variables: 
+24:  QT_QPA_PLATFORM=offscreen
+24:  HOME=<repo>/asan/tests/regression/home-test_npp_qw1
+24:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_npp_qw1/.config
+24:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_npp_qw1/.local/share
+24:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_npp_qw1/.cache
+24:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_npp_qw1/run
+24:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+24: Test timeout computed to be: 300
+8: PASS   : TestT15Cache::recoveryTable(delete not finished)
+10/35 Test #22: test_t3_4_reload .................   Passed    9.86 sec
+test 13
+      Start 13: test_t1_11b_drafts
+
+13: Test command: <repo>/asan/tests/regression/test_t1_11b_drafts
+13: Environment variables: 
+13:  QT_QPA_PLATFORM=offscreen
+13:  HOME=<repo>/asan/tests/regression/home-test_t1_11b_drafts
+13:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_11b_drafts/.config
+13:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_11b_drafts/.local/share
+13:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_11b_drafts/.cache
+13:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_11b_drafts/run
+13:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+13: Test timeout computed to be: 300
+21: ********* Start testing of TestT33EncodingUi *********
+21: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+21: PASS   : TestT33EncodingUi::initTestCase()
+24: ********* Start testing of TestNppQw1 *********
+24: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+24: PASS   : TestNppQw1::initTestCase()
+24: PASS   : TestNppQw1::splitEmpty()
+24: PASS   : TestNppQw1::splitKeepsTrailingEol()
+24: PASS   : TestNppQw1::splitCrlf()
+24: PASS   : TestNppQw1::splitMixedUsesFirstEol()
+24: PASS   : TestNppQw1::splitOnlyEol()
+24: PASS   : TestNppQw1::removeEmptyLines(empty)
+24: PASS   : TestNppQw1::removeEmptyLines(keeps blanks)
+24: PASS   : TestNppQw1::removeEmptyLines(trailing eol kept)
+24: PASS   : TestNppQw1::removeEmptyLines(crlf)
+24: PASS   : TestNppQw1::removeEmptyLines(all empty)
+24: PASS   : TestNppQw1::removeEmptyLines(arabic)
+24: PASS   : TestNppQw1::removeBlankLines(empty)
+24: PASS   : TestNppQw1::removeBlankLines(blanks)
+24: PASS   : TestNppQw1::removeBlankLines(no trailing eol)
+24: PASS   : TestNppQw1::removeBlankLines(mixed eol)
+24: PASS   : TestNppQw1::removeConsecutiveDuplicates(empty)
+24: PASS   : TestNppQw1::removeConsecutiveDuplicates(runs)
+24: PASS   : TestNppQw1::removeConsecutiveDuplicates(case matters)
+24: PASS   : TestNppQw1::removeConsecutiveDuplicates(trailing eol)
+24: PASS   : TestNppQw1::removeConsecutiveDuplicates(empty runs)
+24: PASS   : TestNppQw1::trims(empty)
+24: PASS   : TestNppQw1::trims(lines)
+24: PASS   : TestNppQw1::trims(crlf)
+24: PASS   : TestNppQw1::trims(nbsp kept)
+24: PASS   : TestNppQw1::eolToSpace(empty)
+24: PASS   : TestNppQw1::eolToSpace(lines)
+24: PASS   : TestNppQw1::eolToSpace(trailing eol kept)
+24: PASS   : TestNppQw1::eolToSpace(crlf)
+24: PASS   : TestNppQw1::eolToSpace(mixed)
+24: PASS   : TestNppQw1::properCase(empty)
+24: PASS   : TestNppQw1::properCase(words)
+24: PASS   : TestNppQw1::properCase(apostrophe)
+24: PASS   : TestNppQw1::properCase(digit prefix)
+24: PASS   : TestNppQw1::properCase(separators)
+24: PASS   : TestNppQw1::properCase(lines crlf)
+24: PASS   : TestNppQw1::properCase(accents)
+24: PASS   : TestNppQw1::properCase(arabic)
+24: PASS   : TestNppQw1::properCase(non-bmp)
+24: PASS   : TestNppQw1::sentenceCase(empty)
+24: PASS   : TestNppQw1::sentenceCase(punctuation)
+24: PASS   : TestNppQw1::sentenceCase(single newline continues)
+24: PASS   : TestNppQw1::sentenceCase(blank line starts)
+24: PASS   : TestNppQw1::sentenceCase(crlf blank line)
+24: PASS   : TestNppQw1::sentenceCase(cr blank line)
+24: PASS   : TestNppQw1::sentenceCase(digit first)
+24: PASS   : TestNppQw1::sentenceCase(arabic)
+24: PASS   : TestNppQw1::invertCase()
+24: PASS   : TestNppQw1::randomCase()
+24: PASS   : TestNppQw1::sortLexicographic(empty)
+24: PASS   : TestNppQw1::sortLexicographic(case sensitive)
+24: PASS   : TestNppQw1::sortLexicographic(ignoring case)
+24: PASS   : TestNppQw1::sortLexicographic(stable ties)
+24: PASS   : TestNppQw1::sortLexicographic(trailing eol stays last)
+24: PASS   : TestNppQw1::sortLexicographic(no trailing eol)
+24: PASS   : TestNppQw1::sortLexicographic(crlf)
+24: PASS   : TestNppQw1::sortLocale()
+24: PASS   : TestNppQw1::sortIntegers(empty)
+24: PASS   : TestNppQw1::sortIntegers(mixed)
+24: PASS   : TestNppQw1::sortIntegers(huge)
+24: PASS   : TestNppQw1::sortIntegers(zeros and signs)
+24: PASS   : TestNppQw1::sortIntegers(indent and crlf)
+24: PASS   : TestNppQw1::sortDecimals()
+24: PASS   : TestNppQw1::sortByLength()
+24: PASS   : TestNppQw1::reverseAndShuffle()
+24: PASS   : TestNppQw1::tabsToSpaces(empty)
+24: PASS   : TestNppQw1::tabsToSpaces(tab stops)
+24: PASS   : TestNppQw1::tabsToSpaces(trailing)
+24: PASS   : TestNppQw1::tabsToSpaces(arabic)
+24: PASS   : TestNppQw1::tabsToSpaces(crlf)
+24: PASS   : TestNppQw1::spacesToTabs(empty)
+24: PASS   : TestNppQw1::spacesToTabs(indent)
+24: PASS   : TestNppQw1::spacesToTabs(inner run)
+24: PASS   : TestNppQw1::spacesToTabs(single space)
+24: PASS   : TestNppQw1::spacesToTabs(partial)
+24: PASS   : TestNppQw1::spacesToTabs(leading only)
+24: PASS   : TestNppQw1::spacesToTabs(spaces before tab)
+24: PASS   : TestNppQw1::spacesToTabs(crlf)
+13: ********* Start testing of TestT111bDrafts *********
+13: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+13: PASS   : TestT111bDrafts::initTestCase()
+8: PASS   : TestT15Cache::recoveryTable(crash between renames)
+24: PASS   : TestNppQw1::editorInsertBlankLine()
+24: PASS   : TestNppQw1::commentLines(empty single line)
+24: PASS   : TestNppQw1::commentLines(indent kept)
+24: PASS   : TestNppQw1::commentLines(blank lines skipped)
+24: PASS   : TestNppQw1::commentLines(crlf)
+24: PASS   : TestNppQw1::commentLines(arabic)
+24: PASS   : TestNppQw1::uncommentLines()
+24: PASS   : TestNppQw1::commentLinesBlockFallback()
+24: PASS   : TestNppQw1::blockComment(words)
+24: PASS   : TestNppQw1::blockComment(whitespace outside)
+24: PASS   : TestNppQw1::blockComment(crlf inside)
+24: PASS   : TestNppQw1::blockComment(arabic)
+24: PASS   : TestNppQw1::blockUncommentEdges()
+24: PASS   : TestNppQw1::indentLines(empty)
+24: PASS   : TestNppQw1::indentLines(lines)
+24: PASS   : TestNppQw1::indentLines(to previous stop)
+24: PASS   : TestNppQw1::indentLines(empty lines skipped)
+24: PASS   : TestNppQw1::indentLines(crlf)
+11/35 Test #23: test_i1_roundtrip ................   Passed   25.79 sec
+test 3
+      Start  3: tst_markdown
+
+3: Test command: <repo>/asan/tests/feature/tst_markdown
+3: Environment variables: 
+3:  QT_QPA_PLATFORM=offscreen
+3:  HOME=<repo>/asan/tests/feature/home
+3:  XDG_CONFIG_HOME=<repo>/asan/tests/feature/home/.config
+3:  XDG_DATA_HOME=<repo>/asan/tests/feature/home/.local/share
+3:  XDG_CACHE_HOME=<repo>/asan/tests/feature/home/.cache
+3: Test timeout computed to be: 120
+24: PASS   : TestNppQw1::editorCommentSyntaxFromLanguage()
+24: PASS   : TestNppQw1::formatDateTime()
+3: ********* Start testing of TestMarkdown *********
+3: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+3: PASS   : TestMarkdown::initTestCase()
+3: PASS   : TestMarkdown::parsesAtxAndSetextHeadings()
+3: PASS   : TestMarkdown::ignoresHeadingsInFencedCode()
+3: PASS   : TestMarkdown::stripsInlineMarkupFromTitles()
+8: PASS   : TestT15Cache::recoveryTable(v1.0.0 tmp leftover)
+21: QWARN  : TestT33EncodingUi::ucs2ItemsWriteABom() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::ucs2ItemsWriteABom() This plugin does not support propagateSizeHints()
+3: PASS   : TestMarkdown::outlineNestsByLevel()
+3: PASS   : TestMarkdown::previewRendersGithubTables()
+3: PASS   : TestMarkdown::previewBlocksRemoteImages()
+3: PASS   : TestMarkdown::previewStylesInlineCode()
+24: QWARN  : TestNppQw1::copyPathsAndInsertDateTime() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::ucs2ItemsWriteABom()
+13: QWARN  : TestT111bDrafts::quitCancelledWhenDraftsCannotBeStored() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::quitCancelledWhenDraftsCannotBeStored() This plugin does not support propagateSizeHints()
+3: PASS   : TestMarkdown::previewScrollsToHeading()
+13: QWARN  : TestT111bDrafts::quitCancelledWhenDraftsCannotBeStored() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::copyPathsAndInsertDateTime()
+24: PASS   : TestNppQw1::hashes()
+24: PASS   : TestNppQw1::hashFileReadsBytes()
+24: PASS   : TestNppQw1::base64()
+24: PASS   : TestNppQw1::urlCoding()
+24: PASS   : TestNppQw1::hexCoding()
+13: PASS   : TestT111bDrafts::quitCancelledWhenDraftsCannotBeStored()
+8: PASS   : TestT15Cache::recoveryTable(tmp merged into unsaved)
+21: QWARN  : TestT33EncodingUi::convertToAnsiWithArabicPromptsAndWritesNothingOnCancel() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::convertToAnsiWithArabicPromptsAndWritesNothingOnCancel() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::hashDialogShowsDocumentDigest() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::hashDialogShowsDocumentDigest() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::hashDialogShowsDocumentDigest() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::convertToAnsiWithArabicPromptsAndWritesNothingOnCancel() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::quitCancelledBeforeAutosaveLeavesTimersStopped() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::quitCancelledBeforeAutosaveLeavesTimersStopped() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::hashDialogShowsDocumentDigest()
+21: QWARN  : TestT33EncodingUi::convertToAnsiWithArabicPromptsAndWritesNothingOnCancel() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::quitCancelledBeforeAutosaveLeavesTimersStopped() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::convertToAnsiWithArabicPromptsAndWritesNothingOnCancel()
+13: PASS   : TestT111bDrafts::quitCancelledBeforeAutosaveLeavesTimersStopped()
+3: QWARN  : TestMarkdown::cycleSourceSideRenderedSource() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::cycleSourceSideRenderedSource() This plugin does not support propagateSizeHints()
+8: PASS   : TestT15Cache::unreadableOriginalLandsInNewTab()
+3: PASS   : TestMarkdown::cycleSourceSideRenderedSource()
+24: QWARN  : TestNppQw1::invalidDecodeLeavesTextUnchanged() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::invalidDecodeLeavesTextUnchanged() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::invalidDecodeLeavesTextUnchanged()
+24: PASS   : TestNppQw1::matchingBrace()
+24: PASS   : TestNppQw1::bookmarkedLineFunctions()
+21: QWARN  : TestT33EncodingUi::convertReplaceIsOneUndoableEditThatSaves() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::convertReplaceIsOneUndoableEditThatSaves() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::quitConfirmedDiscardsWhenDraftsCannotBeStored() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::quitConfirmedDiscardsWhenDraftsCannotBeStored() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::quitConfirmedDiscardsWhenDraftsCannotBeStored() This plugin does not support propagateSizeHints()
+13: PASS   : TestT111bDrafts::quitConfirmedDiscardsWhenDraftsCannotBeStored()
+21: QWARN  : TestT33EncodingUi::convertReplaceIsOneUndoableEditThatSaves() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::convertReplaceIsOneUndoableEditThatSaves() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::cycleIsNoOpForNonMarkdown() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::convertReplaceIsOneUndoableEditThatSaves()
+3: PASS   : TestMarkdown::cycleIsNoOpForNonMarkdown()
+24: QWARN  : TestNppQw1::selectAndFindNextUsesWordUnderCursor() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::selectAndFindNextUsesWordUnderCursor()
+8: PASS   : TestT15Cache::corruptEntrySurvivesNextWrite()
+13: QWARN  : TestT111bDrafts::nothingAtRiskQuitsWithoutPrompt() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::nothingAtRiskQuitsWithoutPrompt() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::outlineFollowsMarkdownTabsOnly() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::outlineFollowsMarkdownTabsOnly() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::selectAllBetweenMatchingBraces() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::selectAllBetweenMatchingBraces()
+21: QWARN  : TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::outlineFollowsMarkdownTabsOnly() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen() This plugin does not support propagateSizeHints()
+3: PASS   : TestMarkdown::outlineFollowsMarkdownTabsOnly()
+21: PASS   : TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen()
+8: PASS   : TestT15Cache::restoredDraftStaysModifiedAfterTypeAndUndo()
+13: PASS   : TestT111bDrafts::nothingAtRiskQuitsWithoutPrompt()
+24: QWARN  : TestNppQw1::bookmarkLineOperations() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::bookmarkLineOperations()
+3: QWARN  : TestMarkdown::outlineClickGoesToHeadingLine() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingFromMenuRecoversWindows1252() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::outlineClickGoesToHeadingLine() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingFromMenuRecoversWindows1252() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingFromMenuRecoversWindows1252() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingFromMenuRecoversWindows1252() This plugin does not support propagateSizeHints()
+3: PASS   : TestMarkdown::outlineClickGoesToHeadingLine()
+13: QWARN  : TestT111bDrafts::periodicFailureNotifiesOncePerFailureRun() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::periodicFailureNotifiesOncePerFailureRun() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingFromMenuRecoversWindows1252() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingFromMenuRecoversWindows1252() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::replaceAndCountInSelection() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::reopenWithEncodingFromMenuRecoversWindows1252()
+8: PASS   : TestT15Cache::cachedEncodingAndLineEndingAppliedOnRestore()
+13: QWARN  : TestT111bDrafts::periodicFailureNotifiesOncePerFailureRun() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::replaceAndCountInSelection() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::replaceAndCountInSelection() This plugin does not support raise()
+24: PASS   : TestNppQw1::replaceAndCountInSelection()
+10: PASS   : TestT17Watch::ownSaveEmitsNoExternalModification()
+13: QWARN  : TestT111bDrafts::periodicFailureNotifiesOncePerFailureRun() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::escapeLeavesRenderedMode() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::escapeLeavesRenderedMode() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingRecoversMisdetectedWindows1256() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingRecoversMisdetectedWindows1256() This plugin does not support propagateSizeHints()
+3: PASS   : TestMarkdown::escapeLeavesRenderedMode()
+24: QWARN  : TestNppQw1::markInSelection() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::markInSelection() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::markInSelection() This plugin does not support raise()
+24: PASS   : TestNppQw1::markInSelection()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingRecoversMisdetectedWindows1256() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingRecoversMisdetectedWindows1256() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingRecoversMisdetectedWindows1256() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::reopenWithEncodingRecoversMisdetectedWindows1256() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::reopenWithEncodingRecoversMisdetectedWindows1256()
+8: PASS   : TestT15Cache::pane2UntitledDraftCachedOnQuit()
+13: QWARN  : TestT111bDrafts::periodicFailureNotifiesOncePerFailureRun() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::livePreviewUpdatesWhileTyping() This plugin does not support propagateSizeHints()
+3: QWARN  : TestMarkdown::livePreviewUpdatesWhileTyping() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::periodicFailureNotifiesOncePerFailureRun() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::replaceAllInAllOpenedDocuments() This plugin does not support propagateSizeHints()
+13: PASS   : TestT111bDrafts::periodicFailureNotifiesOncePerFailureRun()
+3: QWARN  : TestMarkdown::livePreviewUpdatesWhileTyping() This plugin does not support propagateSizeHints()
+4: PASS   : TestT11Save::minifiedOver20MbRefusesSave()
+4: PASS   : TestT11Save::cleanupTestCase()
+4: Totals: 10 passed, 0 failed, 0 skipped, 0 blacklisted, 6387ms
+4: ********* Finished testing of TestT11Save *********
+21: QWARN  : TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::replaceAllInAllOpenedDocuments() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::replaceAllInAllOpenedDocuments() This plugin does not support raise()
+24: PASS   : TestNppQw1::replaceAllInAllOpenedDocuments()
+24: PASS   : TestNppQw1::characterSetsAreAvailableAndGrouped()
+21: QWARN  : TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8() This plugin does not support propagateSizeHints()
+13: QWARN  : TestT111bDrafts::saveDuringRestoreModalKeepsEveryDraft() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8()
+12/35 Test  #4: test_t1_1_save ...................   Passed    6.63 sec
+test 20
+      Start 20: test_t3_2_save_ui
+
+20: Test command: <repo>/asan/tests/regression/test_t3_2_save_ui
+20: Environment variables: 
+20:  QT_QPA_PLATFORM=offscreen
+20:  HOME=<repo>/asan/tests/regression/home-test_t3_2_save_ui
+20:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t3_2_save_ui/.config
+20:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t3_2_save_ui/.local/share
+20:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t3_2_save_ui/.cache
+20:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t3_2_save_ui/run
+20:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+20: Test timeout computed to be: 300
+8: PASS   : TestT15Cache::sessionSaveIncludesPane2Files()
+24: QWARN  : TestNppQw1::characterSetReopensTheFile() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::characterSetReopensTheFile() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::characterSetReopensTheFile()
+24: PASS   : TestNppQw1::normalizeNppArguments()
+24: PASS   : TestNppQw1::parseLaunchRequest(npp syntax)
+24: PASS   : TestNppQw1::parseLaunchRequest(long syntax)
+24: PASS   : TestNppQw1::parseLaunchRequest(existing goto)
+24: PASS   : TestNppQw1::parseLaunchRequest(short with space)
+24: PASS   : TestNppQw1::parseLaunchRequest(invalid values)
+24: PASS   : TestNppQw1::resolveLanguageName()
+13: PASS   : TestT111bDrafts::saveDuringRestoreModalKeepsEveryDraft()
+20: ********* Start testing of TestT32SaveUi *********
+20: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+20: PASS   : TestT32SaveUi::initTestCase()
+21: QWARN  : TestT33EncodingUi::mixedEndingNoticeShownOncePerDocument() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::mixedEndingNoticeShownOncePerDocument() This plugin does not support propagateSizeHints()
+3: PASS   : TestMarkdown::livePreviewUpdatesWhileTyping()
+3: PASS   : TestMarkdown::cleanupTestCase()
+3: Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted, 1554ms
+3: ********* Finished testing of TestMarkdown *********
+21: QWARN  : TestT33EncodingUi::mixedEndingNoticeShownOncePerDocument() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::mixedEndingNoticeShownOncePerDocument()
+13: PASS   : TestT111bDrafts::draftTimerStartsOnlyWithAutosave()
+24: QWARN  : TestNppQw1::applyOpenOptions() This plugin does not support propagateSizeHints()
+10: PASS   : TestT17Watch::externalWriteAfterOwnSaveIsReported()
+24: PASS   : TestNppQw1::applyOpenOptions()
+13/35 Test  #3: tst_markdown .....................   Passed    1.81 sec
+test 29
+      Start 29: test_s2_highlight
+
+29: Test command: <repo>/asan/tests/regression/test_s2_highlight
+29: Environment variables: 
+29:  QT_QPA_PLATFORM=offscreen
+29:  HOME=<repo>/asan/tests/regression/home-test_s2_highlight
+29:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s2_highlight/.config
+29:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s2_highlight/.local/share
+29:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s2_highlight/.cache
+29:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s2_highlight/run
+29:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+29: Test timeout computed to be: 300
+24: PASS   : TestNppQw1::forwardCarriesOpenOptions()
+21: QWARN  : TestT33EncodingUi::replaceAllKeepsNoBreakSpaceAndLineSeparator() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::replaceAllKeepsNoBreakSpaceAndLineSeparator() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::failedSaveStaysModifiedAfterTypeAndUndo() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::failedSaveStaysModifiedAfterTypeAndUndo() This plugin does not support propagateSizeHints()
+29: ********* Start testing of TestS2Highlight *********
+29: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+29: PASS   : TestS2Highlight::initTestCase()
+21: QWARN  : TestT33EncodingUi::replaceAllKeepsNoBreakSpaceAndLineSeparator() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::replaceAllKeepsNoBreakSpaceAndLineSeparator() This plugin does not support raise()
+20: QWARN  : TestT32SaveUi::failedSaveStaysModifiedAfterTypeAndUndo() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::failedSaveStaysModifiedAfterTypeAndUndo() This plugin does not support propagateSizeHints()
+21: PASS   : TestT33EncodingUi::replaceAllKeepsNoBreakSpaceAndLineSeparator()
+20: PASS   : TestT32SaveUi::failedSaveStaysModifiedAfterTypeAndUndo()
+13: PASS   : TestT111bDrafts::draftForReadOnlyFileGoesToNewTab()
+13: PASS   : TestT111bDrafts::cleanupTestCase()
+13: Totals: 10 passed, 0 failed, 0 skipped, 0 blacklisted, 2007ms
+13: ********* Finished testing of TestT111bDrafts *********
+24: QWARN  : TestNppQw1::shortcutsReachActionsFromTheEditor() This plugin does not support propagateSizeHints()
+24: QWARN  : TestNppQw1::shortcutsReachActionsFromTheEditor() This plugin does not support propagateSizeHints()
+24: PASS   : TestNppQw1::shortcutsReachActionsFromTheEditor()
+24: PASS   : TestNppQw1::editorTransformIsOneUndoStep()
+24: PASS   : TestNppQw1::editorLineScopeUsesSelectedLines()
+24: PASS   : TestNppQw1::editorNoChangeIsNotAnEdit()
+24: PASS   : TestNppQw1::editorReadOnlyRefuses()
+24: PASS   : TestNppQw1::editorSelectionScopeNeedsSelection()
+24: PASS   : TestNppQw1::cleanupTestCase()
+24: Totals: 132 passed, 0 failed, 0 skipped, 0 blacklisted, 2150ms
+24: ********* Finished testing of TestNppQw1 *********
+20: QWARN  : TestT32SaveUi::readOnlyDirectoryOffersDirectWriteAndSavesOnConfirm() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::readOnlyDirectoryOffersDirectWriteAndSavesOnConfirm() This plugin does not support propagateSizeHints()
+8: QINFO  : TestT15Cache::writerKeepsUnrestoredEntriesWithoutTransientDirs() cache write with 10 drafts: 13 ms
+21: QWARN  : TestT33EncodingUi::encodingMenuAndStatusBarUseTheTableNames() This plugin does not support propagateSizeHints()
+21: QWARN  : TestT33EncodingUi::encodingMenuAndStatusBarUseTheTableNames() This plugin does not support propagateSizeHints()
+8: PASS   : TestT15Cache::writerKeepsUnrestoredEntriesWithoutTransientDirs()
+14/35 Test #13: test_t1_11b_drafts ...............   Passed    2.28 sec
+test 19
+      Start 19: test_t3_1_split
+
+19: Test command: <repo>/asan/tests/regression/test_t3_1_split
+19: Environment variables: 
+19:  QT_QPA_PLATFORM=offscreen
+19:  HOME=<repo>/asan/tests/regression/home-test_t3_1_split
+19:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t3_1_split/.config
+19:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t3_1_split/.local/share
+19:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t3_1_split/.cache
+19:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t3_1_split/run
+19:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+19: Test timeout computed to be: 300
+20: QWARN  : TestT32SaveUi::readOnlyDirectoryOffersDirectWriteAndSavesOnConfirm() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::readOnlyDirectoryOffersDirectWriteAndSavesOnConfirm() This plugin does not support propagateSizeHints()
+20: PASS   : TestT32SaveUi::readOnlyDirectoryOffersDirectWriteAndSavesOnConfirm()
+21: PASS   : TestT33EncodingUi::encodingMenuAndStatusBarUseTheTableNames()
+21: PASS   : TestT33EncodingUi::cleanupTestCase()
+21: Totals: 12 passed, 0 failed, 0 skipped, 0 blacklisted, 2351ms
+21: ********* Finished testing of TestT33EncodingUi *********
+19: ********* Start testing of TestT31Split *********
+19: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+19: PASS   : TestT31Split::initTestCase()
+15/35 Test #24: test_npp_qw1 .....................   Passed    2.48 sec
+test 12
+      Start 12: test_t1_11a_direct_write
+
+12: Test command: <repo>/asan/tests/regression/test_t1_11a_direct_write
+12: Environment variables: 
+12:  QT_QPA_PLATFORM=offscreen
+12:  HOME=<repo>/asan/tests/regression/home-test_t1_11a_direct_write
+12:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_11a_direct_write/.config
+12:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_11a_direct_write/.local/share
+12:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_11a_direct_write/.cache
+12:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_11a_direct_write/run
+12:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+12: Test timeout computed to be: 300
+20: QWARN  : TestT32SaveUi::partialViewCtrlSAndConversionsLeaveBytesUnchanged() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::partialViewCtrlSAndConversionsLeaveBytesUnchanged() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::partialViewCtrlSAndConversionsLeaveBytesUnchanged() This plugin does not support propagateSizeHints()
+20: PASS   : TestT32SaveUi::partialViewCtrlSAndConversionsLeaveBytesUnchanged()
+8: PASS   : TestT15Cache::twoDraftsForOneFileAreBothKept()
+8: PASS   : TestT15Cache::cleanupTestCase()
+12: ********* Start testing of TestT111aDirectWrite *********
+12: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+8: Totals: 16 passed, 0 failed, 0 skipped, 0 blacklisted, 3122ms
+8: ********* Finished testing of TestT15Cache *********
+12: PASS   : TestT111aDirectWrite::initTestCase()
+12: PASS   : TestT111aDirectWrite::reservationFailureLeavesOriginalUnchanged()
+12: PASS   : TestT111aDirectWrite::failedOverwriteRestoresOriginal()
+16/35 Test #21: test_t3_3_encoding_ui ............   Passed    2.67 sec
+test 17
+      Start 17: test_t2_3_folding
+
+17: Test command: <repo>/asan/tests/regression/test_t2_3_folding
+17: Environment variables: 
+17:  QT_QPA_PLATFORM=offscreen
+17:  HOME=<repo>/asan/tests/regression/home-test_t2_3_folding
+17:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t2_3_folding/.config
+17:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t2_3_folding/.local/share
+17:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t2_3_folding/.cache
+17:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t2_3_folding/run
+17:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+17: Test timeout computed to be: 300
+20: QWARN  : TestT32SaveUi::modifiedDocumentThatBecameReadOnlyPromptsOnClose() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::modifiedDocumentThatBecameReadOnlyPromptsOnClose() This plugin does not support propagateSizeHints()
+12: PASS   : TestT111aDirectWrite::confirmedDirectWriteKeepsOriginal()
+12: PASS   : TestT111aDirectWrite::failureMessageMatchesDiskState()
+12: PASS   : TestT111aDirectWrite::doubleFailureReportsDamaged()
+10: PASS   : TestT17Watch::saveAsWatchesTheNewPath()
+10: PASS   : TestT17Watch::cleanupTestCase()
+10: Totals: 6 passed, 0 failed, 0 skipped, 0 blacklisted, 3519ms
+10: ********* Finished testing of TestT17Watch *********
+29: PASS   : TestS2Highlight::everyLanguageResolvesToALexer()
+20: QWARN  : TestT32SaveUi::modifiedDocumentThatBecameReadOnlyPromptsOnClose() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::modifiedDocumentThatBecameReadOnlyPromptsOnClose() This plugin does not support propagateSizeHints()
+19: QWARN  : TestT31Split::settingsChangeReachesPane2Editor() This plugin does not support propagateSizeHints()
+19: QWARN  : TestT31Split::settingsChangeReachesPane2Editor() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::modifiedDocumentThatBecameReadOnlyPromptsOnClose() This plugin does not support propagateSizeHints()
+17: ********* Start testing of TestT23Folding *********
+17: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+17/35 Test #10: test_t1_7_watch ..................   Passed    3.71 sec
+test 14
+      Start 14: test_t1_12_short_write
+
+14: Test command: <repo>/asan/tests/regression/test_t1_12_short_write
+14: Environment variables: 
+14:  QT_QPA_PLATFORM=offscreen
+14:  HOME=<repo>/asan/tests/regression/home-test_t1_12_short_write
+14:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_12_short_write/.config
+14:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_12_short_write/.local/share
+14:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_12_short_write/.cache
+14:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_12_short_write/run
+14:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+14: Test timeout computed to be: 300
+17: PASS   : TestT23Folding::initTestCase()
+20: QWARN  : TestT32SaveUi::modifiedDocumentThatBecameReadOnlyPromptsOnClose() This plugin does not support propagateSizeHints()
+20: PASS   : TestT32SaveUi::modifiedDocumentThatBecameReadOnlyPromptsOnClose()
+19: PASS   : TestT31Split::settingsChangeReachesPane2Editor()
+18/35 Test  #8: test_t1_5_cache ..................   Passed    3.45 sec
+test 7
+      Start  7: test_t1_4_persistence
+
+7: Test command: <repo>/asan/tests/regression/test_t1_4_persistence
+7: Environment variables: 
+7:  QT_QPA_PLATFORM=offscreen
+7:  HOME=<repo>/asan/tests/regression/home-test_t1_4_persistence
+7:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_4_persistence/.config
+7:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_4_persistence/.local/share
+7:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_4_persistence/.cache
+7:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_4_persistence/run
+7:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+7: Test timeout computed to be: 300
+14: ********* Start testing of TestT112ShortWrite *********
+14: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+14: PASS   : TestT112ShortWrite::initTestCase()
+17: PASS   : TestT23Folding::foldIsViewOnly()
+12: PASS   : TestT111aDirectWrite::utf8SurrogateAcrossSlice()
+19: QWARN  : TestT31Split::closeFromTabBar1WithPane2FocusedClosesPane1Tab() This plugin does not support propagateSizeHints()
+19: QWARN  : TestT31Split::closeFromTabBar1WithPane2FocusedClosesPane1Tab() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::closePromptSaveWritesThatTabsFileNotTheFocusedOne() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::closePromptSaveWritesThatTabsFileNotTheFocusedOne() This plugin does not support propagateSizeHints()
+7: ********* Start testing of TestT14Persistence *********
+7: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+7: PASS   : TestT14Persistence::initTestCase()
+7: PASS   : TestT14Persistence::truncatedSettingsKeptAndNotOverwritten()
+14: PASS   : TestT112ShortWrite::documentSaveFailsAtEverySize()
+7: PASS   : TestT14Persistence::truncatedMacrosKeptAndNotOverwritten()
+14: PASS   : TestT112ShortWrite::documentSaveFailsWhenNothingCanBeWritten()
+17: QWARN  : TestT23Folding::foldTypeSaveKeepsFullText() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::closePromptSaveWritesThatTabsFileNotTheFocusedOne() This plugin does not support propagateSizeHints()
+20: QWARN  : TestT32SaveUi::closePromptSaveWritesThatTabsFileNotTheFocusedOne() This plugin does not support propagateSizeHints()
+19: PASS   : TestT31Split::closeFromTabBar1WithPane2FocusedClosesPane1Tab()
+17: PASS   : TestT23Folding::foldTypeSaveKeepsFullText()
+14: PASS   : TestT112ShortWrite::writeFileAtomicFailsAtEverySize()
+17: PASS   : TestT23Folding::findInsideFoldUnfoldsBeforeReplace()
+14: PASS   : TestT112ShortWrite::writeFileAtomicFailsWhenNothingCanBeWritten()
+17: PASS   : TestT23Folding::replaceAllInsideFoldUnfolds()
+17: PASS   : TestT23Folding::goToLineInsideFoldUnfolds()
+20: PASS   : TestT32SaveUi::closePromptSaveWritesThatTabsFileNotTheFocusedOne()
+20: PASS   : TestT32SaveUi::cleanupTestCase()
+20: Totals: 7 passed, 0 failed, 0 skipped, 0 blacklisted, 1295ms
+20: ********* Finished testing of TestT32SaveUi *********
+17: PASS   : TestT23Folding::cursorEnteringHiddenBlockUnfolds()
+17: PASS   : TestT23Folding::multiCursorInsideFoldUnfoldsBeforeEdit()
+17: PASS   : TestT23Folding::backspaceRemovingHeaderShowsBody()
+17: PASS   : TestT23Folding::deleteLineRemovingHeaderShowsBody()
+17: PASS   : TestT23Folding::undoRecreatingHiddenTextLeavesItVisible()
+29: PASS   : TestS2Highlight::everyDefinitionGetsItsCatalogLexer()
+17: PASS   : TestT23Folding::editOutsideCaretInsideFoldRevealsIt()
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(cpp)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(python)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(html)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(json)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(yaml)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(bash)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(sql)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(markdown)
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(css)
+19: QWARN  : TestT31Split::cloneIsAbsentAndSplitOpensEmptyPane() This plugin does not support propagateSizeHints()
+19: QWARN  : TestT31Split::cloneIsAbsentAndSplitOpensEmptyPane() This plugin does not support propagateSizeHints()
+29: PASS   : TestS2Highlight::representativeLanguagesUseThemeColours(elixir)
+29: PASS   : TestS2Highlight::themeSwitchRestyles()
+29: PASS   : TestS2Highlight::jsonRulesCarryBlockCommentAcrossLines()
+19: PASS   : TestT31Split::cloneIsAbsentAndSplitOpensEmptyPane()
+29: PASS   : TestS2Highlight::jsonRulesIndentFoldingForPythonFamily()
+29: PASS   : TestS2Highlight::jsonRulesIndentEditRefoldsLineAbove()
+29: PASS   : TestS2Highlight::jsonRulesBraceFolding()
+12: PASS   : TestT111aDirectWrite::utf16SurrogateAcrossSlice()
+29: PASS   : TestS2Highlight::caretLineFollowsSetting()
+29: PASS   : TestS2Highlight::currentLineNumberIsMarked()
+29: PASS   : TestS2Highlight::arabicFallbackFontsRegistered()
+19/35 Test #20: test_t3_2_save_ui ................   Passed    1.55 sec
+test 1
+      Start  1: test_runner
+
+1: Test command: <repo>/asan/tests/validation/test_runner
+1: Environment variables: 
+1:  QT_QPA_PLATFORM=offscreen
+1:  HOME=<repo>/asan/tests/validation/home-test_runner
+1:  XDG_CONFIG_HOME=<repo>/asan/tests/validation/home-test_runner/.config
+1:  XDG_DATA_HOME=<repo>/asan/tests/validation/home-test_runner/.local/share
+1:  XDG_CACHE_HOME=<repo>/asan/tests/validation/home-test_runner/.cache
+1: Test timeout computed to be: 300
+29: PASS   : TestS2Highlight::colourEmojiFallbackRegisteredLast()
+17: QWARN  : TestT23Folding::sessionRoundTripKeepsFoldsAndText() This plugin does not support propagateSizeHints()
+29: PASS   : TestS2Highlight::secondarySelectionUsesThemeColour()
+29: PASS   : TestS2Highlight::selectionTextFollowsThemeRule()
+29: PASS   : TestS2Highlight::notepadppSelectionMatchesNotepadpp()
+29: PASS   : TestS2Highlight::cleanupTestCase()
+29: Totals: 26 passed, 0 failed, 0 skipped, 0 blacklisted, 1164ms
+29: ********* Finished testing of TestS2Highlight *********
+12: PASS   : TestT111aDirectWrite::iso2022EscapesAcrossSlice()
+7: PASS   : TestT14Persistence::truncatedSessionKeptAndNotOverwritten()
+19: QWARN  : TestT31Split::movingModifiedUntitledToPane2AndClosingPane1DoesNotCrash() This plugin does not support propagateSizeHints()
+19: QWARN  : TestT31Split::movingModifiedUntitledToPane2AndClosingPane1DoesNotCrash() This plugin does not support propagateSizeHints()
+12: PASS   : TestT111aDirectWrite::gb18030FourByteAcrossSlice()
+1: ============================================================
+1:   PrimeEdit Feature Validation Suite
+1:   2026-11-29 17:31:00
+1: ============================================================
+1: 
+1: === 1. PieceTable Buffer ===
+1:   TEST: Basic insert and text retrieval ... [32mPASS[0m
+1:   TEST: Insert in middle ... [32mPASS[0m
+1:   TEST: Remove text ... [32mPASS[0m
+1:   TEST: Undo insert ... [32mPASS[0m
+1:   TEST: Redo after undo ... [32mPASS[0m
+1:   TEST: Multiple undo/redo cycles ... [32mPASS[0m
+1:   TEST: Grouped undo (beginEditBlock/endEditBlock) ... [32mPASS[0m
+1:   TEST: Grouped undo reverses entire group ... [32mPASS[0m
+1:   TEST: Line count ... [32mPASS[0m
+1:   TEST: Get specific line ... [32mPASS[0m
+1:   TEST: Length tracking ... [32mPASS[0m
+1:   TEST: Clear ... [32mPASS[0m
+1: 
+1: === 2. Document Core ===
+1:   TEST: Create untitled document ... [32mPASS[0m
+1:   TEST: Set and get text ... [32mPASS[0m
+1:   TEST: Modified flag on text change ... [32mPASS[0m
+12: PASS   : TestT111aDirectWrite::windows1252Control()
+1:   TEST: Save and load file ... [32mPASS[0m
+1:   TEST: Encoding default is UTF-8 ... [32mPASS[0m
+1:   TEST: Line ending default is Unix ... [32mPASS[0m
+1:   TEST: Line ending detection — CRLF ... [32mPASS[0m
+1:   TEST: Large file threshold constant ... [32mPASS[0m
+1:   TEST: Read-only threshold constant ... [32mPASS[0m
+1:   TEST: UUID uniqueness for recovery ... [32mPASS[0m
+1: 
+1: === 3. Encoding & Charset Detection ===
+1:   TEST: UTF-8 BOM detection ... [32mPASS[0m
+1:   TEST: UTF-16LE BOM detection ... [32mPASS[0m
+1:   TEST: UTF-16BE BOM detection ... [32mPASS[0m
+1:   TEST: Pure ASCII detected as UTF-8 ... [32mPASS[0m
+1:   TEST: Valid UTF-8 multibyte detected correctly ... [32mPASS[0m
+1:   TEST: Encoding::encode UTF-8 ... [32mPASS[0m
+1:   TEST: Encoding::encode UTF-8-BOM ... [32mPASS[0m
+1:   TEST: Encoding::decode UTF-8 ... [32mPASS[0m
+1:   TEST: Available encodings list not empty ... [32mPASS[0m
+1: 
+1: === 4. Search Engine ===
+1:   TEST: Normal mode — find all 'Hello' ... [32mPASS[0m
+1:   TEST: Case sensitive search ... [32mPASS[0m
+1:   TEST: Case insensitive search ... [32mPASS[0m
+1:   TEST: Whole word matching ... [32mPASS[0m
+1:   TEST: Regex mode ... [32mPASS[0m
+1:   TEST: Extended mode — escape sequences ... [32mPASS[0m
+1:   TEST: Extended mode — tab escape ... [32mPASS[0m
+1:   TEST: Extended mode — hex escape ... [32mPASS[0m
+1:   TEST: Find next with wrap around ... [32mPASS[0m
+1:   TEST: Match count ... [32mPASS[0m
+1:   TEST: Replace in text ... [32mPASS[0m
+1:   TEST: Line numbers are 1-based ... [32mPASS[0m
+1:   TEST: Column numbers are correct ... [32mPASS[0m
+1: 
+1: === 5. Schema Validation ===
+1:   TEST: Load hadith schema ... [32mPASS[0m
+1:   TEST: Hadith validation — missing grading detected ... [32mPASS[0m
+1:   TEST: Hadith validation — with grading in same block passes ... [32mPASS[0m
+1:   TEST: Hadith validation — weak hadith warning ... [32mPASS[0m
+1:   TEST: Custom rule — pattern must not exist ... [32mPASS[0m
+1:   TEST: Custom rule — pattern must exist (document scope) ... [32mPASS[0m
+1: 
+1: === 6. Syntax Highlighting & Language Detection ===
+1:   TEST: C++ extension detection ... [32mPASS[0m
+1:   TEST: Python extension detection ... [32mPASS[0m
+1:   TEST: JavaScript extension detection ... [32mPASS[0m
+1:   TEST: TypeScript extension detection ... [32mPASS[0m
+1:   TEST: Rust extension detection ... [32mPASS[0m
+1:   TEST: Go extension detection ... [32mPASS[0m
+1:   TEST: HTML extension detection ... [32mPASS[0m
+1:   TEST: Markdown extension detection ... [32mPASS[0m
+1:   TEST: JSON extension detection ... [32mPASS[0m
+1:   TEST: SQL extension detection ... [32mPASS[0m
+1:   TEST: Shebang detection — Python ... [32mPASS[0m
+1:   TEST: Shebang detection — Bash ... [32mPASS[0m
+1:   TEST: Shebang detection — Node ... [32mPASS[0m
+1:   TEST: Filename detection — Makefile ... [32mPASS[0m
+1:   TEST: Filename detection — Dockerfile ... [32mPASS[0m
+1:   TEST: Filename detection — CMakeLists.txt ... [32mPASS[0m
+1:   TEST: Content detection — HTML ... [32mPASS[0m
+1:   TEST: Content detection — PHP ... [32mPASS[0m
+1:   TEST: Available languages count >= 40 ... [32mPASS[0m
+1:   TEST: JSON definition exists: cpp ... [32mPASS[0m
+1:   TEST: JSON definition exists: c ... [32mPASS[0m
+1:   TEST: JSON definition exists: python ... [32mPASS[0m
+1:   TEST: JSON definition exists: javascript ... [32mPASS[0m
+1:   TEST: JSON definition exists: typescript ... [32mPASS[0m
+1:   TEST: JSON definition exists: html ... [32mPASS[0m
+1:   TEST: JSON definition exists: css ... [32mPASS[0m
+1:   TEST: JSON definition exists: json ... [32mPASS[0m
+1:   TEST: JSON definition exists: yaml ... [32mPASS[0m
+1:   TEST: JSON definition exists: markdown ... [32mPASS[0m
+1:   TEST: JSON definition exists: bash ... [32mPASS[0m
+1:   TEST: JSON definition exists: rust ... [32mPASS[0m
+1:   TEST: JSON definition exists: go ... [32mPASS[0m
+1:   TEST: JSON definition exists: java ... [32mPASS[0m
+1:   TEST: JSON definition exists: sql ... [32mPASS[0m
+1:   TEST: JSON definition exists: ruby ... [32mPASS[0m
+1:   TEST: JSON definition exists: php ... [32mPASS[0m
+1:   TEST: JSON definition exists: kotlin ... [32mPASS[0m
+1:   TEST: JSON definition exists: swift ... [32mPASS[0m
+1:   TEST: JSON definition exists: dart ... [32mPASS[0m
+1:   TEST: JSON definition exists: csharp ... [32mPASS[0m
+1:   TEST: JSON definition exists: haskell ... [32mPASS[0m
+1:   TEST: JSON definition exists: lua ... [32mPASS[0m
+1:   TEST: JSON definition exists: perl ... [32mPASS[0m
+1:   TEST: JSON definition is valid JSON (cpp.json) ... [32mPASS[0m
+1:   TEST: C++ definition has keywords ... [32mPASS[0m
+1: 
+1: === 7. Large File Reader ===
+14: PASS   : TestT112ShortWrite::draftCacheKeepsPreviousSet()
+17: QWARN  : TestT23Folding::sessionRoundTripKeepsFoldsAndText() This plugin does not support propagateSizeHints()
+20/35 Test #29: test_s2_highlight ................   Passed    1.40 sec
+test 33
+      Start 33: test_ui_icons
+
+33: Test command: <repo>/asan/tests/regression/test_ui_icons
+33: Environment variables: 
+33:  QT_QPA_PLATFORM=offscreen
+33:  HOME=<repo>/asan/tests/regression/home-test_ui_icons
+33:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_ui_icons/.config
+33:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_ui_icons/.local/share
+33:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_ui_icons/.cache
+33:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_ui_icons/run
+33:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+33: Test timeout computed to be: 300
+12: PASS   : TestT111aDirectWrite::declaredBomMissingIsLossy()
+12: PASS   : TestT111aDirectWrite::cleanupTestCase()
+12: Totals: 13 passed, 0 failed, 0 skipped, 0 blacklisted, 832ms
+12: ********* Finished testing of TestT111aDirectWrite *********
+7: PASS   : TestT14Persistence::truncatedNamedSessionKept()
+7: PASS   : TestT14Persistence::cleanupTestCase()
+7: Totals: 6 passed, 0 failed, 0 skipped, 0 blacklisted, 521ms
+7: ********* Finished testing of TestT14Persistence *********
+17: PASS   : TestT23Folding::sessionRoundTripKeepsFoldsAndText()
+17: PASS   : TestT23Folding::cleanupTestCase()
+17: Totals: 14 passed, 0 failed, 0 skipped, 0 blacklisted, 711ms
+17: ********* Finished testing of TestT23Folding *********
+19: PASS   : TestT31Split::movingModifiedUntitledToPane2AndClosingPane1DoesNotCrash()
+19: PASS   : TestT31Split::cleanupTestCase()
+19: Totals: 6 passed, 0 failed, 0 skipped, 0 blacklisted, 1034ms
+19: ********* Finished testing of TestT31Split *********
+14: PASS   : TestT112ShortWrite::underLimitSavesStillSucceed()
+14: PASS   : TestT112ShortWrite::cleanupTestCase()
+14: Totals: 8 passed, 0 failed, 0 skipped, 0 blacklisted, 635ms
+14: ********* Finished testing of TestT112ShortWrite *********
+21/35 Test #12: test_t1_11a_direct_write .........   Passed    1.06 sec
+test 16
+      Start 16: test_t2_2_sync
+
+16: Test command: <repo>/asan/tests/regression/test_t2_2_sync
+16: Environment variables: 
+16:  QT_QPA_PLATFORM=offscreen
+16:  HOME=<repo>/asan/tests/regression/home-test_t2_2_sync
+16:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t2_2_sync/.config
+16:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t2_2_sync/.local/share
+16:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t2_2_sync/.cache
+16:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t2_2_sync/run
+16:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+16: Test timeout computed to be: 300
+33: ********* Start testing of TestUiIcons *********
+33: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+33: PASS   : TestUiIcons::initTestCase()
+22/35 Test  #7: test_t1_4_persistence ............   Passed    0.73 sec
+test 32
+      Start 32: test_s5_rtl
+
+32: Test command: <repo>/asan/tests/regression/test_s5_rtl
+32: Environment variables: 
+32:  QT_QPA_PLATFORM=offscreen
+32:  HOME=<repo>/asan/tests/regression/home-test_s5_rtl
+32:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s5_rtl/.config
+32:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s5_rtl/.local/share
+32:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s5_rtl/.cache
+32:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s5_rtl/run
+32:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+32: Test timeout computed to be: 300
+23/35 Test #17: test_t2_3_folding ................   Passed    0.95 sec
+test 5
+      Start  5: test_t1_2_flags
+
+5: Test command: <repo>/asan/tests/regression/test_t1_2_flags
+5: Environment variables: 
+5:  QT_QPA_PLATFORM=offscreen
+5:  HOME=<repo>/asan/tests/regression/home-test_t1_2_flags
+5:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_2_flags/.config
+5:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_2_flags/.local/share
+5:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_2_flags/.cache
+5:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_2_flags/run
+5:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+5: Test timeout computed to be: 300
+24/35 Test #14: test_t1_12_short_write ...........   Passed    0.84 sec
+test 25
+      Start 25: test_s0_probe
+
+25: Test command: <repo>/asan/tests/regression/test_s0_probe
+25: Environment variables: 
+25:  QT_QPA_PLATFORM=offscreen
+25:  HOME=<repo>/asan/tests/regression/home-test_s0_probe
+25:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_s0_probe/.config
+25:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_s0_probe/.local/share
+25:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_s0_probe/.cache
+25:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_s0_probe/run
+25:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+25: Test timeout computed to be: 300
+25/35 Test #19: test_t3_1_split ..................   Passed    1.28 sec
+test 6
+      Start  6: test_t1_3_encoding
+
+6: Test command: <repo>/asan/tests/regression/test_t1_3_encoding
+6: Environment variables: 
+6:  QT_QPA_PLATFORM=offscreen
+6:  HOME=<repo>/asan/tests/regression/home-test_t1_3_encoding
+6:  XDG_CONFIG_HOME=<repo>/asan/tests/regression/home-test_t1_3_encoding/.config
+6:  XDG_DATA_HOME=<repo>/asan/tests/regression/home-test_t1_3_encoding/.local/share
+6:  XDG_CACHE_HOME=<repo>/asan/tests/regression/home-test_t1_3_encoding/.cache
+6:  XDG_RUNTIME_DIR=<repo>/asan/tests/regression/home-test_t1_3_encoding/run
+6:  PRIMEEDIT_BIN=<repo>/asan/PrimeEdit
+6: Test timeout computed to be: 300
+1:   TEST: Open file with LargeFileReader ... [32mPASS[0m
+16: ********* Start testing of TestT22Sync *********
+16: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+16: PASS   : TestT22Sync::initTestCase()
+1:   TEST: Line count is correct ... [32mPASS[0m
+32: ********* Start testing of TestS5Rtl *********
+32: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+32: PASS   : TestS5Rtl::initTestCase()
+1:   TEST: Read first line ... [32mPASS[0m
+5: ********* Start testing of TestT12Flags *********
+5: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+5: PASS   : TestT12Flags::initTestCase()
+25: ********* Start testing of TestS0Probe *********
+25: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+25: PASS   : TestS0Probe::initTestCase()
+1:   TEST: Read last line ... [32mPASS[0m
+6: ********* Start testing of TestT13Encoding *********
+6: Config: Using QtTest library 6.2.4, Qt 6.2.4 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 11.3.0), pop 22.04
+6: PASS   : TestT13Encoding::initTestCase()
+6: PASS   : TestT13Encoding::codecReportsUnmappablePositions()
+6: PASS   : TestT13Encoding::codecLosslessMeansExactRoundTrip()
+6: PASS   : TestT13Encoding::codecNamesFollowTheTable()
+1:   TEST: Read middle line ... [32mPASS[0m
+6: PASS   : TestT13Encoding::nonUtf8ByteAfter8KbIsDetected()
+6: PASS   : TestT13Encoding::mediumModeDecodesUtf16()
+6: PASS   : TestT13Encoding::lossyDecodeOpensReadOnly()
+6: PASS   : TestT13Encoding::reloadWithEncodingRecoversWindows1252()
+6: PASS   : TestT13Encoding::bomKeptOnSave()
+6: PASS   : TestT13Encoding::cp932ManyToOneOpensReadOnly()
+6: PASS   : TestT13Encoding::encodeLossyLeavesFileUntouched()
+6: PASS   : TestT13Encoding::nulBesideLineBreakOpensReadOnlyUnnormalised()
+6: PASS   : TestT13Encoding::cleanupTestCase()
+6: Totals: 13 passed, 0 failed, 0 skipped, 0 blacklisted, 25ms
+6: ********* Finished testing of TestT13Encoding *********
+1:   TEST: Read batch of lines ... [32mPASS[0m
+1:   TEST: File size is positive ... [32mPASS[0m
+1:   TEST: Encoding detected as UTF-8 ... [32mPASS[0m
+1:   TEST: Close and reopen ... [32mPASS[0m
+1: [32mPASS[0m
+1: 
+1: === 8. Settings ===
+1:   TEST: Default font family is DejaVu Sans Mono ... [32mPASS[0m
+1:   TEST: Default font size is 10 ... [32mPASS[0m
+1:   TEST: Default tab width is 4 ... [32mPASS[0m
+1:   TEST: Default insert spaces is true ... [32mPASS[0m
+1:   TEST: Default theme is Notepad++ ... [32mPASS[0m
+1:   TEST: Default auto-save interval is 30000ms ... [32mPASS[0m
+1:   TEST: Default encoding is UTF-8 ... [32mPASS[0m
+1:   TEST: Default line ending is LF ... [32mPASS[0m
+1:   TEST: Restore session default is true ... [32mPASS[0m
+1:   TEST: Font returns valid QFont ... [32mPASS[0m
+1:   TEST: Settings round-trip (save and load) ... [32mPASS[0m
+1:   TEST: Reset restores defaults ... [32mPASS[0m
+1: 
+1: === 9. Themes ===
+1:   TEST: Notepad++ theme exists ... [32mPASS[0m
+1:   TEST: Default Dark theme exists ... [32mPASS[0m
+1:   TEST: Default Light theme exists ... [32mPASS[0m
+1:   TEST: Olive theme exists ... [32mPASS[0m
+1:   TEST: Monokai theme exists ... [32mPASS[0m
+1:   TEST: Dracula theme exists ... [32mPASS[0m
+1:   TEST: Nord theme exists ... [32mPASS[0m
+1:   TEST: Solarized Light theme exists ... [32mPASS[0m
+1:   TEST: Solarized Dark theme exists ... [32mPASS[0m
+1:   TEST: Theme toJson/fromJson round-trip ... [32mPASS[0m
+1:   TEST: Theme toStyleSheet produces non-empty CSS ... [32mPASS[0m
+1:   TEST: All themes have new color fields (bracketMatch, indentGuide, etc.) ... [32mPASS[0m
+1: 
+1: === 10. Macro Recorder ===
+1:   TEST: Initial state — not recording, not playing ... [32mPASS[0m
+1:   TEST: Start recording ... [32mPASS[0m
+1:   TEST: Record text ... [32mPASS[0m
+1:   TEST: Stop recording ... [32mPASS[0m
+1:   TEST: Macro description not empty ... [32mPASS[0m
+1:   TEST: Save and load macro ... [32mPASS[0m
+1:   TEST: Clear recording ... [32mPASS[0m
+1: 
+1: === 11. File I/O Edge Cases ===
+1:   TEST: Open non-existent file returns false ... [32mPASS[0m
+1:   TEST: Save to read-only location fails gracefully ... [32mPASS[0m
+1:   TEST: Empty file loads successfully ... [32mPASS[0m
+1:   TEST: Binary file detection ... [32mPASS[0m
+1:   TEST: Unicode filename handling ... [32mPASS[0m
+1: 
+1: === 12. Resource Integrity ===
+1:   TEST: PrimeEdit icon exists in resources ... [32mPASS[0m
+1:   TEST: Notepad++ theme JSON exists ... [32mPASS[0m
+1:   TEST: Dark theme JSON exists ... [32mPASS[0m
+1:   TEST: Light theme JSON exists ... [32mPASS[0m
+1:   TEST: Olive theme JSON exists ... [32mPASS[0m
+1:   TEST: At least 80 syntax definition files ... [32mPASS[0m
+1:   TEST: All syntax JSON files are valid JSON ... [32mPASS[0m
+1: 
+1: ============================================================
+1:   RESULTS: 148 passed, 0 failed, 147 total
+1:   [32mALL TESTS PASSED[0m
+1: ============================================================
+25: WARNING: TestS0Probe::keyClickCtrlEndThenPlainEnd() Keyboard event not accepted by receiving widget
+25: PASS   : TestS0Probe::keyClickCtrlEndThenPlainEnd()
+25: PASS   : TestS0Probe::sendEventCtrlEndThenPlainEnd()
+25: PASS   : TestS0Probe::cleanupTestCase()
+25: Totals: 4 passed, 0 failed, 0 skipped, 0 blacklisted, 84ms
+25: ********* Finished testing of TestS0Probe *********
+5: PASS   : TestT12Flags::encodingConversionStaysModifiedAfterTypeAndUndo()
+5: PASS   : TestT12Flags::lineEndingConversionStaysModifiedAfterTypeAndUndo()
+32: PASS   : TestS5Rtl::widthMatchesShapedText(cpp comment, original line)
+5: PASS   : TestT12Flags::formatDirtyClearedOnlyBySuccessfulSaveOrLoad()
+5: PASS   : TestT12Flags::emptyFileTypedLinesSaveAsLf()
+5: PASS   : TestT12Flags::noLineBreakFollowsDefaultSetting()
+32: PASS   : TestS5Rtl::widthMatchesShapedText(cpp comment, no check mark)
+5: PASS   : TestT12Flags::mixedLineEndingsRecordedAndNormalisedToMajority()
+5: PASS   : TestT12Flags::preserveAroundSyncFromDocumentLeavesFlagsAlone()
+5: PASS   : TestT12Flags::cleanupTestCase()
+5: Totals: 9 passed, 0 failed, 0 skipped, 0 blacklisted, 120ms
+5: ********* Finished testing of TestT12Flags *********
+33: PASS   : TestUiIcons::toolbarIconsAre24px()
+33: PASS   : TestUiIcons::fileBadgeHasDevicePixelsAtEachScale(1x)
+33: PASS   : TestUiIcons::fileBadgeHasDevicePixelsAtEachScale(2x)
+33: PASS   : TestUiIcons::fileBadgeHasDevicePixelsAtEachScale(3x)
+26/35 Test  #6: test_t1_3_encoding ...............   Passed    0.22 sec
+test 34
+      Start 34: vendor_manifest
+
+34: Test command: /usr/bin/sha256sum "--quiet" "--strict" "-c" "third_party/MANIFEST.sha256"
+34: Test timeout computed to be: 10000000
+32: PASS   : TestS5Rtl::widthMatchesShapedText(plain text, comment)
+32: PASS   : TestS5Rtl::widthMatchesShapedText(plain text, Arabic only)
+27/35 Test #25: test_s0_probe ....................   Passed    0.25 sec
+test 35
+      Start 35: vendor_patches
+
+35: Test command: /usr/bin/sh "-c" "for p in third_party/patches/*.patch; do [ -e "$p" ] || continue; echo "checking $p"; patch -f -d third_party -p1 -R --dry-run --fuzz=0 -i "$PWD/$p" || exit 1; done"
+35: Test timeout computed to be: 10000000
+35: checking third_party/patches/0001-qt-ltr-text.patch
+35: checking file scintilla/qt/ScintillaEditBase/PlatQt.cpp
+35: checking third_party/patches/0002-qt-primary-selection-cap.patch
+35: checking file scintilla/qt/ScintillaEditBase/ScintillaQt.cpp
+28/35 Test #35: vendor_patches ...................   Passed    0.01 sec
+32: PASS   : TestS5Rtl::widthMatchesShapedText(cpp, Arabic only)
+32: PASS   : TestS5Rtl::widthMatchesShapedText(cpp code, trailing comment)
+29/35 Test #34: vendor_manifest ..................   Passed    0.03 sec
+32: PASS   : TestS5Rtl::widthMatchesShapedText(plain text, Arabic-led emoji)
+30/35 Test  #5: test_t1_2_flags ..................   Passed    0.30 sec
+32: PASS   : TestS5Rtl::positionsAreMonotonic(cpp comment, original line)
+32: PASS   : TestS5Rtl::positionsAreMonotonic(cpp comment, no check mark)
+32: PASS   : TestS5Rtl::positionsAreMonotonic(plain text, comment)
+32: PASS   : TestS5Rtl::positionsAreMonotonic(plain text, Arabic only)
+16: QWARN  : TestT22Sync::noBreakSpaceSurvivesTypeDeleteSave() This plugin does not support propagateSizeHints()
+32: PASS   : TestS5Rtl::positionsAreMonotonic(cpp, Arabic only)
+31/35 Test  #1: test_runner ......................   Passed    0.66 sec
+32: PASS   : TestS5Rtl::positionsAreMonotonic(cpp code, trailing comment)
+32: PASS   : TestS5Rtl::positionsAreMonotonic(plain text, Arabic-led emoji)
+32: PASS   : TestS5Rtl::hitTestRoundTrips(cpp comment, original line)
+32: PASS   : TestS5Rtl::hitTestRoundTrips(cpp comment, no check mark)
+33: QWARN  : TestUiIcons::modifiedBadgeHasDevicePixelsAtDoubleScale() This plugin does not support propagateSizeHints()
+33: QWARN  : TestUiIcons::modifiedBadgeHasDevicePixelsAtDoubleScale() This plugin does not support propagateSizeHints()
+32: PASS   : TestS5Rtl::hitTestRoundTrips(plain text, comment)
+32: PASS   : TestS5Rtl::hitTestRoundTrips(plain text, Arabic only)
+16: PASS   : TestT22Sync::noBreakSpaceSurvivesTypeDeleteSave()
+32: PASS   : TestS5Rtl::hitTestRoundTrips(cpp, Arabic only)
+32: PASS   : TestS5Rtl::hitTestRoundTrips(cpp code, trailing comment)
+32: PASS   : TestS5Rtl::caretAndSelectionReachLineEnd(cpp comment, original line)
+32: PASS   : TestS5Rtl::caretAndSelectionReachLineEnd(cpp comment, no check mark)
+32: PASS   : TestS5Rtl::caretAndSelectionReachLineEnd(plain text, comment)
+32: PASS   : TestS5Rtl::caretAndSelectionReachLineEnd(plain text, Arabic only)
+32: PASS   : TestS5Rtl::caretAndSelectionReachLineEnd(cpp, Arabic only)
+33: PASS   : TestUiIcons::modifiedBadgeHasDevicePixelsAtDoubleScale()
+33: PASS   : TestUiIcons::cleanupTestCase()
+33: Totals: 7 passed, 0 failed, 0 skipped, 0 blacklisted, 453ms
+33: ********* Finished testing of TestUiIcons *********
+32: PASS   : TestS5Rtl::caretAndSelectionReachLineEnd(cpp code, trailing comment)
+32: PASS   : TestS5Rtl::slashesDrawAtTheLeft()
+32: PASS   : TestS5Rtl::mixedLineKeepsItsWidth()
+32: PASS   : TestS5Rtl::cleanupTestCase()
+32: Totals: 30 passed, 0 failed, 0 skipped, 0 blacklisted, 352ms
+32: ********* Finished testing of TestS5Rtl *********
+16: QWARN  : TestT22Sync::lineSeparatorSurvivesTypeDeleteSave() This plugin does not support propagateSizeHints()
+32/35 Test #32: test_s5_rtl ......................   Passed    0.54 sec
+33/35 Test #33: test_ui_icons ....................   Passed    0.67 sec
+16: PASS   : TestT22Sync::lineSeparatorSurvivesTypeDeleteSave()
+16: PASS   : TestT22Sync::failedSaveLeavesEditorModified()
+16: PASS   : TestT22Sync::replaceContentLeavesCleanDocumentClean()
+16: PASS   : TestT22Sync::cleanupTestCase()
+16: Totals: 6 passed, 0 failed, 0 skipped, 0 blacklisted, 468ms
+16: ********* Finished testing of TestT22Sync *********
+34/35 Test #16: test_t2_2_sync ...................   Passed    0.69 sec
+9: PASS   : TestT16Instance::launchWithFileArgumentRestoresDrafts()
+9: PASS   : TestT16Instance::corruptSessionJsonStillRestoresDrafts()
+9: PASS   : TestT16Instance::realHolderAcceptsForwardedLaunch()
+9: PASS   : TestT16Instance::forwardAckedDuringStartupIsDelivered()
+9: PASS   : TestT16Instance::cleanupTestCase()
+9: Totals: 8 passed, 0 failed, 0 skipped, 0 blacklisted, 68209ms
+9: ********* Finished testing of TestT16Instance *********
+35/35 Test  #9: test_t1_6_instance ...............   Passed   68.46 sec
+
+100% tests passed, 0 tests failed out of 35
+
+Total Test time (real) =  68.46 sec

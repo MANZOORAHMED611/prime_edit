@@ -1,0 +1,11 @@
+{"event":"app_constructed","status":{"VmHWM":22028,"VmRSS":22028},"t_ms":35.4}
+{"event":"first_editor_paint","ms":251.28659,"status":{"VmHWM":58088,"VmRSS":58088},"t_ms":251.4}
+{"call_ms":391.7215940000001,"event":"open","first_paint_ms":399.36403500000006,"ok":true,"path":"<repo>/sb6-receipts/g3/save40m.txt","status":{"VmHWM":140900,"VmRSS":114452},"t_ms":3548.6}
+{"event":"settled","first_paint_ms":251.28659,"paints":2,"settled_ms":3548.364784,"status":{"VmHWM":140900,"VmRSS":114452},"t_ms":5056.1,"timed_out":false}
+{"event":"settled","first_paint_ms":251.28659,"paints":5,"settled_ms":7075.592355,"status":{"VmHWM":234396,"VmRSS":152640},"t_ms":8078.2,"timed_out":false}
+{"event":"status_bar","t_ms":8079.1,"texts":["Plain Text","Length : 41943041    Lines : 524289","Ln : 1    Col : 2    Sel : 0    Pos : 1","INS","sb6/integration"]}
+{"event":"rss","label":"before_save","status":{"VmHWM":234396,"VmRSS":152640},"t_ms":8129.4}
+{"event":"action","name":"Save","ok":true,"t_ms":8360.4}
+{"event":"rss","label":"after_save","status":{"VmHWM":234396,"VmRSS":152664},"t_ms":10570.7}
+{"event":"status_bar","t_ms":10621,"texts":["Plain Text","Length : 41943041    Lines : 524289","Ln : 1    Col : 2    Sel : 0    Pos : 1","INS","sb6/integration"]}
+{"event":"exit","status":{"VmHWM":234396,"VmRSS":152664},"t_ms":10671.2}

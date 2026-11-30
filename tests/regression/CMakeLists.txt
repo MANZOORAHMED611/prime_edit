@@ -25,7 +25,21 @@ set(REGRESSION_SUITES
     test_t3_4_reload
     test_i1_roundtrip
     test_npp_qw1
+    test_s0_probe
+    test_s1_buffer
+    test_s1_load
+    test_s2_editor
+    test_s2_highlight
+    test_s3_lsp
+    test_s4_views
+    test_s5_rtl
     test_ui_icons
+    test_selectall_folds
+    test_review_batch2
+    test_ui_sweep
+    test_readonly_file
+    test_restore_undo
+    test_wrap_home_end
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -50,9 +64,46 @@ foreach(suite IN LISTS REGRESSION_SUITES)
         TIMEOUT 300)
 endforeach()
 
+# test_s2_editor is split in two halves sharing one header (500-line limit).
+target_sources(test_s2_editor PRIVATE test_s2_editor.h test_s2_editor_rows.cpp)
+# test_s3_lsp is also its own fake LSP server (--fake-lsp), kept in a second file.
+target_sources(test_s3_lsp PRIVATE test_s3_lsp.h test_s3_lsp_server.cpp test_s3_lsp_project.cpp)
+# test_s4_views is split in two halves sharing one header (SB5).
+target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
+# test_ui_sweep is split in two halves sharing one header (500-line limit).
+target_sources(test_ui_sweep PRIVATE test_ui_sweep.h test_ui_sweep_large.cpp)
+
+# Vendored Scintilla/Lexilla are unmodified except for the recorded patches
+# (spec section 3.9, spec change SC6). Offline: compares every vendored file
+# against MANIFEST.sha256, which tools/vendor_scintilla.sh writes after
+# applying the patches.
+add_test(NAME vendor_manifest
+    COMMAND sha256sum --quiet --strict -c third_party/MANIFEST.sha256
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# Every recorded patch is present in the tree: it reverses cleanly in a dry
+# run. -f keeps patch from prompting; never -t/--batch, which passes a patch
+# that was never applied.
+add_test(NAME vendor_patches
+    COMMAND sh -c "for p in third_party/patches/*.patch; do [ -e \"$p\" ] || continue; echo \"checking $p\"; patch -f -d third_party -p1 -R --dry-run --fuzz=0 -i \"$PWD/$p\" || exit 1; done"
+    WORKING_DIRECTORY ${PROJECT_SOURCE_DIR})
+
+# The package ships one app icon, the PrimeEdit PNG, as 1.0.2 did. A
+# scalable icon of the same name wins over it in the launcher, and the old
+# pre-rebrand placeholder SVG once shipped that way.
+add_test(NAME package_icons
+    COMMAND sh -c "d=$(mktemp -d) && cmake --install \"$0\" --prefix \"$d\" >/dev/null && found=$(cd \"$d\" && find share/icons share/pixmaps -type f 2>/dev/null | sort) && rm -rf \"$d\" && echo \"$found\" && [ \"$found\" = share/icons/hicolor/256x256/apps/prime-edit.png ]" ${PROJECT_BINARY_DIR})
+
 # P1.12 case 5: a failed fdatasync is not reachable on ext4 from CTest, so the
 # receipt runs this driver under tools/fdatasync_eio_shim.c. Not a test and not
 # built by default.
 add_executable(sync_failure_driver EXCLUDE_FROM_ALL tools/sync_failure_driver.cpp)
 target_include_directories(sync_failure_driver PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../validation)
 target_link_libraries(sync_failure_driver PRIVATE prime-edit-core)
+
+# P1.11 strace receipt (re-run for SB1): a direct write that cannot complete,
+# run plain and under strace's fallocate EOPNOTSUPP injection. Usage is in the
+# source header. Not a test and not built by default.
+add_executable(p111_direct_write_driver EXCLUDE_FROM_ALL tools/p111_direct_write_driver.cpp)
+target_include_directories(p111_direct_write_driver PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../validation)
+target_link_libraries(p111_direct_write_driver PRIVATE prime-edit-core)

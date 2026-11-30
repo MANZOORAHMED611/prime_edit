@@ -21,7 +21,7 @@ QJsonObject Theme::toJson() const
     obj["background"] = colorToString(background);
     obj["foreground"] = colorToString(foreground);
     obj["selectionBackground"] = colorToString(selectionBackground);
-    obj["selectionForeground"] = colorToString(selectionForeground);
+    obj["selectionForeground"] = selectionForeground.isValid() ? selectionForeground.name() : QString();  // "" = keep syntax colours
     obj["currentLineBackground"] = colorToString(currentLineBackground);
     obj["lineNumberForeground"] = colorToString(lineNumberForeground);
     obj["lineNumberBackground"] = colorToString(lineNumberBackground);
@@ -159,22 +159,22 @@ Theme Theme::defaultDark()
     t.author = "PrimeEdit";
     t.isDark = true;
 
-    t.background = QColor("#1e1e1e");
-    t.foreground = QColor("#d4d4d4");
-    t.selectionBackground = QColor("#264f78");
+    t.background = QColor("#1e1f22");
+    t.foreground = QColor("#bcbec4");
+    t.selectionBackground = QColor("#214283");
     t.selectionForeground = QColor("#ffffff");
-    t.currentLineBackground = QColor("#2a2a2a");
-    t.lineNumberForeground = QColor("#858585");
-    t.lineNumberBackground = QColor("#1e1e1e");
+    t.currentLineBackground = QColor("#26282e");
+    t.lineNumberForeground = QColor("#5f636a");
+    t.lineNumberBackground = QColor("#1b1c1f");
 
-    t.keyword = QColor("#569cd6");
-    t.string = QColor("#ce9178");
-    t.comment = QColor("#6a9955");
-    t.number = QColor("#b5cea8");
-    t.function = QColor("#dcdcaa");
-    t.type = QColor("#4ec9b0");
-    t.variable = QColor("#9cdcfe");
-    t.operator_ = QColor("#d4d4d4");
+    t.keyword = QColor("#cf8e6d");
+    t.string = QColor("#6aab73");
+    t.comment = QColor("#7a7e85");
+    t.number = QColor("#2aacb8");
+    t.function = QColor("#56a8f5");
+    t.type = QColor("#16baac");
+    t.variable = QColor("#c77dbb");
+    t.operator_ = QColor("#bcbec4");
 
     t.menuBackground = QColor("#2d2d2d");
     t.menuForeground = QColor("#cccccc");
@@ -185,17 +185,17 @@ Theme Theme::defaultDark()
     t.tabInactiveBackground = QColor("#2d2d2d");
     t.tabForeground = QColor("#cccccc");
 
-    t.accentPrimary = QColor("#007acc");
+    t.accentPrimary = QColor("#3574f0");
     t.accentSecondary = QColor("#00a0ff");
     t.borderColor = QColor("#3e3e3e");
 
-    t.foldMarginBackground = QColor("#2d2d2d");
-    t.bookmarkMarginBackground = QColor("#1e1e1e");
-    t.indentGuideColor = QColor("#404040");
-    t.whitespaceColor = QColor("#3b3b3b");
-    t.markHighlightColor = QColor("#613214");
-    t.bracketMatchBackground = QColor("#0d5e0d");
-    t.bracketErrorBackground = QColor("#5e0d0d");
+    t.foldMarginBackground = QColor("#1b1c1f");
+    t.bookmarkMarginBackground = QColor("#1b1c1f");
+    t.indentGuideColor = QColor("#313438");
+    t.whitespaceColor = QColor("#3c3f44");
+    t.markHighlightColor = QColor("#5c4b16");
+    t.bracketMatchBackground = QColor("#3b514d");
+    t.bracketErrorBackground = QColor("#5e2b2b");
 
     t.errorForeground = QColor("#f48771");
     t.warningForeground = QColor("#cca700");
@@ -213,21 +213,21 @@ Theme Theme::defaultLight()
     t.isDark = false;
 
     t.background = QColor("#ffffff");
-    t.foreground = QColor("#000000");
-    t.selectionBackground = QColor("#add6ff");
-    t.selectionForeground = QColor("#000000");
-    t.currentLineBackground = QColor("#f0f0f0");
-    t.lineNumberForeground = QColor("#237893");
-    t.lineNumberBackground = QColor("#ffffff");
+    t.foreground = QColor("#1f2328");
+    t.selectionBackground = QColor("#cce0fa");
+    t.selectionForeground = QColor("#1f2328");
+    t.currentLineBackground = QColor("#f4f7fb");
+    t.lineNumberForeground = QColor("#9aa2ab");
+    t.lineNumberBackground = QColor("#f7f8fa");
 
-    t.keyword = QColor("#0000ff");
-    t.string = QColor("#a31515");
-    t.comment = QColor("#008000");
-    t.number = QColor("#098658");
-    t.function = QColor("#795e26");
-    t.type = QColor("#267f99");
-    t.variable = QColor("#001080");
-    t.operator_ = QColor("#000000");
+    t.keyword = QColor("#0033b3");
+    t.string = QColor("#067d17");
+    t.comment = QColor("#8c8c8c");
+    t.number = QColor("#1750eb");
+    t.function = QColor("#00627a");
+    t.type = QColor("#008080");
+    t.variable = QColor("#871094");
+    t.operator_ = QColor("#3a3f44");
 
     t.menuBackground = QColor("#f3f3f3");
     t.menuForeground = QColor("#000000");
@@ -238,17 +238,17 @@ Theme Theme::defaultLight()
     t.tabInactiveBackground = QColor("#ececec");
     t.tabForeground = QColor("#333333");
 
-    t.accentPrimary = QColor("#007acc");
+    t.accentPrimary = QColor("#0969da");
     t.accentSecondary = QColor("#0098ff");
     t.borderColor = QColor("#d4d4d4");
 
-    t.foldMarginBackground = QColor("#f3f3f3");
-    t.bookmarkMarginBackground = QColor("#ffffff");
-    t.indentGuideColor = QColor("#d0d0d0");
-    t.whitespaceColor = QColor("#c8c8c8");
-    t.markHighlightColor = QColor("#ffff00");
-    t.bracketMatchBackground = QColor("#90ee90");
-    t.bracketErrorBackground = QColor("#ff6666");
+    t.foldMarginBackground = QColor("#f7f8fa");
+    t.bookmarkMarginBackground = QColor("#f7f8fa");
+    t.indentGuideColor = QColor("#e6e9ed");
+    t.whitespaceColor = QColor("#d0d7de");
+    t.markHighlightColor = QColor("#fff1a8");
+    t.bracketMatchBackground = QColor("#d6e8fb");
+    t.bracketErrorBackground = QColor("#ffd8d6");
 
     t.errorForeground = QColor("#e51400");
     t.warningForeground = QColor("#bf8803");
@@ -576,6 +576,11 @@ Theme Theme::solarizedLight()
     return t;
 }
 
+// The selection is Notepad++'s default "Selected text colour"
+// (PowerEditor/src/stylers.model.xml): a light grey band under text that keeps
+// its syntax colours, so the theme has no selection foreground. toJson writes
+// that as "", which fromJson reads back as "none" (QColor().name() would read
+// back as black).
 Theme Theme::notepadpp()
 {
     Theme t;
@@ -585,11 +590,11 @@ Theme Theme::notepadpp()
 
     t.background = QColor("#ffffff");
     t.foreground = QColor("#000000");
-    t.selectionBackground = QColor("#0078d7");
-    t.selectionForeground = QColor("#ffffff");
-    t.currentLineBackground = QColor("#e8e8ff");
-    t.lineNumberForeground = QColor("#808080");
-    t.lineNumberBackground = QColor("#e4e4e4");
+    t.selectionBackground = QColor("#c0c0c0");
+    t.selectionForeground = QColor();
+    t.currentLineBackground = QColor("#f1f4f9");
+    t.lineNumberForeground = QColor("#8a9099");
+    t.lineNumberBackground = QColor("#f5f6f8");
 
     t.keyword = QColor("#0000ff");
     t.string = QColor("#808080");
@@ -613,10 +618,10 @@ Theme Theme::notepadpp()
     t.accentSecondary = QColor("#005a9e");
     t.borderColor = QColor("#c0c0c0");
 
-    t.foldMarginBackground = QColor("#f0f0f0");
-    t.bookmarkMarginBackground = QColor("#e4e4e4");
-    t.indentGuideColor = QColor("#d0d0d0");
-    t.whitespaceColor = QColor("#c0c0c0");
+    t.foldMarginBackground = QColor("#f5f6f8");
+    t.bookmarkMarginBackground = QColor("#f5f6f8");
+    t.indentGuideColor = QColor("#e1e4e8");
+    t.whitespaceColor = QColor("#c8ccd2");
     t.markHighlightColor = QColor("#ffff00");
     t.bracketMatchBackground = QColor("#90ee90");
     t.bracketErrorBackground = QColor("#ff6666");

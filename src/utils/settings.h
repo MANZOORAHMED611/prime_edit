@@ -101,8 +101,9 @@ private:
     QStringList m_recentFiles;
     QString m_defaultEncoding = "UTF-8";
     QString m_defaultLineEnding = "LF";
-    bool m_trimTrailingWhitespace = true;
-    bool m_insertFinalNewline = true;
+    // Off, as in Notepad++. A value in settings.json still wins (load()).
+    bool m_trimTrailingWhitespace = false;
+    bool m_insertFinalNewline = false;
 
     QMap<QString, QVariant> m_customSettings;
 

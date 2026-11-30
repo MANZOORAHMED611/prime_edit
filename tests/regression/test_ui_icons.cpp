@@ -10,6 +10,10 @@
 #include "ui/mainwindow.h"
 #include "ui/tabwidget.h"
 
+#include <QAbstractTextDocumentLayout>
+#include <QTextBlock>
+#include <QTextDocument>
+#include <QTextLayout>
 #include <QToolBar>
 
 namespace {
@@ -40,6 +44,7 @@ private slots:
     void fileBadgeHasDevicePixelsAtEachScale_data();
     void fileBadgeHasDevicePixelsAtEachScale();
     void modifiedBadgeHasDevicePixelsAtDoubleScale();
+    void aboutShowsApplicationVersion();
 };
 
 void TestUiIcons::cleanup()
@@ -88,6 +93,29 @@ void TestUiIcons::modifiedBadgeHasDevicePixelsAtDoubleScale()
     auto *tabs = mw.findChild<TabWidget *>();
     QVERIFY(tabs);
     QTRY_COMPARE(devicePixels(tabs->tabIcon(tabs->currentIndex()), 2.0), QSize(32, 32));
+}
+
+// Help > About must show the running version, not a hard-coded one
+// (1.1.0 shipped saying "PrimeEdit 1.0").
+void TestUiIcons::aboutShowsApplicationVersion()
+{
+    const QString previous = QCoreApplication::applicationVersion();
+    QCoreApplication::setApplicationVersion(QStringLiteral("9.8.7"));
+    const QString text = MainWindow::aboutText();
+    QCoreApplication::setApplicationVersion(previous);
+    QVERIFY2(text.contains(QStringLiteral("PrimeEdit 9.8.7")), qPrintable(text));
+    // The tagline is the project's own one-line description (review R1).
+    QVERIFY2(text.contains(QStringLiteral("A fast, native text editor for Linux.")), qPrintable(text));
+    QVERIFY2(!text.contains(QStringLiteral("structured documents")), qPrintable(text));
+
+    // The heading stays on one line even in a box too narrow for it.
+    QTextDocument doc;
+    doc.setHtml(text);
+    doc.setTextWidth(60);
+    doc.documentLayout()->documentSize();
+    const QTextBlock heading = doc.firstBlock();
+    QVERIFY2(heading.text().contains(QStringLiteral("9.8.7")), qPrintable(heading.text()));
+    QCOMPARE(heading.layout()->lineCount(), 1);
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestUiIcons)

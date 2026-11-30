@@ -1,0 +1,11 @@
+{"event":"app_constructed","status":{"VmHWM":21992,"VmRSS":21992},"t_ms":34}
+{"event":"first_editor_paint","ms":249.188467,"status":{"VmHWM":58032,"VmRSS":58032},"t_ms":249.3}
+{"event":"settled","first_paint_ms":249.188467,"paints":1,"settled_ms":249.188467,"status":{"VmHWM":58032,"VmRSS":58032},"t_ms":1769.2,"timed_out":false}
+{"call_ms":21.582521000000042,"event":"open","first_paint_ms":173.72121500000003,"ok":true,"path":"<repo>/sb6-receipts/data/line_256k.txt","status":{"VmHWM":60352,"VmRSS":60352},"t_ms":1943.3}
+{"event":"settled","first_paint_ms":249.188467,"paints":3,"settled_ms":1992.556673,"status":{"VmHWM":60368,"VmRSS":60368},"t_ms":3511.2,"timed_out":false}
+{"event":"settled","first_paint_ms":249.188467,"paints":4,"settled_ms":3527.142954,"status":{"VmHWM":60368,"VmRSS":60368},"t_ms":4074.8,"timed_out":false}
+{"event":"keys","key":"X","ms":[157.1,152.67,159.31,160.63,152.11,150.36,156.51,150.06,152.02,151.77,156.37,151.74,149.66,155.66,154.48,151.9,153.33,158.23,149.62,153.48],"status":{"VmHWM":64036,"VmRSS":64036},"t_ms":9159.9}
+{"event":"settled","first_paint_ms":249.188467,"paints":26,"settled_ms":10035.749832,"status":{"VmHWM":64044,"VmRSS":64044},"t_ms":10555.6,"timed_out":false}
+{"event":"tab","head":"","index":0,"pane":0,"sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855","status_bar":["Plain Text","Length : 0    Lines : 1","Ln : 1    Col : 1    Sel : 0    Pos : 0","INS","sb6/integration"],"t_ms":10575.7,"title":"Untitled 1","tooltip":"","utf8_bytes":0}
+{"event":"tab","head":"[{\"id\":0,\"name\":\"item0\",\"ok\":true},{\"id\":1,\"name\":\"item1\",\"ok\":true},{\"id\":2,\"name\":\"item2\",\"ok\":true},{\"id\":3,\"name\":\"i","index":1,"pane":0,"sha256":"7b57486e555fe82573d77ef7c94102d32c3290504ecc267c7fc2a49fe7f5aad8","status_bar":["Plain Text","Length : 262164    Lines : 1","Ln : 1    Col : 1    Sel : 262164    Pos : 0","INS","sb6/integration"],"t_ms":10612,"title":"line_256k.txt *","tooltip":"","utf8_bytes":262164}
+{"event":"exit","status":{"VmHWM":64044,"VmRSS":64044},"t_ms":10713.1}

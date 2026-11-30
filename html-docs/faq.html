@@ -176,14 +176,14 @@
             <div class="faq-item open">
                 <div class="faq-question">What is PrimeEdit?</div>
                 <div class="faq-answer">
-                    <p>PrimeEdit is a fast, native text editor for Linux built in C++17 with Qt. It combines the speed and simplicity of Notepad++ with modern features from VS Code &mdash; LSP integration, multi-cursor editing, Git integration, split-screen views &mdash; all in a ~7MB native binary that starts in under a second.</p>
+                    <p>PrimeEdit is a fast, native text editor for Linux built in C++17 with Qt. It combines the speed and simplicity of Notepad++ with modern features from VS Code &mdash; LSP integration, multi-cursor editing, Git integration, split-screen views &mdash; all in a ~9MB native binary that starts in under a second.</p>
                 </div>
             </div>
 
             <div class="faq-item">
                 <div class="faq-question">What is PrimeEdit built with?</div>
                 <div class="faq-answer">
-                    <p>C++17, Qt 5/6, CMake. The binary is approximately ~7MB with no runtime dependencies beyond Qt.</p>
+                    <p>C++17, Qt 5/6, CMake. The binary is about 9MB with no runtime dependencies beyond Qt.</p>
                 </div>
             </div>
 
@@ -204,7 +204,7 @@
             <div class="faq-item">
                 <div class="faq-question">How does PrimeEdit compare to VS Code?</div>
                 <div class="faq-answer">
-                    <p>PrimeEdit is native C++ (not Electron), so it starts faster and uses far less memory. It handles 1GB+ files that VS Code cannot open. VS Code has a larger extension ecosystem and built-in debugging. PrimeEdit is the better choice when you need raw editing speed, lightweight resource usage, and large file handling. VS Code is better when you need extensive language extensions, debugging, or remote development containers.</p>
+                    <p>PrimeEdit is native C++ (not Electron), so it starts faster and uses far less memory. It opens files over 1GB whole, read-only, when the memory available allows. VS Code has a larger extension ecosystem and built-in debugging. PrimeEdit is the better choice when you need raw editing speed, lightweight resource usage, and large file handling. VS Code is better when you need extensive language extensions, debugging, or remote development containers.</p>
                 </div>
             </div>
 
@@ -252,7 +252,7 @@
 
             <div class="faq-item">
                 <div class="faq-question">Does code folding change my file?</div>
-                <div class="faq-answer"><p>No. Folding only hides lines; Save writes all of the text. A fold opens by itself when the cursor, a Find match, Go to Line or an edit reaches inside it.</p></div>
+                <div class="faq-answer"><p>No. Folding only hides lines; Save writes all of the text. A fold opens by itself when the cursor, a Find match, Go to Line or an edit reaches inside it. Select All keeps folds closed.</p></div>
             </div>
 
             <div class="faq-item">
@@ -315,7 +315,7 @@
             <div class="faq-item">
                 <div class="faq-question">Why can't I type in a document?</div>
                 <div class="faq-answer">
-                    <p>It is read-only: a partial view of a large file, or a file whose bytes do not decode exactly in the detected encoding. You can still move around, select and copy. For an encoding problem, use <strong>Encoding &gt; Reopen with Encoding...</strong>.</p>
+                    <p>It is read-only: a file opened in one of the large-file views (the large view, the long-line view or the preview), or a file whose bytes do not decode exactly in the detected encoding. You can still move around, select and copy. For an encoding problem, use <strong>Encoding &gt; Reopen with Encoding...</strong>.</p>
                 </div>
             </div>
 
@@ -387,13 +387,13 @@
 
             <div class="faq-item">
                 <div class="faq-question">How many languages does PrimeEdit support?</div>
-                <div class="faq-answer"><p>96 languages have syntax highlighting definitions. Language is auto-detected from file extension, filename, shebang line, or content analysis.</p></div>
+                <div class="faq-answer"><p>96 languages have syntax highlighting. 77 use Lexilla lexers (the lexers Notepad++ uses); 19 use PrimeEdit's own JSON rule files. Highlighting works on files up to 20 MB. Language is auto-detected from file extension, filename, shebang line, or content analysis.</p></div>
             </div>
 
             <div class="faq-item">
                 <div class="faq-question">How do I add syntax highlighting for a new language?</div>
                 <div class="faq-answer">
-                    <p>Create a JSON file in <code>resources/syntax/</code> with keywords, types, comment patterns, and string delimiters. Register it in <code>resources/resources.qrc</code> and add extension mappings in <code>languagemanager.cpp</code>. See the <a href="index.html#syntax">Technical Documentation</a> for the full JSON schema.</p>
+                    <p>Create a JSON file in <code>resources/syntax/</code> with keywords, types, comment patterns, and string delimiters. A language with no Lexilla lexer is highlighted by PrimeEdit's JSON rule engine from that file. Register it in <code>resources/resources.qrc</code> and add extension mappings in <code>languagemanager.cpp</code>. See the <a href="index.html#syntax">Technical Documentation</a> for the full JSON schema.</p>
                 </div>
             </div>
 
@@ -477,18 +477,18 @@
 
             <div class="faq-item">
                 <div class="faq-question">How large a file can PrimeEdit open?</div>
-                <div class="faq-answer"><p>PrimeEdit has been stress-tested with files up to <strong>2.2GB (1GB of text, 20 million lines)</strong> using only <strong>95MB of RAM</strong>. Files over 10MB use memory-mapped I/O with viewport loading. Files over 100MB use a sparse line index.</p></div>
+                <div class="faq-answer"><p>Files over 50 MB open <strong>whole</strong>, read-only, and you can scroll to the last line. A 500 MB file opens in about 3 seconds (2.9&ndash;3.4 s measured, depending on system load). Files over 1 GB open whole too, read-only, when the memory available allows. A file too big for the memory available (the load would need more than 60% of it) opens as a 2 MB preview instead, and the notification bar says so. See <a href="guide.html#largefile">Large Files</a> in the user guide.</p></div>
             </div>
 
             <div class="faq-item">
                 <div class="faq-question">Why does a large file open in read-only mode?</div>
-                <div class="faq-answer"><p>Files over 50 MB, and minified files over 20 MB, open as a partial view: only part of the file is loaded. Saving it would replace the whole file with that part, so a partial view is read-only. Save, Save As, Save All and the encoding and line-ending changes are disabled for that tab, and the notification bar says so when the file opens.</p></div>
+                <div class="faq-answer"><p>Files over 50 MB open in the <strong>large view</strong>: the whole file, read-only. Editing is limited to files of up to 50 MB. A file with a line over 1 MB, of any size (for example a minified JSON file), opens in the <strong>long-line view</strong>: the whole file, read-only, with long lines wrapped every 4,096 bytes. Those breaks are not in the file, so the view cannot be saved, and text you copy from it contains them. A file too big for the memory available opens as a 2 MB <strong>preview</strong>, which holds only part of the file. In all three views Save, Save As, Save All and the encoding and line-ending changes are disabled for that tab, and the notification bar says which view the file opened in.</p></div>
             </div>
 
             <div class="faq-item">
                 <div class="faq-question">How much memory does PrimeEdit use?</div>
                 <div class="faq-answer">
-                    <p>For normal files: ~50-150MB depending on file size and number of open tabs. For large files: memory is independent of file size thanks to memory-mapped I/O. A 1GB file uses ~95MB. A 500MB file uses ~108MB. The sparse line index keeps overhead minimal.</p>
+                    <p>With 10 small files open and idle, about 59 MB in total. A large file is held whole in memory, so memory grows with its size: a 500 MB file peaks at about 1.1 GB above the editor's idle memory while it opens, and settles at about 620 MB above it. Before opening a file PrimeEdit checks that the load fits in 60% of the memory available; if it does not, the file opens as a 2 MB preview.</p>
                 </div>
             </div>
         </div>

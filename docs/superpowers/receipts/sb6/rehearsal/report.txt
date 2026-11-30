@@ -1,0 +1,54 @@
+##### fwd
+expected sha256: {"crlf.txt + ' tail' (LF in buffer)": '3b824f9d66250ab6', 'arabic.txt': 'ae23acab3750b9e1', 'nbsp.txt': 'c2e63b242ceb845a', 'sample.cpp': '0f06ac5fe5144da0'}
+  writer tabs:
+    'sample.cpp' utf8=11596 sha256=0f06ac5fe5144da0
+    'crlf.txt *' utf8=39 sha256=3b824f9d66250ab6
+    'Untitled *' utf8=84 sha256=ae23acab3750b9e1
+    'Untitled *' utf8=25 sha256=c2e63b242ceb845a
+  reader tabs:
+    'crlf.txt *' utf8=39 sha256=3b824f9d66250ab6
+    'Untitled *' utf8=84 sha256=ae23acab3750b9e1
+    'Untitled *' utf8=25 sha256=c2e63b242ceb845a
+    'sample.cpp' utf8=11596 sha256=0f06ac5fe5144da0
+  restored text identical to writer's: True | every expected text present: True
+  after write:
+    session: files/sample.cpp bookmarks=[4, 9] foldedRegions=[22, 38, 40, 45, 63, 72, 74, 94, 95, 103, 104, 106, 115, 117, 135, 150, 165, 166, 167, 174, 175, 181, 182, 188, 189, 196, 204, 207, 216, 227, 233, 253, 258, 269, 277, 284, 289, 298, 305, 306, 307, 315, 316, 323, 325, 333, 340, 348, 356, 357, 360]
+    session: files/crlf.txt bookmarks=[] foldedRegions=[]
+    draft: title='crlf.txt *' lineEnding=CRLF encoding=UTF-8 original='files/crlf.txt' text_sha256=3b824f9d66250ab6
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=ae23acab3750b9e1
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=c2e63b242ceb845a
+    settings: editor.wordWrap=True theme={'name': 'Notepad++'}
+  after reader quit (read 2):
+    session: files/crlf.txt bookmarks=[] foldedRegions=[]
+    session: files/sample.cpp bookmarks=[4, 9] foldedRegions=[22, 38, 40, 45, 63, 72, 74, 94, 95, 103, 104, 106, 115, 117, 135, 150, 165, 166, 167, 174, 175, 181, 182, 188, 189, 196, 204, 207, 216, 227, 233, 253, 258, 269, 277, 284, 289, 298, 305, 306, 307, 315, 316, 323, 325, 333, 340, 348, 356, 357, 360]
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=ae23acab3750b9e1
+    draft: title='crlf.txt *' lineEnding=CRLF encoding=UTF-8 original='files/crlf.txt' text_sha256=3b824f9d66250ab6
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=c2e63b242ceb845a
+    settings: editor.wordWrap=True theme={'name': 'Notepad++'}
+##### rev
+expected sha256: {"crlf.txt + ' tail' (LF in buffer)": '3b824f9d66250ab6', 'arabic.txt': 'ae23acab3750b9e1', 'nbsp.txt': 'c2e63b242ceb845a', 'sample.cpp': '0f06ac5fe5144da0'}
+  writer tabs:
+    'sample.cpp' utf8=11596 sha256=0f06ac5fe5144da0
+    'crlf.txt *' utf8=39 sha256=3b824f9d66250ab6
+    'Untitled *' utf8=84 sha256=ae23acab3750b9e1
+    'Untitled *' utf8=25 sha256=c2e63b242ceb845a
+  reader tabs:
+    'Untitled *' utf8=84 sha256=ae23acab3750b9e1
+    'Untitled *' utf8=25 sha256=c2e63b242ceb845a
+    'crlf.txt *' utf8=39 sha256=3b824f9d66250ab6
+    'sample.cpp' utf8=11596 sha256=0f06ac5fe5144da0
+  restored text identical to writer's: True | every expected text present: True
+  after write:
+    session: files/sample.cpp bookmarks=[9, 4] foldedRegions=[22, 38, 40, 45, 47, 49, 51, 54, 56, 58, 63, 72, 74, 94, 95, 97, 103, 104, 106, 115, 117, 135, 137, 139, 141, 143, 150, 165, 166, 167, 174, 175, 181, 182, 188, 189, 196, 204, 207, 216, 227, 233, 253, 258, 269, 289, 298, 305, 306, 307, 315, 316, 323, 325, 333, 340, 348, 356, 357, 360]
+    session: files/crlf.txt bookmarks=[] foldedRegions=[]
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=ae23acab3750b9e1
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=c2e63b242ceb845a
+    draft: title='crlf.txt *' lineEnding=CRLF encoding=UTF-8 original='files/crlf.txt' text_sha256=3b824f9d66250ab6
+    settings: editor.wordWrap=True theme={'name': 'Notepad++'}
+  after reader quit (read 2):
+    session: files/crlf.txt bookmarks=[] foldedRegions=[]
+    session: files/sample.cpp bookmarks=[9, 4] foldedRegions=[22, 38, 40, 45, 63, 72, 74, 94, 95, 103, 104, 106, 115, 117, 135, 150, 165, 166, 167, 174, 175, 181, 182, 188, 189, 196, 204, 207, 216, 227, 233, 253, 258, 269, 289, 298, 305, 306, 307, 315, 316, 323, 325, 333, 340, 348, 356, 357, 360]
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=ae23acab3750b9e1
+    draft: title='Untitled *' lineEnding=LF encoding=UTF-8 original='' text_sha256=c2e63b242ceb845a
+    draft: title='crlf.txt *' lineEnding=CRLF encoding=UTF-8 original='files/crlf.txt' text_sha256=3b824f9d66250ab6
+    settings: editor.wordWrap=True theme={'name': 'Notepad++'}

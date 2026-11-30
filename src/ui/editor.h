@@ -1,10 +1,12 @@
 #ifndef EDITOR_H
 #define EDITOR_H
 
-#include <QPlainTextEdit>
-#include <QTextDocument>
-#include <QMap>
+#include <ScintillaEdit.h>
+
+#include <QPair>
 #include <QSet>
+#include <QStringList>
+#include <QTextDocument>
 #include <QTimer>
 #include <functional>
 
@@ -15,97 +17,89 @@
 #include "ui/transformscope.h"
 #include "core/texttransforms.h"
 
-class QPainter;
 class QPrinter;
-struct Theme;
 class Document;
-class SyntaxHighlighter;
-class LineNumberArea;
 
-// The modified state a synced edit leaves behind in both the QTextDocument and
-// the Document. Preserve restores whatever both flags were before the edit.
+// The modified state a synced edit leaves behind in the Document. Preserve
+// restores whatever the content and draft flags were before the edit.
 enum class SyncTarget { Preserve, Clean, Modified };
 
-class Editor : public QPlainTextEdit
+// A view of one Document's TextBuffer (spec 2026-11-28-scintilla-migration.md,
+// 3.2): the Scintilla document belongs to the Document, and this widget only
+// attaches to it with SCI_SETDOCPOINTER. The public surface is the facade of
+// spec 4.2, so callers never see Scintilla or byte positions: positions and
+// columns are UTF-16 code units from 0 and lines are 1-based, except
+// firstVisibleLine/setFirstVisibleLine (the 0-based scroll offset) and the
+// fold API, which takes 0-based line numbers as the session stores them.
+class QMimeData;
+
+class Editor : public ScintillaEdit
 {
     Q_OBJECT
 
 public:
-    static constexpr int BOOKMARK_MARGIN_WIDTH = 16;
-    static constexpr int FOLD_MARGIN_WIDTH = 16;
-    static constexpr int GIT_GUTTER_WIDTH = 3;
-
+    // Attaches only: no SyncTarget is applied (spec 3.3 D1), so a second view
+    // of a modified document leaves its undo history able to reach clean.
     explicit Editor(Document *document, QWidget *parent = nullptr);
     ~Editor() override;
 
     Document *document() const { return m_document; }
 
-    // Facade (spec §4.2, editor_facade.cpp). Callers outside the editor use
-    // these instead of QTextCursor/QTextDocument, so the Scintilla port only
-    // rewrites their bodies. Positions are UTF-16 code units from 0; lines
-    // are 1-based, except firstVisibleLine/setFirstVisibleLine, which are the
-    // 0-based scroll offset (today's vertical scroll bar value, and the value
-    // Session stores as scrollPosition).
+    // Facade (spec 4.2, editor_facade.cpp).
     int cursorPosition() const;
     void setCursorPosition(int position);
     bool hasSelection() const;
     QPair<int, int> selectionRange() const;  // [start, end), start <= end
     void select(int start, int end);         // anchor at start, caret at end
-    int selectionLength() const;             // UTF-16 units (status bar)
+    int selectionLength() const;             // UTF-16 units, no allocation
     void insertText(const QString &text);    // replaces the selection
     bool isEmpty() const;
     bool isContentModified() const;
     bool canUndo() const;
     bool canRedo() const;
+    void undo();
+    void redo();
+    bool isReadOnly() const;                 // the buffer's flag
     int lineCount() const;
     int lineLength(int line) const;          // UTF-16 units, without the EOL
     int firstVisibleLine() const;
     void setFirstVisibleLine(int line);
     int linesOnScreen() const;
-    QRect caretRect() const;
+    QRect caretRect() const;                 // viewport coordinates
     void ensureCaretVisible();
-    // Beyond the §4.2 table: members the UI callers need that it lacks.
-    int textLength() const;                  // UTF-16 units, without a final EOL
+    int textLength() const;                  // UTF-16 units of the whole text
     int lineFromPosition(int position) const;
     int positionFromLine(int line) const;    // the line's first position
     QString wordUnderCursor() const;
-    // Amendment A5 (spec §5.4): fold-visibility reads for the A4 test ports.
-    // An out-of-range line is not visible and has no text.
-    bool isLineVisible(int line) const;
-    QString lineText(int line) const;        // without the EOL
+    bool isLineVisible(int line) const;      // false outside 1..lineCount()
+    QString lineText(int line) const;        // without the EOL; empty outside
     // Puts `with` at each position as one undo step; a surrogate pair counts
     // once. Positions ascend. The caret only shifts with the edits.
     void replaceCharacters(const QList<int> &positions, const QString &with);
-    // Prints with line numbers, a file-name header and page footers
-    // (editor_print.cpp).
+    // Line numbers, a file-name header and page footers (editor_print.cpp).
     void printPages(QPrinter *printer) const;
+    // Both return the buffer as it is (C1: U+00A0 and U+2028 kept).
+    QString rawText() const;
+    QString toPlainText() const;
+    // Replaces the whole text as QPlainTextEdit::setPlainText did: one Clean
+    // replace of the shared buffer, undo history emptied, caret at 0.
+    void setPlainText(const QString &text);
+    // QObject's and QWidget's, not ScintillaEdit's lexer-property and
+    // focus-flag members of the same names, which callers never meant.
+    using QWidget::setFocus;
+    using QObject::setProperty;
+    using QObject::property;
 
-    // Line numbers
-    int lineNumberAreaWidth() const;
-    void lineNumberAreaPaintEvent(QPaintEvent *event);
-    // A click in the gutter; false when it is below the last line.
-    bool lineNumberAreaMousePress(const QPoint &pos);
     void setLineNumbersVisible(bool visible);
     bool lineNumbersVisible() const { return m_lineNumbersVisible; }
 
-    // Bookmarks
+    // Bookmarks: markers that move with their lines (C5). 1-based lines.
     void toggleBookmark(int line);
     void nextBookmark();
     void previousBookmark();
     void clearBookmarks();
-    QSet<int> bookmarks() const { return m_bookmarks; }
+    QSet<int> bookmarks() const;
 
-    // Gutter section widths
-    int bookmarkMarginWidth() const;
-    int foldMarginWidth() const;
-
-    // Expose protected QPlainTextEdit methods for LineNumberArea
-    using QPlainTextEdit::firstVisibleBlock;
-    using QPlainTextEdit::blockBoundingGeometry;
-    using QPlainTextEdit::blockBoundingRect;
-    using QPlainTextEdit::contentOffset;
-
-    // Settings
     void setWordWrapEnabled(bool enabled);
     bool wordWrapEnabled() const;
     void setTabWidth(int width);
@@ -113,60 +107,47 @@ public:
     void setInsertSpaces(bool insert);
     bool insertSpaces() const { return m_insertSpaces; }
 
-    // Zoom
     void zoomIn(int range = 1);
     void zoomOut(int range = 1);
     void resetZoom();
 
-    // Navigation
     void goToLine(int line);
     int currentLine() const;
-    int currentColumn() const;
+    int currentColumn() const;   // logical (not visual) column under wrap, + 1
 
-    // Search
     bool findNext(const QString &text, QTextDocument::FindFlags flags = QTextDocument::FindFlags());
     bool findPrevious(const QString &text, QTextDocument::FindFlags flags = QTextDocument::FindFlags());
     int replaceAll(const QString &findText, const QString &replaceText,
                    QTextDocument::FindFlags flags = QTextDocument::FindFlags());
 
-    // Mark system
     // Marks matches that lie within [from, to); to < 0 means the end.
     void markAll(const QString &pattern, const SearchEngine::Options &opts, int from = 0, int to = -1);
     void clearMarks();
-    int markCount() const { return m_markSelections.size(); }
+    int markCount() const { return m_markCount; }
 
-    // Selection
-    QString selectedText() const;
+    QString selectedText() const;   // line breaks as LF (C2)
     void replaceSelection(const QString &text);
 
-    // Column/block selection
-    bool isColumnSelectionActive() const { return m_columnSelection.active; }
+    bool isColumnSelectionActive() const;
     void clearColumnSelection();
 
-    // Language
     void setLanguage(const QString &language);
     QString language() const;
 
-    // LSP integration
     void setDiagnostics(const QVector<Diagnostic> &diagnostics);
     void showLSPCompletions(const QVector<CompletionItem> &items);
     void requestHover(int line, int character);
     void requestGotoDefinition();
     void requestLSPCompletion();
 
-    // Sync
+    // Sync (spec 3.2): one buffer, so there is nothing to copy.
     void syncToDocument();
-    void syncFromDocument();
+    void syncFromDocument();   // re-attaches if the buffer was replaced
     void runSyncedEdit(SyncTarget target, const std::function<void()> &edit);
-    QString rawText() const;
 
-    // Text transforms (editor_transforms.cpp). applyTextTransform runs fn on
-    // the scoped text and writes the result back as one undo step; it returns
-    // false when the scope is empty, nothing changed, or the file is read-only.
+    // Text transforms (editor_transforms.cpp). textInRange and replaceRange
+    // are the only replacement point; positions are UTF-16, text uses LF.
     bool applyTextTransform(TransformScope scope, const TextTransform &fn);
-    // The adapter every transform goes through. Positions are QTextDocument
-    // positions; text uses LF for line breaks. The Scintilla port rewrites
-    // only these two.
     QString textInRange(int start, int end) const;
     void replaceRange(int start, int end, const QString &text, bool selectResult);
     void insertBlankLine(bool above);
@@ -175,10 +156,8 @@ public:
     bool selectBetweenMatchingBraces();
     void goToLineColumn(int line, int column);
     void goToPosition(int position);  // 0-based
-    // The current language's comment delimiters (empty for plain text).
     TextTransforms::CommentSyntax commentSyntax() const;
 
-    // Line operations
     void duplicateLine();
     void deleteLine();
     void moveLineUp();
@@ -193,22 +172,19 @@ public:
     void toLowerCase();
     void toTitleCase();
 
-    // Code folding
+    // Folding is view-only (D2). Lines here are 0-based.
     void setFoldingEnabled(bool enabled);
     bool foldingEnabled() const { return m_foldingEnabled; }
     void foldAll();
     void unfoldAll();
     void toggleFoldAtCursor();
-    void foldAt(int blockNumber);
-    void unfoldAt(int blockNumber);
-    void toggleFoldAt(int blockNumber);
-    bool isFoldableLine(int blockNumber) const;
-    bool isFoldedLine(int blockNumber) const;
-    // Header block numbers of the folded regions, the form the session stores.
-    // Computed on demand from the blocks (spec D2); nothing is cached.
-    QList<int> foldedRegions() const;
+    void foldAt(int line);
+    void unfoldAt(int line);
+    void toggleFoldAt(int line);
+    bool isFoldableLine(int line) const;
+    bool isFoldedLine(int line) const;
+    QList<int> foldedRegions() const;  // folded header lines, derived on demand
 
-    // Whitespace / EOL / indent guide visualization
     void setShowWhitespace(bool show);
     bool showWhitespace() const { return m_showWhitespace; }
     void setShowEOL(bool show);
@@ -216,150 +192,157 @@ public:
     void setShowIndentGuide(bool show);
     bool showIndentGuide() const { return m_showIndentGuide; }
 
-    // Column editing
+    // Column editing over the rectangular (or multiple) selection.
     void insertTextAtColumn(const QString &text);
     void insertNumbersAtColumn(int initial, int increment, bool leadingZeros);
     void deleteColumnSelection();
     void pasteAtColumn();
 
-    // Multi-cursor editing
     void addCursorAtPosition(int position);
     void selectNextOccurrence();
     void selectAllOccurrences();
-    bool hasMultipleCursors() const { return !m_extraCursors.isEmpty(); }
+    bool hasMultipleCursors() const;
 
-    // Auto-close brackets
-    void setAutoCloseBrackets(bool enabled);
+    // Every paste goes through these, never ScintillaEdit's: Scintilla's Qt
+    // paste dereferences QClipboard::mimeData() unchecked, and it is null when
+    // nothing is on the clipboard (sweep B13). editor_events.cpp.
+    bool canPaste() const;
+    void paste();
+    // Whether a middle click may paste PRIMARY: only where the platform has
+    // one and it holds data (Scintilla reads it unchecked too).
+    static bool selectionPasteAllowed(bool supportsSelection, const QMimeData *selection);
+
+    void setAutoCloseBrackets(bool enabled) { m_autoCloseBrackets = enabled; }
     bool autoCloseBrackets() const { return m_autoCloseBrackets; }
 
-    // Rainbow brackets
-    void setRainbowBrackets(bool enabled);
-    bool rainbowBrackets() const { return m_rainbowBrackets; }
+signals:
+    void textChanged();
+    void cursorPositionChanged();
+    void selectionChanged();
+    void undoAvailable(bool available);
+    void redoAvailable(bool available);
 
 public slots:
     void jumpToMatchingBracket();
 
 protected:
-    bool event(QEvent *e) override;
-    void resizeEvent(QResizeEvent *event) override;
     void keyPressEvent(QKeyEvent *event) override;
+    void contextMenuEvent(QContextMenuEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
-    void paintEvent(QPaintEvent *event) override;
     void mousePressEvent(QMouseEvent *event) override;
-    void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
-
-private slots:
-    void updateLineNumberAreaWidth(int newBlockCount);
-    void updateLineNumberArea(const QRect &rect, int dy);
-    void highlightCurrentLine();
-    void onTextChanged();
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dragMoveEvent(QDragMoveEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
 
 private:
-    void setupEditor();
-    void loadInitialContent();
-    void bindReadOnly();
-    void applyReadOnly(bool readOnly);
+    // editor.cpp: attach, set-up, notifications, state signals
+    void attachBuffer();
+    void applyDocumentSettings();
+    void setupView();
+    void setupKeyBindings();
+    void setupTimers();
+    void connectSignals();
     void applySettings();
+    void applyLook();
+    void applyLanguage();
+    void onNotify(Scintilla::NotificationData *scn);
+    void onModified(const Scintilla::NotificationData *scn);
+    void onUpdateUi();
+    void onCharAdded(int ch);
+    void notifyCaret();
+    void notifyUndoState();
     QString indentString() const;
-    // [start, end) a TransformScope covers; start == end when it is empty.
-    QPair<int, int> scopeRange(TransformScope scope) const;
+    void updateEolRepresentation();
 
-    Document *m_document;
-    SyntaxHighlighter *m_highlighter;
-    LineNumberArea *m_lineNumberArea;
+    // editor_facade.cpp: UTF-16 <-> byte positions and buffer reads
+    sptr_t bytePos(int utf16) const;
+    int utf16Pos(sptr_t pos) const;
+    QByteArray bytesInRange(sptr_t start, sptr_t end) const;
+    sptr_t caretPos() const;
+    void setSelectionBytes(sptr_t anchor, sptr_t caret);
+    void revealRange(sptr_t start, sptr_t end);
+    void ensureStyledTo(sptr_t pos) const;
 
-    QSet<int> m_bookmarks;
-    bool m_bookmarkMarginVisible = true;
-    bool m_foldMarginVisible = true;
+    // editor_margins.cpp
+    void setupMargins();
+    void setupMarkers();
+    void updateMarginWidths();
+    void updateGitGutter();
+    void applyGitMarkers();
+    void onMarginClick(sptr_t position, int margin);
+    void parkCaretOutside(int header, int lastLine);
+    int lastFoldLine(int header) const;
 
-    int m_tabWidth = 4;
-    bool m_insertSpaces = true;
-    bool m_lineNumbersVisible = true;
-    bool m_foldingEnabled = true;
-    int m_zoomLevel = 0;
-    int m_baseFontSize;
+    // editor_search.cpp
+    void setFindFlags(QTextDocument::FindFlags flags);
+    bool searchTarget(const QByteArray &needle, sptr_t from, sptr_t to);
+    void selectFound();
+    void revealSelections();
+    void updateBraceMatch();
+    void showDiagnosticTip(int x, int y);
+    void keepMainSelection();
 
-    bool m_syncing = false;
+    // editor_events.cpp
+    bool handleCompletionKey(QKeyEvent *event);
+    bool handleShortcut(QKeyEvent *event);
+    bool handleAutoClose(const QString &typed);
+    bool handlePairBackspace();
+    void autoIndentNewLines();
+    bool isInsideString(int line, int column) const;
+    void addCaretAt(const QPoint &point);
 
-    // Code folding (view-only: hidden blocks plus a header marker, spec D2)
-    int findFoldEnd(int blockNumber) const;
-    void setupFoldTracking();
-    void revealBlock(const QTextBlock &block);
-    void revealRange(const QTextCursor &range);
-    void revealEditedFolds(int position, int removed, int added);
-    void refreshFoldLayout(int from, int length);
+    // editor_lineops.cpp
+    void transformLines(const std::function<QString(const QString &)> &fn);
+    QVector<QPair<sptr_t, sptr_t>> selectionSpans() const;
+    void insertAtSpans(const QStringList &texts);
 
-    // Column/block selection
-    struct ColumnSelection {
-        int startLine = -1, startCol = -1;
-        int endLine = -1, endCol = -1;
-        bool active = false;
-    };
-    ColumnSelection m_columnSelection;
-    void paintColumnSelection();
-
-    // Whitespace / EOL / indent guide visualization
-    bool m_showWhitespace = false;
-    bool m_showEOL = false;
-    bool m_showIndentGuide = false;
-    void paintWhitespace(QPainter &painter, const Theme &theme);
-    void paintEOL(QPainter &painter, const Theme &theme);
-    void paintIndentGuides(QPainter &painter, const Theme &theme);
-
-    // Bracket matching
-    void matchBrackets();
-    int findMatchingBracket(int position, QChar open, QChar close, bool forward) const;
-    void updateExtraSelections();
-    QList<QTextEdit::ExtraSelection> m_bracketSelections;
-    QList<QTextEdit::ExtraSelection> m_markSelections;
-    QList<QTextEdit::ExtraSelection> m_diagnosticSelections;
-
-    // Auto-close brackets
-    bool m_autoCloseBrackets = true;
-    bool shouldAutoClose(const QTextCursor &cursor) const;
-    bool isInsideString(const QTextCursor &cursor) const;
-
-    // Rainbow brackets
-    bool m_rainbowBrackets = false;
-    QList<QTextEdit::ExtraSelection> m_rainbowSelections;
-    void updateRainbowBrackets();
-    int m_cachedRainbowFirstBlock = -1;
-    int m_cachedRainbowDepth = 0;
-
-    QString getCommentString() const;
-
-    // Auto-completion
+    // editor_completion.cpp
     void triggerCompletion();
+    QString wordBeforeCaret(int *start) const;
     QVector<SimpleCompletionItem> gatherCompletions(const QString &prefix);
     QVector<SimpleCompletionItem> gatherPathCompletions(const QString &prefix);
+    QVector<SimpleCompletionItem> gatherWordCompletions(const QString &prefix, QSet<QString> &seen);
     static int fuzzyMatchScore(const QString &candidate, const QString &pattern);
     QVector<SimpleCompletionItem> getSnippetsForLanguage(const QString &language);
     bool tryExpandSnippet();
-    QTimer *m_completionTimer = nullptr;
-    CompletionPopup *m_completionPopup = nullptr;
-    int m_consecutiveWordChars = 0;
+    void ensureCompletionPopup();
+    void insertCompletion(const QString &completion);
+    void showPopupAtCaret();
 
-    // Multi-cursor editing
-    QVector<QTextCursor> m_extraCursors;
-    QList<QTextEdit::ExtraSelection> m_multiCursorSelections;
+    // editor_transforms.cpp
+    QPair<int, int> scopeRange(TransformScope scope) const;
+
+    Document *m_document;
+    void *m_attachedDoc = nullptr;  // the Scintilla document this view shows
+
+    bool m_lineNumbersVisible = true;
+    bool m_foldingEnabled = true;
+    int m_tabWidth = 4;
+    bool m_insertSpaces = true;
+    int m_zoomLevel = 0;
+    int m_markCount = 0;
+    bool m_showWhitespace = false;
+    bool m_showEOL = false;
+    bool m_showIndentGuide = false;
+    bool m_autoCloseBrackets = true;
+    QStringList m_diagnosticMessages;  // indicator value - 1 -> message
+
+    // Last state the signals reported, so each fires only on a change.
+    sptr_t m_lastCaret = -1;
+    sptr_t m_lastAnchor = -1;
+    bool m_lastCanUndo = false;
+    bool m_lastCanRedo = false;
+
+    // Alt+click adds a caret only when the mouse did not drag.
     bool m_altClickPending = false;
     QPoint m_altClickPos;
-    bool m_inMultiCursorEdit = false;
-    void clearExtraCursors();
-    void applyMultiCursorEdit(QKeyEvent *event);
-    void updateMultiCursorSelections();
+    QVector<QPair<sptr_t, sptr_t>> m_selectionsBeforeAlt;
 
-    // Arabic RTL support
-    void updateTextDirection();
-    bool applyBlockDirection(const QTextBlock &block);
-    QTimer *m_rtlTimer = nullptr;
-    bool m_hasArabicContent = false;
-
-    // Git gutter
+    QTimer *m_completionTimer = nullptr;
+    CompletionPopup *m_completionPopup = nullptr;
     GitGutter *m_gitGutter = nullptr;
     QTimer *m_gitGutterTimer = nullptr;
-    void updateGitGutter();
 };
 
 #endif // EDITOR_H

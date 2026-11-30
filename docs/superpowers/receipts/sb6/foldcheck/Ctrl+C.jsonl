@@ -1,0 +1,4 @@
+{"event":"app_constructed","status":{"VmHWM":21924,"VmRSS":21924},"t_ms":34.9}
+{"event":"first_editor_paint","ms":303.93586,"status":{"VmHWM":59104,"VmRSS":59104},"t_ms":304.1}
+{"event":"settled","first_paint_ms":303.93586,"paints":1,"settled_ms":303.93586,"status":{"VmHWM":59124,"VmRSS":59124},"t_ms":1314.7,"timed_out":false}
+{"event":"action","name":"Fold All","ok":true,"t_ms":1315.6}

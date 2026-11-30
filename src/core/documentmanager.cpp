@@ -163,8 +163,7 @@ void DocumentManager::recoverDocuments(const QStringList &paths)
         file.close();
 
         Document *doc = createDocument();
-        doc->setText(recoveredText);
-        doc->setModified(true);
+        doc->restoreUnsavedText(recoveredText);
 
         // Remove the recovery file after loading
         QFile::remove(path);
