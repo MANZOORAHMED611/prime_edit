@@ -2139,6 +2139,10 @@ void MainWindow::splitView(Qt::Orientation orientation)
     m_tabWidget2 = new TabWidget(this);
     m_splitter->addWidget(m_tabWidget2);
     connectTabWidget(m_tabWidget2);
+    // Half each, as Notepad++ splits; the new pane's size hint alone gave it a
+    // tenth of the window (B15).
+    const int total = orientation == Qt::Horizontal ? m_splitter->width() : m_splitter->height();
+    m_splitter->setSizes({total / 2, total - total / 2});
     // The new pane starts empty. Splitting never clones the current document:
     // a Document is shown by at most one editor (spec D5).
 }
