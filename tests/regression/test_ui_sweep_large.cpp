@@ -200,3 +200,21 @@ void TestUiSweep::largeViewRefusalsReadCleanly()
     QVERIFY2(!reopen.contains(QStringLiteral("fully loaded")), qPrintable(reopen));
     QVERIFY2(reopen.contains(QStringLiteral("large-file")), qPrintable(reopen));
 }
+
+// B13 follow-up (Umar note 3): the editor's paste interception took any chord
+// with Ctrl and V, so Ctrl+Alt+V and Ctrl+Meta+V pasted too.
+void TestUiSweep::onlyPlainPasteChordsPaste()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = mw.currentEditor();
+    QVERIFY(editor);
+    QApplication::clipboard()->setText(QStringLiteral("x"));
+    editor->setFocus();
+    QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier | Qt::AltModifier);
+    QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier | Qt::MetaModifier);
+    QTest::keyClick(editor, Qt::Key_Insert, Qt::ShiftModifier | Qt::AltModifier);
+    QCOMPARE(editor->rawText(), QString());
+    QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier);
+    QCOMPARE(editor->rawText(), QStringLiteral("x"));
+}

@@ -191,4 +191,27 @@ void TestUiSweep::newSplitPaneGetsHalfTheWindow()
     }
 }
 
+// B1 follow-up (Umar note 1): Close Split defers deleting the pane, so a
+// split made before the event loop runs found three widgets in the splitter
+// and the new pane got no width.
+void TestUiSweep::splitRightAfterCloseSplitGetsHalfTheWindow()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QVERIFY(openSplitState(mw, dir));
+    QVERIFY(QMetaObject::invokeMethod(&mw, "closeSplit", Qt::DirectConnection));
+    QVERIFY(QMetaObject::invokeMethod(&mw, "splitVertical", Qt::DirectConnection));
+    auto *splitter = qobject_cast<QSplitter *>(mw.tabWidget()->parentWidget());
+    QVERIFY(splitter);
+    QList<int> visible;
+    for (int i = 0; i < splitter->count(); ++i) {
+        if (!splitter->widget(i)->isHidden()) visible << splitter->sizes().at(i);
+    }
+    QVERIFY2(splitter->count() == 2 && visible.size() == 2 && visible[0] > 0 && visible[1] > 0
+                 && qAbs(visible[0] - visible[1]) <= 1,
+             qPrintable(QString("%1 widgets, visible sizes %2 / %3").arg(splitter->count())
+                            .arg(visible.value(0)).arg(visible.value(1))));
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestUiSweep)

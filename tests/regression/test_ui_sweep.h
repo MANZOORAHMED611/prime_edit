@@ -206,10 +206,12 @@ private slots:
     void statusBarFollowsTheEditorAfterUnsplit();
     void fileCloseAllLeavesOneUntitledTab();
     void newSplitPaneGetsHalfTheWindow();
+    void splitRightAfterCloseSplitGetsHalfTheWindow();
     // test_ui_sweep_large.cpp: LargeFile views, paste, dialogs and wording.
     void printIsOffForLargeFileViews();
     void summaryOfLargeViewBuildsNoWholeText();
     void pasteWithEmptyClipboardDoesNothing();
+    void onlyPlainPasteChordsPaste();
     void findDialogShowsEveryCaptionWhole();
     void largeViewRefusalsReadCleanly();
 };
