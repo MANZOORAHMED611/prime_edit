@@ -1675,10 +1675,10 @@ void MainWindow::resetZoom()
 
 QString MainWindow::aboutText()
 {
-    return tr("<h2>PrimeEdit 1.0</h2>"
+    return tr("<h2>PrimeEdit %2</h2>"
               "<p>A native editor for structured documents, where content is "
               "validated, enforced, and executable.</p>"
-              "<p>Built with Qt %1</p>").arg(QT_VERSION_STR);
+              "<p>Built with Qt %1</p>").arg(QT_VERSION_STR, QCoreApplication::applicationVersion());
 }
 
 void MainWindow::showAbout()
