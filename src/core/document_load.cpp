@@ -211,8 +211,11 @@ void Document::adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> 
     m_fileMode = mode;
     m_viewKind = kind;
     m_isMinified = kind == ViewKind::LongLineView;
-    if (kind != ViewKind::Editable || !QFileInfo(filePath).isWritable())
+    const bool otherCause = kind != ViewKind::Editable || m_readOnly;  // m_readOnly: the decode's verdict
+    const bool writeProtected = !QFileInfo(filePath).isWritable();
+    if (otherCause || writeProtected)
         setReadOnly(true);
+    m_onlyWriteProtected = writeProtected && !otherCause;
     attachBuffer(std::move(buffer));
     m_filePath = filePath;
     m_formatDirty = m_draftDirty = false;
