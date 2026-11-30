@@ -95,7 +95,10 @@ bool Editor::handleShortcut(QKeyEvent *event)
         return true;
     }
     // Scintilla's own Ctrl+V and Shift+Insert would paste unchecked (B13).
-    if ((event->key() == Qt::Key_V && ctrl && !shift) || (event->key() == Qt::Key_Insert && shift && !ctrl)) {
+    // Exact chords only: Ctrl+Alt+V or Ctrl+Meta+V are not paste.
+    const Qt::KeyboardModifiers chord = mods & ~Qt::KeypadModifier;
+    if ((event->key() == Qt::Key_V && chord == Qt::ControlModifier)
+        || (event->key() == Qt::Key_Insert && chord == Qt::ShiftModifier)) {
         paste();
         return true;
     }

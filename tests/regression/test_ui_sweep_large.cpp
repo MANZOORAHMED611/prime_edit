@@ -214,7 +214,10 @@ void TestUiSweep::onlyPlainPasteChordsPaste()
     QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier | Qt::AltModifier);
     QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier | Qt::MetaModifier);
     QTest::keyClick(editor, Qt::Key_Insert, Qt::ShiftModifier | Qt::AltModifier);
-    QCOMPARE(editor->rawText(), QString());
+    // QTest gives these chords the text "v", which Scintilla may type; only
+    // the clipboard's "x" would mean a paste.
+    QVERIFY2(!editor->rawText().contains(QLatin1Char('x')), qPrintable(editor->rawText()));
+    editor->setPlainText(QString());
     QTest::keyClick(editor, Qt::Key_V, Qt::ControlModifier);
     QCOMPARE(editor->rawText(), QStringLiteral("x"));
 }
