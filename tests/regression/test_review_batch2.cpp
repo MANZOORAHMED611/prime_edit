@@ -145,11 +145,10 @@ private slots:
     void destructivePromptsDefaultToKeepingEdits_data();
     void destructivePromptsDefaultToKeepingEdits();
     void settingsMenuHasNoDisabledPlaceholders();
-    void documentMapFollowsStoredPreferenceAtStartup_data();
-    void documentMapFollowsStoredPreferenceAtStartup();
-    void preferenceReflectsDocumentMapShownFromViewMenu();
-    void legacyMinimapKeyDoesNotShowTheMap();
-    void destroyingTheWindowKeepsTheDocumentMapPreference();
+    void documentMapHiddenAtStartupWhateverIsStored_data();
+    void documentMapHiddenAtStartupWhateverIsStored();
+    void documentMapSurvivesTabifyAndMinimise();
+    void preferencesHasNoDocumentMapControl();
     void freshProfileHasSaveRewritesOff();
     void storedSaveRewriteChoicesAreHonoured_data();
     void storedSaveRewriteChoicesAreHonoured();
@@ -157,7 +156,6 @@ private slots:
 private:
     bool m_freshTrim = true;
     bool m_freshFinalNewline = true;
-    bool m_freshDocumentMap = true;
 };
 
 // A fresh profile: no settings file, and Settings as the app first reads it.
@@ -168,7 +166,6 @@ void TestReviewBatch2::initTestCase()
     s.load();
     m_freshTrim = s.trimTrailingWhitespace();
     m_freshFinalNewline = s.insertFinalNewline();
-    m_freshDocumentMap = s.showMinimap();
 }
 
 void TestReviewBatch2::cleanup()
@@ -328,16 +325,16 @@ void TestReviewBatch2::settingsMenuHasNoDisabledPlaceholders()
     }
 }
 
-void TestReviewBatch2::documentMapFollowsStoredPreferenceAtStartup_data()
+// R9 (rework): startup stays as in 1.0.2. The map is hidden whatever
+// "minimap" holds, and View > Document Map shows it for the session.
+void TestReviewBatch2::documentMapHiddenAtStartupWhateverIsStored_data()
 {
     QTest::addColumn<bool>("stored");
-    QTest::newRow("shown") << true;
-    QTest::newRow("hidden") << false;
+    QTest::newRow("minimap true") << true;
+    QTest::newRow("minimap false") << false;
 }
 
-// R9: the stored "Show Document Map" preference decides the map at startup,
-// and the View menu item agrees with it.
-void TestReviewBatch2::documentMapFollowsStoredPreferenceAtStartup()
+void TestReviewBatch2::documentMapHiddenAtStartupWhateverIsStored()
 {
     QFETCH(bool, stored);
     Settings::instance().setShowMinimap(stored);
@@ -345,59 +342,53 @@ void TestReviewBatch2::documentMapFollowsStoredPreferenceAtStartup()
     QVERIFY(showActive(mw));
     QDockWidget *d = dock(mw, QStringLiteral("Document Map"));
     QVERIFY(d);
-    QCOMPARE(d->isVisible(), stored);
+    QVERIFY(!d->isVisible());
     QAction *item = findItem(topMenu(mw, QStringLiteral("View")), QStringLiteral("Document Map"));
     QVERIFY(item);
-    QCOMPARE(item->isChecked(), stored);
+    QVERIFY(!item->isChecked());
 }
 
-// R9: the Preferences checkbox, named like the View item, shows the map's
-// actual state after the map was opened from the View menu.
-void TestReviewBatch2::preferenceReflectsDocumentMapShownFromViewMenu()
+// R9 (gate B2/M1): tabbing the map behind Function List, or minimising the
+// window, hides it from view but is not the user closing it. The map stays
+// open and View > Document Map stays checked.
+void TestReviewBatch2::documentMapSurvivesTabifyAndMinimise()
 {
-    Settings::instance().setShowMinimap(false);
     MainWindow mw;
     QVERIFY(showActive(mw));
+    QDockWidget *map = dock(mw, QStringLiteral("Document Map"));
+    QDockWidget *functions = dock(mw, QStringLiteral("Function List"));
     QAction *item = findItem(topMenu(mw, QStringLiteral("View")), QStringLiteral("Document Map"));
-    QVERIFY(item);
+    QVERIFY(map && functions && item);
     item->trigger();
-    QVERIFY(dock(mw, QStringLiteral("Document Map"))->isVisible());
+    functions->show();
+    QVERIFY(map->isVisible());
 
-    PreferencesDialog prefs(&mw);
-    QCheckBox *box = nullptr;
+    mw.tabifyDockWidget(map, functions);
+    functions->raise();
+    QTest::qWait(50);
+    QVERIFY(!map->isHidden());
+    QVERIFY(item->isChecked());
+
+    mw.showMinimized();
+    QTest::qWait(50);
+    mw.showNormal();
+    QTest::qWait(50);
+    QVERIFY(!map->isHidden());
+    QVERIFY(item->isChecked());
+}
+
+// R9 (rework): "Show minimap" never decided the map at startup, so Preferences
+// shows no Document Map control (same rule as R4: no dead controls).
+void TestReviewBatch2::preferencesHasNoDocumentMapControl()
+{
+    PreferencesDialog prefs;
     for (QCheckBox *c : prefs.findChildren<QCheckBox *>()) {
-        if (c->text().remove(QLatin1Char('&')) == QStringLiteral("Show Document Map")) box = c;
+        const QString text = c->text().remove(QLatin1Char('&'));
+        if (text.contains(QStringLiteral("minimap"), Qt::CaseInsensitive)
+            || text.contains(QStringLiteral("document map"), Qt::CaseInsensitive)) {
+            QVERIFY2(c->isHidden(), qPrintable(text));
+        }
     }
-    QVERIFY(box);
-    QVERIFY(box->isChecked());
-}
-
-// R9: 1.0.2 wrote "minimap": true for everyone and never showed the map at
-// startup, so that stored value is not a choice to see it.
-void TestReviewBatch2::legacyMinimapKeyDoesNotShowTheMap()
-{
-    QJsonObject editor;
-    editor[QStringLiteral("minimap")] = true;
-    QJsonObject root;
-    root[QStringLiteral("editor")] = editor;
-    QVERIFY(writeSettings(root));
-    Settings::instance().setShowMinimap(false);
-    Settings::instance().load();
-    QVERIFY(!Settings::instance().showMinimap());
-    QVERIFY(!m_freshDocumentMap);
-}
-
-// R9: tearing the window down hides its docks; that is not the user closing
-// the map, so the preference stays on.
-void TestReviewBatch2::destroyingTheWindowKeepsTheDocumentMapPreference()
-{
-    Settings::instance().setShowMinimap(true);
-    {
-        MainWindow mw;
-        QVERIFY(showActive(mw));
-        QVERIFY(dock(mw, QStringLiteral("Document Map"))->isVisible());
-    }
-    QVERIFY(Settings::instance().showMinimap());
 }
 
 // R10: a fresh profile does not trim trailing whitespace or add a final
