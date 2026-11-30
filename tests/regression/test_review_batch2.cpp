@@ -148,6 +148,9 @@ private slots:
     void documentMapFollowsStoredPreferenceAtStartup();
     void preferenceReflectsDocumentMapShownFromViewMenu();
     void legacyMinimapKeyDoesNotShowTheMap();
+    void freshProfileHasSaveRewritesOff();
+    void storedSaveRewriteChoicesAreHonoured_data();
+    void storedSaveRewriteChoicesAreHonoured();
 
 private:
     bool m_freshTrim = true;
@@ -351,6 +354,42 @@ void TestReviewBatch2::legacyMinimapKeyDoesNotShowTheMap()
     Settings::instance().load();
     QVERIFY(!Settings::instance().showMinimap());
     QVERIFY(!m_freshDocumentMap);
+}
+
+// R10: a fresh profile does not trim trailing whitespace or add a final
+// newline on save (Notepad++ defaults); Restore Defaults agrees.
+void TestReviewBatch2::freshProfileHasSaveRewritesOff()
+{
+    QVERIFY(!m_freshTrim);
+    QVERIFY(!m_freshFinalNewline);
+    Settings::instance().reset();
+    QVERIFY(!Settings::instance().trimTrailingWhitespace());
+    QVERIFY(!Settings::instance().insertFinalNewline());
+}
+
+void TestReviewBatch2::storedSaveRewriteChoicesAreHonoured_data()
+{
+    QTest::addColumn<bool>("stored");
+    QTest::newRow("stored on") << true;
+    QTest::newRow("stored off") << false;
+}
+
+// R10: a value the user stored is kept, whatever the new default.
+void TestReviewBatch2::storedSaveRewriteChoicesAreHonoured()
+{
+    QFETCH(bool, stored);
+    QJsonObject files;
+    files[QStringLiteral("trimTrailingWhitespace")] = stored;
+    files[QStringLiteral("insertFinalNewline")] = stored;
+    QJsonObject root;
+    root[QStringLiteral("files")] = files;
+    QVERIFY(writeSettings(root));
+    Settings &s = Settings::instance();
+    s.setTrimTrailingWhitespace(!stored);
+    s.setInsertFinalNewline(!stored);
+    s.load();
+    QCOMPARE(s.trimTrailingWhitespace(), stored);
+    QCOMPARE(s.insertFinalNewline(), stored);
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestReviewBatch2)
