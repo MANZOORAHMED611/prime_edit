@@ -48,8 +48,12 @@ public:
     static constexpr qint64 MEDIUM_FILE_THRESHOLD = 20 * 1024 * 1024;     // 20MB
     static constexpr qint64 LARGE_FILE_THRESHOLD = 50 * 1024 * 1024;      // 50MB
     static constexpr qint64 READONLY_FILE_THRESHOLD = 100 * 1024 * 1024;  // same as large
-    // L (spec 3.5.3): a longer line opens the file as a LongLineView. 1 MiB
-    // until SB6's sweep sets the measured value; never above 1 MiB.
+    // L (spec 3.5.3): a longer line opens the file as a LongLineView. SB6's
+    // sweep (Small tier, JSON lexer, keystroke at the end of the line): 64 KiB
+    // already fails the 50 ms keystroke-to-paint limit (max 60-114 ms), and
+    // about 16 KiB passes (max 16-20 ms); first paint is <= 500 ms up to 1 MiB.
+    // Owner decision 2026-11-29: keep L = 1 MiB (long lines stay editable,
+    // slower than 50 ms per key). Never above 1 MiB.
     static constexpr qint64 LONG_LINE_THRESHOLD = 1024 * 1024;
 
     enum FileMode { SmallFile, MediumFile, LargeFile };

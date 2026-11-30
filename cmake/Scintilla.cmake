@@ -38,8 +38,8 @@ target_include_directories(scintilla_qt SYSTEM PUBLIC
     ${SCINTILLA_QT_DIR}/ScintillaEditBase
     ${SCINTILLA_QT_DIR}/ScintillaEdit)
 target_compile_definitions(scintilla_qt PUBLIC SCINTILLA_QT=1 PRIVATE MAKING_LIBRARY=1)
-# Upstream code is not ours to fix (no local patches): silence its warnings,
-# on its own sources only.
+# Upstream code is not ours to fix (only the recorded patches listed in
+# third_party/SCINTILLA_PIN): silence its warnings, on its own sources only.
 target_compile_options(scintilla_qt PRIVATE -w)
 target_link_libraries(scintilla_qt PUBLIC ${SCINTILLA_QT_LIBS})
 
