@@ -1675,9 +1675,9 @@ void MainWindow::resetZoom()
 
 QString MainWindow::aboutText()
 {
-    return tr("<h2>PrimeEdit %2</h2>"
-              "<p>A native editor for structured documents, where content is "
-              "validated, enforced, and executable.</p>"
+    // nowrap: the narrow About box otherwise breaks the name from the version.
+    return tr("<h2 style=\"white-space:nowrap\">PrimeEdit %2</h2>"
+              "<p>A fast, native text editor for Linux.</p>"
               "<p>Built with Qt %1</p>").arg(QT_VERSION_STR, QCoreApplication::applicationVersion());
 }
 
