@@ -141,6 +141,7 @@ private slots:
     void viewMenuTogglesFunctionList();
     void functionListFillsWhenDockShown();
     void functionListFollowsEdits();
+    void reopeningFunctionListAfterClosingItsFileIsSafe();
     void destructivePromptsDefaultToKeepingEdits_data();
     void destructivePromptsDefaultToKeepingEdits();
     void settingsMenuHasNoDisabledPlaceholders();
@@ -233,6 +234,35 @@ void TestReviewBatch2::functionListFollowsEdits()
     keyChord(editor, Qt::Key_Return);
     typeText(editor, QStringLiteral("void gamma()"));
     QTRY_COMPARE(tree->model()->rowCount(), 2);
+}
+
+// R2 (gate B1): hidden, the panel kept a raw pointer to the editor it last
+// listed. Closing that file and showing the panel again used the freed editor.
+void TestReviewBatch2::reopeningFunctionListAfterClosingItsFileIsSafe()
+{
+    regression::TempDir tmp;
+    const QString b = tmp.filePath(QStringLiteral("b.cpp"));
+    const QString a = tmp.filePath(QStringLiteral("a.cpp"));
+    QVERIFY(regression::writeBytes(b, "void beta()\n{\n}\n"));
+    QVERIFY(regression::writeBytes(a, "int alpha(int x)\n{\n    return x;\n}\n"));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QVERIFY(mw.openFile(b));
+    QVERIFY(mw.openFile(a));
+    QAction *item = findItem(topMenu(mw, QStringLiteral("View")), QStringLiteral("Function List"));
+    QAction *close = findItem(topMenu(mw, QStringLiteral("File")), QStringLiteral("Close"));
+    QVERIFY(item);
+    QVERIFY(close);
+    item->trigger();
+    item->trigger();
+    QVERIFY(!item->isChecked());
+    close->trigger();
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);  // as before a user's next click
+    item->trigger();
+    auto *tree = dock(mw, QStringLiteral("Function List"))->findChild<QTreeView *>();
+    QVERIFY(tree);
+    QTRY_COMPARE_WITH_TIMEOUT(tree->model()->rowCount(), 1, 500);
+    QCOMPARE(tree->model()->index(0, 0).data().toString(), QStringLiteral("beta"));
 }
 
 void TestReviewBatch2::destructivePromptsDefaultToKeepingEdits_data()
