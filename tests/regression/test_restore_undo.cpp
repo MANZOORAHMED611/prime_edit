@@ -16,6 +16,7 @@
 #include "ui/mainwindow.h"
 #include "ui/tabwidget.h"
 
+#include <QAction>
 #include <QCloseEvent>
 #include <QDir>
 #include <QJsonDocument>
@@ -102,6 +103,7 @@ private slots:
     void init() { resetCache(); }
     void cleanupTestCase() { resetCache(); }
     void undoAfterRestoreKeepsDraftsAndRoundTrips();
+    void undoActionDisabledAfterRestore();
     void typeThenUndoTwiceStaysOnRestoredText();
     void loadRecoveryIsUndoBaseline();
     void recoverDocumentsIsUndoBaseline();
@@ -140,6 +142,25 @@ void TestRestoreUndo::undoAfterRestoreKeepsDraftsAndRoundTrips()
     Session::instance().restoreUnsavedDocuments(&next);
     QVERIFY(editorWithText(next, kFileDraft));
     QVERIFY(editorWithText(next, kUntitledDraft));
+}
+
+// As in 1.0.2, Edit > Undo is disabled on a freshly restored tab.
+void TestRestoreUndo::undoActionDisabledAfterRestore()
+{
+    writeDraft("untitled.json", kUntitledDraft, QString());
+    MainWindow window;
+    Session::instance().restoreUnsavedDocuments(&window);
+    Editor *editor = window.currentEditor();
+    QVERIFY(editor);
+    QCOMPARE(editor->toPlainText(), kUntitledDraft);
+    QAction *undoAction = nullptr;
+    for (QAction *action : window.findChildren<QAction *>()) {
+        if (action->text() == QStringLiteral("&Undo"))
+            undoAction = action;
+    }
+    QVERIFY(undoAction);
+    QVERIFY(!editor->canUndo());
+    QVERIFY2(!undoAction->isEnabled(), "Undo is offered on a restored tab");
 }
 
 // Type after restore, then undo past the typing: back to the restored text,

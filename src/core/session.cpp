@@ -448,9 +448,9 @@ bool Session::placeDraft(MainWindow *window, const QJsonObject &draft, QSet<Edit
         doc->setLineEnding(lineEndingFromName(draft["lineEnding"].toString()));
     }
     const QString text = draft["text"].toString();
-    // Modified clears the clean index, so undo cannot make the draft look saved.
+    // The draft is the undo baseline: undo cannot discard it or make it look saved.
     editor->runSyncedEdit(SyncTarget::Modified, [editor, &text]() {
-        editor->document()->setText(text);
+        editor->document()->restoreUnsavedText(text);
         editor->syncFromDocument();
     });
     return true;

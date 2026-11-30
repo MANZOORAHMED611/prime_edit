@@ -119,6 +119,10 @@ public:
     // The editor->document bridge (Editor::syncToDocument) uses it so a copy is
     // never mistaken for an edit; setText is the edit path and sets modified.
     void replaceContent(const QString &text);
+    // Puts back text the user had not saved (a cached draft or a recovery
+    // file). The text is the undo baseline, as in 1.0.2: undo cannot step back
+    // to the text it replaced, and the document is modified until saved.
+    void restoreUnsavedText(const QString &text);
 
     // Editing
     void insert(qint64 position, const QString &text);
