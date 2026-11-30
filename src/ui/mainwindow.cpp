@@ -2180,6 +2180,9 @@ void MainWindow::unsplit()
     m_tabWidget2 = nullptr;
     disconnect(closed, nullptr, this, nullptr);
     closed->hide();
+    // Out of the splitter now, so a split made before the deferred delete
+    // runs sees only pane 1. Children, the running menu among them, stay.
+    closed->setParent(nullptr);
     closed->deleteLater();
 
     focusCurrentEditorIn(m_tabWidget);
