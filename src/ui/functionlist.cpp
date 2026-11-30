@@ -55,6 +55,9 @@ namespace {
 
 // The definition's functionRegex for a language given as an id ("cpp") or a
 // display name ("C++"); resolved like the lexer, so "C++" finds cpp.json.
+// The C, C++ and Java patterns scan at most 500 characters from a parameter
+// list's '(' to its body's '{', atomically, so matching stays linear on long
+// runs without ';' '{' '}'. A signature longer than that is not listed.
 QRegularExpression functionRegex(const QString &language)
 {
     const QString name = LexerCatalog::definitionName(language);
@@ -91,15 +94,18 @@ void FunctionListPanel::refresh()
     int counted = 0;  // line breaks before this offset are in lineNumber
     while (it.hasNext()) {
         const QRegularExpressionMatch match = it.next();
-        // Use first non-empty capture group (supports alternation patterns)
+        // The first non-empty capture group is the name (patterns use
+        // alternation). Its line, not the match's, is the entry's line: a
+        // match can start at a return type on the line above.
         QString funcName;
+        int offset = 0;
         for (int g = 1; g <= match.lastCapturedIndex() && funcName.isEmpty(); ++g) {
             funcName = match.captured(g).trimmed();
+            offset = int(match.capturedStart(g));
         }
         if (funcName.isEmpty()) {
             continue;
         }
-        const int offset = int(match.capturedStart(0));
         lineNumber += int(QStringView(text).mid(counted, offset - counted).count(QLatin1Char('\n')));
         counted = offset;
 

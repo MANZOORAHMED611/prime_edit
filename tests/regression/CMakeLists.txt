@@ -40,6 +40,7 @@ set(REGRESSION_SUITES
     test_readonly_file
     test_restore_undo
     test_wrap_home_end
+    test_function_list
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
