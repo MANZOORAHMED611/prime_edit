@@ -53,3 +53,28 @@ void TestUiSweep::printIsOffForLargeFileViews()
     QVERIFY(openLongLineView(mw, dir));
     QVERIFY2(!print->isEnabled(), "Print is enabled for a LongLineView");
 }
+
+// B3: View > Summary on a LargeView built the whole text and split it into
+// words: ~9.5 s and a multiple of the file in memory for 60 MiB. Lines and
+// characters come from the buffer; words are not counted for such a view.
+void TestUiSweep::summaryOfLargeViewBuildsNoWholeText()
+{
+    HookGuard guard;
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = openLargeView(mw, dir, 16 * kMiB / 80);
+    QVERIFY(editor);
+    QVERIFY(resetPeakRss());
+    const qint64 before = peakRssKiB();
+    ModalCatcher catcher;
+    QVERIFY(QMetaObject::invokeMethod(&mw, "showSummary", Qt::DirectConnection));
+    const qint64 grewKiB = peakRssKiB() - before;
+    qInfo("Summary of a 16 MiB LargeView: peak RSS +%lld KiB", grewKiB);
+    QCOMPARE(catcher.seen().size(), 1);
+    const QString shown = catcher.seen().first();
+    QVERIFY2(shown.contains(QStringLiteral("Lines: %1").arg(editor->lineCount())), qPrintable(shown));
+    QVERIFY2(shown.contains(QStringLiteral("Characters: %1").arg(editor->textLength())), qPrintable(shown));
+    // The text alone is 32 MiB as a QString.
+    QVERIFY2(grewKiB < 12 * 1024, qPrintable(QString("peak RSS +%1 KiB").arg(grewKiB)));
+}

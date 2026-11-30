@@ -151,6 +151,22 @@ private:
     QStringList m_seen;
 };
 
+// /proc/self/clear_refs "5" resets VmHWM to the current RSS, so VmHWM read
+// afterwards is the peak of what ran in between, freed allocations included.
+inline qint64 peakRssKiB()
+{
+    QFile status(QStringLiteral("/proc/self/status"));
+    const QByteArray all = status.open(QIODevice::ReadOnly) ? status.readAll() : QByteArray();
+    const qsizetype at = all.indexOf("VmHWM:");
+    return at < 0 ? -1 : all.mid(at + 6, all.indexOf('\n', at) - at - 6).trimmed().split(' ').first().toLongLong();
+}
+
+inline bool resetPeakRss()
+{
+    QFile refs(QStringLiteral("/proc/self/clear_refs"));
+    return refs.open(QIODevice::WriteOnly) && refs.write("5") == 1;
+}
+
 // Restores every Document test hook a case changed.
 struct HookGuard {
     ~HookGuard()
@@ -191,4 +207,5 @@ private slots:
     void newSplitPaneGetsHalfTheWindow();
     // test_ui_sweep_large.cpp: LargeFile views, paste, dialogs and wording.
     void printIsOffForLargeFileViews();
+    void summaryOfLargeViewBuildsNoWholeText();
 };
