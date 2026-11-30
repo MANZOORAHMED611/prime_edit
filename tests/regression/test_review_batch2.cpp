@@ -144,6 +144,10 @@ private slots:
     void destructivePromptsDefaultToKeepingEdits_data();
     void destructivePromptsDefaultToKeepingEdits();
     void settingsMenuHasNoDisabledPlaceholders();
+    void documentMapFollowsStoredPreferenceAtStartup_data();
+    void documentMapFollowsStoredPreferenceAtStartup();
+    void preferenceReflectsDocumentMapShownFromViewMenu();
+    void legacyMinimapKeyDoesNotShowTheMap();
 
 private:
     bool m_freshTrim = true;
@@ -288,6 +292,65 @@ void TestReviewBatch2::settingsMenuHasNoDisabledPlaceholders()
         QAction *a = findItem(menu, label);
         QVERIFY2(!a || !a->isVisible(), qPrintable(label));
     }
+}
+
+void TestReviewBatch2::documentMapFollowsStoredPreferenceAtStartup_data()
+{
+    QTest::addColumn<bool>("stored");
+    QTest::newRow("shown") << true;
+    QTest::newRow("hidden") << false;
+}
+
+// R9: the stored "Show Document Map" preference decides the map at startup,
+// and the View menu item agrees with it.
+void TestReviewBatch2::documentMapFollowsStoredPreferenceAtStartup()
+{
+    QFETCH(bool, stored);
+    Settings::instance().setShowMinimap(stored);
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QDockWidget *d = dock(mw, QStringLiteral("Document Map"));
+    QVERIFY(d);
+    QCOMPARE(d->isVisible(), stored);
+    QAction *item = findItem(topMenu(mw, QStringLiteral("View")), QStringLiteral("Document Map"));
+    QVERIFY(item);
+    QCOMPARE(item->isChecked(), stored);
+}
+
+// R9: the Preferences checkbox, named like the View item, shows the map's
+// actual state after the map was opened from the View menu.
+void TestReviewBatch2::preferenceReflectsDocumentMapShownFromViewMenu()
+{
+    Settings::instance().setShowMinimap(false);
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QAction *item = findItem(topMenu(mw, QStringLiteral("View")), QStringLiteral("Document Map"));
+    QVERIFY(item);
+    item->trigger();
+    QVERIFY(dock(mw, QStringLiteral("Document Map"))->isVisible());
+
+    PreferencesDialog prefs(&mw);
+    QCheckBox *box = nullptr;
+    for (QCheckBox *c : prefs.findChildren<QCheckBox *>()) {
+        if (c->text().remove(QLatin1Char('&')) == QStringLiteral("Show Document Map")) box = c;
+    }
+    QVERIFY(box);
+    QVERIFY(box->isChecked());
+}
+
+// R9: 1.0.2 wrote "minimap": true for everyone and never showed the map at
+// startup, so that stored value is not a choice to see it.
+void TestReviewBatch2::legacyMinimapKeyDoesNotShowTheMap()
+{
+    QJsonObject editor;
+    editor[QStringLiteral("minimap")] = true;
+    QJsonObject root;
+    root[QStringLiteral("editor")] = editor;
+    QVERIFY(writeSettings(root));
+    Settings::instance().setShowMinimap(false);
+    Settings::instance().load();
+    QVERIFY(!Settings::instance().showMinimap());
+    QVERIFY(!m_freshDocumentMap);
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestReviewBatch2)
