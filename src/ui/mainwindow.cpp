@@ -578,10 +578,13 @@ void MainWindow::setupMenus()
     // ============================================================
     m_settingsMenu = menuBar()->addMenu(tr("&Settings"));
     m_settingsMenu->addAction(tr("&Preferences..."), this, &MainWindow::showPreferences);
+    // Not built yet: hidden for 1.1.0 rather than shown permanently disabled.
     QAction *styleConfigAction = m_settingsMenu->addAction(tr("&Style Configurator..."));
     styleConfigAction->setEnabled(false);
+    styleConfigAction->setVisible(false);
     QAction *shortcutMapperAction = m_settingsMenu->addAction(tr("&Shortcut Mapper..."));
     shortcutMapperAction->setEnabled(false);
+    shortcutMapperAction->setVisible(false);
 
     // ============================================================
     // Tools menu (Command Palette only)
