@@ -95,6 +95,8 @@ MainWindow::MainWindow(QWidget *parent)
 
 MainWindow::~MainWindow()
 {
+    // Teardown hides the docks; that is not the user closing the map (R9).
+    disconnect(m_documentMapDock, &QDockWidget::visibilityChanged, nullptr, nullptr);
     PluginManager::instance().unloadAllPlugins();
     DocumentManager::instance().stopRecoveryTimer();
     delete m_editorAPI;
