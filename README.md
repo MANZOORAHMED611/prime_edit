@@ -1,156 +1,252 @@
 # PrimeEdit
 
-**A fast, native text editor for Linux — built to rival and exceed Notepad++.**
+**A fast, native text editor for Linux, in the spirit of Notepad++.**
 
-PrimeEdit is a production-grade C++ editor built on Qt 6, designed for fast, reliable text editing on Linux.
+PrimeEdit is a C++ editor built on Qt 6, with the Scintilla editing engine and Lexilla syntax highlighting (the same engine Notepad++ uses). It handles everything from quick edits to multi-hundred-megabyte log files, and adds multi-cursor editing, split views, Git marks and optional language-server support, in one lightweight native application.
 
-It handles everything from quick edits to large log files, while providing modern capabilities like multi-cursor editing, split views, and optional language server integration — all in a lightweight native application.
+**Latest release: [1.1.0](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.0)** — see the [release notes](RELEASE_NOTES.md).
 
 ---
 
 ## Why PrimeEdit
 
-Linux has always lacked a native equivalent to Notepad++. VS Code is an Electron IDE. gedit is a basic notepad. Kate is KDE-specific. Notepad++ itself doesn't run natively on Linux.
+Linux has no native equivalent of Notepad++. VS Code is an Electron IDE, gedit is a basic notepad, Kate is tied to KDE, and Notepad++ itself runs only under Wine. PrimeEdit aims to close that gap: Notepad++'s commands and shortcuts, as a native Linux application.
 
-PrimeEdit fills that gap — and goes further.
+---
+
+## Install
+
+### .deb (Ubuntu 22.04, x86_64)
+
+Download `prime-edit_1.1.0_amd64.deb` from the [1.1.0 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.0), then:
+
+```bash
+sudo apt install ./prime-edit_1.1.0_amd64.deb
+```
+
+The package is built for Ubuntu 22.04 (it depends on `libicu70`). On other distributions, build from source.
+
+**Upgrading from 1.0.x:** save every untitled or modified tab first, quit PrimeEdit, and copy `~/.local/share/PrimeEdit/PrimeEdit/sessions/unsaved/` somewhere safe. Sessions, drafts, settings and macros carry over unchanged.
+
+### Build from source
+
+**Requirements:** Qt 6.2 or later (Core5Compat included), CMake 3.16+, a C++17 compiler.
+
+```bash
+# Ubuntu 22.04
+sudo apt install qt6-base-dev libqt6svg6-dev libqt6core5compat6-dev libgl-dev libicu-dev cmake build-essential
+# Ubuntu 24.04: replace libqt6core5compat6-dev with qt6-5compat-dev
+
+git clone https://github.com/MANZOORAHMED611/prime_edit.git
+cd prime_edit
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j"$(nproc)"
+./build/PrimeEdit
+```
+
+Run the tests with `cd build && ctest`. More detail, including other distributions, is in [BUILD.md](BUILD.md).
 
 ---
 
 ## Features
 
-### Editor Core
-- PieceTable text buffer with unlimited undo/redo
-- Line numbers, current line highlight, three-column gutter
-- Bracket matching with jump (Ctrl+B) and rainbow coloring
-- Code folding — brace-based (C/C++/Java/JS) and indent-based (Python/YAML); folding only hides text and unfolds itself when the cursor, Find or an edit reaches inside
-- Column/block selection (Alt+drag) and Column Editor
-- Whitespace visualization, EOL markers, indent guides
-- Bookmark system (Ctrl+F2 toggle, Ctrl+Shift+F2 navigate)
-- Word wrap, zoom in/out, distraction-free mode
+### Editing
+- Scintilla editing engine with unlimited undo and redo
+- Line numbers, current-line highlight, bookmark and change margins
+- Code folding that follows each language (in C and C++ the closing-brace line folds with its block, as in Notepad++)
+- Column (block) selection with Alt+drag, and a Column Editor
+- Whitespace and end-of-line markers, indent guides, word wrap, zoom
+- With word wrap on, Home and End stop at the wrapped row first, as in Notepad++
+- Bookmarks (Ctrl+F2) that move with their lines as you edit
 
-### Multi-Cursor Editing
-- Alt+Click to place cursors, Ctrl+D to select next match
-- Ctrl+Shift+L to select all occurrences
-- Simultaneous typing, deletion, bracket insertion, atomic undo
+### Notepad++ commands
+- **Line operations:** sort (lexicographic, ignoring case, locale, integers, decimals, by length; ascending or descending), reverse, randomize, remove duplicate or empty lines, insert a blank line above or below
+- **Blank operations:** trim trailing, leading or both; EOL to space; remove unnecessary blanks and line ends
+- **EOL conversion** to Windows, Unix or Macintosh line endings
+- **Case:** Proper Case, Sentence case, iNVERT cASE, ranDOM cASE
+- **Comments and indent:** single-line and block comment or uncomment, using each language's comment marks
+- **Tools:** MD5, SHA-1, SHA-256 and SHA-512; Base64 and URL encode and decode; ASCII to hex and back
+- **Insert:** date and time; copy the file's full path, name or folder
+- **Command line:** `-nN -cN -pN -lLANG -ro`, alongside `--line`, `--column`, `--position`, `--language` and `--read-only`
 
-### Split-Screen Editing
-- Vertical and horizontal splits (View menu); a new split opens an empty pane
-- Move to Other View moves a tab between panes; each document is open in one pane
-- Tab close buttons act on their own pane, whichever pane has focus
-- F6 to switch focus between panes
+### Multi-cursor editing
+- Alt+Click adds a cursor; Ctrl+D selects the next match; Ctrl+Shift+L selects every match
+- Typing and deleting act on every cursor at once, and undo as one step
 
-### Large File Handling
-- Three-mode architecture: Small (<20MB), Medium (20–50MB), Large (>50MB)
-- Large files (over 50MB) and minified files over 20MB open as a read-only partial view; Save and conversions are disabled so the file cannot be truncated
-- Memory-mapped I/O with viewport loading — only visible lines in memory
-- Minified file detection — 93MB single-line JSON opens instantly at ~1MB RSS
-- Chunked lazy loading for files over 50MB
-- Syntax highlighting disabled above 5MB for performance
+### Split views
+- Vertical or horizontal split (View menu); Move to Other View moves a tab between the two
+- F6 switches focus between the views
 
-### Search System
-- Find / Replace / Find in Files / Mark — tabbed dialog
-- Normal, Extended (`\n \t \xNN`), and Regex modes
-- Incremental search (Ctrl+I), search history (20 entries)
-- Find All in Current Document and All Open Documents
-- Results panel — dockable, grouped by file, click-to-navigate
-- Dialog transparency slider
+### Large files
+- Files up to 20 MB: full editing, syntax highlighting and folding
+- 20–50 MB: editable, without highlighting or folding
+- Over 50 MB: the whole file opens read-only, and you can scroll to the very end. A 500 MB file opens in about 3.1–3.4 seconds
+- Files with lines too long to edit (minified JSON, for example) open read-only with a notice
 
-### Syntax Highlighting
-- 96 languages via JSON definitions — data-driven, no hardcoded rules
-- Auto-detection by extension, shebang, and content heuristics
-- Theme-aware colors, live update on theme change
+### Search
+- Find, Replace, Find in Files and Mark in one tabbed dialog
+- Normal, Extended (`\n \t \xNN`) and Regex modes; "In selection"; Replace All in All Opened Documents
+- Incremental search (Ctrl+I) and a 20-entry history
+- Find All in the current document or all open documents, with a dockable results panel grouped by file
 
-### LSP Integration
-- JSON-RPC language server client (stdio/TCP)
-- Go-to-definition (F12), find references (Shift+F12), rename symbol (F2)
-- Hover documentation, inline diagnostics (wave underlines)
-- LSP-powered completions replace word-list completions when a server is active
-- Per-language server configuration via `~/.config/PrimeEdit/PrimeEdit/lsp-servers.json`
+### Syntax highlighting
+- 96 languages: 77 through Lexilla's lexers, 19 through PrimeEdit's own JSON definitions
+- Detection by file extension, shebang line and content
+- Highlighting follows the theme and updates live when you switch
 
-### Git Integration
-- Gutter indicators: green (added), yellow (modified), red (deleted)
-- Commit dialog with staging, branch switching
-- Status bar shows current branch
-- File change monitoring: a reload bar with Reload / Keep mine, never a silent reload
+### Language servers (optional)
+- Go to definition (F12), find references (Shift+F12), rename (F2), hover documentation, inline diagnostics and completions
+- Configure servers per language in `lsp-servers.json` (see [Language servers](#language-servers))
+- For C and C++, a server starts only inside a project (a `compile_commands.json` or `compile_flags.txt` nearby), so loose files show no false errors
 
-### Auto-Completion
-- 300ms debounced trigger, fuzzy matching
-- Keyboard navigation (Up/Down/Tab/Enter/Escape)
-- File path completion, snippet expansion (7 languages)
+### Git
+- Margin marks for added, modified and deleted lines
+- Commit dialog with staging, branch switching, and the current branch in the status bar
+- When a file changes on disk, a bar offers Reload or Keep mine; PrimeEdit never reloads silently
 
-### Plugin System
-- C++ shared library API with full EditorAPI (buffer, file, UI, settings)
-- Event hooks: file opened/saved/closed, text changed, cursor moved
-- Plugin management dialog, crash isolation per plugin
-- Plugin directories: `~/.config/PrimeEdit/PrimeEdit/plugins/`
+### Sessions, recovery and macros
+- Open files, cursor positions, folds and bookmarks restored at startup
+- Unsaved and untitled tabs are cached every 30 seconds and on close, and restored on the next launch
+- One instance per profile: launching again opens the files in the running window
+- Damaged settings, session or macro files are set aside as `.corrupt-<date-time>` copies, never overwritten
+- Macro record, stop and playback (F9, Shift+F9, F10), saved to and loaded from files
 
-### Remote File Editing
-- SSH/SCP-based connection manager
-- Remote file browser, auto-upload on save
-- Strict host key checking (secure default)
+### Encoding and saving
+- UTF-8, UTF-16 and UTF-32 with or without BOM, plus 46 legacy code pages (Encoding > Character Sets)
+- Whole-file charset detection; byte-order marks kept on save
+- Files that don't decode exactly open read-only, with Reopen with Encoding
+- Conversions and saves that would lose characters ask first, showing how many and where
+- Line-ending detection and conversion (LF, CRLF, CR)
+- Atomic saves: a failed save leaves the file, and the tab's modified state, untouched
+- Files you have no permission to write to open read-only; Save As to another file still works
 
-### Session & Macros
-- Session save/restore — open files, cursor positions, fold state, bookmarks
-- Unsaved documents (both panes, untitled tabs included) cached every 30 seconds and on close, and restored on every launch
-- One instance per profile: a second launch opens its files in the running window
-- Damaged settings, session or macro files are copied to `.corrupt-<date-time>` and left untouched
-- Macro record/stop/playback (F9/Shift+F9/F10), save/load to file
-
-### UI & Themes
-- 9 built-in themes: Notepad++ Classic, Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark
-- Theme editor and import/export (JSON)
-- Enhanced tab bar: file-type icons, close-on-hover, modified indicator
-- Document map minimap (right dock)
-- Function list panel (left dock) — 9 languages
-- Integrated terminal (Ctrl+')
-- File explorer panel
-- Full printing with line numbers, headers/footers, syntax-highlighted output
-- Command palette (Ctrl+Shift+P)
+### Interface
+- 9 built-in themes: Notepad++, Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark; a theme editor with JSON import and export
+- Flat tabs with file-type icons, close buttons and a modified marker; 24 px toolbar icons that stay sharp on HiDPI screens
+- Document Map, Function List (15 languages), file explorer, integrated terminal (Ctrl+') and command palette (Ctrl+Shift+P)
+- Printing with line numbers, headers, footers and syntax colours
+- Colour emoji when the Noto Color Emoji font is installed
 
 ### Markdown
-- Markdown Preview (Ctrl+Shift+M) cycles each `.md` tab: source with symbols, side by side with a live preview, rendered only (Esc returns to source)
-- GitHub dialect: tables, task lists, fenced code, strikethrough; links open in the browser, links to local files open in PrimeEdit; no network access from documents
-- Outline panel (left dock, Ctrl+Shift+H): heading tree that jumps to each section in the source and the preview
+- Markdown Preview (Ctrl+Shift+M) cycles each `.md` tab through source, side-by-side live preview, and rendered only (Esc returns to source)
+- GitHub dialect: tables, task lists, fenced code, strikethrough. Web links open in your browser; links to local files open in PrimeEdit; documents never reach the network
+- Outline panel (Ctrl+Shift+H): a heading tree that jumps to each section
 
-### Encoding & File Handling
-- UTF-8, UTF-16 and UTF-32 (with or without BOM), windows-1252, ISO-8859-1, ISO-8859-6, windows-1256, Shift_JIS (ICU)
-- Whole-file charset detection (BOM, BOM-less UTF-16, UTF-8 validation, legacy heuristics); BOMs kept on save
-- Files that do not decode exactly open read-only, with Reopen with Encoding to decode them again
-- Conversions and saves that would lose characters ask first, with the count and positions
-- Line ending detection and conversion (LF, CRLF, CR); LF default; mixed endings normalised with a notice
-- Atomic saves: a failed save leaves the file and the tab's modified state intact
-- No-break spaces (U+00A0) and line separators (U+2028) are preserved
+### Plugins
+- C++ shared-library API (`EditorAPI`): buffer, file, UI and settings access
+- Events for file opened, saved and closed, text changed and cursor moved
+- Plugin manager dialog; a plugin that fails to initialise is unloaded and reported, and the editor carries on
 
----
+### Remote files
+- SSH/SCP connection manager and remote file browser; changes upload on save
+- Strict host-key checking by default
 
-## Installation
-
-### AppImage (Recommended)
-```bash
-chmod +x PrimeEdit-1.0-x86_64.AppImage
-./PrimeEdit-1.0-x86_64.AppImage
-```
-
-### .deb (Debian/Ubuntu)
-```bash
-sudo dpkg -i primeedit_1.0_amd64.deb
-```
-
-### Build from Source
-**Requirements:** Qt 6.2+, CMake 3.16+, C++17 compiler
-
-```bash
-git clone https://github.com/MANZOORAHMED611/prime_edit.git
-cd prime_edit
-mkdir build && cd build
-cmake .. -DCMAKE_BUILD_TYPE=Release
-make -j$(nproc)
-./PrimeEdit
-```
+### AI-assisted editing (optional)
+Select text and press **Ctrl+Shift+E** to send it to an LLM endpoint you configure: local Ollama or any OpenAI-compatible API. An inline diff shows the proposed change; press **A** to accept or **Esc** to discard. Nothing is sent unless you configure an endpoint and press the shortcut.
 
 ---
 
-## LSP Setup
+## Keyboard shortcuts
+
+Shortcuts follow Notepad++ wherever PrimeEdit has the same command.
+
+### File
+
+| Action | Shortcut |
+|--------|----------|
+| New | Ctrl+N |
+| Open | Ctrl+O |
+| Open Remote | Ctrl+Shift+O |
+| Save | Ctrl+S |
+| Save As | Ctrl+Alt+S |
+| Save All | Ctrl+Shift+S |
+| Reload from Disk | Ctrl+Shift+R |
+| Close | Ctrl+W |
+| Print | Ctrl+P |
+
+### Edit
+
+| Action | Shortcut |
+|--------|----------|
+| Undo | Ctrl+Z |
+| Redo | Ctrl+Y or Ctrl+Shift+Z |
+| Cut / Copy / Paste | Ctrl+X / Ctrl+C / Ctrl+V |
+| Select All | Ctrl+A |
+| Duplicate Line | Ctrl+Shift+D |
+| Delete Line | Ctrl+Shift+K |
+| Move Line Up / Down | Alt+Up / Alt+Down |
+| Insert Blank Line Above / Below | Ctrl+Alt+Enter / Ctrl+Alt+Shift+Enter |
+| Toggle Comment | Ctrl+/ |
+| Single Line Comment | Ctrl+K |
+| Block Comment | Ctrl+Shift+Q |
+| Proper Case / Sentence case | Alt+U / Ctrl+Alt+U |
+| iNVERT cASE | Ctrl+Alt+I |
+| Column Editor | Alt+C |
+
+### Multi-cursor
+
+| Action | Shortcut |
+|--------|----------|
+| Add Cursor | Alt+Click |
+| Select Next Occurrence | Ctrl+D |
+| Select All Occurrences | Ctrl+Shift+L |
+| Back to One Cursor | Esc |
+
+### Search and navigation
+
+| Action | Shortcut |
+|--------|----------|
+| Find | Ctrl+F |
+| Replace | Ctrl+H |
+| Find Next / Previous | F3 / Shift+F3 |
+| Select and Find Next / Previous | Ctrl+F3 / Ctrl+Shift+F3 |
+| Find in Files | Ctrl+Shift+F |
+| Incremental Search | Ctrl+I |
+| Go to Line | Ctrl+G |
+| Go to Matching Brace | Ctrl+B |
+| Select All between Matching Braces | Ctrl+Alt+B |
+| Go to Definition | F12 |
+| Find References | Shift+F12 |
+| Rename Symbol | F2 |
+
+### Bookmarks
+
+| Action | Shortcut |
+|--------|----------|
+| Toggle Bookmark | Ctrl+F2 |
+| Next Bookmark | Ctrl+Shift+F2 |
+| Previous Bookmark | Ctrl+Alt+F2 |
+
+### View
+
+| Action | Shortcut |
+|--------|----------|
+| Split Vertical | Ctrl+\\ |
+| Split Horizontal | Ctrl+Shift+\\ |
+| Close Split | Ctrl+Alt+\\ |
+| Focus Other View | F6 |
+| Next / Previous Tab | Ctrl+PageDown / Ctrl+PageUp |
+| Terminal | Ctrl+' |
+| Command Palette | Ctrl+Shift+P |
+| Markdown Preview | Ctrl+Shift+M |
+| Markdown Outline | Ctrl+Shift+H |
+| Full Screen | F11 |
+| Distraction-Free | Ctrl+Shift+F11 |
+| Zoom In / Out / Reset | Ctrl++ / Ctrl+- / Ctrl+0 |
+
+### Macros, Git and AI
+
+| Action | Shortcut |
+|--------|----------|
+| Start Recording | F9 |
+| Stop Recording | Shift+F9 |
+| Play Macro | F10 |
+| Git Commit | Ctrl+Shift+G |
+| Evaluate Selection (AI) | Ctrl+Shift+E |
+
+---
+
+## Language servers
 
 Create `~/.config/PrimeEdit/PrimeEdit/lsp-servers.json`:
 
@@ -173,144 +269,36 @@ Create `~/.config/PrimeEdit/PrimeEdit/lsp-servers.json`:
 
 ---
 
-## AI-Assisted Editing (Optional)
+## Where PrimeEdit keeps its files
 
-Select any text and press **Ctrl+Shift+E** to send it to a configured LLM endpoint. An inline diff shows what changed — press **A** to accept or **Escape** to discard. Works with Ollama (local) or any OpenAI-compatible endpoint.
-
----
-
-## Keyboard Shortcuts
-
-### File
-
-| Action | Shortcut |
-|--------|----------|
-| New File | Ctrl+N |
-| Open File | Ctrl+O |
-| Open Remote | Ctrl+Shift+O |
-| Save | Ctrl+S |
-| Save As | Ctrl+Alt+S |
-| Save All | Ctrl+Shift+S |
-| Reload from Disk | Ctrl+Shift+R |
-| Close | Ctrl+W |
-| Print | Ctrl+P |
-
-### Edit
-
-| Action | Shortcut |
-|--------|----------|
-| Undo | Ctrl+Z |
-| Redo | Ctrl+Y |
-| Cut / Copy / Paste | Ctrl+X / C / V |
-| Select All | Ctrl+A |
-| Duplicate Line | Ctrl+Shift+D |
-| Delete Line | Ctrl+Shift+K |
-| Move Line Up/Down | Alt+Up/Down |
-| Toggle Comment | Ctrl+/ |
-| Column Editor | Alt+C |
-
-### Multi-Cursor
-
-| Action | Shortcut |
-|--------|----------|
-| Add Cursor | Alt+Click |
-| Select Next Occurrence | Ctrl+D |
-| Select All Occurrences | Ctrl+Shift+L |
-| Cancel Multi-Cursor | Escape |
-
-### Search & Navigation
-
-| Action | Shortcut |
-|--------|----------|
-| Find | Ctrl+F |
-| Replace | Ctrl+H |
-| Find Next / Previous | F3 / Shift+F3 |
-| Find in Files | Ctrl+Shift+F |
-| Incremental Search | Ctrl+I |
-| Go to Line | Ctrl+G |
-| Jump to Bracket | Ctrl+B |
-| Go to Definition | F12 |
-| Find References | Shift+F12 |
-| Rename Symbol | F2 |
-
-### Bookmarks
-
-| Action | Shortcut |
-|--------|----------|
-| Toggle Bookmark | Ctrl+F2 |
-| Next Bookmark | Ctrl+Shift+F2 |
-| Previous Bookmark | Ctrl+Alt+F2 |
-
-### View
-
-| Action | Shortcut |
-|--------|----------|
-| Split Vertical | Ctrl+\\ |
-| Split Horizontal | Ctrl+Shift+\\ |
-| Close Split | Ctrl+Alt+\\ |
-| Focus Other Split | F6 |
-| Next Tab | Ctrl+PageDown |
-| Previous Tab | Ctrl+PageUp |
-| Terminal | Ctrl+' |
-| Command Palette | Ctrl+Shift+P |
-| Full Screen | F11 |
-| Distraction-Free | Ctrl+Shift+F11 |
-| Zoom In / Out / Reset | Ctrl++ / Ctrl+- / Ctrl+0 |
-
-### Macros & Git
-
-| Action | Shortcut |
-|--------|----------|
-| Record Macro | F9 |
-| Stop Recording | Shift+F9 |
-| Play Macro | F10 |
-| Git Commit | Ctrl+Shift+G |
-| AI Evaluate Selection | Ctrl+Shift+E |
+| What | Location |
+|------|----------|
+| Settings | `~/.config/PrimeEdit/PrimeEdit/settings.json` |
+| Language servers | `~/.config/PrimeEdit/PrimeEdit/lsp-servers.json` |
+| AI endpoint | `~/.config/PrimeEdit/PrimeEdit/eval-endpoint.json` |
+| Sessions and unsaved tabs | `~/.local/share/PrimeEdit/PrimeEdit/sessions/` |
+| Imported themes | `~/.local/share/PrimeEdit/PrimeEdit/themes/` |
+| Plugins | `~/.config/PrimeEdit/PrimeEdit/plugins/`, `~/.local/share/PrimeEdit/PrimeEdit/plugins/` or `/usr/lib/prime-edit/plugins/` |
 
 ---
 
-## Configuration Files
+## Known limitations
 
-| File | Location | Purpose |
-|------|----------|---------|
-| LSP servers | `~/.config/PrimeEdit/PrimeEdit/lsp-servers.json` | Language server commands |
-| Eval endpoint | `~/.config/PrimeEdit/PrimeEdit/eval-endpoint.json` | LLM endpoint for AI editing |
-| Session data | `~/.local/share/PrimeEdit/PrimeEdit/sessions/` | Open tabs, cursor positions |
-| Custom themes | `~/.local/share/PrimeEdit/PrimeEdit/themes/` | JSON theme files |
-| Plugins | `~/.config/PrimeEdit/PrimeEdit/plugins/` | Plugin shared libraries |
+- Right-to-left paragraphs are laid out left to right (Arabic is shaped and joined, but bidi layout is not supported)
+- Files over 50 MB are read-only
+- Clone to Other View is not available yet
+- Linux only
 
 ---
 
-## Performance
+## Contributing
 
-| File | Memory | Open Time |
-|------|--------|-----------|
-| 93MB minified JSON (1 line) | ~1MB RSS | Instant |
-| 50MB multi-line log | ~8MB RSS | <2 seconds |
-| 10MB source file | Full load | Immediate |
-
----
-
-## Project Stats
-
-| Metric | Value |
-|--------|-------|
-| C++ source lines | ~24,000 |
-| Syntax languages | 96 |
-| Themes | 9 built-in |
-| Test suite | 148 feature tests + 70 stress tests |
-| Build errors | 0 |
+Bug reports and pull requests are welcome. Every bug fix comes with a test that fails before the fix; run `ctest` in your build folder before opening a pull request.
 
 ---
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-## About
+PrimeEdit is released under the [MIT License](LICENSE). It includes Scintilla and Lexilla by Neil Hodgson, under their own licence (`third_party/scintilla/License.txt`, `third_party/lexilla/License.txt`).
 
 Built by [Green Olive Tech LLC](https://greenolivetech.com).
-
-*PrimeEdit — A fast native text editor for Linux.*
