@@ -97,7 +97,7 @@ Version: 1.0.0
 Section: editors
 Priority: optional
 Architecture: amd64
-Depends: libqt6core6, libqt6gui6, libqt6widgets6, libqt6core5compat6, libicu70
+Depends: libqt6core6 (>= 6.2), libqt6gui6 (>= 6.2), libqt6widgets6 (>= 6.2), libqt6core5compat6 (>= 6.2), libqt6printsupport6 (>= 6.2), libqt6network6 (>= 6.2), libqt6svg6 (>= 6.2), libqt6concurrent6 (>= 6.2), libicu70
 Maintainer: Your Name <your@email.com>
 Description: The editor for structured knowledge work
  A native editor for structured documents, where content is
