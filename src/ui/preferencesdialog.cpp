@@ -173,17 +173,17 @@ QWidget *PreferencesDialog::createFilesPage()
 
     // Save group
     QGroupBox *saveGroup = new QGroupBox(tr("Saving"), page);
-    QVBoxLayout *saveLayout = new QVBoxLayout(saveGroup);
+    new QVBoxLayout(saveGroup);
 
     m_trimWhitespaceCheck = new QCheckBox(tr("Trim trailing whitespace on save"), saveGroup);
     m_finalNewlineCheck = new QCheckBox(tr("Insert final newline on save"), saveGroup);
 
     createHiddenAutoSaveControls(saveGroup);
 
-    saveLayout->addWidget(m_trimWhitespaceCheck);
-    saveLayout->addWidget(m_finalNewlineCheck);
+    m_trimWhitespaceCheck->setVisible(false);  // no save path reads these (R10, m2),
+    m_finalNewlineCheck->setVisible(false);    // so the Saving group would be empty
 
-    layout->addWidget(saveGroup);
+    saveGroup->setVisible(false);
 
     // Session group
     QGroupBox *sessionGroup = new QGroupBox(tr("Session"), page);
