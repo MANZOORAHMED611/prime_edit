@@ -1093,7 +1093,8 @@ bool MainWindow::closeTab(TabWidget *tw, int index)
 
 bool MainWindow::closeAllFiles()
 {
-    // Prevent closeFile from creating new tabs while we're closing all
+    // Prevent closeTab from creating a new tab after each close; one is
+    // created at the end instead.
     m_closingAll = true;
 
     // Close pane 2 first (it unsplits when empty), then pane 1. Each close names
@@ -1112,6 +1113,7 @@ bool MainWindow::closeAllFiles()
         }
     }
     m_closingAll = false;
+    newFile();  // one empty tab, as closing the last tab leaves (B7, Notepad++)
     return true;
 }
 
