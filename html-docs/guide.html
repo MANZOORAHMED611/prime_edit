@@ -562,9 +562,10 @@ make -j$(nproc)
             <p>With <strong>Settings &gt; Preferences &gt; Editor &gt; Highlight current line</strong> on, the caret's line gets a background band and its line number is marked in the gutter; turning it off removes both immediately.</p>
 
             <h3>Arabic and Other Scripts</h3>
-            <p>Characters the editor font lacks fall back, in order, to DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic, Amiri.</p>
+            <p>Characters the editor font lacks fall back, in order, to DejaVu Sans Mono, Liberation Mono, Courier New, Noto Sans Arabic, Amiri, Noto Color Emoji.</p>
+            <p>Every line is laid out from left to right: a line that starts with Arabic keeps a leading <code>//</code> on the left. Arabic letters are still shaped and joined. Inside an Arabic run, the caret, selection and mouse clicks follow the order the characters were typed, not the order they appear on screen, as in Notepad++. Clicking inside a joined pair such as lam-alef can land on either letter.</p>
             <div class="info-box note">
-                <strong>Known limitation:</strong> a line mixing right-to-left and left-to-right text can draw overlapping glyphs (spec &sect;3.7.2 R1, accepted by the owner).
+                <strong>Known limitation:</strong> there is no full bidirectional layout. A line mixing right-to-left and left-to-right text places its runs in typed order rather than reordering them for reading (spec &sect;3.7.2 R1 and R6, accepted by the owner).
             </div>
         </section>
 
@@ -640,7 +641,7 @@ make -j$(nproc)
             <h3>Closing a tab with unsaved changes</h3>
             <ul>
                 <li>Every modified tab asks before it closes. <strong>Save</strong> saves that tab's file, whichever pane it is in and whichever pane has focus.</li>
-                <li>A read-only document, such as a partial view, cannot be saved, so its prompt offers only <strong>Discard</strong> or <strong>Cancel</strong>.</li>
+                <li>A read-only document, such as a large-file view, cannot be saved, so its prompt offers only <strong>Discard</strong> or <strong>Cancel</strong>.</li>
                 <li><strong>Save All</strong> saves every modified tab in both panes and skips read-only ones.</li>
             </ul>
 
@@ -671,7 +672,7 @@ make -j$(nproc)
 
             <h3>Converting (Encode in ...)</h3>
             <ul>
-                <li>Conversions are disabled for read-only documents (a lossy decode, a partial view, or a file without write permission), because the converted file could not be saved. Use <strong>Reopen with Encoding...</strong> to read such a file differently.</li>
+                <li>Conversions are disabled for read-only documents (a lossy decode, a large-file view, or a file without write permission), because the converted file could not be saved. Use <strong>Reopen with Encoding...</strong> to read such a file differently.</li>
                 <li>Before converting, PrimeEdit checks that every character can be written in the new encoding. If some cannot (for example Arabic text and <strong>Encode in ANSI</strong>), a dialog gives the count and the first five positions as line:column, and offers <strong>Cancel</strong> or <strong>Replace N characters with ?</strong>.</li>
                 <li><strong>Replace</strong> is one edit, so a single <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it. Nothing is written until you save.</li>
                 <li><strong>Encode in UCS-2 BE BOM</strong> and <strong>UCS-2 LE BOM</strong> save as UTF-16 with a byte order mark (<code>UTF-16BE-BOM</code>, <code>UTF-16LE-BOM</code>).</li>
