@@ -51,3 +51,9 @@ LEXILLA_SHA256=fa4093ad5c48acf49a6f3eca1b75143a5c824ef1a6f5b0ee59e8c3d6a970f229
 #               PRIMARY selection (memory and keystroke cost on large selections);
 #               above 4 MiB copy nothing and release PRIMARY if this editor owns it
 #     upstream: not yet reported (draft: docs/superpowers/upstream/scintilla-qt-primary-cap.md; filing needs the owner)
+#
+#   0003-utf8-width-ascii-fast-path.patch (spec change SC9)
+#     touches:  scintilla/src/CellBuffer.cxx: CountCharacterWidthsUTF8 (anonymous namespace)
+#     reason:   the UTF-16 line-character index classified every byte one at a time
+#               (most of a large-file open); count 8 ASCII bytes per step, same result
+#     upstream: not yet reported (draft: docs/superpowers/upstream/scintilla-utf8-width-fast-path.md; filing needs the owner)
