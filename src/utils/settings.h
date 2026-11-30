@@ -92,7 +92,7 @@ private:
     bool m_insertSpaces = true;
     bool m_wordWrap = false;
     bool m_showLineNumbers = true;
-    bool m_showMinimap = true;
+    bool m_showMinimap = false;  // Document Map; hidden unless chosen
     bool m_highlightCurrentLine = true;
     bool m_autoSave = false;
     int m_autoSaveInterval = 30000;

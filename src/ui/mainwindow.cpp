@@ -170,7 +170,7 @@ void MainWindow::setupUi()
     m_documentMapDock->setWidget(m_documentMap);
     m_documentMapDock->setAllowedAreas(Qt::RightDockWidgetArea);
     addDockWidget(Qt::RightDockWidgetArea, m_documentMapDock);
-    m_documentMapDock->hide();
+    m_documentMapDock->setVisible(Settings::instance().showMinimap());
 
     // Setup function list dock widget
     m_functionList = new FunctionListPanel(this);
@@ -479,8 +479,10 @@ void MainWindow::setupMenus()
 
     QAction *documentMapAction = m_viewMenu->addAction(tr("Document &Map"));
     documentMapAction->setCheckable(true);
-    documentMapAction->setChecked(false);
+    documentMapAction->setChecked(Settings::instance().showMinimap());
     connect(documentMapAction, &QAction::toggled, m_documentMapDock, &QDockWidget::setVisible);
+    // The preference records the map's state, so Preferences never contradicts it.
+    connect(documentMapAction, &QAction::toggled, this, [](bool on) { Settings::instance().setShowMinimap(on); });
     connect(m_documentMapDock, &QDockWidget::visibilityChanged, documentMapAction, &QAction::setChecked);
 
     QAction *functionListAction = m_functionListDock->toggleViewAction();
