@@ -516,6 +516,12 @@ The function list refresh, the Markdown outline and preview, the git gutter, LSP
       5. Draw order: on the plain-text line `// مرحبا`, the ink of the first two character cells equals the ink of a line `//` rendered in the same fixture.
       6. An Arabic-led row containing `🎉` (for example `🎉 مرحبا`) keeps (1) and (2).
       7. The existing R1 reference case stays.
+  - **Spec change SC9 (2026-11-29, owner decision): a third recorded patch for large-file open speed (G1).**
+    - **Why:** the perf/large-open profile (uthman) of a 500 MB open (5.05 s against G1's ≤ 3.0 s) found Scintilla's `RecalculateIndexLineStarts` building the UTF-16 line-character index at about 3.4 ns per byte (1.73 s) [measured in the perf/large-open profile; probe output not committed]. For each line it copies the text and classifies it one byte at a time through `CountCharacterWidthsUTF8`.
+    - **Change:** `third_party/patches/0003-utf8-width-ascii-fast-path.patch` adds an ASCII fast path to `CountCharacterWidthsUTF8` (`CellBuffer.cxx`). While at least 8 bytes remain and all 8 have the high bit clear, it adds 8 to `countBasePlane` and advances 8 bytes. Otherwise it falls through to the existing per-character loop. The patch uses diff paths `a/scintilla/src/CellBuffer.cxx` and `b/scintilla/src/CellBuffer.cxx` (relative to `third_party`, as 0001 and 0002), carries no scratch comment, and uses `std::memcpy` and `std::uint64_t` (`<cstring>` and `<cstdint>` are already included).
+    - **Contract:** for every input, the returned `CountWidths` equals the unpatched function's result field for field (equivalent by construction: for an ASCII byte, `UTF8Classify` gives width 1, and `CountChar(1)` adds 1 to `countBasePlane`). The fast path runs only at a position the per-character loop also reaches, and only when the next 8 bytes are each < 0x80, where that loop would take 8 one-byte steps each adding 1 to `countBasePlane`. Every other step is unchanged, so the result is identical by induction. `CountWidths` has only `countBasePlane` and `countOtherPlanes`. The SC9-V receipt shows this from the source and with a differential test over random and edge inputs.
+    - **Measured with the PrimeEdit-side fixes LO1 + LO2:** the index drops from about 1.73 s to about 0.43 s, and the 500 MB open from 4.16 s to 2.89 s (first paint after open, in-process harness; G1's settled figure is measured in SC9-V) (load 12.6–16.5, 1-min, on 80 cores). `100mb.json` drops from 1.37 s to 1.20 s. Memory is unchanged. On a 342-file corpus the encoding, flags, buffer hash and saved bytes are identical.
+    - **Mechanics:** the same as SC6 (§3.9), applied after 0001 and 0002 in sorted order. `vendor_patches` covers it. `SCINTILLA_PIN` lists it, and an upstream draft goes to `docs/superpowers/upstream/`. The owner files it.
 - **CMake.** `cmake/Scintilla.cmake` mirrors the spike's `CMakeLists.txt`:
   - `scintilla_qt` (33 core files plus the Qt layer, AUTOMOC);
   - `lexilla` (all 125 lexers; `CreateLexer` called directly);
@@ -707,7 +713,7 @@ Nothing else. A port that needs another assertion change stops and goes back to 
   - `documentmap`, `markdownmode`, `lspbridge`, `mainwindow*.cpp` (157 references, mostly mechanical in Phase A), `statusbar`, `functionlist`;
   - `CMakeLists.txt`, CI, `BUILD.md`;
   - 18 test files ported;
-  - `third_party/patches/0001-*.patch` (PlatQt measuring and drawing, SC6); `third_party/patches/0002-*.patch` (PRIMARY cap, SC7); the `themestylemap.cpp` fallback list and secondary selection colour (SC7-T).
+  - `third_party/patches/0001-*.patch` (PlatQt measuring and drawing, SC6); `third_party/patches/0002-*.patch` (PRIMARY cap, SC7); `third_party/patches/0003-*.patch` (UTF-8 width ASCII fast path in CellBuffer.cxx, SC9; feeds the UTF-16 line-character index behind every UTF-16 conversion); the `themestylemap.cpp` fallback list and secondary selection colour (SC7-T).
 - **Behaviour users will notice:** files over 50 MiB open whole (read-only), with the end reachable; long-line files open whole and wrapped (read-only, R3); new highlighting for 77 languages; Show EOL glyph (C3); bookmarks follow their lines (C5); no Arabic RTL layout (R1); no folding at 20–50 MiB (R2); Arabic-led lines draw (previously blank) with an LTR base direction, and the caret inside Arabic runs follows logical order (R6); a selection over 4 MiB is not the middle-click selection (R7).
 - **Data:** no change to any on-disk format (session, drafts, settings, macros). 1.0.2 and the new build read each other's files (rehearsed in SB6).
 - **Dependencies:** `libqt6core5compat6` (Depends). The binary grows by Scintilla and Lexilla (measured in SB6).
@@ -737,7 +743,7 @@ Nothing else. A port that needs another assertion change stops and goes back to 
 
 ### 7.3 Rollback
 
-- **Code:** revert the single cut-over merge commit. Phase A can stay: it is behaviour-preserving on `QPlainTextEdit`. SC6 alone: delete the patch file, re-run `tools/vendor_scintilla.sh` from the pinned tarballs (this restores the unpatched tree and MANIFEST), and revert the fallback-list line. `test_s5_rtl` then fails as at 9af5503, which is the expected signal. SC7 alone: delete 0002 and re-run `tools/vendor_scintilla.sh` from the pinned tarballs. Receipt (a) then shows the base figure again (+123 to +175 MB measured), which is the expected signal. The SC7-T colour line may stay; it is independent. SC8 alone: remove the A6 guard and `#else` branch. Case 8 then fails under ASan (+1,880 KiB in CI), which is the expected signal. Do not restore SC_CACHE_PAGE.
+- **Code:** revert the single cut-over merge commit. Phase A can stay: it is behaviour-preserving on `QPlainTextEdit`. SC6 alone: delete the patch file, re-run `tools/vendor_scintilla.sh` from the pinned tarballs (this restores the unpatched tree and MANIFEST), and revert the fallback-list line. `test_s5_rtl` then fails as at 9af5503, which is the expected signal. SC7 alone: delete 0002 and re-run `tools/vendor_scintilla.sh` from the pinned tarballs. Receipt (a) then shows the base figure again (+123 to +175 MB measured), which is the expected signal. The SC7-T colour line may stay; it is independent. SC8 alone: remove the A6 guard and `#else` branch. Case 8 then fails under ASan (+1,880 KiB in CI), which is the expected signal. Do not restore SC_CACHE_PAGE. SC9 alone: delete 0003 and re-run the script. The 500 MB open returns to about 4.2 s (with LO1 + LO2), which is the expected signal.
 - **Installed app:** reinstall the 1.0.2 `.deb` (kept in `release/`, user-confirmed, sudo, as in Phase 1 §7). No data migration is needed, because no on-disk format changes.
 - **Rehearsal (SB6, before the user installs):**
   1. In a scratch profile (scratch `HOME` and XDG dirs, never `~/.local/share/PrimeEdit` or `~/.config/PrimeEdit`), the new build leaves 3 drafts (Arabic, NBSP, CRLF), a `session.json` with folds and bookmarks, and settings.
@@ -828,6 +834,7 @@ A file not listed is frozen. A change it turns out to need goes back to the orch
 | `third_party/patches/*`, and SC6 changes to `third_party/*` and `tools/vendor_scintilla.sh` | — | SC6-V abdullah |
 | `tests/regression/test_s5_rtl.cpp`; the SC6 change to `src/syntax/themestylemap.cpp` (and its test in `test_s2_highlight`) | — | SC6-T ali |
 | `third_party/patches/0002-*`, and SC7 changes to `third_party/*` | — | SC7-V abdullah |
+| `third_party/patches/0003-*`, and SC9 changes to `third_party/*` | — | SC9-V abdullah |
 | the SC7 change to `src/syntax/themestylemap.cpp` and its `test_s2_highlight` case | — | SC7-T ali |
 
 ### 10.2 Phase A (master; behaviour-preserving)
@@ -962,6 +969,28 @@ DoD:
 
 Verification: the §10 common block.
 
+**LO1 + LO2 — load-path fixes for G1 (perf/large-open).** Owner **uthman** (files under SB1's §10.1 rows: `document.*`, `utf8scan.*`).
+
+DoD:
+- [ ] LO1 skips the whole-file charset detector only when strict UTF-8 validation passes. The detected encoding is identical on the 342-file corpus (encoding, flags, buffer hash, saved bytes; pasted).
+- [ ] A regression case for a file that fails validation still runs the detector.
+- [ ] LO2's LF count equals the old count on the corpus and on CR, CRLF and mixed files.
+- [ ] All suites pass; the ASan/UBSan grep is 0.
+
+Verification: the §10 common block.
+
+**SC9-V — UTF-8 width ASCII fast path (recorded patch 0003).** Owner **abdullah**. Base: `migration/scintilla`. Independent of LO1 + LO2 except DoD item 4 (G1/G2), which is measured on a tree with LO1 + LO2 merged; if they have not merged when the rest is done, item 4 moves to the SB6 G1 re-run.
+
+DoD:
+- [ ] Patch 0003 per §3.9 SC9, generated from pristine tarball bytes and applied by the script. A run from the tarballs followed by `git status --short third_party` prints nothing.
+- [ ] The contract is shown by a differential probe. It compiles the function body extracted mechanically from the pristine tarball's CellBuffer.cxx and from the patched tree's (named, scripted extraction, not a hand copy), and compares the returned `CountWidths` field by field over at least 10^6 strings of length 0–64 from three generators: uniform bytes; ASCII-heavy (each position ASCII with p = 0.95, otherwise a valid 2-, 3- or 4-byte character or a lone byte ≥ 0x80); valid UTF-8 only. Plus fixed edge cases: lengths 7, 8, 9, 15, 16, 17; one high byte at each offset 0–7 of an 8-byte block; a 2-, 3- or 4-byte character straddling every 8-byte boundary; truncated and invalid sequences at the tail. All results identical, with the fast-path hit count printed (must be > 0 for the ASCII-heavy generator). End to end: on the 342-file corpus, each document's total UTF-16 length (`SCI_COUNTCODEUNITS(0, length)`, printed by the equivalence harness `loadprobe`, kept with the receipt) is identical between pristine and patched builds.
+- [ ] `vendor_manifest` and `vendor_patches` pass, and each fails on a planted edit.
+- [ ] 500 MB open measured as G1 defines it (§1: settled time), 3 runs on the LO1 + LO2 + 0003 build, each with the 1-min load, binary path and commit printed. Instrument: the spike's `scripts/measure_open.sh` under `xvfb-run` if xvfb is installed; otherwise the SB6 in-process harness (offscreen; the owner forbids visible test windows), run so it matches the spike's definition. Pass the file on argv with no wait or B step: `peb_run.sh OUT BIN "settle:4000,120000;sb;exit" <file>`, with quiet 4000 ms to match the spike's `QUIET_S=4`. Read `settled_ms` from that first settled event: it is launch to settled, the same reference point as `measure_open.sh`. Paste the `sb` line showing the full line count, so the run cannot have settled on the empty window. Only editor-viewport paints are counted, a recorded difference from the spike's whole-screen frame diff. Name the instrument used. Pass: the median of the 3 runs ≤ 3.0 s. A miss up to 15 % is reported against G1 under §1; above 15 % it goes back to the gate. Also `100mb.json` against G2 (settled ≤ 2.5 s), with the same invocation. First-paint figures may be pasted beside these, labelled as first paint.
+- [ ] `SCINTILLA_PIN` entry, and an upstream draft with no local paths.
+- [ ] All suites pass; the ASan/UBSan grep is 0.
+
+Verification: the §10 common block plus the items above.
+
 **SC8 — S4 case 8 memory assert gated (amendment A6).** Owner: the PR #17 (SC7-T) owner, on `sc7/selection-colour`.
 
 DoD:
@@ -1037,7 +1066,7 @@ Verdict: `docs/superpowers/reviews/2026-11-28-scintilla-migration-spec-verdict.m
   - **C/C++ language server starts only inside a project:** for C and C++, a server starts only when `compile_commands.json`, `build/compile_commands.json` or `compile_flags.txt` is found in the file's folder or a parent (clangd 14's own lookup), so loose files stay free of false errors; other languages are unchanged. Follow-up (gate F2): a loose C/C++ file opened while a project's clangd runs still sends requests/didSave/didClose to it without a didOpen (clangd rejects them; no diagnostics) — send only for documents the client tracks. Implemented on `feat/lsp-needs-project` before 1.1.0.
   - **Upstream reports:** the Scintilla bug reports in `docs/superpowers/upstream/` are to be filed on sourceforge.net/p/scintilla/bugs from the owner's account. The owner posts them; agents do not.
 - **SB6 findings and owner decisions (2026-11-29):**
-  - **G1 (500 MB open 4.9–5.2 s vs ≤ 3.0 s):** owner chose "profile first, then decide". The load path is being profiled (perf/large-open). The outcome is either a fix, or a target amendment to the measured figure. The cut-over waits on it.
+  - **G1 (500 MB open 4.9–5.2 s vs ≤ 3.0 s):** owner chose "profile first, then decide". Profiled (perf/large-open): LO1 (skip the whole-file charset detector when strict UTF-8 validation passes, with an identical verdict) and LO2 (a vectorisable LF count) give 4.16 s; with SC9 (patch 0003), 2.89 s first paint. **The owner chose LO1 + LO2 + SC9.** The cut-over waits on LO1 + LO2 (uthman) and SC9-V (abdullah) meeting G1 under §5.6.
   - **`L` (long-line read-only threshold):** the §3.5.3 sweep failed the 50 ms keystroke limit already at 64 KiB with a lexer. Only about 16 KiB passes; 1.1.0 is about 4× faster than 1.0.2 on the same lines. **The owner chose to keep `L` = 1 MiB** (closest to Notepad++, which edits any line): lines up to 1 MiB stay editable, slower above about 16 KiB. The 50 ms keystroke limit is accepted as unmet for lines between 16 KiB and `L` (known limit, alongside R5).
   - **Select All unfolds every fold:** a regression against 1.0.2 and Notepad++, not in §3.7.2. It is being fixed (fix/selectall-keeps-folds).
   - **Factor rows, accepted:** the 1 MiB Small file settled factor is 3.32 against ≤ 2.30, but 3.3 MiB absolute, mostly fixed cost. The windows-1256 100 MiB settled RSS is 2.19× because the buffer holds UTF-8, about 1.9× the legacy bytes; the table has no legacy settled row. Both are recorded as measured.
