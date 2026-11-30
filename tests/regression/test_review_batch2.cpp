@@ -86,6 +86,7 @@ public:
         m_timer.start(20);
     }
     bool seen() const { return m_seen; }
+    bool closedByKey() const { return m_closedByKey; }
     QMessageBox::StandardButton defaultButton() const { return m_default; }
 
 private:
@@ -99,6 +100,7 @@ private:
                                              : QMessageBox::NoButton;
             QWidget *target = box->focusWidget() ? box->focusWidget() : box;
             QTest::keyClick(target, Qt::Key(m_key));
+            m_closedByKey = !box->isVisible();
         } else if (auto *dialog = qobject_cast<QDialog *>(modal)) {
             dialog->reject();  // a key that did not close the box, or a later dialog
         }
@@ -106,6 +108,7 @@ private:
     QTimer m_timer;
     int m_key;
     bool m_seen = false;
+    bool m_closedByKey = false;
     QMessageBox::StandardButton m_default = QMessageBox::NoButton;
 };
 
@@ -264,6 +267,7 @@ void TestReviewBatch2::destructivePromptsDefaultToKeepingEdits()
     action->trigger();
     QVERIFY(presser.seen());
     QCOMPARE(int(presser.defaultButton()), expectedDefault);
+    QVERIFY(presser.closedByKey());
     QVERIFY(editor->document()->isModified());
     QVERIFY(editor->toPlainText().contains(QStringLiteral("unsaved")));
 }
