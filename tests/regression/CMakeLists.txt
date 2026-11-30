@@ -36,6 +36,7 @@ set(REGRESSION_SUITES
     test_ui_icons
     test_selectall_folds
     test_restore_undo
+    test_wrap_home_end
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
