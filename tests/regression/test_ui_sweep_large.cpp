@@ -178,3 +178,25 @@ void TestUiSweep::findDialogShowsEveryCaptionWhole()
                  qPrintable(QString("%1 < %2").arg(dialog->width()).arg(dialog->minimumSizeHint().width())));
     }
 }
+
+// B19: the conversion refusal read "'big.log' is large, so it is open
+// read-only, so its encoding...", and Reopen with Encoding said it "needs a
+// saved file that is fully loaded" for a LargeView that is shown whole.
+void TestUiSweep::largeViewRefusalsReadCleanly()
+{
+    HookGuard guard;
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QVERIFY(openLargeView(mw, dir));
+
+    QVERIFY(QMetaObject::invokeMethod(&mw, "convertToUTF8BOM", Qt::DirectConnection));
+    const QString refusal = notificationText(mw);
+    QVERIFY2(refusal.contains(QStringLiteral("read-only")), qPrintable(refusal));
+    QVERIFY2(refusal.count(QStringLiteral(", so ")) == 1, qPrintable(refusal));
+
+    QVERIFY(QMetaObject::invokeMethod(&mw, "reopenWithEncoding", Qt::DirectConnection));
+    const QString reopen = notificationText(mw);
+    QVERIFY2(!reopen.contains(QStringLiteral("fully loaded")), qPrintable(reopen));
+    QVERIFY2(reopen.contains(QStringLiteral("large-file")), qPrintable(reopen));
+}
