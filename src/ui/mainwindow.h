@@ -14,6 +14,9 @@
 #include <QSet>
 #include <QPointer>
 #include "../core/remoteconnection.h"
+#include "../core/remotefilestore.h"
+
+#include <memory>
 #include "../core/document.h"
 #include "transformscope.h"
 #include "../core/openoptions.h"
@@ -138,6 +141,10 @@ public slots:
 
     // Navigation
     void goToLine(int line);
+
+    // Startup: keeps the unsynced remote copies a crashed session left in
+    // $TMPDIR and tells the user where they are (main.cpp calls it).
+    void recoverRemoteLeftovers();
 
     // Encoding: decode the current file's bytes again with a chosen encoding
     void reopenWithEncoding();
@@ -572,9 +579,34 @@ private:
     struct RemoteFileEntry {
         RemoteConnection::ConnectionInfo connInfo;
         QString remotePath;
+        bool reuploadAfter = false;   // saved again while uploading: upload once more
+        bool uploadPending = false;
+        bool uploadFailed = false;    // the local copy holds data not on the host
+        bool tabClosed = false;       // copy kept only for a pending or failed upload
+        QPointer<QWidget> uploadErrorBox;
     };
     QMap<QString, RemoteFileEntry> m_remoteFiles;
+    // Private directory of the local copies; created on the first remote open
+    // and removed, with every copy, when the window is destroyed.
+    std::unique_ptr<RemoteFileStore> m_remoteStore;
     void uploadRemoteFile(const QString &localPath);
+    // A closed tab's copy: deleted once nothing still needs it.
+    void releaseRemoteFile(const QString &localPath);
+    void startRemoteUpload(const QString &localPath);
+    void onRemoteUploadFinished(const QString &localPath, const QString &error);
+    void markRemoteDocumentUnsaved(const QString &localPath);
+    void markRemoteDocumentUploaded(const QString &localPath);
+    void showRemoteUploadError(const QString &localPath, const QString &error);
+    void retryRemoteUpload(const QString &localPath);
+    // Quit: waits for running uploads, then asks about any the host lacks.
+    // False cancels the quit. Never deletes a copy whose upload did not succeed.
+    enum class RemoteQuitChoice { Retry, Keep, Cancel };
+    bool settleRemoteFilesBeforeQuit();
+    void waitForRemoteUploads(int timeoutMs);
+    QStringList unsyncedRemoteFiles() const;
+    RemoteQuitChoice askAboutUnsyncedRemoteFiles(const QStringList &localPaths);
+    void keepUnsyncedRemoteCopies();
+    QString remoteTarget(const RemoteFileEntry &entry) const;
 
     // State
     bool m_closingAll = false;

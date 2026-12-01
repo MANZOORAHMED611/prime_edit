@@ -1089,6 +1089,7 @@ bool MainWindow::closeTab(TabWidget *tw, int index)
     if (!closedPath.isEmpty()) {
         m_pendingReloads.remove(closedPath);
         PluginManager::instance().broadcastFileClosed(closedPath);
+        releaseRemoteFile(closedPath);  // a remote file's local copy
     }
 
     if (tw == m_tabWidget2) {
@@ -1250,8 +1251,11 @@ void MainWindow::closeEvent(QCloseEvent *event)
     m_sessionAutosaveTimer->stop();  // no tick while editors are torn down
     m_draftBackupTimer->stop();
     // Notepad++ behavior: silently persist ALL unsaved documents. Quit asks
-    // only when they could not be stored (spec P1.11 3.2.2).
-    if (!Session::instance().saveUnsavedDocuments(this) && !confirmQuitWithoutDrafts()) {
+    // only when they could not be stored (spec P1.11 3.2.2). Remote files the
+    // host does not have yet are settled after that (uploaded or kept).
+    const bool draftsStored = Session::instance().saveUnsavedDocuments(this)
+                              || confirmQuitWithoutDrafts();
+    if (!draftsStored || !settleRemoteFilesBeforeQuit()) {
         event->ignore();
         if (sessionTimerWasActive) m_sessionAutosaveTimer->start();
         if (draftTimerWasActive) m_draftBackupTimer->start();

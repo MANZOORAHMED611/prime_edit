@@ -143,6 +143,7 @@ int main(int argc, char *argv[])
     MainWindow mainWindow;
     mainWindow.show();
     restoreAndOpen(mainWindow, request);
+    mainWindow.recoverRemoteLeftovers();  // after the restore: its notice stays visible
     // Only after restore: a modal dialog there runs a nested event loop, and a
     // running timer would write a half-restored file list (spec P1.10 3.4).
     mainWindow.setSessionAutosaveEnabled(true);

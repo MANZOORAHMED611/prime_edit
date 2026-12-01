@@ -53,6 +53,7 @@ set(REGRESSION_SUITES
     test_b3_file_safety
     test_b1_find_replace
     test_b1_find_gate
+    test_c2_remote
     test_c1_tabs_ui
     test_c3_lsp
     test_c4_privacy
@@ -68,12 +69,14 @@ foreach(suite IN LISTS REGRESSION_SUITES)
 
     # Same isolation as tests/validation, plus a scratch XDG_RUNTIME_DIR so the
     # single-instance socket can never reach a live editor. Qt requires 0700.
+    # TMPDIR too: a launched binary sweeps leftover remote-edit session dirs in
+    # it at startup, which must never be the developer's /tmp.
     set(home ${CMAKE_CURRENT_BINARY_DIR}/home-${suite})
-    file(MAKE_DIRECTORY ${home}/run)
+    file(MAKE_DIRECTORY ${home}/run ${home}/tmp)
     # chmod, not file(CHMOD): that needs CMake 3.19 and the minimum is 3.16.
-    execute_process(COMMAND chmod 700 ${home}/run)
+    execute_process(COMMAND chmod 700 ${home}/run ${home}/tmp)
     set_tests_properties(${suite} PROPERTIES
-        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;XDG_DATA_HOME=${home}/.local/share;XDG_CACHE_HOME=${home}/.cache;XDG_RUNTIME_DIR=${home}/run;PRIMEEDIT_BIN=$<TARGET_FILE:prime-edit>"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;XDG_DATA_HOME=${home}/.local/share;XDG_CACHE_HOME=${home}/.cache;XDG_RUNTIME_DIR=${home}/run;TMPDIR=${home}/tmp;PRIMEEDIT_BIN=$<TARGET_FILE:prime-edit>"
         # Only a passing stub exits 77 (support.h). Not SKIP_REGULAR_EXPRESSION:
         # a matching line marks the test skipped even when it exits nonzero.
         SKIP_RETURN_CODE 77

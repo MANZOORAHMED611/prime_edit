@@ -263,7 +263,10 @@ private slots:
     // refused; directories stay refused.
     void openRefusesNonRegularFiles()
     {
-        regression::TempDir dir;
+        // Directly under /tmp, not $TMPDIR: ctest's per-suite TMPDIR is deep in
+        // the build tree and a socket path must fit sun_path (108 bytes).
+        QTemporaryDir dir(QStringLiteral("/tmp/pe-sock-XXXXXX"));
+        QVERIFY(dir.isValid());
         const QString socketPath = dir.filePath(QStringLiteral("sock"));
         const int fd = ::socket(AF_UNIX, SOCK_STREAM, 0);
         QVERIFY(fd >= 0);
