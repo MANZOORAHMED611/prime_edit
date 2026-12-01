@@ -109,6 +109,7 @@ private:
     bool takeMessage();
     void processMessage(const QJsonObject &message);
     void handleResponse(const QJsonObject &response);
+    void handleServerRequest(const QJsonValue &id, const QString &method, const QJsonValue &params);
     void handleNotification(const QString &method, const QJsonObject &params);
 
     QJsonObject parseMessage(const QByteArray &data);

@@ -17,6 +17,8 @@ constexpr int kMaxLspHeaderBlock = 64 * 1024;
 // Bytes kept from unterminated junk: enough to hold the start of a header
 // that the next read completes.
 constexpr int kLspJunkTail = 256;
+// JSON-RPC 2.0 error code for a request whose method the client does not handle.
+constexpr int kMethodNotFound = -32601;
 
 // Content-Length of an LSP header block, or -1 when it is missing or not a
 // positive integer no larger than kMaxLspContentLength. Parsed as 64-bit so
@@ -437,17 +439,45 @@ QJsonObject LSPClient::parseMessage(const QByteArray &data)
     return doc.object();
 }
 
+// JSON-RPC 2.0: a message with a method is a request when it has an id and a
+// notification when it has none; one with an id and no method is a response.
+// A server numbers its own requests, so a request's id can equal a pending
+// request of ours and must never be matched against m_pendingRequests.
 void LSPClient::processMessage(const QJsonObject &message)
 {
-    if (message.contains("id")) {
-        // This is a response
+    const bool hasId = message.contains("id");
+    if (message.contains("method")) {
+        const QString method = message["method"].toString();
+        if (hasId)
+            handleServerRequest(message["id"], method, message["params"]);
+        else
+            handleNotification(method, message["params"].toObject());
+    } else if (hasId) {
         handleResponse(message);
-    } else if (message.contains("method")) {
-        // This is a notification
-        QString method = message["method"].toString();
-        QJsonObject params = message["params"].toObject();
-        handleNotification(method, params);
     }
+}
+
+// Every server request gets exactly one reply. Settings are not configurable
+// yet, so workspace/configuration answers null for each item asked, which the
+// spec defines as "no setting"; a registration or progress token is accepted
+// (null result); anything else is MethodNotFound.
+void LSPClient::handleServerRequest(const QJsonValue &id, const QString &method, const QJsonValue &params)
+{
+    QJsonObject reply{{"jsonrpc", "2.0"}, {"id", id}};
+    if (method == QLatin1String("workspace/configuration")) {
+        QJsonArray nulls;
+        for (int i = 0; i < params.toObject()["items"].toArray().size(); ++i)
+            nulls.append(QJsonValue::Null);
+        reply["result"] = nulls;
+    } else if (method == QLatin1String("client/registerCapability")
+               || method == QLatin1String("client/unregisterCapability")
+               || method == QLatin1String("window/workDoneProgress/create")) {
+        reply["result"] = QJsonValue::Null;
+    } else {
+        reply["error"] = QJsonObject{{"code", kMethodNotFound},
+                                     {"message", QStringLiteral("Unhandled method %1").arg(method)}};
+    }
+    writeMessage(reply);
 }
 
 void LSPClient::handleInitializeResult(const QJsonObject &result)
