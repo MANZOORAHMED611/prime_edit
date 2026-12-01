@@ -1576,13 +1576,13 @@ void MainWindow::onCountRequested()
 {
     Editor *e = currentEditor();
     if (!e || !m_searchDialog || !dialogPatternIsValid()) return;
-    const std::optional<QString> text = searchScopeText(e);  // whole text, or "In selection"
-    if (!text) return;
+    const std::optional<QPair<int, int>> scope = searchScope(e);  // whole text, or "In selection"
+    if (!scope) return;
 
     SearchEngine engine;
-    int count = engine.matchCount(*text,
-                                   m_searchDialog->searchText(),
-                                   m_searchDialog->searchOptions());
+    int count = engine.matchCountIn(e->rawText(), scope->first, scope->second,
+                                    m_searchDialog->searchText(),
+                                    m_searchDialog->searchOptions());
     QMessageBox::information(this, tr("Count"),
                              tr("%1 matches found").arg(count));
 }

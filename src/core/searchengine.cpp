@@ -265,19 +265,53 @@ QString SearchEngine::replaceInText(
     const QString &text, const QString &pattern,
     const QString &replacement, const Options &opts)
 {
+    return replaceInRange(text, 0, int(text.size()), pattern, replacement, opts);
+}
+
+namespace {
+
+// Calls f for each match inside [from, to), searched in the whole text so
+// ^, $ and lookarounds see what lies around the range.
+template <typename F>
+void forEachMatchIn(const QRegularExpression &regex, const QString &text, int from, int to, F f)
+{
+    QRegularExpressionMatchIterator it = regex.globalMatch(text, from);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        if (m.capturedStart() > to)
+            break;
+        if (m.capturedEnd() <= to)
+            f(m);
+    }
+}
+
+} // namespace
+
+int SearchEngine::matchCountIn(const QString &text, int from, int to, const QString &pattern,
+                               const Options &opts) const
+{
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    int count = 0;
+    if (!pattern.isEmpty() && regex.isValid())
+        forEachMatchIn(regex, text, from, to, [&count](const QRegularExpressionMatch &) { ++count; });
+    return count;
+}
+
+QString SearchEngine::replaceInRange(const QString &text, int from, int to, const QString &pattern,
+                                     const QString &replacement, const Options &opts) const
+{
+    const QStringView range = QStringView(text).mid(from, to - from);
     const QRegularExpression regex = buildRegex(pattern, opts);
     if (pattern.isEmpty() || !regex.isValid())
-        return text;
+        return range.toString();
     QString result;
-    qsizetype copied = 0;
-    QRegularExpressionMatchIterator it = regex.globalMatch(text);
-    while (it.hasNext()) {
-        const QRegularExpressionMatch match = it.next();
+    qsizetype copied = from;
+    forEachMatchIn(regex, text, from, to, [&](const QRegularExpressionMatch &match) {
         result += QStringView(text).mid(copied, match.capturedStart() - copied);
         result += replacementFor(match, replacement, opts.mode);
         copied = match.capturedEnd();
-    }
-    result += QStringView(text).mid(copied);
+    });
+    result += QStringView(text).mid(copied, to - copied);
     return result;
 }
 

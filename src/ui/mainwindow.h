@@ -357,7 +357,7 @@ private:
     void inverseBookmark();
     void ensureSearchDialog();
     void fillSearchFromSelection();
-    std::optional<QString> searchScopeText(Editor *e);
+    std::optional<QPair<int, int>> searchScope(Editor *e);
     int replaceAllIn(Editor *e, TransformScope scope);
     void replaceAllInCurrent();
     void replaceAllInAllOpen();

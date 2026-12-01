@@ -50,6 +50,12 @@ public:
     // Replace
     QString replaceInText(const QString &text, const QString &pattern,
                          const QString &replacement, const Options &opts);
+    // "In selection": the matches that lie inside text[from, to), searched in
+    // the whole text so ^, $ and lookarounds see what surrounds the range.
+    int matchCountIn(const QString &text, int from, int to, const QString &pattern, const Options &opts) const;
+    // text[from, to) with those matches replaced.
+    QString replaceInRange(const QString &text, int from, int to, const QString &pattern,
+                           const QString &replacement, const Options &opts) const;
     // Single Replace: when text[start, end) is exactly a match (searched in
     // place, so ^ and lookbehind see the text around it), what it is
     // replaced with; nullopt when it is not a match.

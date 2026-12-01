@@ -46,31 +46,34 @@ void MainWindow::fillSearchFromSelection()
         m_searchDialog->setSearchText(selected);
 }
 
-// The text a search covers: the selection when In selection is on (nullopt,
+// The range a search covers: the selection when In selection is on (nullopt,
 // with a notice, when nothing is selected), otherwise the whole document.
-std::optional<QString> MainWindow::searchScopeText(Editor *e)
+std::optional<QPair<int, int>> MainWindow::searchScope(Editor *e)
 {
     if (!m_searchDialog->inSelection())
-        return e->rawText();
+        return qMakePair(0, e->textLength());
     if (!e->hasSelection()) {
         showNotification(tr("In selection is on, but nothing is selected."));
         return std::nullopt;
     }
-    const QPair<int, int> selection = e->selectionRange();
-    return e->textInRange(selection.first, selection.second);
+    return e->selectionRange();
 }
 
 // Replaces every match within scope as one undo step; returns the count.
+// Matches are searched in the whole text, so ^ and lookbehind at the edge
+// of a selection see the text around it.
 int MainWindow::replaceAllIn(Editor *e, TransformScope scope)
 {
     const QString pattern = m_searchDialog->searchText();
     const QString replacement = m_searchDialog->replaceText();
     const SearchEngine::Options options = m_searchDialog->searchOptions();
-    int count = 0;
+    const QString full = e->rawText();
+    const QPair<int, int> range =
+        scope == TransformScope::Selection ? e->selectionRange() : qMakePair(0, int(full.size()));
+    SearchEngine engine;
+    const int count = engine.matchCountIn(full, range.first, range.second, pattern, options);
     e->applyTextTransform(scope, [&](const QString &text) {
-        SearchEngine engine;
-        count = engine.matchCount(text, pattern, options);
-        return count ? engine.replaceInText(text, pattern, replacement, options) : text;
+        return count ? engine.replaceInRange(full, range.first, range.second, pattern, replacement, options) : text;
     });
     return count;
 }
@@ -78,7 +81,7 @@ int MainWindow::replaceAllIn(Editor *e, TransformScope scope)
 void MainWindow::replaceAllInCurrent()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScopeText(e))
+    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScope(e))
         return;
     if (e->isReadOnly()) {
         notifyReadOnly(e);
@@ -143,7 +146,7 @@ void MainWindow::replaceOneFromDialog()
 void MainWindow::markAllFromDialog()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScopeText(e))
+    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScope(e))
         return;
     const QPair<int, int> selection = e->selectionRange();
     if (m_searchDialog->inSelection())
