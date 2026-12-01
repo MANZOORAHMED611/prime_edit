@@ -358,7 +358,7 @@ private:
     void inverseBookmark();
     void ensureSearchDialog();
     void fillSearchFromSelection();
-    std::optional<QString> searchScopeText(Editor *e);
+    std::optional<QPair<int, int>> searchScope(Editor *e);
     int replaceAllIn(Editor *e, TransformScope scope);
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
@@ -366,6 +366,11 @@ private:
     void connectSearchResults();
     int addFindAllResults(Editor *e);
     Editor *activateDocumentEditor(Document *document);
+    void replaceOneFromDialog();
+    bool dialogPatternIsValid();
+    void findWithDialog(bool reverse);
+    void incrementalFind(bool backward, int from = -1);
+    void reportFind(bool found, const QString &pattern);
     // Null, with a notification, when the current language has no comments.
     Editor *commentableEditor(bool needBlock);
     QAction *addTransformAction(QMenu *menu, const QString &text, TransformScope scope,

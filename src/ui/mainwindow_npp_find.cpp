@@ -9,6 +9,7 @@
 #include "tabwidget.h"
 #include "core/document.h"
 #include "core/searchengine.h"
+#include "incrementalsearchbar.h"
 
 #include <QStatusBar>
 
@@ -19,14 +20,7 @@ void MainWindow::ensureSearchDialog()
     m_searchDialog = new SearchDialog(this);
     connect(m_searchDialog, &SearchDialog::findNext, this, &MainWindow::findNext);
     connect(m_searchDialog, &SearchDialog::findPrevious, this, &MainWindow::findPrevious);
-    connect(m_searchDialog, &SearchDialog::replaceOne, this, [this]() {
-        Editor *e = currentEditor();
-        if (!e || !m_searchDialog) return;
-        if (!e->selectedText().isEmpty()) {
-            e->insertText(m_searchDialog->replaceText());
-        }
-        findNext();
-    });
+    connect(m_searchDialog, &SearchDialog::replaceOne, this, &MainWindow::replaceOneFromDialog);
     connect(m_searchDialog, &SearchDialog::replaceAll, this, &MainWindow::replaceAllInCurrent);
     connect(m_searchDialog, &SearchDialog::replaceAllInAllOpen, this, &MainWindow::replaceAllInAllOpen);
     connect(m_searchDialog, &SearchDialog::countRequested, this, &MainWindow::onCountRequested);
@@ -54,18 +48,17 @@ void MainWindow::fillSearchFromSelection()
         m_searchDialog->setSearchText(selected);
 }
 
-// The text a search covers: the selection when In selection is on (nullopt,
+// The range a search covers: the selection when In selection is on (nullopt,
 // with a notice, when nothing is selected), otherwise the whole document.
-std::optional<QString> MainWindow::searchScopeText(Editor *e)
+std::optional<QPair<int, int>> MainWindow::searchScope(Editor *e)
 {
     if (!m_searchDialog->inSelection())
-        return e->rawText();
+        return qMakePair(0, e->textLength());
     if (!e->hasSelection()) {
         showNotification(tr("In selection is on, but nothing is selected."));
         return std::nullopt;
     }
-    const QPair<int, int> selection = e->selectionRange();
-    return e->textInRange(selection.first, selection.second);
+    return e->selectionRange();
 }
 
 // Replaces every match within scope, in place, as one undo step; returns the
@@ -83,7 +76,7 @@ int MainWindow::replaceAllIn(Editor *e, TransformScope scope)
 void MainWindow::replaceAllInCurrent()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog || !searchScopeText(e))
+    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScope(e))
         return;
     if (e->isReadOnly()) {
         notifyReadOnly(e);
@@ -98,7 +91,7 @@ void MainWindow::replaceAllInCurrent()
 // read-only ones are skipped and counted.
 void MainWindow::replaceAllInAllOpen()
 {
-    if (!m_searchDialog)
+    if (!m_searchDialog || !dialogPatternIsValid())
         return;
     QSet<Document *> seen;
     int total = 0, documents = 0, readOnly = 0;
@@ -120,10 +113,35 @@ void MainWindow::replaceAllInAllOpen()
         showNotification(tr("%n read-only document(s) were not changed.", nullptr, readOnly));
 }
 
+// Notepad++'s Replace: the selection is replaced only when it is itself a
+// match (regex replacements expanded as in Replace All), as one undo step;
+// then the next match is selected.
+void MainWindow::replaceOneFromDialog()
+{
+    Editor *e = currentEditor();
+    if (!e || !m_searchDialog)
+        return;
+    const QString pattern = m_searchDialog->searchText();
+    const SearchEngine::Options options = m_searchDialog->searchOptions();
+    if (pattern.isEmpty() || !dialogPatternIsValid())
+        return;
+    const QPair<int, int> selection = e->selectionRange();
+    SearchEngine engine;
+    const std::optional<QString> with = engine.replacementAt(e->rawText(), selection.first, selection.second,
+                                                             pattern, m_searchDialog->replaceText(), options);
+    if (with && e->isReadOnly()) {
+        notifyReadOnly(e);
+        return;
+    }
+    if (with)
+        e->replaceRange(selection.first, selection.second, *with, true);
+    findWithDialog(false);
+}
+
 void MainWindow::markAllFromDialog()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog || !searchScopeText(e))
+    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScope(e))
         return;
     const QPair<int, int> selection = e->selectionRange();
     const bool inSelection = m_searchDialog->inSelection();
@@ -193,4 +211,52 @@ void MainWindow::onDocumentResultActivated(Document *document, const QString &fi
         e = openFile(filePath);
     if (e)
         e->goToLine(line);
+}
+
+// Find Next / Find Previous: the dialog's text with every one of its options.
+// Find Next follows the dialog's direction and Find Previous goes the other
+// way. Before the dialog exists, the incremental bar's text when it is shown.
+void MainWindow::findWithDialog(bool reverse)
+{
+    if (!m_searchDialog) {
+        if (m_incrementalSearchBar && m_incrementalSearchBar->isVisible())
+            incrementalFind(reverse);
+        return;
+    }
+    Editor *e = currentEditor();
+    const QString pattern = m_searchDialog->searchText();
+    if (!e || pattern.isEmpty() || !dialogPatternIsValid())
+        return;
+    SearchEngine::Options options = m_searchDialog->searchOptions();
+    options.searchBackward = options.searchBackward != reverse;
+    reportFind(e->findWithOptions(pattern, options), pattern);
+}
+
+// The incremental bar: its own text, Normal mode, any case, wrapping.
+void MainWindow::incrementalFind(bool backward, int from)
+{
+    Editor *e = currentEditor();
+    const QString text = m_incrementalSearchBar->searchText();
+    if (!e || text.isEmpty())
+        return;
+    SearchEngine::Options options;
+    options.searchBackward = backward;
+    reportFind(e->findWithOptions(text, options, from), text);
+}
+
+void MainWindow::reportFind(bool found, const QString &pattern)
+{
+    if (!found)
+        statusBar()->showMessage(tr("Find: Can't find the text \"%1\"").arg(pattern), 5000);
+}
+
+// Every search action checks the dialog's pattern first: an invalid regular
+// expression is named in the dialog and the status bar, and nothing is done.
+bool MainWindow::dialogPatternIsValid()
+{
+    const QString error = SearchEngine::patternError(m_searchDialog->searchText(), m_searchDialog->searchOptions());
+    m_searchDialog->setStatus(error);
+    if (!error.isEmpty())
+        statusBar()->showMessage(error, 5000);
+    return error.isEmpty();
 }

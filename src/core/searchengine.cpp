@@ -43,7 +43,7 @@ QString SearchEngine::expandEscapes(const QString &text)
 }
 
 QRegularExpression SearchEngine::buildRegex(
-    const QString &pattern, const Options &opts) const
+    const QString &pattern, const Options &opts)
 {
     QString regexPattern;
 
@@ -59,12 +59,24 @@ QRegularExpression SearchEngine::buildRegex(
         break;
     }
 
+    // Whole word: no word character (letter, digit, combining mark or '_',
+    // in any script) right before or after the match. Lookarounds rather
+    // than \b, because PCRE2's \w leaves out combining marks, so \b would cut
+    // an Arabic word before its harakat.
     if (opts.wholeWord) {
-        regexPattern = "\\b" + regexPattern + "\\b";
+        static const QString word = QStringLiteral("[\\p{L}\\p{N}\\p{M}_]");
+        regexPattern = "(?<!" + word + ")(?:" + regexPattern + ")(?!" + word + ")";
     }
 
+    // Notepad++: ^ and $ match at every line, and a line ends at \r\n, \r
+    // or \n (PCRE2's ANYCRLF newline convention, which must lead the pattern).
+    // \w, \d and \b in a user's regex are Unicode-aware.
     QRegularExpression::PatternOptions regexOpts =
-        QRegularExpression::NoPatternOption;
+        QRegularExpression::UseUnicodePropertiesOption;
+    if (opts.mode == Regex) {
+        regexPattern.prepend(QStringLiteral("(*ANYCRLF)"));
+        regexOpts |= QRegularExpression::MultilineOption;
+    }
     if (!opts.caseSensitive) {
         regexOpts |= QRegularExpression::CaseInsensitiveOption;
     }
@@ -73,6 +85,21 @@ QRegularExpression SearchEngine::buildRegex(
     }
 
     return QRegularExpression(regexPattern, regexOpts);
+}
+
+// The user's own pattern is checked first, so the position refers to it and
+// not to what buildRegex wraps around it.
+QString SearchEngine::patternError(const QString &pattern, const Options &opts)
+{
+    if (opts.mode != Regex || pattern.isEmpty())
+        return {};
+    const QRegularExpression own(pattern);
+    if (!own.isValid())
+        return tr("Invalid regular expression: %1 at position %2")
+            .arg(own.errorString())
+            .arg(own.patternErrorOffset());
+    const QRegularExpression built = buildRegex(pattern, opts);
+    return built.isValid() ? QString() : tr("Invalid regular expression: %1").arg(built.errorString());
 }
 
 QVector<SearchResult> SearchEngine::findAll(
@@ -172,6 +199,62 @@ SearchResult SearchEngine::findNext(
     return result;
 }
 
+namespace {
+
+// The last match, in the run of matches found from `lo` on, that starts in
+// [lo, hi) and lies before `before`: it starts before it and ends at or
+// before it, so the match never runs across the caret.
+SearchEngine::Match lastMatchIn(const QRegularExpression &regex, const QString &text, int lo, int hi, int before)
+{
+    SearchEngine::Match best;
+    QRegularExpressionMatchIterator it = regex.globalMatch(text, lo);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        if (m.capturedStart() >= hi)
+            break;
+        if (m.capturedStart() < before && m.capturedEnd() <= before)
+            best = {int(m.capturedStart()), int(m.capturedLength())};
+    }
+    return best;
+}
+
+// Find Previous: windows of doubling size are scanned back from `before`,
+// each from a line start so the run of matches lines up as it does from the
+// top (\w+ finds whole words), and always against the whole text so ^ and
+// lookbehind keep their context. A press costs about the distance to the
+// match instead of a scan from the start of the document.
+SearchEngine::Match lastMatchBefore(const QRegularExpression &regex, const QString &text, int before)
+{
+    for (int hi = before, window = 4096; hi > 0; window *= 2) {
+        const int from = hi - window;
+        const int lo = from <= 0 ? 0 : int(text.lastIndexOf(QLatin1Char('\n'), from - 1)) + 1;
+        const SearchEngine::Match found = lastMatchIn(regex, text, lo, hi, before);
+        if (found.start >= 0)
+            return found;
+        hi = lo;
+    }
+    return {};
+}
+
+} // namespace
+
+SearchEngine::Match SearchEngine::findMatch(
+    const QString &text, int fromPos, const QString &pattern, const Options &opts) const
+{
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    if (pattern.isEmpty() || !regex.isValid())
+        return {};
+    if (opts.searchBackward) {
+        const Match before = lastMatchBefore(regex, text, fromPos);
+        return (before.start < 0 && opts.wrapAround) ? lastMatchBefore(regex, text, int(text.size()) + 1)
+                                                     : before;
+    }
+    QRegularExpressionMatch m = regex.match(text, fromPos);
+    if (!m.hasMatch() && opts.wrapAround)
+        m = regex.match(text, 0);
+    return m.hasMatch() ? Match{int(m.capturedStart()), int(m.capturedLength())} : Match{};
+}
+
 int SearchEngine::matchCount(
     const QString &text, const QString &pattern, const Options &opts)
 {
@@ -182,15 +265,136 @@ QString SearchEngine::replaceInText(
     const QString &text, const QString &pattern,
     const QString &replacement, const Options &opts)
 {
-    QRegularExpression regex = buildRegex(pattern, opts);
-    if (!regex.isValid()) return text;
+    return replaceInRange(text, 0, int(text.size()), pattern, replacement, opts);
+}
 
-    QString rep = replacement;
-    if (opts.mode == Extended) {
-        rep = expandEscapes(rep);
+namespace {
+
+// Calls f for each match inside [from, to), searched in the whole text so
+// ^, $ and lookarounds see what lies around the range.
+template <typename F>
+void forEachMatchIn(const QRegularExpression &regex, const QString &text, int from, int to, F f)
+{
+    QRegularExpressionMatchIterator it = regex.globalMatch(text, from);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        if (m.capturedStart() > to)
+            break;
+        if (m.capturedEnd() <= to)
+            f(m);
     }
+}
 
-    return QString(text).replace(regex, rep);
+} // namespace
+
+int SearchEngine::matchCountIn(const QString &text, int from, int to, const QString &pattern,
+                               const Options &opts) const
+{
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    int count = 0;
+    if (!pattern.isEmpty() && regex.isValid())
+        forEachMatchIn(regex, text, from, to, [&count](const QRegularExpressionMatch &) { ++count; });
+    return count;
+}
+
+QString SearchEngine::replaceInRange(const QString &text, int from, int to, const QString &pattern,
+                                     const QString &replacement, const Options &opts) const
+{
+    const QStringView range = QStringView(text).mid(from, to - from);
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    if (pattern.isEmpty() || !regex.isValid())
+        return range.toString();
+    QString result;
+    qsizetype copied = from;
+    forEachMatchIn(regex, text, from, to, [&](const QRegularExpressionMatch &match) {
+        result += QStringView(text).mid(copied, match.capturedStart() - copied);
+        result += replacementFor(match, replacement, opts.mode);
+        copied = match.capturedEnd();
+    });
+    result += QStringView(text).mid(copied, to - copied);
+    return result;
+}
+
+std::optional<QString> SearchEngine::replacementAt(const QString &text, int start, int end, const QString &pattern,
+                                                   const QString &replacement, const Options &opts) const
+{
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    if (pattern.isEmpty() || !regex.isValid() || start < 0 || end < start || end > text.size())
+        return std::nullopt;
+    const QRegularExpressionMatch match =
+        regex.match(text, start, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
+    if (!match.hasMatch() || match.capturedEnd() != end)
+        return std::nullopt;
+    return replacementFor(match, replacement, opts.mode);
+}
+
+QString SearchEngine::replacementFor(const QRegularExpressionMatch &match, const QString &replacement, Mode mode)
+{
+    switch (mode) {
+    case Regex:
+        return expandReplacement(match, replacement);
+    case Extended:
+        return expandEscapes(replacement);
+    case Normal:
+        break;
+    }
+    return replacement;
+}
+
+namespace {
+
+// The group whose digits start at `at`: two digits when that group exists,
+// otherwise one. `at` is left on the last digit used.
+int groupNumber(const QRegularExpressionMatch &match, const QString &s, int &at)
+{
+    const int one = s.at(at).digitValue();
+    if (at + 1 < s.size() && s.at(at + 1).isDigit()) {
+        const int two = one * 10 + s.at(at + 1).digitValue();
+        if (two <= match.lastCapturedIndex()) {
+            ++at;
+            return two;
+        }
+    }
+    return one;
+}
+
+QChar escapedChar(QChar c)
+{
+    if (c == 'n') return '\n';
+    if (c == 'r') return '\r';
+    if (c == 't') return '\t';
+    return c;
+}
+
+} // namespace
+
+QString SearchEngine::expandReplacement(const QRegularExpressionMatch &match, const QString &replacement)
+{
+    const QString &s = replacement;
+    QString out;
+    for (int i = 0; i < s.size(); ++i) {
+        const QChar c = s.at(i);
+        const QChar next = i + 1 < s.size() ? s.at(i + 1) : QChar();
+        const int close = (c == '$' && next == '{') ? int(s.indexOf('}', i + 2)) : -1;
+        bool braced = false;
+        const int group = close > 0 ? s.mid(i + 2, close - i - 2).toInt(&braced) : -1;
+        if (braced && group >= 0) {
+            out += match.captured(group);
+            i = close;
+        } else if ((c == '$' || c == '\\') && next.isDigit()) {
+            ++i;
+            out += match.captured(groupNumber(match, s, i));
+        } else if (c == '$' && (next == '&' || next == '$')) {
+            out += next == '&' ? match.captured(0) : QStringLiteral("$");
+            ++i;
+        } else if (c == '\\' && i + 1 < s.size()) {
+            out += escapedChar(next);
+            ++i;
+        } else {
+            out += c;
+        }
+    }
+    return out;
 }
 
 void SearchEngine::findInFiles(

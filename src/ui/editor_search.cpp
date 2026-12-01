@@ -39,17 +39,77 @@ bool Editor::findNext(const QString &text, QTextDocument::FindFlags flags)
 {
     if (text.isEmpty())
         return false;
+    SearchEngine::Options opts;
+    opts.caseSensitive = flags & QTextDocument::FindCaseSensitively;
+    opts.wholeWord = flags & QTextDocument::FindWholeWords;
+    opts.searchBackward = flags & QTextDocument::FindBackward;
+    return findLiteral(text, opts, -1);
+}
+
+// Regular expressions and whole word go through SearchEngine, as Count, Mark
+// and Replace All do, so every search action agrees on what matches and on
+// what a word is; other Normal and Extended text is searched by Scintilla,
+// which needs no copy of a large document.
+bool Editor::findWithOptions(const QString &pattern, const SearchEngine::Options &opts, int from)
+{
+    if (pattern.isEmpty())
+        return false;
+    if (opts.mode == SearchEngine::Regex || opts.wholeWord)
+        return findRegex(pattern, opts, from);
+    const QString text = opts.mode == SearchEngine::Extended ? SearchEngine::expandEscapes(pattern) : pattern;
+    return !text.isEmpty() && findLiteral(text, opts, from);
+}
+
+bool Editor::findLiteral(const QString &text, const SearchEngine::Options &opts, int from)
+{
     const QByteArray needle = text.toUtf8();
     const sptr_t length = send(SCI_GETLENGTH);
-    setFindFlags(flags);
-    const bool backward = flags & QTextDocument::FindBackward;
-    bool found = backward ? searchTarget(needle, send(SCI_GETSELECTIONSTART), 0)
-                          : searchTarget(needle, send(SCI_GETSELECTIONEND), length);
-    if (!found)
+    send(SCI_SETSEARCHFLAGS, (opts.caseSensitive ? SCFIND_MATCHCASE : 0) | (opts.wholeWord ? SCFIND_WHOLEWORD : 0));
+    const bool backward = opts.searchBackward;
+    const sptr_t start = from >= 0 ? bytePos(from) : send(backward ? SCI_GETSELECTIONSTART : SCI_GETSELECTIONEND);
+    bool found = backward ? searchTarget(needle, start, 0) : searchTarget(needle, start, length);
+    if (!found && opts.wrapAround)
         found = backward ? searchTarget(needle, length, 0) : searchTarget(needle, 0, length);
     if (found)
         selectFound();
     return found;
+}
+
+namespace {
+
+// The next match after the empty one at `at`. A \r\n and a surrogate pair
+// are each one step: between their halves PCRE2 would find the same empty
+// match ($) again. At the end of the text the search wraps to the start,
+// or finds nothing without Wrap around.
+SearchEngine::Match matchAfterEmpty(const SearchEngine &engine, const QString &text, int at,
+                                    const QString &pattern, const SearchEngine::Options &opts)
+{
+    if (at >= text.size())
+        return opts.wrapAround ? engine.findMatch(text, 0, pattern, opts) : SearchEngine::Match{};
+    const QStringView next = QStringView(text).mid(at, 2);
+    const bool pair = next == u"\r\n" || (next.size() == 2 && next.at(0).isHighSurrogate());
+    return engine.findMatch(text, at + (pair ? 2 : 1), pattern, opts);
+}
+
+} // namespace
+
+bool Editor::findRegex(const QString &pattern, const SearchEngine::Options &opts, int from)
+{
+    const QString text = rawText();
+    const QPair<int, int> sel = selectionRange();
+    const int start = from >= 0 ? from : (opts.searchBackward ? sel.first : sel.second);
+    SearchEngine engine;
+    SearchEngine::Match match = engine.findMatch(text, start, pattern, opts);
+    // An empty match at the caret is the one found last time (^$ on an empty
+    // line): continue past it instead of finding it again.
+    const bool again = match.start == start && match.length == 0 && sel.first == sel.second;
+    if (again && from < 0 && !opts.searchBackward)
+        match = matchAfterEmpty(engine, text, start, pattern, opts);
+    if (match.start < 0)
+        return false;
+    send(SCI_SETTARGETRANGE, bytePos(match.start), bytePos(match.start + match.length));
+    selectFound();
+    return true;
 }
 
 bool Editor::findPrevious(const QString &text, QTextDocument::FindFlags flags)
