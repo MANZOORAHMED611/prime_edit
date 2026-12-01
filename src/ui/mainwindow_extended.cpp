@@ -845,6 +845,8 @@ void MainWindow::evaluateSelection()
     }
 
     m_evalOriginalText = selectedText;
+    m_evalRange = e->selectionRange();
+    m_evalRangeText = e->textInRange(m_evalRange.first, m_evalRange.second);
     // QWidget emits destroyed() before QPointer clears, so the handler
     // must not read m_evalEditor; one connection, to the current target.
     m_evalEditor = e;
@@ -881,11 +883,17 @@ void MainWindow::onEvalResult(const QString &result)
     m_evalResult->showResult(m_evalOriginalText, result);
 }
 
-// The result replaces the selection it was made from, in the evaluated
-// editor, whichever tab is current by now.
+// The result replaces the evaluated range in the evaluated editor, wherever
+// its caret is and whichever tab is current by now. If that text was edited
+// meanwhile, the result is not applied.
 void MainWindow::onEvalAccepted(const QString &result)
 {
-    if (m_evalEditor) m_evalEditor->insertText(result);
+    Editor *e = m_evalEditor;
+    const auto [start, end] = m_evalRange;
+    if (e && e->textInRange(start, end) == m_evalRangeText)
+        e->replaceRange(start, end, result, false);
+    else if (e)
+        statusBar()->showMessage(tr("The evaluated text changed; result not applied"), 5000);
     m_evalEditor = nullptr;
     if (m_evalResult) m_evalResult->hide();
 }

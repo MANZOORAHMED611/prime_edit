@@ -527,6 +527,10 @@ private:
     // Cancels the pending request when m_evalEditor is destroyed.
     QMetaObject::Connection m_evalEditorClosed;
     QString m_evalOriginalText;
+    // The evaluated range [start, end) and its text, as textInRange gave it:
+    // an accepted result replaces that range only while it is unchanged.
+    QPair<int, int> m_evalRange;
+    QString m_evalRangeText;
 
     // Islamic knowledge integration
     IslamicBridge *m_islamicBridge = nullptr;
