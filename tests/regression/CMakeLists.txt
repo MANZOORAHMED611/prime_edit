@@ -42,6 +42,7 @@ set(REGRESSION_SUITES
     test_wrap_home_end
     test_function_list
     test_a1_git_gutter
+    test_a1_lsp_framing
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
