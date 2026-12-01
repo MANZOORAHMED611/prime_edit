@@ -1,5 +1,6 @@
 #include "remoteconnection.h"
 #include <QRegularExpression>
+#include <QByteArray>
 #include <QFileInfo>
 #include <QDir>
 #include <QFile>
@@ -158,73 +159,53 @@ bool RemoteConnection::testConnection()
 
 // --- listDirectory (async) -----------------------------------------------
 
+// Lists with a POSIX sh loop instead of parsing `ls -l`, whose columns depend
+// on the remote ls and its date format and whose names are ambiguous (spaces,
+// "a -> b", -F suffixes). Each entry is "<type>/<name>\0": the type comes from
+// test(1) on the link itself, and NUL is the one byte a name cannot contain.
+// The directory is passed as $1, so it is quoted once, for the login shell.
+static const char kListScript[] =
+    "cd -- \"$1\" || exit 1; "
+    "[ -r . ] || { echo \"cannot read directory\" >&2; exit 1; }; "
+    "for f in * .*; do "
+    "case \"$f\" in .|..) continue ;; esac; "
+    "if [ -L \"$f\" ]; then if [ -d \"$f\" ]; then t=L; else t=l; fi; "
+    "elif [ -d \"$f\" ]; then t=d; "
+    "elif [ -e \"$f\" ]; then t=f; "
+    "else continue; fi; "  // an unmatched glob pattern, not a file
+    "printf \"%s/%s\\0\" \"$t\" \"$f\"; "
+    "done";
+
+static QStringList parseListing(const QByteArray &output)
+{
+    QStringList entries;
+    const QList<QByteArray> records = output.split('\0');
+    for (const QByteArray &record : records) {
+        if (record.size() < 3 || record.at(1) != '/'
+            || !QByteArrayLiteral("dflL").contains(record.at(0)))
+            continue;
+        entries << QString(QLatin1Char(record.at(0))) + QLatin1Char(':')
+                       + QString::fromUtf8(record.mid(2));
+    }
+    return entries;
+}
+
 void RemoteConnection::listDirectory(const QString &remotePath)
 {
     if (!checkConnectionInfo())
         return;
 
     auto *proc = new QProcess(this);
-    QStringList args = sshArgs();
-    args << QStringLiteral("ls -laF -- %1").arg(shellQuote(remotePath));
-
-    connect(proc,
-            QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc, remotePath](int exitCode, QProcess::ExitStatus) {
-        if (exitCode != 0) {
-            QString err = QString::fromUtf8(proc->readAllStandardError()).trimmed();
+    const QString command = QStringLiteral("sh -c ") + shellQuote(QLatin1String(kListScript))
+                            + QStringLiteral(" sh ") + shellQuote(remotePath);
+    runSsh(proc, command, [this, proc, remotePath](bool ok, const QString &error) {
+        if (!ok) {
             emit connectionError(
-                QStringLiteral("Failed to list %1: %2").arg(remotePath, err));
-            proc->deleteLater();
+                QStringLiteral("Failed to list %1: %2").arg(remotePath, error));
             return;
         }
-
-        QString output = QString::fromUtf8(proc->readAllStandardOutput());
-        QStringList entries;
-
-        const QStringList lines = output.split('\n', Qt::SkipEmptyParts);
-        for (const QString &line : lines) {
-            if (line.startsWith("total")) {
-                continue;
-            }
-
-            // ls -laF output example:
-            // drwxr-xr-x  2 user group 4096 Mar 27 10:00 subdir/
-            // -rw-r--r--  1 user group  123 Mar 27 10:00 file.txt
-            QStringList cols = line.split(QRegularExpression("\\s+"),
-                                          Qt::SkipEmptyParts);
-            if (cols.size() < 9) {
-                continue;
-            }
-
-            // Name is everything from column 9 onward (handles spaces)
-            QString name;
-            for (int i = 8; i < cols.size(); ++i) {
-                if (!name.isEmpty()) name += ' ';
-                name += cols[i];
-            }
-
-            // Skip . and ..
-            if (name == "." || name == ".." ||
-                name == "./" || name == "../") {
-                continue;
-            }
-
-            bool isDir = cols[0].startsWith('d');
-            // Remove trailing / or @ from ls -F
-            if (name.endsWith('/') || name.endsWith('@') ||
-                name.endsWith('*')) {
-                name.chop(1);
-            }
-
-            entries << (isDir ? QStringLiteral("d:%1").arg(name)
-                              : QStringLiteral("f:%1").arg(name));
-        }
-
-        emit directoryListed(entries);
-        proc->deleteLater();
+        emit directoryListed(parseListing(proc->readAllStandardOutput()));
     });
-
-    proc->start("ssh", args);
 }
 
 // --- transfers (async) ----------------------------------------------------

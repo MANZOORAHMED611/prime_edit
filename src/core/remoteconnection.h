@@ -47,7 +47,10 @@ public:
 
     /**
      * List a remote directory asynchronously.
-     * Emits directoryListed() with entries prefixed "d:" or "f:".
+     * Emits directoryListed() with one entry per name (hidden ones included,
+     * "." and ".." not), prefixed "d:" directory, "f:" file, "l:" symlink to
+     * a non-directory or a dangling one, "L:" symlink to a directory. The
+     * name after the prefix is exact: links are not resolved into it.
      */
     void listDirectory(const QString &remotePath);
 

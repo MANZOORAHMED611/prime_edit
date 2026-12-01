@@ -309,19 +309,19 @@ void RemoteConnectionDialog::onConnect()
             this, [this](const QStringList &entries) {
         m_fileTree->clear();
         for (const QString &entry : entries) {
-            bool isDir = entry.startsWith("d:");
-            QString name = entry.mid(2);
+            // Prefixes: d: directory, f: file, L: link to a directory, l: other link
+            const QChar kind = entry.at(0);
+            const bool isDir = kind == QLatin1Char('d') || kind == QLatin1Char('L');
+            const bool isLink = kind == QLatin1Char('l') || kind == QLatin1Char('L');
             auto *item = new QTreeWidgetItem(m_fileTree);
-            item->setText(0, name);
-            item->setText(1, isDir ? tr("Directory") : tr("File"));
+            item->setText(0, entry.mid(2));
+            item->setText(1, isLink ? (isDir ? tr("Link to Directory") : tr("Link"))
+                                    : (isDir ? tr("Directory") : tr("File")));
             item->setData(0, Qt::UserRole, isDir);
-            if (isDir) {
-                item->setIcon(0, style()->standardIcon(
-                    QStyle::SP_DirIcon));
-            } else {
-                item->setIcon(0, style()->standardIcon(
-                    QStyle::SP_FileIcon));
-            }
+            const QStyle::StandardPixmap icon =
+                isDir ? (isLink ? QStyle::SP_DirLinkIcon : QStyle::SP_DirIcon)
+                      : (isLink ? QStyle::SP_FileLinkIcon : QStyle::SP_FileIcon);
+            item->setIcon(0, style()->standardIcon(icon));
         }
     });
 
