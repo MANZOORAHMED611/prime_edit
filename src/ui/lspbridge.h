@@ -6,12 +6,13 @@
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
+#include <QVector>
+
+#include "core/lspclient.h"
 
 class MainWindow;
 class Editor;
-class LSPClient;
 class Document;
-struct LspDocumentEdit;
 
 class LSPBridge : public QObject
 {
@@ -29,6 +30,8 @@ public:
 private slots:
     void onTextChanged();
     void onRenameResult(const QJsonObject &workspaceEdit);
+    void onRenameFailed(const QString &message);
+    void onServerStarted(const QString &language);
 
 private:
     QString fileUri(Editor *editor) const;
@@ -36,10 +39,20 @@ private:
     QString rootPath() const;
     void trackDocument(Document *doc, LSPClient *client);
     Editor *editorForPath(const QString &path) const;
-    bool resolveEditTargets(const QVector<LspDocumentEdit> &edits, const LSPClient *client,
-                            QVector<Editor *> *targets, QString *error);
-    int applyWorkspaceEdit(const QVector<LspDocumentEdit> &edits, const QVector<Editor *> &targets,
-                           QString *error);
+    void attachEditor(Editor *editor, LSPClient *client);
+
+    // Rename Symbol (lspbridge_rename.cpp): one target per file.
+    struct RenameTarget {
+        QString path;
+        Editor *editor = nullptr;  // null until a file that was not open is opened
+        QVector<LspTextEdit> edits;
+    };
+    bool addRenameTarget(const LspDocumentEdit &edit, const LSPClient *client,
+                         QVector<RenameTarget> *targets, QString *error);
+    bool planRename(const QVector<LspDocumentEdit> &edits, const LSPClient *client,
+                    QVector<RenameTarget> *targets, QString *error);
+    bool openRenameTargets(QVector<RenameTarget> *targets, QString *error);
+    int applyRenameTargets(const QVector<RenameTarget> &targets, QString *error);
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;

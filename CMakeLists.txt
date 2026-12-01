@@ -125,6 +125,7 @@ set(UI_SOURCES
     src/ui/macrodialog.cpp
     src/ui/documentmap.cpp
     src/ui/lspbridge.cpp
+    src/ui/lspbridge_rename.cpp
     src/ui/evalresultwidget.cpp
     src/ui/endpointconfigdialog.cpp
     src/ui/validationpanel.cpp

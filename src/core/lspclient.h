@@ -6,6 +6,7 @@
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QString>
+#include <QHash>
 #include <QMap>
 #include <QVector>
 #include <QPointer>
@@ -54,6 +55,9 @@ struct LspDocumentEdit {
     QString uri;
     int version = -1;
     QVector<LspTextEdit> edits;
+    // From documentChanges, whose entries apply in sequence: a second entry
+    // for the same document is relative to the first's result.
+    bool sequential = false;
 };
 
 // capabilities.textDocumentSync from the initialize result (spec 3.8.1):
@@ -105,10 +109,12 @@ public:
     // editor does not apply, so the caller can refuse the whole edit.
     static bool parseWorkspaceEdit(const QJsonObject &workspaceEdit, QVector<LspDocumentEdit> *out,
                                    QString *error);
-    // The version last sent for an open document (-1 if not open), and
-    // whether it has edits the server has not been sent yet.
-    int documentVersion(const QString &uri) const { return m_documentVersions.value(uri, -1); }
-    bool hasUnsentChanges(const QString &uri) const;
+    // Looked up by local path, never by a server's spelling of the URI. The
+    // version last sent for an open document (-1 if not open here), and
+    // whether it changed since the last rename request was sent: a newer
+    // version or edits not yet sent. Not open here: false.
+    int versionForPath(const QString &path) const;
+    bool changedSinceRename(const QString &path) const;
     static QJsonObject didChangeParams(const QString &uri, int version,
                                        const QVector<LspContentChange> &changes);
 
@@ -146,6 +152,8 @@ signals:
     void referencesResult(const QVector<Location> &locations);
     void diagnosticsPublished(const QString &uri, const QVector<Diagnostic> &diagnostics);
     void renameResult(const QJsonObject &workspaceEdit);
+    // The server answered textDocument/rename with an error; its message.
+    void renameFailed(const QString &message);
     void errorOccurred(const QString &error);
     // The server stopped reading and was killed; message is for the user.
     void disconnected(const QString &message);
@@ -197,6 +205,8 @@ private:
     LspSyncKind m_syncKind = LspSyncKind::None;
     LspSaveKind m_saveKind = LspSaveKind::None;
     std::map<const Document *, OpenDocument> m_openDocuments;
+    const OpenDocument *openDocumentForPath(const QString &path) const;
+    QHash<QString, int> m_renameVersions;  // path -> version when rename was sent
 };
 
 #endif // LSPCLIENT_H

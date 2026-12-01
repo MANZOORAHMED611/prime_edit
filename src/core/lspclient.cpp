@@ -151,6 +151,12 @@ void LSPClient::rename(const QString &uri, int line, int character,
 {
     sendPositionRequest("textDocument/rename", uri, line, character,
                         QJsonObject{{"newName", newName}});
+    // The request flushed every document, so these are the versions the
+    // server computes the edit against.
+    m_renameVersions.clear();
+    for (const auto &entry : m_openDocuments)
+        if (entry.second.doc)
+            m_renameVersions.insert(entry.second.doc->filePath(), m_documentVersions.value(entry.second.uri, -1));
 }
 
 // RFC 8089 file URIs, percent-encoded, as servers expect: "file://" + path
@@ -229,7 +235,9 @@ void LSPClient::setPendingWriteLimitForTest(qint64 bytes)
 void LSPClient::dropUnresponsiveServer()
 {
     const QString message =
-        tr("Language server %1 stopped reading its input and was disconnected.").arg(m_serverCommand);
+        tr("Language server %1 stopped reading its input and was disconnected. Its language "
+           "features are off until a file of its language is opened again, which restarts it.")
+            .arg(m_serverCommand);
     qWarning().noquote() << "LSP:" << message << m_process->bytesToWrite() << "bytes unsent";
     m_initialized = false;
     m_pendingRequests.clear();
@@ -433,7 +441,10 @@ void LSPClient::handleResponse(const QJsonObject &response)
             locations.append(parseLocation(val.toObject()));
         emit referencesResult(locations);
     } else if (method == "textDocument/rename") {
-        emit renameResult(result.toObject());
+        if (response.contains("error"))
+            emit renameFailed(response["error"].toObject()["message"].toString());
+        else
+            emit renameResult(result.toObject());
     }
 }
 

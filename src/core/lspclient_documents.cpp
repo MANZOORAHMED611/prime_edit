@@ -75,7 +75,7 @@ LspTextEdit parseTextEdit(const QJsonObject &edit)
 
 LspDocumentEdit parseDocumentEdit(const QString &uri, const QJsonValue &version, const QJsonArray &edits)
 {
-    LspDocumentEdit doc{uri, version.isDouble() ? version.toInt() : -1, {}};
+    LspDocumentEdit doc{uri, version.isDouble() ? version.toInt() : -1, {}, false};
     for (const QJsonValue &edit : edits)
         doc.edits.append(parseTextEdit(edit.toObject()));
     return doc;
@@ -96,6 +96,7 @@ bool LSPClient::parseWorkspaceEdit(const QJsonObject &workspaceEdit, QVector<Lsp
             }
             const QJsonObject doc = change["textDocument"].toObject();
             out->append(parseDocumentEdit(doc["uri"].toString(), doc["version"], change["edits"].toArray()));
+            out->last().sequential = true;
         }
         return true;
     }
@@ -105,12 +106,27 @@ bool LSPClient::parseWorkspaceEdit(const QJsonObject &workspaceEdit, QVector<Lsp
     return true;
 }
 
-bool LSPClient::hasUnsentChanges(const QString &uri) const
+const LSPClient::OpenDocument *LSPClient::openDocumentForPath(const QString &path) const
 {
     for (const auto &entry : m_openDocuments)
-        if (entry.second.uri == uri)
-            return entry.second.tracker->hasPending();
-    return false;
+        if (entry.second.doc && entry.second.doc->filePath() == path)
+            return &entry.second;
+    return nullptr;
+}
+
+int LSPClient::versionForPath(const QString &path) const
+{
+    const OpenDocument *open = openDocumentForPath(path);
+    return open ? m_documentVersions.value(open->uri, -1) : -1;
+}
+
+// A document opened after the request was sent is unchanged while it is
+// still at its didOpen version (1).
+bool LSPClient::changedSinceRename(const QString &path) const
+{
+    const OpenDocument *open = openDocumentForPath(path);
+    if (!open) return false;
+    return open->tracker->hasPending() || versionForPath(path) != m_renameVersions.value(path, 1);
 }
 
 // textDocumentSync is a TextDocumentSyncKind number or an options object
