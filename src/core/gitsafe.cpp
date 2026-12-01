@@ -9,8 +9,23 @@
 
 namespace {
 
+// No lazy fetch of missing objects in a partial clone and no transport at
+// all: a fetch would run the repository's remote helper (ext:: URL,
+// remote.<name>.uploadpack). The repository's own protocol.<name>.allow
+// beats `-c protocol.allow=never`, but not GIT_ALLOW_PROTOCOL, which allows
+// only the listed protocols; "none" names none.
+QProcessEnvironment gitEnvironment()
+{
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("GIT_NO_LAZY_FETCH"), QStringLiteral("1"));
+    env.insert(QStringLiteral("GIT_ALLOW_PROTOCOL"), QStringLiteral("none"));
+    return env;
+}
+
 void startGit(QProcess &proc, const QString &dir, const QStringList &args)
 {
+    if (proc.processEnvironment().isEmpty())
+        proc.setProcessEnvironment(gitEnvironment());
     proc.setWorkingDirectory(dir);
     proc.setStandardInputFile(QProcess::nullDevice());
     proc.start(QStringLiteral("git"), GitSafe::hardened(args));
@@ -40,7 +55,7 @@ bool writeFile(const QString &path, const QByteArray &bytes)
 // that point it at one and stop discovery at the directory itself.
 QProcessEnvironment outsideRepoEnvironment(const QString &dir)
 {
-    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    QProcessEnvironment env = gitEnvironment();
     for (const char *name : {"GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR",
                              "GIT_OBJECT_DIRECTORY", "GIT_NAMESPACE"})
         env.remove(QString::fromLatin1(name));
@@ -52,9 +67,15 @@ QProcessEnvironment outsideRepoEnvironment(const QString &dir)
 
 namespace GitSafe {
 
+// core.fsmonitor is emptied, not set to false: git 2.34 reads it as a hook
+// path and would run a program named "false" found through PATH, with the
+// repository as cwd. Empty means "off" in every git version. Hooks go to
+// /dev/null because status rewrites the index and runs post-index-change.
 QStringList hardened(const QStringList &command)
 {
-    return QStringList{QStringLiteral("-c"), QStringLiteral("core.fsmonitor=false")} + command;
+    return QStringList{QStringLiteral("-c"), QStringLiteral("core.fsmonitor="),
+                       QStringLiteral("-c"), QStringLiteral("core.hooksPath=/dev/null")}
+        + command;
 }
 
 int run(const QString &dir, const QStringList &args, QByteArray *out, int timeoutMs)
@@ -64,19 +85,27 @@ int run(const QString &dir, const QStringList &args, QByteArray *out, int timeou
     return finish(proc, out, timeoutMs);
 }
 
-// `git config` only reads files, so listing the drivers runs nothing. A driver
-// name containing '=' cannot be overridden with -c (git splits at the first
-// '='), so that repository gets no status rather than an unsafe one.
+// `git config` only reads files, so listing the drivers runs nothing. Only
+// drivers defined by the repository (local/worktree scope, includes from it
+// count as local) are emptied: the user's own global or system drivers, such
+// as git-lfs, are trusted and must keep working or their files show as
+// Modified. A driver name containing '=' cannot be overridden with -c (git
+// splits at the first '='), so that repository gets no status rather than an
+// unsafe one. Needs git 2.26+ for --show-scope; older git fails the listing,
+// which also means no status.
 QStringList filterOverrides(const QString &dir, bool *ok)
 {
-    QByteArray names;
-    const int code = run(dir, {"config", "-z", "--name-only", "--get-regexp",
-                               "^filter\\..*\\.(clean|smudge|process)$"}, &names, 3000);
+    QByteArray listing;
+    const int code = run(dir, {"config", "-z", "--show-scope", "--name-only", "--get-regexp",
+                               "^filter\\..*\\.(clean|smudge|process)$"}, &listing, 3000);
     *ok = code == 0 || code == 1;  // 1: no filter configured
+    const QList<QByteArray> fields = listing.split('\0');
     QSet<QString> drivers;
-    for (const QByteArray &key : names.split('\0')) {
+    for (int i = 0; i + 1 < fields.size(); i += 2) {
+        const QByteArray &scope = fields[i];
+        const QByteArray &key = fields[i + 1];
         const int last = key.lastIndexOf('.');
-        if (!key.isEmpty() && last > 7)
+        if (scope != "system" && scope != "global" && scope != "command" && last > 7)
             drivers.insert(QString::fromUtf8(key.mid(7, last - 7)));
     }
     QStringList options;
@@ -100,8 +129,10 @@ int diffTexts(const QByteArray &oldText, const QByteArray &newText, QByteArray *
         return -1;
     QProcess proc;
     proc.setProcessEnvironment(outsideRepoEnvironment(scratch.path()));
+    // --ignore-cr-at-eol: the blob of a `text eol=crlf` file holds LF while
+    // the editor holds CRLF; the gutter marks content changes, not EOL style.
     startGit(proc, scratch.path(), {"diff", "--no-color", "--no-ext-diff", "--no-textconv",
-                                    "--no-index", "-U0", "--", "old", "new"});
+                                    "--ignore-cr-at-eol", "--no-index", "-U0", "--", "old", "new"});
     return finish(proc, out, 5000);
 }
 

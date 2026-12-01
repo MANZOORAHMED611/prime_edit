@@ -44,6 +44,7 @@ public:
 private:
     QMap<QString, GitStatus> m_fileStatuses;
 
+    void recordStatusLine(const QString &repoPath, const QString &line);
     QString getStatusSymbol(GitStatus status) const;
     QColor getStatusColor(GitStatus status) const;
 };

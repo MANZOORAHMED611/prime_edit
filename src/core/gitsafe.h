@@ -18,15 +18,18 @@
 namespace GitSafe {
 
 /// Global options that go before every automatic git command: no fsmonitor
-/// hook, since any command that reads the index would otherwise run it.
+/// (any command that reads the index would run it) and no hooks (status
+/// rewrites the index, which runs post-index-change).
 QStringList hardened(const QStringList &command);
 
-/// Runs `git <hardened(args)>` in dir with stdin closed. Returns the exit code,
+/// Runs `git <hardened(args)>` in dir with stdin closed, lazy fetch off and no
+/// transport protocol allowed. Returns the exit code,
 /// or -1 if git did not start or finish within timeoutMs. stdout goes to *out
 /// when out is non-null.
 int run(const QString &dir, const QStringList &args, QByteArray *out, int timeoutMs);
 
-/// `-c` options that empty every filter driver the config in dir defines, so
+/// `-c` options that empty every filter driver the repository's own config
+/// (local/worktree scope) defines, so
 /// commands that hash working-tree files (status) run no clean filter. Sets
 /// *ok to false when the overrides cannot be expressed or read; the caller must
 /// then not run the command.

@@ -43,8 +43,13 @@ void GitGutter::computeChanges(const QString &filePath, const QString &currentCo
 
     QByteArray head;
     if (GitSafe::run(repoRoot, {"cat-file", "blob", "HEAD:" + relPath}, &head, 3000) != 0) {
-        // New/untracked file: every line of unsaved content is Added.
-        if (!currentContent.isEmpty())
+        // In HEAD but unreadable (a partial clone's missing blob, which GitSafe
+        // will not fetch): unknown, so no marks. Not in HEAD: new/untracked,
+        // every line of unsaved content is Added.
+        QByteArray listed;
+        const bool inHead = GitSafe::run(repoRoot, {"ls-tree", "-z", "--name-only", "HEAD", "--", relPath},
+                                         &listed, 3000) == 0 && !listed.isEmpty();
+        if (!inHead && !currentContent.isEmpty())
             m_changes.append({GitLineChange::Added, 1, int(currentContent.count('\n')) + 1});
         return;
     }
