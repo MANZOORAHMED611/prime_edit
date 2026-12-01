@@ -2,6 +2,10 @@
 // 1. Remote paths were shell-quoted into scp's user@host:'path' argument:
 //    download failed ("filename does not match request" with the legacy
 //    protocol, "No such file" in SFTP mode) and SFTP-mode upload failed.
+// 3. Remote copies went to $TMPDIR/prime-edit-remote-<basename>: a
+//    predictable name (a planted symlink there redirected the download) that
+//    was never deleted. They now live in a private 0700 per-session directory,
+//    a copy is removed when its tab closes and the directory at exit.
 // 4. The directory listing parsed `ls -laF`: a symlink was listed as a file
 //    named "link -> target", runs of spaces collapsed, a trailing '*' or '@'
 //    was cut from real names, and another date format shifted the name column.
@@ -15,9 +19,16 @@
 // old scp-based transfers are exercised exactly as on a real server.
 #include "support.h"
 
+#include "core/document.h"
+#include "core/documentmanager.h"
 #include "core/remoteconnection.h"
+#include "ui/editor.h"
+#include "ui/mainwindow.h"
+#include "ui/tabwidget.h"
 
+#include <QElapsedTimer>
 #include <QFileInfo>
+#include <QSet>
 #include <QSignalSpy>
 
 #include <sys/stat.h>
@@ -44,6 +55,26 @@ if [ "$subsystem" = 1 ]; then exec /usr/lib/openssh/sftp-server; fi
 exec sh -c "$*"
 )SH";
 
+// The private directories between a remote copy and $TMPDIR, innermost first.
+QStringList dirsBetween(const QString &file, const QString &tmpRoot)
+{
+    QStringList dirs;
+    QString dir = QFileInfo(file).absolutePath();
+    while (dir.startsWith(tmpRoot + QLatin1Char('/'))) {
+        dirs << dir;
+        dir = QFileInfo(dir).absolutePath();
+    }
+    return dirs;
+}
+
+mode_t modeOf(const QString &path)
+{
+    struct stat st {};
+    if (::lstat(QFile::encodeName(path).constData(), &st) != 0)
+        return mode_t(-1);
+    return st.st_mode & 07777;
+}
+
 bool writeExecutable(const QString &path, const QByteArray &body)
 {
     if (!regression::writeBytes(path, body))
@@ -61,6 +92,7 @@ class TestC2Remote : public QObject
 private slots:
     void initTestCase();
     void init();
+    void cleanup();
 
     // Bug 1
     void downloadKeepsPathBytesExact_data();
@@ -68,6 +100,11 @@ private slots:
     void uploadKeepsPathBytesExact_data();
     void uploadKeepsPathBytesExact();
     void failedDownloadLeavesNoLocalFile();
+
+    // Bug 3
+    void remoteCopyLivesInPrivateDirectory();
+    void closingTabRemovesUnmodifiedCopy();
+    void closingWindowRemovesCopyDirectory();
 
     // Bug 4
     void listingKeepsNamesAndShowsLinks_data();
@@ -82,6 +119,8 @@ private slots:
 
 private:
     RemoteConnection::ConnectionInfo info() const;
+    QString tmpRoot() const { return m_fixture.filePath(QStringLiteral("tmp")); }
+    Editor *openRemote(MainWindow &mw, const QString &remotePath, const QSet<QString> &known = {});
     QString remote(const QString &name) const { return m_remoteRoot + QLatin1Char('/') + name; }
     QByteArray sshLog() const { return regression::readBytes(m_logPath); }
     void addSpecialPaths();
@@ -122,6 +161,35 @@ void TestC2Remote::init()
     QFile::remove(m_logPath);
     QFile::remove(m_failFlag);
     QFile::remove(m_pwnedMarker);
+}
+
+void TestC2Remote::cleanup()
+{
+    DocumentManager::instance().closeAllDocuments();
+}
+
+// Opens remotePath the way the Open Remote dialog does and waits for its tab:
+// the editor whose file name ends with the remote basename and is not in known.
+Editor *TestC2Remote::openRemote(MainWindow &mw, const QString &remotePath,
+                                 const QSet<QString> &known)
+{
+    const bool invoked = QMetaObject::invokeMethod(
+        &mw, "onRemoteFileSelected", Qt::DirectConnection,
+        Q_ARG(RemoteConnection::ConnectionInfo, info()), Q_ARG(QString, remotePath));
+    if (!invoked)
+        return nullptr;
+    const QString suffix = QFileInfo(remotePath).fileName();
+    QElapsedTimer timer;
+    timer.start();
+    while (timer.elapsed() < 10000) {
+        for (Editor *e : mw.allEditors()) {
+            const QString path = e->document() ? e->document()->filePath() : QString();
+            if (path.endsWith(suffix) && !known.contains(path))
+                return e;
+        }
+        QTest::qWait(20);
+    }
+    return nullptr;
 }
 
 RemoteConnection::ConnectionInfo TestC2Remote::info() const
@@ -221,6 +289,72 @@ void TestC2Remote::failedDownloadLeavesNoLocalFile()
     QCOMPARE(done.count(), 0);
     QCOMPARE(failed.count(), 1);
     QVERIFY(!QFile::exists(local));
+}
+
+// The copy is not at the old predictable name (where a planted symlink would
+// redirect the download), every directory above it is private, and two remote
+// files with one basename get separate copies.
+void TestC2Remote::remoteCopyLivesInPrivateDirectory()
+{
+    QVERIFY(QDir().mkpath(remote(QStringLiteral("a"))) && QDir().mkpath(remote(QStringLiteral("b"))));
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("a/r3.txt")), "from a\n"));
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("b/r3.txt")), "from b\n"));
+    const QString victim = m_fixture.filePath(QStringLiteral("victim"));
+    QVERIFY(regression::writeBytes(victim, "victim\n"));
+    const QString predictable = tmpRoot() + QStringLiteral("/prime-edit-remote-r3.txt");
+    QFile::remove(predictable);
+    QVERIFY(QFile::link(victim, predictable));
+
+    MainWindow mw;
+    Editor *a = openRemote(mw, remote(QStringLiteral("a/r3.txt")));
+    QVERIFY(a);
+    const QString pathA = a->document()->filePath();
+    Editor *b = openRemote(mw, remote(QStringLiteral("b/r3.txt")), {pathA});
+    QVERIFY(b);
+    const QString pathB = b->document()->filePath();
+
+    QCOMPARE(regression::readBytes(victim), QByteArray("victim\n"));
+    QVERIFY(pathA != predictable && pathB != predictable && pathA != pathB);
+    QCOMPARE(regression::readBytes(pathA), QByteArray("from a\n"));
+    QCOMPARE(regression::readBytes(pathB), QByteArray("from b\n"));
+    const QStringList dirs = dirsBetween(pathA, tmpRoot());
+    QVERIFY2(!dirs.isEmpty(), qPrintable(pathA));
+    for (const QString &dir : dirs)
+        QVERIFY2(modeOf(dir) == 0700, qPrintable(dir));
+    QFile::remove(predictable);
+}
+
+void TestC2Remote::closingTabRemovesUnmodifiedCopy()
+{
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("close.txt")), "close me\n"));
+    MainWindow mw;
+    Editor *e = openRemote(mw, remote(QStringLiteral("close.txt")));
+    QVERIFY(e);
+    const QString local = e->document()->filePath();
+    QVERIFY(QFile::exists(local));
+    const int index = mw.tabWidget()->indexOf(e);
+    QVERIFY(index >= 0);
+    QVERIFY(mw.closeFile(index));
+    QTRY_VERIFY_WITH_TIMEOUT(!QFile::exists(local), 5000);
+    QCOMPARE(regression::readBytes(remote(QStringLiteral("close.txt"))), QByteArray("close me\n"));
+}
+
+void TestC2Remote::closingWindowRemovesCopyDirectory()
+{
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("exit.txt")), "exit\n"));
+    QStringList dirs;
+    QString local;
+    {
+        MainWindow mw;
+        Editor *e = openRemote(mw, remote(QStringLiteral("exit.txt")));
+        QVERIFY(e);
+        local = e->document()->filePath();
+        dirs = dirsBetween(local, tmpRoot());
+    }
+    QVERIFY(!QFile::exists(local));
+    QVERIFY2(!dirs.isEmpty(), qPrintable(local));
+    for (const QString &dir : dirs)
+        QVERIFY2(!QFileInfo::exists(dir), qPrintable(dir));
 }
 
 void TestC2Remote::listingKeepsNamesAndShowsLinks_data()
