@@ -2202,6 +2202,9 @@ void MainWindow::onTab2Changed(int index)
         if (m_lspBridge) {
             m_lspBridge->onEditorChanged(currentEditor());
         }
+        if (m_markdownMode) {
+            m_markdownMode->setActiveEditor(currentEditor());
+        }
         showPendingReloadBar();
     }
 }

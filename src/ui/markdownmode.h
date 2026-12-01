@@ -12,6 +12,7 @@ class MarkdownPreview;
 class QAction;
 class QDockWidget;
 class QMainWindow;
+class QWidget;
 
 // Per-tab Markdown view modes, cycled with View > Markdown Preview:
 //   Source     - plain text with all Markdown symbols (the editor itself)
@@ -50,6 +51,7 @@ private:
     MarkdownPreview *overlayFor(Editor *editor, bool create);
     MarkdownPreview *createPreview(QWidget *parent);
     void applyMode(Editor *editor);
+    void followFocus(QWidget *now);
     void scheduleRender();
     void renderNow();
     void onDockVisibilityChanged(bool visible);
