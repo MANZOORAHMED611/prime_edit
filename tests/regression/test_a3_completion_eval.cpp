@@ -131,6 +131,8 @@ private slots:
     void evalAgainWhilePending();
     void evalAcceptReplacesEvaluatedRange();
     void evalAcceptSkipsEditedRange();
+    void evalRefusesColumnSelection();
+    void evalRefusesMultipleSelections();
 };
 
 // QA: `int r = total / 2; cou` + "counter" gave `int r = total /counter`.
@@ -350,6 +352,53 @@ void TestA3CompletionEval::evalAcceptSkipsEditedRange()
     emit r->accepted(r->result());
     QCOMPARE(w.a->toPlainText(), QStringLiteral("ALPHA beta"));
     QVERIFY(r->isHidden());
+}
+
+// Gate round 2, N1: only a single stream selection is evaluated. A column
+// selection's stored stream range covered unselected cells: `ab\ncd\nef`,
+// column a/c, result "Q" gave `Qd\nef`.
+void TestA3CompletionEval::evalRefusesColumnSelection()
+{
+    EvalWindow w;
+    QVERIFY(w.ready());
+    w.mw.setCurrentTabIndex(w.indexOf(w.a));
+    setEditorText(w.a, QStringLiteral("ab\ncd\nef"));
+    w.a->setFocus();
+    moveTo(w.a, 0);
+    keyChord(w.a, Qt::Key_Down, Qt::AltModifier | Qt::ShiftModifier);
+    keyChord(w.a, Qt::Key_Right, Qt::AltModifier | Qt::ShiftModifier);
+    QVERIFY(w.a->isColumnSelectionActive());
+    QVERIFY(QMetaObject::invokeMethod(&w.mw, "evaluateSelection", Qt::DirectConnection));
+    const QString message = w.mw.statusBar()->currentMessage();
+    EvalResultWidget *r = w.a->findChild<EvalResultWidget *>();
+    const bool shown = r && !r->isHidden();
+    emit w.evaluator->resultReady(QStringLiteral("Q"));
+    if (r) emit r->accepted(r->result());
+    QCOMPARE(w.a->toPlainText(), QStringLiteral("ab\ncd\nef"));
+    QVERIFY2(!shown, "no evaluation is shown for a column selection");
+    QVERIFY2(message.contains(QStringLiteral("single")), qPrintable(message));
+}
+
+// Several selections (select all occurrences) sent "aaaa" and replaced only
+// the main selection.
+void TestA3CompletionEval::evalRefusesMultipleSelections()
+{
+    EvalWindow w;
+    QVERIFY(w.ready());
+    w.mw.setCurrentTabIndex(w.indexOf(w.a));
+    setEditorText(w.a, QStringLiteral("aa x aa y"));
+    selectRange(w.a, 0, 2);
+    w.a->selectAllOccurrences();
+    QVERIFY(w.a->hasMultipleCursors());
+    QVERIFY(QMetaObject::invokeMethod(&w.mw, "evaluateSelection", Qt::DirectConnection));
+    const QString message = w.mw.statusBar()->currentMessage();
+    EvalResultWidget *r = w.a->findChild<EvalResultWidget *>();
+    const bool shown = r && !r->isHidden();
+    emit w.evaluator->resultReady(QStringLiteral("ZZ"));
+    if (r) emit r->accepted(r->result());
+    QCOMPARE(w.a->toPlainText(), QStringLiteral("aa x aa y"));
+    QVERIFY2(!shown, "no evaluation is shown for several selections");
+    QVERIFY2(message.contains(QStringLiteral("single")), qPrintable(message));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestA3CompletionEval)
