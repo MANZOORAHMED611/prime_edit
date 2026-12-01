@@ -29,12 +29,21 @@ public:
         bool searchBackward = false;
     };
 
+    // A match as UTF-16 offsets into the searched text; start < 0 when none.
+    struct Match {
+        int start = -1;
+        int length = 0;
+    };
+
     explicit SearchEngine(QObject *parent = nullptr);
 
     // Single document search
     QVector<SearchResult> findAll(const QString &text, const QString &pattern, const Options &opts);
     SearchResult findNext(const QString &text, int fromPos, const QString &pattern, const Options &opts);
     int matchCount(const QString &text, const QString &pattern, const Options &opts);
+    // Find Next: the first match at or after fromPos, or with searchBackward
+    // the last one starting before it; wraps when opts.wrapAround.
+    Match findMatch(const QString &text, int fromPos, const QString &pattern, const Options &opts) const;
 
     // Replace
     QString replaceInText(const QString &text, const QString &pattern,

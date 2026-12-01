@@ -172,6 +172,41 @@ SearchResult SearchEngine::findNext(
     return result;
 }
 
+namespace {
+
+// The last match that starts before `before`.
+SearchEngine::Match lastMatchBefore(const QRegularExpression &regex, const QString &text, int before)
+{
+    SearchEngine::Match found;
+    QRegularExpressionMatchIterator it = regex.globalMatch(text);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch m = it.next();
+        if (m.capturedStart() >= before)
+            break;
+        found = {int(m.capturedStart()), int(m.capturedLength())};
+    }
+    return found;
+}
+
+} // namespace
+
+SearchEngine::Match SearchEngine::findMatch(
+    const QString &text, int fromPos, const QString &pattern, const Options &opts) const
+{
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    if (pattern.isEmpty() || !regex.isValid())
+        return {};
+    if (opts.searchBackward) {
+        const Match before = lastMatchBefore(regex, text, fromPos);
+        return (before.start < 0 && opts.wrapAround) ? lastMatchBefore(regex, text, int(text.size()) + 1)
+                                                     : before;
+    }
+    QRegularExpressionMatch m = regex.match(text, fromPos);
+    if (!m.hasMatch() && opts.wrapAround)
+        m = regex.match(text, 0);
+    return m.hasMatch() ? Match{int(m.capturedStart()), int(m.capturedLength())} : Match{};
+}
+
 int SearchEngine::matchCount(
     const QString &text, const QString &pattern, const Options &opts)
 {

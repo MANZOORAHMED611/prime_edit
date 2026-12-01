@@ -362,6 +362,9 @@ private:
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
     void markAllFromDialog();
+    void findWithDialog(bool reverse);
+    void incrementalFind(bool backward, int from = -1);
+    void reportFind(bool found, const QString &pattern);
     // Null, with a notification, when the current language has no comments.
     Editor *commentableEditor(bool needBlock);
     QAction *addTransformAction(QMenu *menu, const QString &text, TransformScope scope,

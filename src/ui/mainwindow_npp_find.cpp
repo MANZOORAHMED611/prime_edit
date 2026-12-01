@@ -7,6 +7,7 @@
 #include "searchdialog.h"
 #include "core/document.h"
 #include "core/searchengine.h"
+#include "incrementalsearchbar.h"
 
 #include <QStatusBar>
 
@@ -132,4 +133,41 @@ void MainWindow::markAllFromDialog()
                    selection.first, selection.second);
     else
         e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions());
+}
+
+// Find Next / Find Previous: the dialog's text with every one of its options.
+// Find Next follows the dialog's direction and Find Previous goes the other
+// way. Before the dialog exists, the incremental bar's text when it is shown.
+void MainWindow::findWithDialog(bool reverse)
+{
+    if (!m_searchDialog) {
+        if (m_incrementalSearchBar && m_incrementalSearchBar->isVisible())
+            incrementalFind(reverse);
+        return;
+    }
+    Editor *e = currentEditor();
+    const QString pattern = m_searchDialog->searchText();
+    if (!e || pattern.isEmpty())
+        return;
+    SearchEngine::Options options = m_searchDialog->searchOptions();
+    options.searchBackward = options.searchBackward != reverse;
+    reportFind(e->findWithOptions(pattern, options), pattern);
+}
+
+// The incremental bar: its own text, Normal mode, any case, wrapping.
+void MainWindow::incrementalFind(bool backward, int from)
+{
+    Editor *e = currentEditor();
+    const QString text = m_incrementalSearchBar->searchText();
+    if (!e || text.isEmpty())
+        return;
+    SearchEngine::Options options;
+    options.searchBackward = backward;
+    reportFind(e->findWithOptions(text, options, from), text);
+}
+
+void MainWindow::reportFind(bool found, const QString &pattern)
+{
+    if (!found)
+        statusBar()->showMessage(tr("Find: Can't find the text \"%1\"").arg(pattern), 5000);
 }
