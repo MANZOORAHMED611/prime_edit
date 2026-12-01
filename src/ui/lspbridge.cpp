@@ -158,6 +158,7 @@ void LSPBridge::onEditorOpened(Editor *editor)
     // Slots, not lambdas, so UniqueConnection holds: one per client.
     connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
     connect(client, &LSPClient::renameFailed, this, &LSPBridge::onRenameFailed, Qt::UniqueConnection);
+    connect(client, &LSPClient::renameRequested, this, &LSPBridge::onRenameRequested, Qt::UniqueConnection);
 
     auto connectWhenReady = [this, editor, client]() { attachEditor(editor, client); };
 

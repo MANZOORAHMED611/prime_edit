@@ -110,12 +110,9 @@ public:
     // editor does not apply, so the caller can refuse the whole edit.
     static bool parseWorkspaceEdit(const QJsonObject &workspaceEdit, QVector<LspDocumentEdit> *out,
                                    QString *error);
-    // Looked up by local path, never by a server's spelling of the URI. The
-    // version last sent for an open document (-1 if not open here), and
-    // whether it changed since the last rename request was sent: a newer
-    // version or edits not yet sent. Not open here: false.
+    // The version last sent for an open document (-1 if not open here),
+    // looked up by local path, never by a server's spelling of the URI.
     int versionForPath(const QString &path) const;
-    bool changedSinceRename(const QString &path) const;
     static QJsonObject didChangeParams(const QString &uri, int version,
                                        const QVector<LspContentChange> &changes);
 
@@ -124,6 +121,8 @@ public:
     void hover(const QString &uri, int line, int character);
     void gotoDefinition(const QString &uri, int line, int character);
     void references(const QString &uri, int line, int character);
+    // Emits renameRequested(id) once the request is sent; its answer comes
+    // as renameResult or renameFailed with the same id.
     void rename(const QString &uri, int line, int character,
                 const QString &newName);
 
@@ -140,6 +139,12 @@ public:
     // kWriteStallMs. Both are needed: a burst (several large didOpens on a
     // restart) can pass the cap for a moment while the server reads on, and
     // a server that is merely slow moves the buffer along.
+    // The check runs only when a message is written, so the real bound on
+    // pending bytes is: what was pending when the server last took bytes,
+    // plus everything written in the next kWriteStallMs, plus the one
+    // message that triggers the check (and up to kMaxPendingWrite while it
+    // is under the cap). A deaf server that is sent nothing more is never
+    // dropped, but its buffer does not grow either.
     static constexpr qint64 kMaxPendingWrite = 128 * 1024 * 1024;
     static constexpr int kWriteStallMs = 5000;
     // Tests only: a smaller cap and stall; 0 or less restores the default.
@@ -153,9 +158,12 @@ signals:
     void definitionResult(const Location &location);
     void referencesResult(const QVector<Location> &locations);
     void diagnosticsPublished(const QString &uri, const QVector<Diagnostic> &diagnostics);
-    void renameResult(const QJsonObject &workspaceEdit);
+    // requestId pairs each answer with its renameRequested, so a caller can
+    // keep what it recorded per request (several may be in flight).
+    void renameRequested(int requestId);
+    void renameResult(const QJsonObject &workspaceEdit, int requestId);
     // The server answered textDocument/rename with an error; its message.
-    void renameFailed(const QString &message);
+    void renameFailed(const QString &message, int requestId);
     void errorOccurred(const QString &error);
     // The server stopped reading and was killed; message is for the user.
     void disconnected(const QString &message);
@@ -166,7 +174,7 @@ private slots:
     void onProcessFinished(int exitCode);
 
 private:
-    void sendRequest(const QString &method, const QJsonObject &params);
+    int sendRequest(const QString &method, const QJsonObject &params);  // the request id
     void sendNotification(const QString &method, const QJsonObject &params);
     bool takeMessage();
     void processMessage(const QJsonObject &message);
@@ -180,7 +188,7 @@ private:
     static qint64 s_maxPendingWrite;
     static int s_writeStallMs;
     QElapsedTimer m_lastWriteProgress;  // restarted when the server takes bytes
-    void sendPositionRequest(const QString &method, const QString &uri, int line, int character,
+    int sendPositionRequest(const QString &method, const QString &uri, int line, int character,
                              QJsonObject params = QJsonObject());
     void handleInitializeResult(const QJsonObject &result);
     static QVector<CompletionItem> parseCompletionItems(const QJsonValue &result);
@@ -210,7 +218,6 @@ private:
     LspSaveKind m_saveKind = LspSaveKind::None;
     std::map<const Document *, OpenDocument> m_openDocuments;
     const OpenDocument *openDocumentForPath(const QString &path) const;
-    QHash<QString, int> m_renameVersions;  // path -> version when rename was sent
 };
 
 #endif // LSPCLIENT_H

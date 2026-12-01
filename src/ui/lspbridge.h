@@ -3,12 +3,14 @@
 
 #include <QHash>
 #include <QJsonObject>
+#include <QPair>
 #include <QObject>
 #include <QPointer>
 #include <QTimer>
 #include <QVector>
 
 #include "core/lspclient.h"
+#include "core/textbuffer.h"
 
 class MainWindow;
 class Editor;
@@ -29,8 +31,9 @@ public:
 
 private slots:
     void onTextChanged();
-    void onRenameResult(const QJsonObject &workspaceEdit);
-    void onRenameFailed(const QString &message);
+    void onRenameRequested(int requestId);
+    void onRenameResult(const QJsonObject &workspaceEdit, int requestId);
+    void onRenameFailed(const QString &message, int requestId);
     void onServerStarted(const QString &language);
 
 private:
@@ -41,16 +44,28 @@ private:
     Editor *editorForPath(const QString &path) const;
     void attachEditor(Editor *editor, LSPClient *client);
 
-    // Rename Symbol (lspbridge_rename.cpp): one target per file.
+    // Rename Symbol (lspbridge_rename.cpp). When a rename is sent, every
+    // open document's buffer and change count are recorded by path,
+    // whichever server tracks it, so a target edited while the server works
+    // is refused. Kept per request: several renames can be in flight.
+    struct DocumentGeneration {
+        QPointer<TextBuffer> buffer;
+        quint64 changes = 0;
+    };
+    using RenameSnapshot = QHash<QString, DocumentGeneration>;
     struct RenameTarget {
         QString path;
         Editor *editor = nullptr;  // null until a file that was not open is opened
         QVector<LspTextEdit> edits;
     };
-    bool addRenameTarget(const LspDocumentEdit &edit, const LSPClient *client,
-                         QVector<RenameTarget> *targets, QString *error);
-    bool planRename(const QVector<LspDocumentEdit> &edits, const LSPClient *client,
-                    QVector<RenameTarget> *targets, QString *error);
+    struct RenameRequest {
+        const LSPClient *client = nullptr;
+        RenameSnapshot snapshot;
+        QVector<RenameTarget> targets;
+    };
+    bool changedSinceRequest(const RenameSnapshot &snapshot, const QString &path) const;
+    bool addRenameTarget(const LspDocumentEdit &edit, RenameRequest *request, QString *error);
+    bool planRename(const QVector<LspDocumentEdit> &edits, RenameRequest *request, QString *error);
     bool openRenameTargets(QVector<RenameTarget> *targets, QString *error);
     int applyRenameTargets(const QVector<RenameTarget> &targets, QString *error);
 
@@ -58,6 +73,7 @@ private:
     QTimer m_changeTimer;
     Editor *m_activeEditor = nullptr;
     QHash<const Document *, QPointer<LSPClient>> m_documentClients;
+    QHash<QPair<const LSPClient *, int>, RenameSnapshot> m_renameSnapshots;  // (client, request id)
 };
 
 #endif // LSPBRIDGE_H

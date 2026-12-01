@@ -10,6 +10,7 @@
 #include "editor.h"
 #include "core/document.h"
 #include "core/lspclient.h"
+#include "core/textbuffer.h"
 
 #include <QFileInfo>
 
@@ -96,13 +97,37 @@ Editor *LSPBridge::editorForPath(const QString &path) const
     return nullptr;
 }
 
+// The open document at path was edited after the request was sent: its
+// buffer was replaced (a reload) or its change count moved. A document opened
+// since then counts as changed when it is modified. Not open: unchanged.
+bool LSPBridge::changedSinceRequest(const RenameSnapshot &snapshot, const QString &path) const
+{
+    const Editor *editor = editorForPath(path);
+    const Document *doc = editor ? editor->document() : nullptr;
+    if (!doc) return false;
+    const auto it = snapshot.find(path);
+    if (it == snapshot.end()) return doc->isModified();
+    return it->buffer != doc->buffer() || !doc->buffer() || it->changes != doc->buffer()->changeCount();
+}
+
+void LSPBridge::onRenameRequested(int requestId)
+{
+    RenameSnapshot snapshot;
+    for (Editor *editor : m_mainWindow->allEditors()) {
+        Document *doc = editor->document();
+        if (doc && !doc->filePath().isEmpty() && doc->buffer())
+            snapshot.insert(doc->filePath(), DocumentGeneration{doc->buffer(), doc->buffer()->changeCount()});
+    }
+    m_renameSnapshots.insert({qobject_cast<const LSPClient *>(sender()), requestId}, snapshot);
+}
+
 // One target per file, found by its decoded path, so two spellings of one
 // URI are one target. Unversioned (changes) lists for one file are computed
 // against the same text and merge; documentChanges entries apply in
 // sequence, so a second one for a file is refused rather than misapplied.
-bool LSPBridge::addRenameTarget(const LspDocumentEdit &edit, const LSPClient *client,
-                                QVector<RenameTarget> *targets, QString *error)
+bool LSPBridge::addRenameTarget(const LspDocumentEdit &edit, RenameRequest *request, QString *error)
 {
+    QVector<RenameTarget> *targets = &request->targets;
     const QString path = LSPClient::pathFromUri(edit.uri);
     if (path.isEmpty()) {
         *error = tr("%1 is not a local file.").arg(edit.uri);
@@ -117,8 +142,9 @@ bool LSPBridge::addRenameTarget(const LspDocumentEdit &edit, const LSPClient *cl
         target.edits += edit.edits;
         return true;
     }
-    const int version = client->versionForPath(path);
-    if (client->changedSinceRename(path) || (edit.version >= 0 && version >= 0 && edit.version != version)) {
+    const int version = request->client->versionForPath(path);
+    if (changedSinceRequest(request->snapshot, path)
+        || (edit.version >= 0 && version >= 0 && edit.version != version)) {
         *error = tr("'%1' changed after the rename was requested.").arg(fileName(path));
         return false;
     }
@@ -128,12 +154,11 @@ bool LSPBridge::addRenameTarget(const LspDocumentEdit &edit, const LSPClient *cl
 
 // Every check that needs no file opened: the edit's shape, staleness, and
 // whether each file can be edited.
-bool LSPBridge::planRename(const QVector<LspDocumentEdit> &edits, const LSPClient *client,
-                           QVector<RenameTarget> *targets, QString *error)
+bool LSPBridge::planRename(const QVector<LspDocumentEdit> &edits, RenameRequest *request, QString *error)
 {
     for (const LspDocumentEdit &edit : edits)
-        if (!addRenameTarget(edit, client, targets, error)) return false;
-    for (const RenameTarget &target : *targets) {
+        if (!addRenameTarget(edit, request, error)) return false;
+    for (const RenameTarget &target : request->targets) {
         const bool readOnly = target.editor ? cannotEdit(target.editor)
                                             : !QFileInfo(target.path).isWritable();
         if (!target.editor && !QFileInfo(target.path).isFile()) {
@@ -188,16 +213,22 @@ int LSPBridge::applyRenameTargets(const QVector<RenameTarget> &targets, QString 
     return applied;
 }
 
-void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit)
+// An answer with no recorded request (sent before this bridge listened) is
+// refused: nothing says what changed since.
+void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit, int requestId)
 {
-    const LSPClient *client = qobject_cast<const LSPClient *>(sender());
+    RenameRequest request;
+    request.client = qobject_cast<const LSPClient *>(sender());
+    const auto key = qMakePair(request.client, requestId);
+    const bool recorded = m_renameSnapshots.contains(key);
+    request.snapshot = m_renameSnapshots.take(key);
     QVector<LspDocumentEdit> edits;
-    QVector<RenameTarget> targets;
-    QString error;
+    QString error = tr("the request it answers was not recorded.");
     Editor *current = m_mainWindow->currentEditor();
     const QString currentPath = current && current->document() ? current->document()->filePath() : QString();
-    const bool ok = client && LSPClient::parseWorkspaceEdit(workspaceEdit, &edits, &error)
-                    && planRename(edits, client, &targets, &error) && openRenameTargets(&targets, &error);
+    const bool ok = request.client && recorded && LSPClient::parseWorkspaceEdit(workspaceEdit, &edits, &error)
+                    && planRename(edits, &request, &error) && openRenameTargets(&request.targets, &error);
+    const QVector<RenameTarget> &targets = request.targets;
     const int applied = ok ? applyRenameTargets(targets, &error) : -1;
     if (!currentPath.isEmpty() && m_mainWindow->currentEditor() != current)
         m_mainWindow->openFile(currentPath);  // back to the tab the rename started in
@@ -211,8 +242,9 @@ void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit)
                                                            .arg(targets.size()));
 }
 
-void LSPBridge::onRenameFailed(const QString &message)
+void LSPBridge::onRenameFailed(const QString &message, int requestId)
 {
+    m_renameSnapshots.remove({qobject_cast<const LSPClient *>(sender()), requestId});
     m_mainWindow->showNotification(tr("Rename Symbol failed: %1")
                                        .arg(message.isEmpty() ? tr("the server gave no reason.") : message));
 }

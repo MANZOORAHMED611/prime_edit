@@ -116,14 +116,15 @@ void LSPClient::shutdown()
     m_initialized = false;
 }
 
-void LSPClient::sendPositionRequest(const QString &method, const QString &uri, int line, int character,
-                                    QJsonObject params)
+// The request id, or -1 when nothing was sent.
+int LSPClient::sendPositionRequest(const QString &method, const QString &uri, int line, int character,
+                                   QJsonObject params)
 {
-    if (!m_initialized) return;
+    if (!m_initialized) return -1;
 
     params["textDocument"] = QJsonObject{{"uri", uri}};
     params["position"] = QJsonObject{{"line", line}, {"character", character}};
-    sendRequest(method, params);
+    return sendRequest(method, params);
 }
 
 void LSPClient::completion(const QString &uri, int line, int character)
@@ -150,14 +151,10 @@ void LSPClient::references(const QString &uri, int line, int character)
 void LSPClient::rename(const QString &uri, int line, int character,
                        const QString &newName)
 {
-    sendPositionRequest("textDocument/rename", uri, line, character,
-                        QJsonObject{{"newName", newName}});
-    // The request flushed every document, so these are the versions the
-    // server computes the edit against.
-    m_renameVersions.clear();
-    for (const auto &entry : m_openDocuments)
-        if (entry.second.doc)
-            m_renameVersions.insert(entry.second.doc->filePath(), m_documentVersions.value(entry.second.uri, -1));
+    const int id = sendPositionRequest("textDocument/rename", uri, line, character,
+                                       QJsonObject{{"newName", newName}});
+    if (id >= 0)
+        emit renameRequested(id);
 }
 
 // RFC 8089 file URIs, percent-encoded, as servers expect: "file://" + path
@@ -179,7 +176,7 @@ bool LSPClient::isRunning() const
     return m_process && m_process->state() == QProcess::Running;
 }
 
-void LSPClient::sendRequest(const QString &method, const QJsonObject &params)
+int LSPClient::sendRequest(const QString &method, const QJsonObject &params)
 {
     // Every document request sees the server's text up to date (spec 3.8.1).
     if (method.startsWith(QLatin1String("textDocument/")))
@@ -194,6 +191,7 @@ void LSPClient::sendRequest(const QString &method, const QJsonObject &params)
     message["method"] = method;
     message["params"] = params;
     writeMessage(message);
+    return id;
 }
 
 void LSPClient::sendNotification(const QString &method, const QJsonObject &params)
@@ -449,9 +447,9 @@ void LSPClient::handleResponse(const QJsonObject &response)
         emit referencesResult(locations);
     } else if (method == "textDocument/rename") {
         if (response.contains("error"))
-            emit renameFailed(response["error"].toObject()["message"].toString());
+            emit renameFailed(response["error"].toObject()["message"].toString(), id);
         else
-            emit renameResult(result.toObject());
+            emit renameResult(result.toObject(), id);
     }
 }
 

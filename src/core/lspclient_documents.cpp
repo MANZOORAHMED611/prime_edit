@@ -120,14 +120,6 @@ int LSPClient::versionForPath(const QString &path) const
     return open ? m_documentVersions.value(open->uri, -1) : -1;
 }
 
-// A document opened after the request was sent is unchanged while it is
-// still at its didOpen version (1).
-bool LSPClient::changedSinceRename(const QString &path) const
-{
-    const OpenDocument *open = openDocumentForPath(path);
-    if (!open) return false;
-    return open->tracker->hasPending() || versionForPath(path) != m_renameVersions.value(path, 1);
-}
 
 // textDocumentSync is a TextDocumentSyncKind number or an options object
 // whose change member is one; anything else syncs nothing.
