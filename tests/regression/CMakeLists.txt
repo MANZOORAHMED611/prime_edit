@@ -41,14 +41,11 @@ set(REGRESSION_SUITES
     test_restore_undo
     test_wrap_home_end
     test_function_list
-<<<<<<< HEAD
     test_a1_git_gutter
     test_a1_lsp_framing
     test_a1_git_vectors
-=======
     test_a2_leading_feff
     test_a4_backtab_utf8
->>>>>>> origin/fix/a2-leading-feff
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
