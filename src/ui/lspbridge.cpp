@@ -19,7 +19,7 @@ QString editorUri(Editor *editor)
     if (!editor || !editor->document()) return QString();
     QString path = editor->document()->filePath();
     if (path.isEmpty()) return QString();
-    return QStringLiteral("file://") + path;
+    return LSPClient::uriFromPath(path);
 }
 
 // The client's results for one editor: diagnostics, hover, definition and
@@ -34,7 +34,9 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
     QObject::connect(client, &LSPClient::diagnosticsPublished,
             editor, [editor](const QString &diagUri,
                              const QVector<Diagnostic> &diagnostics) {
-        if (diagUri == editorUri(editor)) {
+        // Compared as paths: a server may encode the same file differently.
+        if (editor->document() && !editor->document()->filePath().isEmpty()
+            && LSPClient::pathFromUri(diagUri) == editor->document()->filePath()) {
             editor->setDiagnostics(diagnostics);
         }
     });
@@ -50,8 +52,7 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
     QObject::connect(client, &LSPClient::definitionResult,
             editor, [editor, window](const Location &location) {
         if (window->currentEditor() != editor) return;
-        QString path = location.uri;
-        if (path.startsWith("file://")) path = path.mid(7);
+        const QString path = LSPClient::pathFromUri(location.uri);
         if (path.isEmpty()) return;
         window->openFile(path);
         Editor *e = window->currentEditor();
@@ -94,6 +95,9 @@ LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
     m_changeTimer.setInterval(300);
     connect(&m_changeTimer, &QTimer::timeout,
             this, &LSPBridge::onTextChanged);
+    connect(&LSPManager::instance(), &LSPManager::serverDisconnected, this,
+            [this](const QString &, const QString &message) { m_mainWindow->showNotification(message); });
+    connect(&LSPManager::instance(), &LSPManager::serverStarted, this, &LSPBridge::onServerStarted);
 }
 
 QString LSPBridge::fileUri(Editor *editor) const
@@ -151,35 +155,74 @@ void LSPBridge::onEditorOpened(Editor *editor)
 
     LSPClient *client = LSPManager::instance().clientForLanguage(lang);
     if (!client) return;
+    // Slots, not lambdas, so UniqueConnection holds: one per client.
+    connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
+    connect(client, &LSPClient::renameFailed, this, &LSPBridge::onRenameFailed, Qt::UniqueConnection);
+    connect(client, &LSPClient::renameRequested, this, &LSPBridge::onRenameRequested, Qt::UniqueConnection);
+    connect(client, &LSPClient::disconnected, this, &LSPBridge::onClientDisconnected, Qt::UniqueConnection);
+    connect(client, &QObject::destroyed, this, &LSPBridge::onClientDestroyed, Qt::UniqueConnection);
 
-    auto connectWhenReady = [this, editor, client]() {
-        QString uri = fileUri(editor);
-        if (uri.isEmpty()) return;
-        if (!client->openDocument(editor->document(), uri, languageId(editor))) return;
-        connect(editor, &Editor::textChanged, &m_changeTimer,
-                QOverload<>::of(&QTimer::start), Qt::UniqueConnection);
-        connectResults(client, editor, m_mainWindow);
-    };
+    auto connectWhenReady = [this, editor, client]() { attachEditor(editor, client); };
 
+    // The editor is the context: closed before the server is ready, it is
+    // never touched.
     if (client->isInitialized()) {
         connectWhenReady();
     } else {
         connect(client, &LSPClient::initialized,
-                this, connectWhenReady, Qt::SingleShotConnection);
+                editor, connectWhenReady, Qt::SingleShotConnection);
     }
 
     m_activeEditor = editor;
 }
 
+// Opens the editor's document on the client and routes its results there,
+// once: an editor already attached to this client is left alone.
+void LSPBridge::attachEditor(Editor *editor, LSPClient *client)
+{
+    Document *doc = editor->document();
+    if (!doc || m_documentClients.value(doc) == client) return;
+    const QString uri = fileUri(editor);
+    if (uri.isEmpty() || !client->openDocument(doc, uri, languageId(editor))) return;
+    trackDocument(doc, client);
+    connect(editor, &Editor::textChanged, &m_changeTimer,
+            QOverload<>::of(&QTimer::start), Qt::UniqueConnection);
+    connectResults(client, editor, m_mainWindow);
+}
+
+// A server for this language is ready: every open editor of the language
+// that qualifies gets it, so a server started again after its predecessor
+// exited or was dropped hears of the documents opened before.
+void LSPBridge::onServerStarted(const QString &language)
+{
+    LSPClient *client = LSPManager::instance().clientForLanguage(language);
+    if (!client) return;
+    for (Editor *editor : m_mainWindow->allEditors()) {
+        const Document *doc = editor->document();
+        if (!doc || doc->isPartialView() || doc->filePath().isEmpty() || clientForEditor(editor) != client)
+            continue;
+        if (insideProject(doc->filePath(), LSPManager::instance().projectMarkers(doc->language())))
+            attachEditor(editor, client);
+    }
+}
+
+// The client a document was opened on, which a Save As that changed its
+// language no longer names. Forgotten when the Document is deleted, so a new
+// Document at the same address never inherits it.
+void LSPBridge::trackDocument(Document *doc, LSPClient *client)
+{
+    if (!m_documentClients.contains(doc))
+        connect(doc, &QObject::destroyed, this, [this, doc] { m_documentClients.remove(doc); });
+    m_documentClients.insert(doc, client);
+}
+
+// MainWindow calls this when the document's last view closes: didClose goes
+// out now rather than when the Document is deleted later.
 void LSPBridge::onEditorClosed(Editor *editor)
 {
-    LSPClient *client = clientForEditor(editor);
-    if (!client) return;
-
-    QString uri = fileUri(editor);
-    if (!uri.isEmpty()) {
-        client->didClose(uri);
-    }
+    if (!editor || !editor->document()) return;
+    if (LSPClient *client = m_documentClients.take(editor->document()))
+        client->closeDocument(editor->document());
 }
 
 void LSPBridge::onEditorChanged(Editor *editor)
@@ -188,15 +231,26 @@ void LSPBridge::onEditorChanged(Editor *editor)
     m_changeTimer.start();
 }
 
+// After a save that wrote the file. The same client gets didSave (reopening
+// the document first if Save As changed its path). A Save As that changed the
+// language, or gave an untitled document its first path, opens it afresh.
 void LSPBridge::onEditorSaved(Editor *editor)
 {
-    LSPClient *client = clientForEditor(editor);
-    if (!client) return;
-
-    QString uri = fileUri(editor);
-    if (!uri.isEmpty()) {
-        client->didSave(uri);
+    if (!editor || !editor->document()) return;
+    Document *doc = editor->document();
+    LSPClient *client = m_documentClients.value(doc);
+    if (client && client == clientForEditor(editor)) {
+        client->saveDocument(doc, fileUri(editor), languageId(editor));
+        return;
     }
+    if (client) {
+        client->closeDocument(doc);
+        m_documentClients.remove(doc);
+    } else if (LSPClient *starting = clientForEditor(editor);
+               starting && starting->isRunning() && !starting->isInitialized()) {
+        return;  // its open is queued for initialized and reads the path then
+    }
+    onEditorOpened(editor);
 }
 
 // The debounce fired: flush every tracked document, not only the active
