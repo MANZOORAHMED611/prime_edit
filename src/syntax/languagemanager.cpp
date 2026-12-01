@@ -39,6 +39,7 @@ void LanguageManager::initConfigFileMappings()
         // .gitconfig is INI syntax ([section], key = value).
         {"git-rebase-todo", "Git"}, {"COMMIT_EDITMSG", "Git"}, {"MERGE_MSG", "Git"},
         {"TAG_EDITMSG", "Git"}, {".gitconfig", "INI"},
+        {".vimrc", "Vim"}, {"_vimrc", "Vim"}, {".gvimrc", "Vim"}, {"_gvimrc", "Vim"},
     };
     for (const auto &[name, language] : names)
         m_filenameToLanguage[name] = language;
@@ -354,11 +355,11 @@ QString LanguageManager::languageForFilename(const QString &filename) const
         return m_filenameToLanguage.value(name);
     }
 
-    // Try extension
-    int dotIndex = name.lastIndexOf('.');
-    if (dotIndex > 0) {
-        QString ext = name.mid(dotIndex + 1);
-        return languageForExtension(ext);
+    // Try extension. A dot-leading name with no name match keeps its suffix,
+    // as 1.1.2's extension lookup did (".vimrc" -> "vimrc" -> Vim).
+    const int dotIndex = name.lastIndexOf('.');
+    if (dotIndex >= 0) {
+        return languageForExtension(name.mid(dotIndex + 1));
     }
 
     return "Plain Text";
