@@ -53,6 +53,7 @@ set(REGRESSION_SUITES
     test_b3_file_safety
     test_b1_find_replace
     test_b1_find_gate
+    test_c4_privacy
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
