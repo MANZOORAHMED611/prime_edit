@@ -838,14 +838,27 @@ void MainWindow::evaluateSelection()
     Editor *e = currentEditor();
     if (!e) return;
 
-    QString selectedText = e->selectedText();
+    // Only one stream selection is evaluated: its range is where the result
+    // goes, and a column or multiple selection has no single range.
+    const bool single = !e->isColumnSelectionActive() && !e->hasMultipleCursors();
+    QString selectedText = single ? e->selectedText() : QString();
     if (selectedText.isEmpty()) {
-        statusBar()->showMessage(
-            tr("No text selected for evaluation"), 3000);
+        statusBar()->showMessage(single ? tr("No text selected for evaluation")
+                                        : tr("Evaluate Selection needs a single selection"), 5000);
         return;
     }
 
     m_evalOriginalText = selectedText;
+    m_evalRange = e->selectionRange();
+    m_evalRangeText = e->textInRange(m_evalRange.first, m_evalRange.second);
+    // QWidget emits destroyed() before QPointer clears, so the handler
+    // must not read m_evalEditor; one connection, to the current target.
+    m_evalEditor = e;
+    disconnect(m_evalEditorClosed);
+    m_evalEditorClosed = connect(e, &QObject::destroyed, this, [this]() {
+        m_evalEditor = nullptr;
+        m_evaluator->cancel();
+    });
 
     if (!m_evalResult) {
         m_evalResult = new EvalResultWidget(e);
@@ -869,22 +882,29 @@ void MainWindow::evaluateSelection()
 
 void MainWindow::onEvalResult(const QString &result)
 {
-    if (m_evalResult) {
-        m_evalResult->showResult(m_evalOriginalText, result);
-    }
+    // The evaluated editor closed: the result belongs to no open tab.
+    if (!m_evalEditor || !m_evalResult) return;
+    m_evalResult->showResult(m_evalOriginalText, result);
 }
 
+// The result replaces the evaluated range in the evaluated editor, wherever
+// its caret is and whichever tab is current by now. If that text was edited
+// meanwhile, the result is not applied.
 void MainWindow::onEvalAccepted(const QString &result)
 {
-    Editor *e = currentEditor();
-    if (e) {
-        e->insertText(result);
-    }
+    Editor *e = m_evalEditor;
+    const auto [start, end] = m_evalRange;
+    if (e && e->textInRange(start, end) == m_evalRangeText)
+        e->replaceRange(start, end, result, false);
+    else if (e)
+        statusBar()->showMessage(tr("The evaluated text changed; result not applied"), 5000);
+    m_evalEditor = nullptr;
     if (m_evalResult) m_evalResult->hide();
 }
 
 void MainWindow::onEvalRejected()
 {
+    m_evalEditor = nullptr;
     if (m_evalResult) m_evalResult->hide();
     m_evaluator->cancel();
 }

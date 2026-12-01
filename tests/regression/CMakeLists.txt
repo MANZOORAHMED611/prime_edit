@@ -41,6 +41,7 @@ set(REGRESSION_SUITES
     test_restore_undo
     test_wrap_home_end
     test_function_list
+    test_a3_completion_eval
     test_a1_git_gutter
     test_a1_lsp_framing
     test_a1_git_vectors

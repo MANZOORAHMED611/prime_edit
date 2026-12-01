@@ -63,6 +63,49 @@ bool snippetFor(const Snippet &s, const QString &lang)
     return QString::fromLatin1(s.languages).split(QLatin1Char(' ')).contains(lang);
 }
 
+// Where the string the caret is in starts (just after its opening quote), or
+// -1 when the caret is not inside a quoted string on this line.
+int openQuoteStart(const QString &line, int column)
+{
+    int quoteStart = -1;
+    QChar quote;
+    for (int i = 0; i < column && i < line.size(); ++i) {
+        const QChar ch = line.at(i);
+        if (ch != QLatin1Char('"') && ch != QLatin1Char('\''))
+            continue;
+        if (quoteStart < 0) {
+            quoteStart = i + 1;
+            quote = ch;
+        } else if (ch == quote) {
+            quoteStart = -1;
+        }
+    }
+    return quoteStart;
+}
+
+// Quoted text that gatherCompletions completes as a file path.
+bool isCompletablePath(const QString &text)
+{
+    return text.startsWith(QLatin1Char('/')) || text.startsWith(QLatin1String("./"))
+        || text.startsWith(QLatin1String("../")) || text.startsWith(QLatin1String("~/"));
+}
+
+// The column just after the last '/' of the path the caret is in, or -1 when
+// the caret is not in one. A path is what path completion reads: the whole
+// quoted text before the caret, when isCompletablePath accepts it (it may hold
+// spaces). Anywhere else, including other strings, there is no segment: a '/'
+// of a division, a comment or a URL is not part of the word being completed.
+int pathSegmentStart(const QString &line, int column)
+{
+    const int quoteStart = openQuoteStart(line, column);
+    if (quoteStart < 0)
+        return -1;
+    const QString text = line.mid(quoteStart, column - quoteStart);
+    if (!isCompletablePath(text))
+        return -1;
+    return quoteStart + int(text.lastIndexOf(QLatin1Char('/'))) + 1;
+}
+
 } // namespace
 
 // The word ending at the caret, as QTextCursor::StartOfWord gave it.
@@ -104,17 +147,17 @@ void Editor::showPopupAtCaret()
     m_completionPopup->showAtPosition(viewport()->mapToGlobal(rect.bottomLeft()));
 }
 
-// Replaces the word before the caret, or the path segment after the last '/'.
+// Replaces the word before the caret or, in a quoted path, the segment after
+// its last '/' (a segment may hold '-', '.' or spaces, which end a word).
 void Editor::insertCompletion(const QString &completion)
 {
     int start = 0;
     wordBeforeCaret(&start);
     const int caret = cursorPosition();
     const int column = currentColumn() - 1;
-    const QString line = lineText(currentLine());
-    const int slash = column > 0 ? int(line.lastIndexOf(QLatin1Char('/'), column - 1)) : -1;
-    if (slash >= 0)
-        start = caret - column + slash + 1;
+    const int segment = pathSegmentStart(lineText(currentLine()), column);
+    if (segment >= 0)
+        start = caret - column + segment;
     replaceRange(start, caret, completion, false);
 }
 
@@ -131,23 +174,10 @@ QVector<SimpleCompletionItem> Editor::gatherCompletions(const QString &prefix)
 {
     const QString line = lineText(currentLine());
     const int column = currentColumn() - 1;
-    int quoteStart = -1;
-    QChar quote;
-    for (int i = 0; i < column && i < line.size(); ++i) {
-        const QChar ch = line.at(i);
-        if (ch != QLatin1Char('"') && ch != QLatin1Char('\''))
-            continue;
-        if (quoteStart < 0) {
-            quoteStart = i + 1;
-            quote = ch;
-        } else if (ch == quote) {
-            quoteStart = -1;
-        }
-    }
+    const int quoteStart = openQuoteStart(line, column);
     if (quoteStart >= 0) {
         const QString path = line.mid(quoteStart, column - quoteStart);
-        if (path.startsWith(QLatin1Char('/')) || path.startsWith(QLatin1String("./"))
-            || path.startsWith(QLatin1String("../")) || path.startsWith(QLatin1String("~/"))) {
+        if (isCompletablePath(path)) {
             const QVector<SimpleCompletionItem> paths = gatherPathCompletions(path);
             if (!paths.isEmpty())
                 return paths;

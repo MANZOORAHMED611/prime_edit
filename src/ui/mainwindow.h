@@ -12,6 +12,7 @@
 #include <QDockWidget>
 #include <QMap>
 #include <QSet>
+#include <QPointer>
 #include "../core/remoteconnection.h"
 #include "../core/document.h"
 #include "transformscope.h"
@@ -518,8 +519,18 @@ private:
 
     // LLM evaluation
     LLMEvaluator *m_evaluator = nullptr;
-    EvalResultWidget *m_evalResult = nullptr;
+    // A child of the evaluated editor, so it dies with that tab: guarded.
+    QPointer<EvalResultWidget> m_evalResult;
+    // The editor whose selection is being evaluated. A result is shown and
+    // accepted only there; it is null once that editor closes.
+    QPointer<Editor> m_evalEditor;
+    // Cancels the pending request when m_evalEditor is destroyed.
+    QMetaObject::Connection m_evalEditorClosed;
     QString m_evalOriginalText;
+    // The evaluated range [start, end) and its text, as textInRange gave it:
+    // an accepted result replaces that range only while it is unchanged.
+    QPair<int, int> m_evalRange;
+    QString m_evalRangeText;
 
     // Islamic knowledge integration
     IslamicBridge *m_islamicBridge = nullptr;
