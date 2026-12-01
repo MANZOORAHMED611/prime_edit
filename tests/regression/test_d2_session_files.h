@@ -1,7 +1,8 @@
-// Shared by the two halves of the D2 suite (sessions, files and git markers):
-// test_d2_session_files.cpp (session and draft restore) and
-// test_d2_files_git.cpp (reload encoding, macro playback, Markdown preview
-// images, git change markers). Split to keep each file under 500 lines.
+// Shared by the three parts of the D2 suite (sessions, files and git markers):
+// test_d2_session_files.cpp (session and draft restore), test_d2_files_git.cpp
+// (reload encoding, macro playback, Markdown preview images) and
+// test_d2_git_markers.cpp (git change markers). Split to keep each file under
+// 500 lines.
 #pragma once
 
 #include "support.h"
@@ -126,4 +127,9 @@ private slots:
     void macroPlaybackStopsWhenTargetIsDestroyed();
     void macroPlaybackSurvivesItsTabClosing();
     void markdownImageOnFifoDoesNotBlock();
+    // test_d2_git_markers.cpp
+    void gitMarkersDecodeLegacyEncodedFiles();
+    void gitMarkersFollowSymlinkedFolder();
+    void gitMarkersFollowSymlinkedFile();
+    void gitMarkerShowsDeletionBeforeFirstLine();
 };
