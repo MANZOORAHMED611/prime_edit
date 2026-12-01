@@ -140,7 +140,8 @@ LSPClient *LSPBridge::clientForEditor(Editor *editor)
 // Spec 3.8.1: the client tracks the document from didOpen on, and a LargeFile
 // document gets no server at all. Any edit restarts the debounce. An untitled
 // document has no path and so no project, and a file outside a project gets no
-// server whose language needs one (owner decision, 2026-11-29).
+// server whose language needs one (owner decision, 2026-11-29). A server that
+// can run project code waits for the user to trust the project (D3).
 void LSPBridge::onEditorOpened(Editor *editor)
 {
     if (!editor || !editor->document() || editor->document()->isPartialView()) return;
@@ -153,6 +154,7 @@ void LSPBridge::onEditorOpened(Editor *editor)
     QString lang = editor->document()->language();
     if (!LSPManager::instance().hasServerForLanguage(lang)) return;
     if (!insideProject(path, LSPManager::instance().projectMarkers(lang))) return;
+    if (!serverAllowedOrAsk(editor->document())) return;  // asked; the answer reopens it
 
     LSPManager::instance().startServer(lang, rootPath());
 
@@ -212,7 +214,8 @@ void LSPBridge::onServerStarted(const QString &language)
         const Document *doc = editor->document();
         if (!doc || doc->isPartialView() || doc->filePath().isEmpty() || clientForEditor(editor) != client)
             continue;
-        if (insideProject(doc->filePath(), LSPManager::instance().projectMarkers(doc->language())))
+        if (insideProject(doc->filePath(), LSPManager::instance().projectMarkers(doc->language()))
+            && serverAllowed(doc))
             attachEditor(editor, client);
     }
 }

@@ -16,6 +16,7 @@
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QSettings>
 #include <QStandardPaths>
 
 QList<QJsonObject> loggedMessages(const QString &logPath, const QString &method)
@@ -28,6 +29,11 @@ QList<QJsonObject> loggedMessages(const QString &logPath, const QString &method)
             found.append(message);
     }
     return found;
+}
+
+void trustProjectRoot(const QString &root)
+{
+    QSettings().setValue(QStringLiteral("lsp/trustedProjectRoots"), QStringList{root});
 }
 
 bool configureFakeServers(const QString &cppLog, const QString &pythonLog)
@@ -112,11 +118,13 @@ void TestS3Lsp::cppServerStartsOnlyInsideProject()
     LSPManager::instance().stopAllServers();
 }
 
-// Python's server has no marker list: a loose file still gets it.
+// Python's server has no marker list: a loose file still gets it, once its
+// folder is trusted (D3: a server that can run project code asks first).
 void TestS3Lsp::serverWithoutMarkersStartsAnywhere()
 {
     LSPManager::instance().stopAllServers();
     regression::TempDir dir;
+    trustProjectRoot(dir.path());
     const QString pyLog = dir.filePath(QStringLiteral("python.log"));
     QVERIFY(configureFakeServers(dir.filePath(QStringLiteral("cpp.log")), pyLog));
     const QString loose = dir.filePath(QStringLiteral("loose.py"));

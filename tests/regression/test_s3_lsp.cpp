@@ -385,6 +385,7 @@ void TestS3Lsp::bridgeFlushesEveryDocumentAndGoesToDefinition()
     const QString log = dir.filePath(QStringLiteral("cpp.log"));
     const QString pyLog = dir.filePath(QStringLiteral("python.log"));
     QVERIFY(configureFakeServers(log, pyLog));
+    trustProjectRoot(dir.path());  // a.py's server asks first (D3)
     QVERIFY(regression::writeBytes(dir.filePath(QStringLiteral("compile_flags.txt")), ""));  // a C++ project
     const QString a = dir.filePath(QStringLiteral("a.py")), b = dir.filePath(QStringLiteral("b.cpp"));
     const QString big = dir.filePath(QStringLiteral("big.cpp"));

@@ -6,6 +6,7 @@
 #include <QPair>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QTimer>
 #include <QVector>
 
@@ -82,6 +83,15 @@ private:
     int applyWorkspaceEdit(const QJsonObject &workspaceEdit, RenameRequest *request, QString *error);
     RenameSnapshot applyEditSnapshot(const LSPClient *client) const;
     void listenTo(LSPClient *client);
+
+    // Project trust (lspbridge_trust.cpp).
+    static QString trustRoot(const QString &filePath, const QString &language);
+    bool serverAllowed(const Document *doc) const;
+    bool serverAllowedOrAsk(const Document *doc);
+    void askTrust(const QString &root, const QString &command);
+    void onTrustAnswered(const QString &root, bool trusted);
+    QSet<QString> m_declinedRoots;  // this session only
+    QSet<QString> m_askingTrust;    // a box is open for these
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;

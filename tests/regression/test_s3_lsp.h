@@ -19,6 +19,8 @@ int runFakeServer(const QString &logPath, const QByteArray &sync);
 QList<QJsonObject> loggedMessages(const QString &logPath, const QString &method);
 // test_s3_lsp_project.cpp: points LSPManager's user config (in the suite's
 // scratch profile) at the fake, one server process for C++ and another for Python.
+// D3: the Python server asks before it starts; this answers yes for root.
+void trustProjectRoot(const QString &root);
 bool configureFakeServers(const QString &cppLog, const QString &pythonLog);
 
 class TestS3Lsp : public QObject

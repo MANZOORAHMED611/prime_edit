@@ -134,6 +134,36 @@ QStringList LSPManager::projectMarkers(const QString &language) const
     return QStringList();
 }
 
+// D3 (Batch D): rust-analyzer runs build scripts and proc macros; gopls runs
+// the go command, which can fetch and run a toolchain; pylsp's Jedi runs the
+// project's own virtualenv interpreter and its plugins load project
+// configuration; typescript-language-server loads TypeScript and tsserver
+// plugins from the project's node_modules. A user's lsp-servers.json server
+// for any other language is unknown, so it is asked about too. clangd runs no
+// project code by default (--query-driver is opt-in), so C and C++ are not.
+bool LSPManager::serverRunsProjectCode(const QString &language) const
+{
+    const QString lang = language.toLower();
+    return lang != QLatin1String("c") && lang != QLatin1String("c++") && lang != QLatin1String("cpp");
+}
+
+QStringList LSPManager::trustRootMarkers(const QString &language) const
+{
+    const QString lang = language.toLower();
+    if (lang == "rust") return QStringList{"Cargo.toml"};
+    if (lang == "go") return QStringList{"go.work", "go.mod"};
+    if (lang == "python" || lang == "py")
+        return QStringList{"pyproject.toml", "setup.py", "setup.cfg"};
+    if (lang == "javascript" || lang == "js" || lang == "typescript" || lang == "ts")
+        return QStringList{"package.json", "tsconfig.json", "jsconfig.json"};
+    return QStringList();
+}
+
+QString LSPManager::serverCommand(const QString &language) const
+{
+    return getServerConfig(language).command;
+}
+
 LSPManager::ServerConfig LSPManager::getServerConfig(const QString &language) const
 {
     ServerConfig config;

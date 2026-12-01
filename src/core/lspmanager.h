@@ -23,6 +23,16 @@ public:
     // for this language's server. Empty: the server starts for any file.
     QStringList projectMarkers(const QString &language) const;
 
+    // D3: whether this language's server can run code from the project it
+    // analyses, and so needs the user's trust in the project first. Every
+    // language but C and C++ (clangd runs no project code by default).
+    bool serverRunsProjectCode(const QString &language) const;
+    // Files that mark the root of a project in this language: the nearest
+    // directory holding one is what the user is asked to trust.
+    QStringList trustRootMarkers(const QString &language) const;
+    // The server's command as configured, or empty.
+    QString serverCommand(const QString &language) const;
+
     // Start a language server
     void startServer(const QString &language, const QString &rootPath);
 
