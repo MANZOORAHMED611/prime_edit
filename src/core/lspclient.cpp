@@ -14,6 +14,9 @@ namespace {
 constexpr qint64 kMaxLspContentLength = 64 * 1024 * 1024;
 // A header block is one or two short lines; anything longer is not LSP.
 constexpr int kMaxLspHeaderBlock = 64 * 1024;
+// Bytes kept from unterminated junk: enough to hold the start of a header
+// that the next read completes.
+constexpr int kLspJunkTail = 256;
 
 // Content-Length of an LSP header block, or -1 when it is missing or not a
 // positive integer no larger than kMaxLspContentLength. Parsed as 64-bit so
@@ -354,25 +357,30 @@ void LSPClient::onReadyRead()
 // Returns false when no complete frame is buffered; every true return has
 // shrunk m_buffer, so onReadyRead's loop always ends.
 //
-// Policy for a header block without a valid Content-Length (missing, not a
-// number, <= 0, or over kMaxLspContentLength): drop that block and keep
-// reading. The block is delimited by its own blank line, so the stream
-// resynchronises right after it; keeping the connection keeps the user's
-// language features when a server emits one bad frame (a stray log line on
-// stdout is the usual cause). Anything a confused server sends after it falls
-// under the same rules. After this returns false m_buffer holds at most one
-// header block (<= kMaxLspHeaderBlock) plus one body (<= kMaxLspContentLength).
+// Recovery: bytes before the last "Content-Length:" of a header block are
+// junk (the body of a dropped frame, a log line with no newline) and are
+// dropped, so the header behind them still parses. A block with no valid
+// Content-Length (missing, not a number, <= 0, over kMaxLspContentLength) is
+// dropped whole and reading continues; keeping the connection keeps the
+// user's language features when a server emits one bad frame. After this
+// returns false m_buffer holds at most kMaxLspHeaderBlock bytes of
+// unterminated input, or one header block (<= kMaxLspHeaderBlock) plus one
+// body (<= kMaxLspContentLength).
 bool LSPClient::takeMessage()
 {
     const int headerEnd = m_buffer.indexOf("\r\n\r\n");
     if (headerEnd < 0) {
-        // Keep 3 bytes in case they start the terminator of a block.
         if (m_buffer.size() > kMaxLspHeaderBlock)
-            m_buffer = m_buffer.right(3);
+            m_buffer = m_buffer.right(kLspJunkTail);
         return false;
     }
+    const int key = m_buffer.left(headerEnd).toLower().lastIndexOf("content-length:");
+    if (key > 0) {
+        m_buffer.remove(0, key);
+        return true;
+    }
     const int messageStart = headerEnd + 4;
-    const qint64 length = headerEnd > kMaxLspHeaderBlock ? -1 : lspContentLength(m_buffer.left(headerEnd));
+    const qint64 length = key < 0 || headerEnd > kMaxLspHeaderBlock ? -1 : lspContentLength(m_buffer.left(headerEnd));
     if (length < 0) {
         qWarning() << "LSP: dropping a header block without a valid Content-Length";
         m_buffer.remove(0, messageStart);
