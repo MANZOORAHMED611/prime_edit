@@ -42,31 +42,47 @@ QString SearchEngine::expandEscapes(const QString &text)
     return result;
 }
 
+namespace {
+
+// A word character: a letter, digit or combining mark in any script, or '_'.
+// Not \w, which in the system PCRE2 leaves out combining marks and would cut
+// an Arabic word before its harakat.
+const QString kWordClass = QStringLiteral("[\\p{L}\\p{N}\\p{M}_]");
+
+// Scintilla's character classes: word, space (line ends too), punctuation.
+QString classOf(char32_t c)
+{
+    if (QChar::isLetterOrNumber(c) || QChar::isMark(c) || c == U'_')
+        return kWordClass;
+    if (QChar::isSpace(c))
+        return QStringLiteral("\\s");
+    return QStringLiteral("[^\\p{L}\\p{N}\\p{M}_\\s]");
+}
+
+// Whole word as Notepad++ (Scintilla) has it: a word edge is any change of
+// character class, so the character before the match is not of the class
+// of the literal's first character, nor the one after of its last's
+// ("foo." matches in "foo.bar", not in "foo.."). A regex's edges are not
+// known, so it takes word characters on both sides.
+QString wholeWordPattern(const QString &core, const QString &literal)
+{
+    const QList<uint> chars = literal.toUcs4();
+    const QString before = chars.isEmpty() ? kWordClass : classOf(chars.first());
+    const QString after = chars.isEmpty() ? kWordClass : classOf(chars.last());
+    return "(?<!" + before + ")(?:" + core + ")(?!" + after + ")";
+}
+
+} // namespace
+
 QRegularExpression SearchEngine::buildRegex(
     const QString &pattern, const Options &opts)
 {
-    QString regexPattern;
-
-    switch (opts.mode) {
-    case Normal:
-        regexPattern = QRegularExpression::escape(pattern);
-        break;
-    case Extended:
-        regexPattern = QRegularExpression::escape(expandEscapes(pattern));
-        break;
-    case Regex:
-        regexPattern = pattern;
-        break;
-    }
-
-    // Whole word: no word character (letter, digit, combining mark or '_',
-    // in any script) right before or after the match. Lookarounds rather
-    // than \b, because PCRE2's \w leaves out combining marks, so \b would cut
-    // an Arabic word before its harakat.
-    if (opts.wholeWord) {
-        static const QString word = QStringLiteral("[\\p{L}\\p{N}\\p{M}_]");
-        regexPattern = "(?<!" + word + ")(?:" + regexPattern + ")(?!" + word + ")";
-    }
+    const QString literal = opts.mode == Normal     ? pattern
+                            : opts.mode == Extended ? expandEscapes(pattern)
+                                                    : QString();
+    QString regexPattern = opts.mode == Regex ? pattern : QRegularExpression::escape(literal);
+    if (opts.wholeWord)
+        regexPattern = wholeWordPattern(regexPattern, literal);
 
     // Notepad++: ^ and $ match at every line, and a line ends at \r\n, \r
     // or \n (PCRE2's ANYCRLF newline convention, which must lead the pattern).
@@ -218,16 +234,30 @@ SearchEngine::Match lastMatchIn(const QRegularExpression &regex, const QString &
     return best;
 }
 
+// Where a window that should start at `from` starts: the line start (after
+// \n, \r or \r\n) at or before it, looked for at most `window` further back;
+// `from` itself when that stretch has no line end (one long line).
+int windowStart(const QString &text, int from, int window)
+{
+    if (from <= 0)
+        return 0;
+    for (int i = from - 1; i >= qMax(0, from - window); --i) {
+        const QChar c = text.at(i);
+        if (c == '\n' || c == '\r')
+            return i + (c == '\r' && i + 1 < text.size() && text.at(i + 1) == '\n' ? 2 : 1);
+    }
+    return from;
+}
+
 // Find Previous: windows of doubling size are scanned back from `before`,
-// each from a line start so the run of matches lines up as it does from the
-// top (\w+ finds whole words), and always against the whole text so ^ and
-// lookbehind keep their context. A press costs about the distance to the
-// match instead of a scan from the start of the document.
+// each from a line start where there is one near, so the run of matches
+// lines up as it does from the top (\w+ finds whole words), and always
+// against the whole text so ^ and lookbehind keep their context. A press
+// costs about the distance to the match, not a scan from the start.
 SearchEngine::Match lastMatchBefore(const QRegularExpression &regex, const QString &text, int before)
 {
     for (int hi = before, window = 4096; hi > 0; window *= 2) {
-        const int from = hi - window;
-        const int lo = from <= 0 ? 0 : int(text.lastIndexOf(QLatin1Char('\n'), from - 1)) + 1;
+        const int lo = qMin(hi, windowStart(text, hi - window, window));
         const SearchEngine::Match found = lastMatchIn(regex, text, lo, hi, before);
         if (found.start >= 0)
             return found;
