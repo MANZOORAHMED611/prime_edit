@@ -162,6 +162,73 @@ private slots:
         QCOMPARE(engine.matchCount(QStringLiteral("café naïve"), QStringLiteral("\\w+"), regex), 2);
         QCOMPARE(engine.matchCount(QStringLiteral("كتاب جديد"), QStringLiteral("\\w+"), regex), 2);
     }
+
+    // ---- M4: regex Find Previous looks back from the caret ----------------
+    // One press on a 20 MB document costs about what Find Next does, not a
+    // scan of every match from the start. The time is asserted only in
+    // Release builds without sanitizers (PRIMEEDIT_TIMING_ASSERTS).
+    void regexFindPreviousIsFastOnALargeDocument()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        const QString line = QStringLiteral("lorem ipsum dolor sit amet consectetur adipiscing elit sed do 12345\n");
+        QString big;
+        big.reserve(20100000);
+        big += QStringLiteral("NEEDLE\n");  // the only NEEDLE, 20 MB before the end
+        while (big.size() < 20000000)
+            big += line;
+        setEditorText(editor, big);
+        const int end = editor->textLength();
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        const struct {
+            QString pattern;
+            Range expected;
+        } cases[] = {
+            {"ipsum", {end - int(line.size()) + 6, end - int(line.size()) + 11}},
+            {"\\w+", {end - 6, end - 1}},
+            {".", {end - 2, end - 1}},
+            {"NEEDLE", {0, 6}},
+        };
+        for (const auto &c : cases) {
+            dialog->setSearchText(c.pattern);
+            moveTo(editor, end);
+            QElapsedTimer timer;
+            timer.start();
+            emit dialog->findPrevious();
+            const qint64 ms = timer.elapsed();
+            QCOMPARE(editor->selectionRange(), c.expected);
+            qInfo("Find Previous %s from the end of 20 MB: %lld ms", qPrintable(c.pattern), ms);
+#ifdef PRIMEEDIT_TIMING_ASSERTS
+            QVERIFY2(ms <= 250, qPrintable(QStringLiteral("%1 took %2 ms").arg(c.pattern).arg(ms)));
+#endif
+        }
+    }
+    // The last match that ends at or before the caret: [0,2) for "aa" in
+    // "aaaa" from 3, never [2,4) across the caret (the matches run as they do
+    // from the top, so [1,3) is not one of them). Lookbehind sees the text
+    // before the match.
+    void regexFindPreviousNearestBeforeTheCaret()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        setEditorText(editor, QStringLiteral("aaaa"));
+        moveTo(editor, 3);
+        dialog->setSearchText(QStringLiteral("aa"));
+        emit dialog->findPrevious();
+        QCOMPARE(editor->selectionRange(), Range(0, 2));
+        emit dialog->findPrevious();
+        QCOMPARE(editor->selectionRange(), Range(2, 4));  // nothing before 0: wraps to the last
+        setEditorText(editor, QStringLiteral("xa ya"));
+        moveTo(editor, 5);
+        dialog->setSearchText(QStringLiteral("(?<=x)a"));
+        emit dialog->findPrevious();
+        QCOMPARE(editor->selectionRange(), Range(1, 2));
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindGate)
