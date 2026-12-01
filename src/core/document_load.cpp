@@ -90,6 +90,8 @@ QString wholeFileEncoding(const QByteArray &data, Utf8Scan::Validation *valid)
 // they were.
 bool Document::load(const QString &filePath)
 {
+    if (filePath != m_filePath)
+        m_forcedEncoding.clear();  // a Reopen with Encoding choice is per file
     QFile file;
     if (!openRegularFile(file, filePath))
         return false;
@@ -380,9 +382,13 @@ bool Document::reloadWithEncoding(const QString &name)
     const QString canonical = TextCodec::canonicalName(name);
     if (canonical.isEmpty() || m_filePath.isEmpty() || isPartialView())
         return false;
+    // The choice stays for later reloads of this file (File > Reload, the
+    // external-change reload), as Notepad++ keeps a buffer's encoding.
+    const QString previous = m_forcedEncoding;
     m_forcedEncoding = canonical;
     const bool loaded = load(m_filePath);
-    m_forcedEncoding.clear();
+    if (!loaded)
+        m_forcedEncoding = previous;
     return loaded;
 }
 

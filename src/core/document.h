@@ -219,7 +219,10 @@ private:
     bool m_formatDirty = false;
     bool m_mixedLineEndings = false;
     bool m_decodedLossily = false;  // also the decode's read-only verdict
-    QString m_forcedEncoding;  // set only while reloadWithEncoding runs load()
+    // The last Reopen with Encoding choice: every load() of the same file
+    // decodes with it. Cleared by a load of another path or a conversion
+    // (setEncoding). Not stored in the session.
+    QString m_forcedEncoding;
     DiskState m_lastDiskState = DiskState::Unchanged;
     QString m_recoveryCopyPath;
     static qint64 s_mediumThreshold;
