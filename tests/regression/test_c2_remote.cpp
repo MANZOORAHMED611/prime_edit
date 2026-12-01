@@ -2,6 +2,9 @@
 // 1. Remote paths were shell-quoted into scp's user@host:'path' argument:
 //    download failed ("filename does not match request" with the legacy
 //    protocol, "No such file" in SFTP mode) and SFTP-mode upload failed.
+// 2. A failed upload left the document marked saved and showed only a
+//    transient notification. It now stays modified and a persistent error
+//    offers Retry; success is reported only after the upload succeeded.
 // 3. Remote copies went to $TMPDIR/prime-edit-remote-<basename>: a
 //    predictable name (a planted symlink there redirected the download) that
 //    was never deleted. They now live in a private 0700 per-session directory,
@@ -22,12 +25,15 @@
 #include "core/document.h"
 #include "core/documentmanager.h"
 #include "core/remoteconnection.h"
+#include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
 #include "ui/tabwidget.h"
 
 #include <QElapsedTimer>
+#include <QAbstractButton>
 #include <QFileInfo>
+#include <QMessageBox>
 #include <QSet>
 #include <QSignalSpy>
 
@@ -75,6 +81,21 @@ mode_t modeOf(const QString &path)
     return st.st_mode & 07777;
 }
 
+// The visible message box with a button whose text contains label, or null.
+QAbstractButton *visibleBoxButton(const QString &label)
+{
+    for (QWidget *w : QApplication::topLevelWidgets()) {
+        auto *box = qobject_cast<QMessageBox*>(w);
+        if (!box || !box->isVisible())
+            continue;
+        for (QAbstractButton *b : box->buttons()) {
+            if (b->text().remove(QLatin1Char('&')).contains(label, Qt::CaseInsensitive))
+                return b;
+        }
+    }
+    return nullptr;
+}
+
 bool writeExecutable(const QString &path, const QByteArray &body)
 {
     if (!regression::writeBytes(path, body))
@@ -100,6 +121,10 @@ private slots:
     void uploadKeepsPathBytesExact_data();
     void uploadKeepsPathBytesExact();
     void failedDownloadLeavesNoLocalFile();
+
+    // Bug 2
+    void failedUploadKeepsDocumentModifiedAndOffersRetry();
+    void successfulUploadLeavesDocumentSaved();
 
     // Bug 3
     void remoteCopyLivesInPrivateDirectory();
@@ -289,6 +314,49 @@ void TestC2Remote::failedDownloadLeavesNoLocalFile()
     QCOMPARE(done.count(), 0);
     QCOMPARE(failed.count(), 1);
     QVERIFY(!QFile::exists(local));
+}
+
+void TestC2Remote::failedUploadKeepsDocumentModifiedAndOffersRetry()
+{
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("save.txt")), "old\n"));
+    MainWindow mw;
+    Editor *e = openRemote(mw, remote(QStringLiteral("save.txt")));
+    QVERIFY(e);
+    Document *doc = e->document();
+    typeText(e, QStringLiteral("X"));
+    QVERIFY(doc->isModified() || contentModified(e));
+
+    QVERIFY(regression::writeBytes(m_failFlag, ""));
+    QFile::remove(m_logPath);
+    mw.saveFile();
+    QTRY_VERIFY_WITH_TIMEOUT(sshLog().contains("cat >"), 10000);
+    QTest::qWait(300);  // the upload's result reaches the window
+    QVERIFY2(doc->isModified(), "a failed upload must leave the document modified");
+    QTRY_VERIFY_WITH_TIMEOUT(visibleBoxButton(QStringLiteral("Retry")) != nullptr, 3000);
+    QCOMPARE(regression::readBytes(remote(QStringLiteral("save.txt"))), QByteArray("old\n"));
+
+    // Retry once the connection works again: uploaded, and only then saved.
+    QFile::remove(m_failFlag);
+    visibleBoxButton(QStringLiteral("Retry"))->click();
+    QTRY_COMPARE_WITH_TIMEOUT(regression::readBytes(remote(QStringLiteral("save.txt"))),
+                              QByteArray("Xold\n"), 10000);
+    QTRY_VERIFY_WITH_TIMEOUT(!doc->isModified(), 3000);
+    QVERIFY(!visibleBoxButton(QStringLiteral("Retry")));
+}
+
+void TestC2Remote::successfulUploadLeavesDocumentSaved()
+{
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("ok-save.txt")), "old\n"));
+    MainWindow mw;
+    Editor *e = openRemote(mw, remote(QStringLiteral("ok-save.txt")));
+    QVERIFY(e);
+    typeText(e, QStringLiteral("Y"));
+    mw.saveFile();
+    QTRY_COMPARE_WITH_TIMEOUT(regression::readBytes(remote(QStringLiteral("ok-save.txt"))),
+                              QByteArray("Yold\n"), 10000);
+    QTest::qWait(200);
+    QVERIFY(!e->document()->isModified());
+    QVERIFY(!visibleBoxButton(QStringLiteral("Retry")));
 }
 
 // The copy is not at the old predictable name (where a planted symlink would
