@@ -322,6 +322,8 @@ private:
 
     // editor_transforms.cpp
     QPair<int, int> scopeRange(TransformScope scope) const;
+    void applyReplacements(const QString &text, const QVector<SearchEngine::Replacement> &matches,
+                           const QVector<QPair<sptr_t, sptr_t>> &spans);
 
     Document *m_document;
     void *m_attachedDoc = nullptr;  // the Scintilla document this view shows
@@ -332,6 +334,7 @@ private:
     bool m_insertSpaces = true;
     int m_zoomLevel = 0;
     int m_markCount = 0;
+    bool m_batchEdit = false;  // replaceMatches: one textChanged for the batch
     bool m_showWhitespace = false;
     bool m_showEOL = false;
     bool m_showIndentGuide = false;

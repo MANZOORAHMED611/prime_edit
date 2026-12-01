@@ -254,11 +254,12 @@ void Editor::onNotify(Scintilla::NotificationData *scn)
     }
 }
 
-// Synchronous, inside the edit: only reads state and emits.
+// Synchronous, inside the edit: only reads state and emits. A Replace All
+// batch (m_batchEdit) emits once when it ends instead.
 void Editor::onModified(const Scintilla::NotificationData *scn)
 {
     const int type = static_cast<int>(scn->modificationType);
-    if (!(type & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)))
+    if (!(type & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) || m_batchEdit)
         return;
     if (scn->linesAdded != 0)
         updateMarginWidths();
