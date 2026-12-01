@@ -29,6 +29,12 @@ public:
     // Set Git status for a file
     void setFileStatus(const QString &filePath, GitStatus status);
 
+    // Status recorded for a path; Clean when none was recorded.
+    GitStatus fileStatus(const QString &filePath) const
+    {
+        return m_fileStatuses.value(filePath, GitStatus::Clean);
+    }
+
     // Clear all statuses
     void clearStatuses();
 
