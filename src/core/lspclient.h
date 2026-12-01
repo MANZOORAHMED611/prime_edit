@@ -38,6 +38,24 @@ struct Location {
     int character;
 };
 
+// One TextEdit of a WorkspaceEdit: replace [start, end) with newText.
+// Lines from 0, characters in UTF-16 code units (LSP's default encoding).
+struct LspTextEdit {
+    int startLine = 0;
+    int startChar = 0;
+    int endLine = 0;
+    int endChar = 0;
+    QString newText;
+};
+
+// The edits a WorkspaceEdit makes to one document. version is the document
+// version the edits were computed against, or -1 when the server gave none.
+struct LspDocumentEdit {
+    QString uri;
+    int version = -1;
+    QVector<LspTextEdit> edits;
+};
+
 // capabilities.textDocumentSync from the initialize result (spec 3.8.1):
 // 2 incremental, 1 full, 0 or absent sends no didChange.
 enum class LspSyncKind { None, Full, Incremental };
@@ -81,6 +99,16 @@ public:
     LspSyncKind syncKind() const { return m_syncKind; }
     static LspSyncKind parseSyncKind(const QJsonObject &serverCapabilities);
     static LspSaveKind parseSaveKind(const QJsonObject &serverCapabilities);
+    // A WorkspaceEdit's text edits per document: documentChanges when present
+    // (the spec prefers it), else changes. False, with *error set, when it
+    // holds a resource operation (create, rename, delete file), which the
+    // editor does not apply, so the caller can refuse the whole edit.
+    static bool parseWorkspaceEdit(const QJsonObject &workspaceEdit, QVector<LspDocumentEdit> *out,
+                                   QString *error);
+    // The version last sent for an open document (-1 if not open), and
+    // whether it has edits the server has not been sent yet.
+    int documentVersion(const QString &uri) const { return m_documentVersions.value(uri, -1); }
+    bool hasUnsentChanges(const QString &uri) const;
     static QJsonObject didChangeParams(const QString &uri, int version,
                                        const QVector<LspContentChange> &changes);
 

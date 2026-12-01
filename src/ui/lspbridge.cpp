@@ -8,6 +8,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QJsonObject>
 #include <QToolTip>
 #include <QCursor>
 #include <QSet>
@@ -86,6 +87,57 @@ bool insideProject(const QString &filePath, const QStringList &markers)
     return false;
 }
 
+// The UTF-16 offset of an LSP position in text. Lines end at CRLF, LF or CR,
+// as in LSP. A character past its line's end means the line's end and a line
+// past the last means the end of the text, as the spec says for positions.
+int lspOffset(const QString &text, const QVector<int> &lineStarts, int line, int character)
+{
+    if (line < 0 || line >= lineStarts.size()) return line < 0 ? 0 : int(text.size());
+    int lineEnd = line + 1 < lineStarts.size() ? lineStarts[line + 1] : int(text.size());
+    while (lineEnd > lineStarts[line]
+           && (text[lineEnd - 1] == QLatin1Char('\n') || text[lineEnd - 1] == QLatin1Char('\r')))
+        --lineEnd;
+    return lineStarts[line] + qBound(0, character, lineEnd - lineStarts[line]);
+}
+
+QVector<int> lspLineStarts(const QString &text)
+{
+    QVector<int> starts{0};
+    for (int i = 0; i < text.size(); ++i) {
+        if (text[i] == QLatin1Char('\r') && i + 1 < text.size() && text[i + 1] == QLatin1Char('\n'))
+            ++i;
+        if (text[i] == QLatin1Char('\n') || text[i] == QLatin1Char('\r'))
+            starts.append(i + 1);
+    }
+    return starts;
+}
+
+// The edits as replacements in ascending order, for Editor::replaceMatches.
+// The sort is stable, so inserts at one position keep the server's order.
+// False when two edits overlap, which the spec forbids.
+bool toReplacements(const QString &text, const QVector<LspTextEdit> &edits,
+                    QVector<SearchEngine::Replacement> *out)
+{
+    const QVector<int> starts = lspLineStarts(text);
+    out->clear();
+    for (const LspTextEdit &e : edits) {
+        const int from = lspOffset(text, starts, e.startLine, e.startChar);
+        const int to = qMax(from, lspOffset(text, starts, e.endLine, e.endChar));
+        out->append(SearchEngine::Replacement{from, to - from, e.newText});
+    }
+    std::stable_sort(out->begin(), out->end(), [](const auto &a, const auto &b) { return a.start < b.start; });
+    for (int i = 1; i < out->size(); ++i)
+        if ((*out)[i - 1].start + (*out)[i - 1].length > (*out)[i].start)
+            return false;
+    return true;
+}
+
+bool cannotEdit(const Editor *editor)
+{
+    const Document *doc = editor->document();
+    return editor->isReadOnly() || !doc || doc->isReadOnly() || doc->isPartialView();
+}
+
 } // namespace
 
 LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
@@ -154,6 +206,8 @@ void LSPBridge::onEditorOpened(Editor *editor)
 
     LSPClient *client = LSPManager::instance().clientForLanguage(lang);
     if (!client) return;
+    // A slot, not a lambda, so UniqueConnection holds: one per client.
+    connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
 
     auto connectWhenReady = [this, editor, client]() {
         QString uri = fileUri(editor);
@@ -237,4 +291,87 @@ void LSPBridge::onTextChanged()
     }
     for (LSPClient *client : clients)
         client->flushChanges();
+}
+
+Editor *LSPBridge::editorForPath(const QString &path) const
+{
+    for (Editor *editor : m_mainWindow->allEditors())
+        if (editor->document() && editor->document()->filePath() == path)
+            return editor;
+    return nullptr;
+}
+
+// One editor per document edit. A file that is not open is opened in a tab:
+// the edit then lands in a buffer the user can review, undo or discard, and
+// nothing is written to disk behind their back (as VS Code leaves a rename's
+// unopened files modified and unsaved). Nothing is applied unless every
+// target can take its edits, so a rename is never half done.
+bool LSPBridge::resolveEditTargets(const QVector<LspDocumentEdit> &edits, const LSPClient *client,
+                                   QVector<Editor *> *targets, QString *error)
+{
+    for (const LspDocumentEdit &edit : edits) {
+        const QString path = LSPClient::pathFromUri(edit.uri);
+        Editor *editor = path.isEmpty() ? nullptr : editorForPath(path);
+        if (!editor && !path.isEmpty() && QFileInfo(path).isFile())
+            editor = m_mainWindow->openFile(path);
+        if (!editor) {
+            *error = tr("%1 could not be opened.").arg(path.isEmpty() ? edit.uri : path);
+            return false;
+        }
+        if (cannotEdit(editor)) {
+            *error = tr("'%1' is read-only.").arg(editor->document()->displayName());
+            return false;
+        }
+        if (edit.version >= 0 && client->documentVersion(edit.uri) >= 0
+            && (edit.version != client->documentVersion(edit.uri) || client->hasUnsentChanges(edit.uri))) {
+            *error = tr("'%1' changed after the rename was requested.").arg(editor->document()->displayName());
+            return false;
+        }
+        targets->append(editor);
+    }
+    return true;
+}
+
+// Each document's edits are one undo step (Editor::replaceMatches). All are
+// converted and checked before the first is applied. Returns the edit count.
+int LSPBridge::applyWorkspaceEdit(const QVector<LspDocumentEdit> &edits, const QVector<Editor *> &targets,
+                                  QString *error)
+{
+    QVector<QVector<SearchEngine::Replacement>> replacements(edits.size());
+    for (int i = 0; i < edits.size(); ++i) {
+        if (!toReplacements(targets[i]->rawText(), edits[i].edits, &replacements[i])) {
+            *error = tr("the server sent overlapping edits for '%1'.").arg(targets[i]->document()->displayName());
+            return -1;
+        }
+    }
+    int applied = 0;
+    for (int i = 0; i < edits.size(); ++i) {
+        const QVector<SearchEngine::Replacement> &list = replacements[i];
+        applied += targets[i]->replaceMatches(TransformScope::Document,
+                                              [&list](const QString &, int, int) { return list; });
+    }
+    return applied;
+}
+
+void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit)
+{
+    const LSPClient *client = qobject_cast<const LSPClient *>(sender());
+    QVector<LspDocumentEdit> edits;
+    QVector<Editor *> targets;
+    QString error;
+    Editor *current = m_mainWindow->currentEditor();
+    const QString currentPath = current && current->document() ? current->document()->filePath() : QString();
+    bool ok = client && LSPClient::parseWorkspaceEdit(workspaceEdit, &edits, &error)
+              && resolveEditTargets(edits, client, &targets, &error);
+    const int applied = ok ? applyWorkspaceEdit(edits, targets, &error) : -1;
+    if (!currentPath.isEmpty())
+        m_mainWindow->openFile(currentPath);  // back to the tab the rename started in
+    if (applied < 0) {
+        m_mainWindow->showNotification(tr("Rename Symbol was not applied: %1").arg(error));
+        return;
+    }
+    m_mainWindow->showNotification(edits.isEmpty() ? tr("Rename Symbol: the server made no changes.")
+                                                   : tr("Rename Symbol: %n change(s) in %1 file(s); "
+                                                        "nothing was saved.", nullptr, applied)
+                                                         .arg(edits.size()));
 }

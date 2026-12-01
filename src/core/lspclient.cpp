@@ -170,6 +170,56 @@ QJsonObject LSPClient::didChangeParams(const QString &uri, int version,
                        {"contentChanges", contentChanges}};
 }
 
+namespace {
+
+LspTextEdit parseTextEdit(const QJsonObject &edit)
+{
+    const QJsonObject start = edit["range"].toObject()["start"].toObject();
+    const QJsonObject end = edit["range"].toObject()["end"].toObject();
+    return LspTextEdit{start["line"].toInt(), start["character"].toInt(), end["line"].toInt(),
+                       end["character"].toInt(), edit["newText"].toString()};
+}
+
+LspDocumentEdit parseDocumentEdit(const QString &uri, const QJsonValue &version, const QJsonArray &edits)
+{
+    LspDocumentEdit doc{uri, version.isDouble() ? version.toInt() : -1, {}};
+    for (const QJsonValue &edit : edits)
+        doc.edits.append(parseTextEdit(edit.toObject()));
+    return doc;
+}
+
+} // namespace
+
+bool LSPClient::parseWorkspaceEdit(const QJsonObject &workspaceEdit, QVector<LspDocumentEdit> *out,
+                                   QString *error)
+{
+    out->clear();
+    if (workspaceEdit.contains("documentChanges")) {
+        for (const QJsonValue &value : workspaceEdit["documentChanges"].toArray()) {
+            const QJsonObject change = value.toObject();
+            if (change.contains("kind")) {
+                *error = QStringLiteral("it would %1 a file").arg(change["kind"].toString());
+                return false;
+            }
+            const QJsonObject doc = change["textDocument"].toObject();
+            out->append(parseDocumentEdit(doc["uri"].toString(), doc["version"], change["edits"].toArray()));
+        }
+        return true;
+    }
+    const QJsonObject changes = workspaceEdit["changes"].toObject();
+    for (auto it = changes.begin(); it != changes.end(); ++it)
+        out->append(parseDocumentEdit(it.key(), QJsonValue::Null, it.value().toArray()));
+    return true;
+}
+
+bool LSPClient::hasUnsentChanges(const QString &uri) const
+{
+    for (const auto &entry : m_openDocuments)
+        if (entry.second.uri == uri)
+            return entry.second.tracker->hasPending();
+    return false;
+}
+
 // textDocumentSync is a TextDocumentSyncKind number or an options object
 // whose change member is one; anything else syncs nothing.
 LspSyncKind LSPClient::parseSyncKind(const QJsonObject &serverCapabilities)

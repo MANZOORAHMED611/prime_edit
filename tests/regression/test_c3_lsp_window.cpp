@@ -153,6 +153,44 @@ void TestC3Lsp::renameRefusesReadOnlyDocument()
     QVERIFY(!ea->document()->isModified());
 }
 
+void TestC3Lsp::renameRefusesUnsafeEdits_data()
+{
+    QTest::addColumn<QString>("kind");
+    QTest::addColumn<QString>("reason");
+    QTest::newRow("stale version") << QStringLiteral("stale") << QStringLiteral("changed after");
+    QTest::newRow("file operation") << QStringLiteral("create") << QStringLiteral("create a file");
+    QTest::newRow("overlapping edits") << QStringLiteral("overlap") << QStringLiteral("overlapping");
+}
+
+// Nothing is applied when the edit was computed against another version,
+// creates, renames or deletes a file, or has overlapping ranges.
+void TestC3Lsp::renameRefusesUnsafeEdits()
+{
+    QFETCH(QString, kind);
+    QFETCH(QString, reason);
+    Project p;
+    const QString a = p.write(QStringLiteral("a.cpp"), kA);
+    QJsonArray edits{textEdit(0, 4, 7, QStringLiteral("baz"))};
+    if (kind == QLatin1String("overlap"))
+        edits.append(textEdit(0, 5, 9, QStringLiteral("q")));
+    QJsonArray changes{documentEdit(uriOf(a), kind == QLatin1String("stale") ? 999 : 1, edits)};
+    if (kind == QLatin1String("create"))
+        changes.append(QJsonObject{{"kind", "create"}, {"uri", uriOf(p.root + QStringLiteral("/new.cpp"))}});
+    const QString editFile = p.dir.filePath(QStringLiteral("edit.json"));
+    QVERIFY(regression::writeBytes(editFile, QJsonDocument(QJsonObject{{"documentChanges", changes}}).toJson()));
+    QVERIFY(p.configure(QStringLiteral("rename=") + editFile));
+    p.window.show();
+    Editor *ea = p.open(a);
+    QVERIFY(ea && p.client());
+    QSignalSpy renamed(p.client(), &LSPClient::renameResult);
+    p.client()->rename(uriOf(a), 0, 5, QStringLiteral("baz"));
+    QVERIFY(renamed.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(p.notification().contains(reason), 3000);
+    QVERIFY(p.notification().contains(QStringLiteral("not applied")));
+    QCOMPARE(ea->rawText(), QString::fromUtf8(kA));
+    QVERIFY(!ea->document()->isModified());
+}
+
 void TestC3Lsp::didSaveAndDidCloseAreSent_data()
 {
     QTest::addColumn<QString>("modes");

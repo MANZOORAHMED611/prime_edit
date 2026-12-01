@@ -47,6 +47,8 @@ private slots:
     void renameAppliesWorkspaceEdit_data();
     void renameAppliesWorkspaceEdit();
     void renameRefusesReadOnlyDocument();
+    void renameRefusesUnsafeEdits_data();
+    void renameRefusesUnsafeEdits();
     void didSaveAndDidCloseAreSent_data();
     void didSaveAndDidCloseAreSent();
     void saveAsReopensUnderTheNewUri();
