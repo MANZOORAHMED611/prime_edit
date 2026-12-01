@@ -5,6 +5,8 @@
 //    the Window menu, the title bar and the cached draft.
 // 2. Cancel did not stop Close Tabs to the Left/Right/Others or the tab
 //    menu's bulk closes: the same file was asked about again, or the next one.
+// 3. The Markdown preview and outline followed only pane 1: after a tab change
+//    inside pane 2, Ctrl+Shift+M set the mode but nothing was shown.
 #include "support.h"
 
 #include "core/document.h"
@@ -12,12 +14,16 @@
 #include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
+#include "ui/markdownmode.h"
 #include "ui/tabwidget.h"
 
 #include <QAbstractButton>
 #include <QAction>
 #include <QContextMenuEvent>
 #include <QDir>
+#include <QDockWidget>
+#include <QTextBrowser>
+#include <QTreeWidget>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QMenu>
@@ -180,6 +186,47 @@ bool isOpen(MainWindow &mw, Editor *editor)
     return mw.allEditors().contains(editor);
 }
 
+// View > Markdown Preview (Ctrl+Shift+M); the dock's own toggle action has
+// the same text and no shortcut.
+QAction *markdownToggle(MainWindow &mw)
+{
+    const QKeySequence keys(Qt::CTRL | Qt::SHIFT | Qt::Key_M);
+    for (QAction *a : mw.findChildren<QAction *>()) {
+        if (a->text().remove(QLatin1Char('&')) == QLatin1String("Markdown Preview")
+            && a->shortcut() == keys)
+            return a;
+    }
+    return nullptr;
+}
+
+// The side-by-side preview's text, or a null string while its dock is hidden.
+QString sidePreviewText(MainWindow &mw)
+{
+    auto *dock = mw.findChild<QDockWidget *>(QStringLiteral("markdownPreviewDock"));
+    if (!dock || !dock->isVisible())
+        return QString();
+    auto *preview = qobject_cast<QTextBrowser *>(dock->widget());
+    return preview ? preview->toPlainText() : QString();
+}
+
+QString outlineFirstHeading(MainWindow &mw)
+{
+    auto *dock = mw.findChild<QDockWidget *>(QStringLiteral("markdownOutlineDock"));
+    auto *tree = dock ? qobject_cast<QTreeWidget *>(dock->widget()) : nullptr;
+    if (!dock || !dock->isVisible() || !tree || tree->topLevelItemCount() == 0)
+        return QString();
+    return tree->topLevelItem(0)->text(0);
+}
+
+Editor *openMarkdown(MainWindow &mw, const regression::TempDir &dir, const QString &name,
+                     const QByteArray &heading)
+{
+    const QString path = dir.filePath(name);
+    if (!regression::writeBytes(path, "# " + heading + "\n\nbody\n"))
+        return nullptr;
+    return mw.openFile(path);
+}
+
 Editor *editorWithText(const MainWindow &mw, const QString &text)
 {
     for (Editor *editor : mw.allEditors()) {
@@ -213,6 +260,10 @@ private slots:
     void tabMenuCloseToLeftStopsAtCancel();
     void tabMenuCloseAllStopsAtCancel();
     void pane2TabMenuCloseOthersStopsAtCancel();
+
+    // Bug 3
+    void markdownPreviewFollowsPane2TabChange();
+    void markdownPanelsFollowFocusBetweenPanes();
 };
 
 // Bug 1: New gave "Untitled 2"; one typed character made it "Untitled *" and
@@ -441,6 +492,74 @@ void TestC1TabsUi::pane2TabMenuCloseOthersStopsAtCancel()
     QCOMPARE(cancel.answered(), 1);
     QVERIFY(isOpen(mw, a));
     QVERIFY(isOpen(mw, c));
+}
+
+namespace {
+
+// Pane 2 holds gamma.md and beta.md (current), pane 1 alpha.md. Returns false
+// if the layout could not be built.
+bool markdownSplit(MainWindow &mw, const regression::TempDir &dir, Editor **alpha,
+                   Editor **beta, Editor **gamma)
+{
+    *alpha = openMarkdown(mw, dir, "alpha.md", "Alpha");
+    *gamma = openMarkdown(mw, dir, "gamma.md", "Gamma");
+    if (!*alpha || !*gamma || !moveCurrentToOtherView(mw))
+        return false;
+    (*alpha)->setFocus();
+    *beta = openMarkdown(mw, dir, "beta.md", "Beta");
+    if (!*beta || !moveCurrentToOtherView(mw))
+        return false;
+    TabWidget *pane2 = secondPane(mw);
+    return pane2 && pane2->count() == 2 && pane2->currentWidget() == *beta;
+}
+
+} // namespace
+
+// Bug 3: onTab2Changed never told the Markdown controller, so after a tab
+// change inside pane 2 the toggle set the mode on gamma while the controller
+// still drove beta: no preview, and the outline showed beta's headings.
+void TestC1TabsUi::markdownPreviewFollowsPane2TabChange()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *alpha = nullptr, *beta = nullptr, *gamma = nullptr;
+    QVERIFY(markdownSplit(mw, dir, &alpha, &beta, &gamma));
+    QVERIFY(MarkdownModeController::isMarkdown(gamma));
+    secondPane(mw)->setCurrentWidget(gamma);
+    QTRY_VERIFY(gamma->hasFocus());
+    QTRY_COMPARE(outlineFirstHeading(mw), QStringLiteral("Gamma"));
+
+    QAction *toggle = markdownToggle(mw);
+    QVERIFY(toggle);
+    toggle->trigger();
+    QCOMPARE(MarkdownModeController::modeOf(gamma), MarkdownModeController::Mode::SideBySide);
+    QTRY_VERIFY2(sidePreviewText(mw).contains(QStringLiteral("Gamma")), qPrintable(sidePreviewText(mw)));
+}
+
+// Bug 3: the preview and outline follow the focused editor in either view,
+// also when focus moves to the other pane without a tab change.
+void TestC1TabsUi::markdownPanelsFollowFocusBetweenPanes()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *alpha = nullptr, *beta = nullptr, *gamma = nullptr;
+    QVERIFY(markdownSplit(mw, dir, &alpha, &beta, &gamma));
+    QAction *toggle = markdownToggle(mw);
+    QVERIFY(toggle);
+    toggle->trigger();  // beta, focused in pane 2: side by side
+    QTRY_VERIFY(sidePreviewText(mw).contains(QStringLiteral("Beta")));
+
+    alpha->setFocus();  // pane 1, source mode
+    QTRY_VERIFY(alpha->hasFocus());
+    QTRY_VERIFY2(sidePreviewText(mw).isNull(), qPrintable(sidePreviewText(mw)));
+    QTRY_COMPARE(outlineFirstHeading(mw), QStringLiteral("Alpha"));
+
+    beta->setFocus();
+    QTRY_VERIFY(beta->hasFocus());
+    QTRY_VERIFY2(sidePreviewText(mw).contains(QStringLiteral("Beta")), qPrintable(sidePreviewText(mw)));
+    QTRY_COMPARE(outlineFirstHeading(mw), QStringLiteral("Beta"));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC1TabsUi)
