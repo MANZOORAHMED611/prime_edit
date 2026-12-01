@@ -156,6 +156,8 @@ void MainWindow::setupUi()
     m_searchResultsDock->hide();
     connect(m_searchResultsPanel, &SearchResultsPanel::resultActivated,
             this, &MainWindow::onSearchResultActivated);
+    connect(m_searchResultsPanel, &SearchResultsPanel::documentResultActivated,
+            this, &MainWindow::onDocumentResultActivated);
 
     // Setup terminal dock widget
     m_terminal = new TerminalWidget(this);
@@ -1520,17 +1522,9 @@ void MainWindow::onFindAllInCurrent()
     Editor *e = currentEditor();
     if (!e || !m_searchDialog) return;
 
-    SearchEngine engine;
-    auto results = engine.findAll(e->toPlainText(),
-                                  m_searchDialog->searchText(),
-                                  m_searchDialog->searchOptions());
-
     m_searchResultsPanel->clear();
-    m_searchResultsPanel->setHeader(m_searchDialog->searchText(),
-                                     results.size(), 1);
-    for (const auto &r : results) {
-        m_searchResultsPanel->addResult(r);
-    }
+    const int hits = addFindAllResults(e);  // each result names its Document (B2)
+    m_searchResultsPanel->setHeader(m_searchDialog->searchText(), hits, 1);
     m_searchResultsDock->show();
 }
 
@@ -1538,27 +1532,20 @@ void MainWindow::onFindAllInAllOpen()
 {
     if (!m_searchDialog) return;
 
-    SearchEngine engine;
     m_searchResultsPanel->clear();
 
     int totalHits = 0;
     int totalFiles = 0;
 
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        Editor *e = qobject_cast<Editor*>(m_tabWidget->widget(i));
-        if (!e) continue;
-
-        auto results = engine.findAll(e->toPlainText(),
-                                      m_searchDialog->searchText(),
-                                      m_searchDialog->searchOptions());
-        if (!results.isEmpty()) {
-            totalFiles++;
-            totalHits += results.size();
-            for (auto r : results) {
-                r.filePath = m_tabWidget->tabText(i);
-                m_searchResultsPanel->addResult(r);
-            }
-        }
+    // Both panes, each document once (it can be shown in both).
+    QSet<Document *> seen;
+    for (Editor *e : allEditors()) {
+        if (!e->document() || seen.contains(e->document()))
+            continue;
+        seen.insert(e->document());
+        const int hits = addFindAllResults(e);
+        totalHits += hits;
+        totalFiles += hits ? 1 : 0;
     }
 
     m_searchResultsPanel->setHeader(m_searchDialog->searchText(),

@@ -5,6 +5,8 @@
 #include "mainwindow.h"
 #include "editor.h"
 #include "searchdialog.h"
+#include "searchresultspanel.h"
+#include "tabwidget.h"
 #include "core/document.h"
 #include "core/searchengine.h"
 
@@ -129,4 +131,53 @@ void MainWindow::markAllFromDialog()
                    selection.first, selection.second);
     else
         e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions());
+}
+
+// Find All in one open document. Each result carries its Document, so
+// activating it later reaches this document whatever tab is current and
+// without opening anything from disk (B2). Returns the hit count.
+int MainWindow::addFindAllResults(Editor *e)
+{
+    Document *doc = e->document();
+    if (!doc)
+        return 0;
+    const QVector<SearchResult> results = SearchEngine().findAll(
+        e->toPlainText(), m_searchDialog->searchText(), m_searchDialog->searchOptions());
+    const QString label = doc->filePath().isEmpty() ? doc->displayName() : doc->filePath();
+    for (SearchResult r : results) {
+        r.filePath = doc->filePath();
+        m_searchResultsPanel->addDocumentResult(r, doc, label);
+    }
+    return int(results.size());
+}
+
+// The editor showing document, brought to the front in its pane: the current
+// editor when it shows it, else the active pane's, else the other pane's.
+Editor *MainWindow::activateDocumentEditor(Document *document)
+{
+    Editor *current = currentEditor();
+    if (current && current->document() == document)
+        return current;
+    for (TabWidget *tw : {activeTabWidget(), inactiveTabWidget()}) {
+        for (int i = 0; tw && i < tw->count(); ++i) {
+            Editor *ed = qobject_cast<Editor *>(tw->widget(i));
+            if (ed && ed->document() == document) {
+                tw->setCurrentIndex(i);
+                focusCurrentEditorIn(tw);
+                return ed;
+            }
+        }
+    }
+    return nullptr;
+}
+
+// A Find All result: its document if still open; if it was closed, its file
+// is opened again (an untitled one is gone, so nothing happens).
+void MainWindow::onDocumentResultActivated(Document *document, const QString &filePath, int line)
+{
+    Editor *e = document ? activateDocumentEditor(document) : nullptr;
+    if (!e && !document && !filePath.isEmpty())
+        e = openFile(filePath);
+    if (e)
+        e->goToLine(line);
 }

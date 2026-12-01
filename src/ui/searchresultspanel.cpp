@@ -1,4 +1,5 @@
 #include "searchresultspanel.h"
+#include "core/document.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QHeaderView>
@@ -38,30 +39,61 @@ SearchResultsPanel::SearchResultsPanel(QWidget *parent)
     connect(m_clearButton, &QPushButton::clicked, this, &SearchResultsPanel::clear);
 }
 
-void SearchResultsPanel::addResult(const SearchResult &result)
-{
-    QString fileKey = result.filePath.isEmpty() ? tr("(Current Document)") : result.filePath;
+namespace {
+constexpr int kLineRole = Qt::UserRole;
+constexpr int kPathRole = Qt::UserRole + 1;
+constexpr int kDocumentRole = Qt::UserRole + 2;
+} // namespace
 
-    QStandardItem *fileItem = m_fileItems.value(fileKey, nullptr);
+QStandardItem *SearchResultsPanel::groupItem(const QString &key, const QString &label)
+{
+    QStandardItem *fileItem = m_fileItems.value(key, nullptr);
     if (!fileItem) {
-        fileItem = new QStandardItem(fileKey);
+        fileItem = new QStandardItem(label);
         fileItem->setEditable(false);
         QFont f = fileItem->font();
         f.setBold(true);
         fileItem->setFont(f);
         m_model->appendRow(fileItem);
-        m_fileItems[fileKey] = fileItem;
+        m_fileItems[key] = fileItem;
     }
+    return fileItem;
+}
 
+void SearchResultsPanel::appendResult(QStandardItem *group, const SearchResult &result, int documentIndex)
+{
     QStandardItem *lineItem = new QStandardItem(tr("Line %1, Col %2").arg(result.line).arg(result.column));
     lineItem->setEditable(false);
-    lineItem->setData(result.line, Qt::UserRole);
-    lineItem->setData(result.filePath, Qt::UserRole + 1);
+    lineItem->setData(result.line, kLineRole);
+    lineItem->setData(result.filePath, kPathRole);
+    if (documentIndex >= 0)
+        lineItem->setData(documentIndex, kDocumentRole);
 
     QStandardItem *textItem = new QStandardItem(result.lineText.trimmed());
     textItem->setEditable(false);
 
-    fileItem->appendRow({lineItem, textItem});
+    group->appendRow({lineItem, textItem});
+}
+
+void SearchResultsPanel::addResult(const SearchResult &result)
+{
+    const QString fileKey = result.filePath.isEmpty() ? tr("(Current Document)") : result.filePath;
+    appendResult(groupItem(fileKey, fileKey), result, -1);
+}
+
+void SearchResultsPanel::addDocumentResult(const SearchResult &result, Document *document, const QString &label)
+{
+    int index = -1;
+    for (int i = 0; i < m_documents.size() && index < 0; ++i) {
+        if (m_documents.at(i) == document)
+            index = i;
+    }
+    if (index < 0) {
+        index = int(m_documents.size());
+        m_documents.append(document);
+    }
+    const QString key = QStringLiteral("document:%1").arg(index);
+    appendResult(groupItem(key, label), result, index);
 }
 
 void SearchResultsPanel::setHeader(const QString &pattern, int hits, int files)
@@ -74,6 +106,7 @@ void SearchResultsPanel::clear()
 {
     m_model->removeRows(0, m_model->rowCount());
     m_fileItems.clear();
+    m_documents.clear();
     m_headerLabel->setText(tr("Search Results"));
 }
 
@@ -84,9 +117,13 @@ void SearchResultsPanel::onDoubleClicked(const QModelIndex &index)
     QStandardItem *item = m_model->itemFromIndex(index.siblingAtColumn(0));
     if (!item) return;
 
-    QVariant lineData = item->data(Qt::UserRole);
-    if (lineData.isValid()) {
-        QString filePath = item->data(Qt::UserRole + 1).toString();
+    const QVariant lineData = item->data(kLineRole);
+    if (!lineData.isValid())
+        return;
+    const QString filePath = item->data(kPathRole).toString();
+    const QVariant documentIndex = item->data(kDocumentRole);
+    if (documentIndex.isValid())
+        emit documentResultActivated(m_documents.value(documentIndex.toInt()).data(), filePath, lineData.toInt());
+    else
         emit resultActivated(filePath, lineData.toInt());
-    }
 }

@@ -197,6 +197,7 @@ private slots:
     void goToLineDialog();
     void showIncrementalSearch();
     void onSearchResultActivated(const QString &filePath, int line);
+    void onDocumentResultActivated(Document *document, const QString &filePath, int line);
     void onFindAllInCurrent();
     void onFindAllInAllOpen();
     void onFindInFiles();
@@ -362,6 +363,8 @@ private:
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
     void markAllFromDialog();
+    int addFindAllResults(Editor *e);
+    Editor *activateDocumentEditor(Document *document);
     // Null, with a notification, when the current language has no comments.
     Editor *commentableEditor(bool needBlock);
     QAction *addTransformAction(QMenu *menu, const QString &text, TransformScope scope,
