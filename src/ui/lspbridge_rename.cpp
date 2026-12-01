@@ -15,6 +15,7 @@
 #include <QFileInfo>
 
 #include <algorithm>
+#include <iterator>
 
 namespace {
 
@@ -247,4 +248,15 @@ void LSPBridge::onRenameFailed(const QString &message, int requestId)
     m_renameSnapshots.remove({qobject_cast<const LSPClient *>(sender()), requestId});
     m_mainWindow->showNotification(tr("Rename Symbol failed: %1")
                                        .arg(message.isEmpty() ? tr("the server gave no reason.") : message));
+}
+
+// The client was dropped as unresponsive or is being destroyed: none of its
+// renames will be answered. From destroyed() the LSPClient part is gone, so
+// the sender is only compared as an address (single inheritance from
+// QObject), never used.
+void LSPBridge::forgetClientRenames()
+{
+    const LSPClient *client = static_cast<const LSPClient *>(sender());
+    for (auto it = m_renameSnapshots.begin(); it != m_renameSnapshots.end();)
+        it = it.key().first == client ? m_renameSnapshots.erase(it) : std::next(it);
 }

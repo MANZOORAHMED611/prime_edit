@@ -29,11 +29,15 @@ public:
 
     LSPClient *clientForEditor(Editor *editor);
 
+    // Tests only: rename snapshots still waiting for the server's answer.
+    Q_INVOKABLE int pendingRenameCountForTest() const { return int(m_renameSnapshots.size()); }
+
 private slots:
     void onTextChanged();
     void onRenameRequested(int requestId);
     void onRenameResult(const QJsonObject &workspaceEdit, int requestId);
     void onRenameFailed(const QString &message, int requestId);
+    void forgetClientRenames();
     void onServerStarted(const QString &language);
 
 private:
