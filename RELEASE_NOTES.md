@@ -1,3 +1,24 @@
+# PrimeEdit 1.1.2 — Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new dependencies
+
+A security and data-safety release. Upgrading is recommended. Sessions, unsaved drafts, settings and macros carry over unchanged.
+
+## Security
+- **Editing a file inside an untrusted git repository no longer lets that repository run programs.** The change marks in the margin, the file status and the branch name call git in the background. A repository's own configuration (external diff tools, filters, fsmonitor, hooks, or a fetch of missing objects) could make those calls run a program of its choosing about a second after you edited a file in it, for example in a project you unpacked from an archive. These background calls now ignore all of that. Git commands you start yourself (commit, branch switch) behave as before.
+
+## Fixes
+- **Shift+Tab no longer breaks characters.** After an Arabic, CJK or emoji character, Shift+Tab could put the cursor inside the character, and typing then wrote invalid text to the file. It now moves by whole characters.
+- **A U+FEFF character at the start of the text is kept.** It was deleted when saving UTF-16 and UTF-32 files (even unchanged ones), in unsaved drafts, Replace All, encoding conversion, language servers, and when copying, cutting or dragging a selection that starts with it.
+- **Accepting a completion no longer deletes text.** On a line containing a `/` (division, a `//` comment, a URL), accepting a suggestion deleted everything back to that `/`. Path completion inside quoted paths, including paths with spaces, still completes the last path segment.
+- **No crash when closing a tab during Evaluate Selection.** Closing the tab now cancels the request. An accepted result replaces exactly the text that was evaluated, and is not applied if that text was edited meanwhile. Evaluate Selection now asks for a single selection: column and multiple selections are refused with a message, because they replaced the wrong text.
+- **A misbehaving language server can no longer freeze PrimeEdit.** A malformed message header is skipped, and messages after it are still read.
+
+## Scintilla changes carried by PrimeEdit
+Two more recorded patches (listed with their reasons in `third_party/SCINTILLA_PIN`): Shift+Tab moves by whole characters, and copy, cut and drag keep a leading U+FEFF.
+
+---
+
 # PrimeEdit 1.1.1 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new dependencies
