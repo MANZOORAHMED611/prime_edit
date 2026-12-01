@@ -139,12 +139,17 @@ private:
     QStringList m_texts;
 };
 
-// Files named name anywhere under the isolated XDG data dir (the suite's HOME).
+// The application data dir (QStandardPaths test mode, inside the suite's HOME).
+QString appDataDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+
+// Files named name anywhere under the application data dir.
 QStringList keptCopies(const QString &name)
 {
     QStringList found;
-    QDirIterator it(QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")), {name}, QDir::Files,
-                    QDirIterator::Subdirectories);
+    QDirIterator it(appDataDir(), {name}, QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext())
         found << it.next();
     return found;
@@ -287,6 +292,8 @@ void TestC2Remote::init()
     QFile::remove(m_logPath);
     QFile::remove(m_failFlag);
     QFile::remove(m_pwnedMarker);
+    // Copies kept by an earlier run (the suite's HOME persists in the build tree)
+    QDir(appDataDir() + QStringLiteral("/unsynced-remote-copies")).removeRecursively();
 }
 
 void TestC2Remote::cleanup()
