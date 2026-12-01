@@ -219,8 +219,10 @@ void TestT34Reload::conversionsRefusedOnReadOnlyDocuments_data()
 {
     QTest::addColumn<QByteArray>("bytes");
     QTest::addColumn<bool>("lockFile");
-    // A CP932 duplicate decodes but does not re-encode: a lossy, read-only open.
-    QTest::newRow("lossy decode") << QByteArray("abc \xED\x40 def\n") << false;
+    // UTF-16LE with a BOM and a lone surrogate: a lossy, read-only open. (Was a
+    // CP932 duplicate detected as Shift_JIS; since B4 gate round 1 detection
+    // opens such bytes losslessly as ISO-8859-1.)
+    QTest::newRow("lossy decode") << QByteArray("\xFF\xFE" "a\0b\0c\0 \0\x00\xD8\n\0", 14) << false;
     QTest::newRow("no write permission") << QByteArray("plain\n") << true;
 }
 
