@@ -57,6 +57,7 @@ set(REGRESSION_SUITES
     test_c1_tabs_ui
     test_c3_lsp
     test_c4_privacy
+    test_d1_editing_ui
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
