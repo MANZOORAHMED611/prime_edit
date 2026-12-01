@@ -13,6 +13,7 @@
 #include <QUuid>
 #include <QFileInfo>
 #include <QScopeGuard>
+#include <QTabBar>
 
 Session &Session::instance()
 {
@@ -218,18 +219,21 @@ void Session::jsonToWindow(const QJsonObject &json, MainWindow *window)
 void Session::restoreSessionFiles(const QJsonArray &files, MainWindow *window)
 {
     QStringList failed;
+    int insertAt = 0;
     for (const QJsonValue &value : files) {
         const QJsonObject docObj = value.toObject();
         const QString path = docObj["path"].toString();
         if (path.isEmpty()) {
             continue;
         }
+        const QList<Editor *> before = window->allEditors();
         QString error;
         Editor *editor = window->openFileQuietly(path, &error);
         if (!editor) {
             failed << path;
             continue;
         }
+        placeRestoredTab(window->tabWidget(), editor, !before.contains(editor), &insertAt);
         applyEditorState(editor, docObj);
     }
     if (!failed.isEmpty()) {
@@ -238,6 +242,24 @@ void Session::restoreSessionFiles(const QJsonArray &files, MainWindow *window)
                         int(failed.size()))
                 .arg(failed.join(QStringLiteral(", "))));
     }
+}
+
+// Session files follow the drafts restore already opened, which keep their
+// order. A file already open (its draft was placed) marks the position; a file
+// opened now goes right after the previous session file instead of to the end.
+// Only the first view: restore opens everything there.
+void Session::placeRestoredTab(TabWidget *tabs, Editor *editor, bool opened, int *insertAt)
+{
+    const int index = tabs->indexOf(editor);
+    if (index < 0) {
+        return;
+    }
+    if (!opened || index < *insertAt) {
+        *insertAt = qMax(*insertAt, index + 1);
+        return;
+    }
+    tabs->tabBar()->moveTab(index, *insertAt);
+    ++*insertAt;
 }
 
 // Adds, never toggles: an editor that already holds a bookmark (the file was
@@ -521,8 +543,13 @@ bool Session::replaceCacheSet(const QList<QJsonObject> &entries)
         return false;
     }
     QSet<QString> written;
-    for (const QJsonObject &obj : entries) {
-        const QString name = QUuid::createUuid().toString(QUuid::Id128) + ".json";
+    for (int i = 0; i < entries.size(); ++i) {
+        const QJsonObject &obj = entries.at(i);
+        // The ordinal prefix keeps tab order: readCacheEntries reads by name.
+        // Entry contents are unchanged, and any *.json name is still read.
+        const QString name = QStringLiteral("%1-%2.json")
+                                 .arg(i, 6, 10, QLatin1Char('0'))
+                                 .arg(QUuid::createUuid().toString(QUuid::Id128));
         if (!FileUtils::writeFileAtomic(fresh + "/" + name, QJsonDocument(obj).toJson())) {
             QDir(fresh).removeRecursively();
             return false;

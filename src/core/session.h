@@ -10,6 +10,7 @@
 
 class MainWindow;
 class Editor;
+class TabWidget;
 
 class Session
 {
@@ -56,6 +57,7 @@ private:
     void jsonToWindow(const QJsonObject &json, MainWindow *window);
     void restoreSessionFiles(const QJsonArray &files, MainWindow *window);
     static void applyEditorState(Editor *editor, const QJsonObject &docObj);
+    static void placeRestoredTab(TabWidget *tabs, Editor *editor, bool opened, int *insertAt);
     QJsonObject readSessionFile(const QString &path, bool *corrupt) const;
 
     // Set when restore() found session.json unparsable (spec D10). The held
