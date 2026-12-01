@@ -34,6 +34,7 @@
 #include <QDirIterator>
 #include <QElapsedTimer>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTimer>
 #include <QAbstractButton>
 #include <QFileInfo>
@@ -782,6 +783,13 @@ void TestC2Remote::launchedBinarySweepsOnlyTheSuiteTmpdir()
 
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("TMPDIR"), m_ctestTmpdir);
+    // A short runtime dir: ctest's passes the 108-byte socket limit, and the
+    // binary would fall back to /tmp/prime-edit-<uid>, where the SIGKILL
+    // below leaves its socket (gate M1). Removed at the end of the test.
+    QTemporaryDir runtime(QStringLiteral("/tmp/pe-rt-XXXXXX"));
+    QVERIFY(runtime.isValid());
+    QVERIFY(::chmod(QFile::encodeName(runtime.path()).constData(), 0700) == 0);
+    env.insert(QStringLiteral("XDG_RUNTIME_DIR"), runtime.path());
     QProcess app;
     app.setProcessEnvironment(env);
     app.start(bin, {});
