@@ -117,4 +117,5 @@ private slots:
     // test_d2_session_files.cpp
     void missingSessionFileKeepsBookmarksOnTheirOwnTab();
     void missingSessionFilesReportedOnceWithoutModal();
+    void draftWithoutTextOpensFileFromDiskAndKeepsEntry();
 };

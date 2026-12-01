@@ -66,4 +66,34 @@ void TestD2SessionFiles::missingSessionFilesReportedOnceWithoutModal()
     QCOMPARE(lines(editorForFile(window, kept)->bookmarks()), QStringLiteral("{1}"));
 }
 
+// Item 2: a cached draft with no "text" key restored empty text over the real
+// file. It is unusable: the file opens from disk and the entry is kept.
+void TestD2SessionFiles::draftWithoutTextOpensFileFromDiskAndKeepsEntry()
+{
+    regression::TempDir dir;
+    const QString path = dir.filePath("real.txt");
+    QVERIFY(regression::writeBytes(path, "on disk\n"));
+    const QJsonObject entry{{"originalFilePath", path}, {"encoding", "UTF-8"}, {"title", "real.txt"}};
+    const QString entryPath = draftCacheDir() + "/no-text.json";
+    QVERIFY(writeJson(entryPath, entry));
+    const QByteArray entryBytes = regression::readBytes(entryPath);
+
+    MainWindow window;
+    window.show();
+    Session::instance().restoreDrafts(&window);
+
+    Editor *editor = editorForFile(window, path);
+    QVERIFY2(editor, "the file was not opened from disk");
+    QCOMPARE(editor->toPlainText(), QStringLiteral("on disk\n"));
+    QVERIFY(!editor->document()->isModified());
+    QCOMPARE(regression::readBytes(entryPath), entryBytes);
+
+    // The writer keeps the unusable entry rather than dropping it.
+    QVERIFY(Session::instance().saveUnsavedDocuments(&window));
+    bool kept = false;
+    for (const QString &name : QDir(draftCacheDir()).entryList({"*.json"}, QDir::Files))
+        kept = kept || QJsonDocument::fromJson(regression::readBytes(draftCacheDir() + "/" + name)).object() == entry;
+    QVERIFY2(kept, "the entry without text was dropped from the draft cache");
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestD2SessionFiles)
