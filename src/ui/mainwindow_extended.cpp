@@ -632,6 +632,14 @@ void MainWindow::moveToOtherView()
     int newIdx = target->addTab(editor, icon, title);
     target->setCurrentIndex(newIdx);
 
+    // Notepad++ closes the view the move emptied, either one. Pane 1's tabs
+    // are the single view's, so pane 2's documents move back into it.
+    if (source == m_tabWidget && source->count() == 0) {
+        unsplit();
+        m_tabWidget->setCurrentWidget(editor);
+        focusCurrentEditorIn(m_tabWidget);
+        return;
+    }
     checkUnsplitNeeded();  // an unsplit refreshes for the current editor itself
     if (isSplit()) {
         focusCurrentEditorIn(target);
