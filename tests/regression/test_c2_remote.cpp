@@ -96,6 +96,51 @@ QAbstractButton *visibleBoxButton(const QString &label)
     return nullptr;
 }
 
+bool writeExecutable(const QString &path, const QByteArray &body);
+
+// Prepends a directory holding a remote-side `cat` to PATH for one test. The
+// upload form (`cat` with no arguments) sleeps SLOW_SECS while SLOW_FLAG
+// exists (consumed once), then fails if FAIL_AFTER_FLAG exists. Restores PATH.
+class SlowRemoteCat
+{
+public:
+    explicit SlowRemoteCat(const QString &dir) : m_oldPath(qgetenv("PATH"))
+    {
+        const QByteArray body =
+            "#!/bin/sh\n"
+            "if [ $# -eq 0 ]; then\n"
+            "  if [ -e \"$SLOW_FLAG\" ]; then mv \"$SLOW_FLAG\" \"$SLOW_FLAG.used\"; "
+            "sleep \"${SLOW_SECS:-2}\"; fi\n"
+            "  if [ -e \"$FAIL_AFTER_FLAG\" ]; then echo 'fake: link dropped' >&2; exit 1; fi\n"
+            "fi\n"
+            "exec /bin/cat \"$@\"\n";
+        m_ok = QDir().mkpath(dir) && writeExecutable(dir + QStringLiteral("/cat"), body);
+        qputenv("PATH", QFile::encodeName(dir) + ':' + m_oldPath);
+        m_slowFlag = dir + QStringLiteral("/slow");
+        m_failFlag = dir + QStringLiteral("/fail-after");
+        qputenv("SLOW_FLAG", QFile::encodeName(m_slowFlag));
+        qputenv("FAIL_AFTER_FLAG", QFile::encodeName(m_failFlag));
+    }
+    ~SlowRemoteCat()
+    {
+        qputenv("PATH", m_oldPath);
+        qunsetenv("SLOW_FLAG");
+        qunsetenv("FAIL_AFTER_FLAG");
+    }
+    bool isValid() const { return m_ok; }
+    bool slowNextUpload() const { return regression::writeBytes(m_slowFlag, ""); }
+    bool failUploads(bool fail) const
+    {
+        return fail ? regression::writeBytes(m_failFlag, "") : (QFile::remove(m_failFlag), true);
+    }
+
+private:
+    QByteArray m_oldPath;
+    QString m_slowFlag;
+    QString m_failFlag;
+    bool m_ok = false;
+};
+
 bool writeExecutable(const QString &path, const QByteArray &body)
 {
     if (!regression::writeBytes(path, body))
@@ -125,6 +170,7 @@ private slots:
     // Bug 2
     void failedUploadKeepsDocumentModifiedAndOffersRetry();
     void successfulUploadLeavesDocumentSaved();
+    void savesDuringAnUploadAreUploadedInOrder();
 
     // Bug 3
     void remoteCopyLivesInPrivateDirectory();
@@ -357,6 +403,35 @@ void TestC2Remote::successfulUploadLeavesDocumentSaved()
     QTest::qWait(200);
     QVERIFY(!e->document()->isModified());
     QVERIFY(!visibleBoxButton(QStringLiteral("Retry")));
+}
+
+// Gate F2: a save while an upload runs must not start a second, overlapping
+// `cat >`: the slower, older upload would finish last and leave stale bytes.
+// The document reads modified until the last upload has succeeded.
+void TestC2Remote::savesDuringAnUploadAreUploadedInOrder()
+{
+    SlowRemoteCat slow(m_fixture.filePath(QStringLiteral("slowbin-f2")));
+    QVERIFY(slow.isValid());
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("race.txt")), "old\n"));
+    MainWindow mw;
+    Editor *e = openRemote(mw, remote(QStringLiteral("race.txt")));
+    QVERIFY(e);
+    Document *doc = e->document();
+    typeText(e, QStringLiteral("FIRST-SAVE-LONGER-TEXT "));
+    QVERIFY(slow.slowNextUpload());
+    mw.saveFile();  // upload 1: takes 2 s
+    QTest::qWait(300);
+    const bool modifiedWhileUploading = doc->isModified();
+    typeText(e, QStringLiteral("2"));
+    mw.saveFile();  // a second save while upload 1 runs
+
+    const QByteArray expected("FIRST-SAVE-LONGER-TEXT 2old\n");
+    QTRY_VERIFY_WITH_TIMEOUT(!doc->isModified(), 10000);
+    QTest::qWait(2500);  // anything still writing to the host has finished now
+    QCOMPARE(regression::readBytes(remote(QStringLiteral("race.txt"))), expected);
+    QCOMPARE(regression::readBytes(doc->filePath()), expected);
+    QVERIFY2(modifiedWhileUploading, "the document must read modified while its upload runs");
+    QVERIFY(!doc->isModified());
 }
 
 // The copy is not at the old predictable name (where a planted symlink would
