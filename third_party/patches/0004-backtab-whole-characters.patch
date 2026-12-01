@@ -1,0 +1,37 @@
+PrimeEdit recorded patch 0004: SCI_BACKTAB outside the indentation moves the
+caret back by whole characters, never into the middle of one.
+
+Spec: docs/superpowers/specs/2026-11-28-scintilla-migration.md, section 3.9,
+spec change SC6 (recorded patches). tools/vendor_scintilla.sh applies it after
+0001 to 0003 with
+  patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward
+and the vendor_patches CTest checks that it is present. Regression suite:
+tests/regression/test_a4_backtab_utf8.cpp.
+
+In Editor::Indent, the back-tab branch for a caret past the line's
+indentation looks for the previous tab stop with
+  while (pdoc->GetColumn(newPos) > newColumn) newPos--;
+which steps one byte at a time. After a multi-byte UTF-8 character (Arabic,
+CJK, emoji) or a DBCS double-byte character, the loop stops on a trail byte:
+the caret sits inside the character, and the next typed character splits it,
+leaving the buffer as invalid UTF-8 (for "\t" U+0645 ... with the caret at
+byte 3, typing Z gave 09 d9 5a 85). Each step now goes to the start of the
+previous character with pdoc->MovePositionOutsideChar(newPos - 1, -1), the
+idiom Editor already uses for character-wise backward moves (word-select
+extension). It handles UTF-8 and DBCS, returns pos - 1 in single-byte code
+pages (ASCII and 8-bit documents behave exactly as before), and always returns
+a position below newPos, so the loop still terminates, at the line start at
+the latest, where the column is 0. The forward Tab branch inserts at the caret
+and never steps by bytes, so it needs no change.
+
+--- a/scintilla/src/Editor.cxx
++++ b/scintilla/src/Editor.cxx
+@@ -4241,7 +4241,7 @@
+ 						((column - 1) / pdoc->tabInChars) * pdoc->tabInChars);
+ 					Sci::Position newPos = caretPosition;
+ 					while (pdoc->GetColumn(newPos) > newColumn)
+-						newPos--;
++						newPos = pdoc->MovePositionOutsideChar(newPos - 1, -1);
+ 					sel.Range(r) = SelectionRange(newPos);
+ 				}
+ 			}

@@ -42,6 +42,7 @@ set(REGRESSION_SUITES
     test_wrap_home_end
     test_function_list
     test_a2_leading_feff
+    test_a4_backtab_utf8
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
