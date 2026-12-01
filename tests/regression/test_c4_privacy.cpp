@@ -248,7 +248,7 @@ void TestC4Privacy::draftsAndRecoveryArePrivate()
     makeWideDir(dataDir());
     makeWideDir(recoveryDir);
     makeWideDir(FileUtils::unsavedCacheBase());
-    makeWideFile(recovery, "stale");
+    makeWideFile(recovery, QByteArray(4096, 's'));  // longer than the new copy
 
     MainWindow window;
     Editor *editor = window.openFile(secret);
@@ -259,6 +259,7 @@ void TestC4Privacy::draftsAndRecoveryArePrivate()
 
     editor->document()->saveRecovery();
     COMPARE_MODE(recovery, 0600);
+    QCOMPARE(regression::readBytes(recovery), editor->document()->text().toUtf8());
     COMPARE_MODE(recoveryDir, 0700);
     QVERIFY(Session::instance().saveUnsavedDocuments(&window));
     const QDir drafts(FileUtils::unsavedCacheBase());
