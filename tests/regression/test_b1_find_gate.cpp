@@ -229,6 +229,39 @@ private slots:
         emit dialog->findPrevious();
         QCOMPARE(editor->selectionRange(), Range(1, 2));
     }
+
+    // ---- m1: "In selection" matches with the text around the selection ----
+    // ^ and lookbehind see the whole document, not the selection cut out.
+    void inSelectionKeepsTheSurroundingContext()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        dialog->setInSelection(true);
+        dialog->setReplaceText(QStringLiteral("Q"));
+        const struct {
+            QString text, pattern;
+            Range selection;
+            int count;
+            QString replaced;
+        } cases[] = {
+            {"xa ab\nab", "^a", {3, 8}, 1, "xa ab\nQb"},
+            {"ab ab", "(?<=a)b", {1, 5}, 2, "aQ aQ"},
+        };
+        for (const auto &c : cases) {
+            setEditorText(editor, c.text);
+            selectRange(editor, c.selection.first, c.selection.second);
+            dialog->setSearchText(c.pattern);
+            QCOMPARE(messageBoxFrom([dialog]() { emit dialog->countRequested(); }),
+                     QStringLiteral("%1 matches found").arg(c.count));
+            emit dialog->markAll();
+            QCOMPARE(editor->markCount(), c.count);
+            emit dialog->replaceAll();
+            QCOMPARE(editor->toPlainText(), c.replaced);
+        }
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindGate)
