@@ -54,6 +54,7 @@ set(CORE_SOURCES
     src/core/session.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
+    src/core/lspclient_documents.cpp
     src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
