@@ -328,6 +328,9 @@ void TestB4Detection::openDetectsLanguageByNameExtensionShebang_data()
     // Gate round 1, M2: a dot-leading name with no name match keeps its suffix.
     row(".vimrc", "set number\n", "Vim");
     row("_vimrc", "set number\n", "Vim");
+    // Gate round 2, n3: the suffix fallback itself, for a dot-leading name
+    // that is not in the name table (".bash" -> "bash" -> Bash).
+    row(".bash", "echo hi\n", "Bash");
     row("notes.txt", "hello\n", "Plain Text");
 }
 
