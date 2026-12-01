@@ -26,6 +26,8 @@ public:
     QString searchText() const;
     QString replaceText() const;
     SearchEngine::Options searchOptions() const;
+    // The line under the tabs (Notepad++'s dialog status bar); empty clears it.
+    void setStatus(const QString &message);
 
     // "In selection": Replace All, Count and Mark work inside the selection.
     // One option, shown on the Find, Replace and Mark tabs.

@@ -43,7 +43,7 @@ QString SearchEngine::expandEscapes(const QString &text)
 }
 
 QRegularExpression SearchEngine::buildRegex(
-    const QString &pattern, const Options &opts) const
+    const QString &pattern, const Options &opts)
 {
     QString regexPattern;
 
@@ -79,6 +79,21 @@ QRegularExpression SearchEngine::buildRegex(
     }
 
     return QRegularExpression(regexPattern, regexOpts);
+}
+
+// The user's own pattern is checked first, so the position refers to it and
+// not to what buildRegex wraps around it.
+QString SearchEngine::patternError(const QString &pattern, const Options &opts)
+{
+    if (opts.mode != Regex || pattern.isEmpty())
+        return {};
+    const QRegularExpression own(pattern);
+    if (!own.isValid())
+        return tr("Invalid regular expression: %1 at position %2")
+            .arg(own.errorString())
+            .arg(own.patternErrorOffset());
+    const QRegularExpression built = buildRegex(pattern, opts);
+    return built.isValid() ? QString() : tr("Invalid regular expression: %1").arg(built.errorString());
 }
 
 QVector<SearchResult> SearchEngine::findAll(

@@ -74,6 +74,9 @@ public:
     // What one match is replaced with: expanded in Regex mode, escapes
     // expanded in Extended mode, literal in Normal mode.
     static QString replacementFor(const QRegularExpressionMatch &match, const QString &replacement, Mode mode);
+    // Why a Regex-mode pattern does not compile, naming the problem and its
+    // position; empty when it compiles or the mode is not Regex.
+    static QString patternError(const QString &pattern, const Options &opts);
 
 signals:
     void fileSearchResult(const SearchResult &result);
@@ -85,7 +88,7 @@ signals:
     void largeFileSearchProgress(int percent);
 
 private:
-    QRegularExpression buildRegex(const QString &pattern, const Options &opts) const;
+    static QRegularExpression buildRegex(const QString &pattern, const Options &opts);
 };
 
 #endif

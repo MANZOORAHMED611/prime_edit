@@ -363,6 +363,7 @@ private:
     void replaceAllInAllOpen();
     void markAllFromDialog();
     void replaceOneFromDialog();
+    bool dialogPatternIsValid();
     void findWithDialog(bool reverse);
     void incrementalFind(bool backward, int from = -1);
     void reportFind(bool found, const QString &pattern);

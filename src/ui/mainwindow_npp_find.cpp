@@ -78,7 +78,7 @@ int MainWindow::replaceAllIn(Editor *e, TransformScope scope)
 void MainWindow::replaceAllInCurrent()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog || !searchScopeText(e))
+    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScopeText(e))
         return;
     if (e->isReadOnly()) {
         notifyReadOnly(e);
@@ -93,7 +93,7 @@ void MainWindow::replaceAllInCurrent()
 // read-only ones are skipped and counted.
 void MainWindow::replaceAllInAllOpen()
 {
-    if (!m_searchDialog)
+    if (!m_searchDialog || !dialogPatternIsValid())
         return;
     QSet<Document *> seen;
     int total = 0, documents = 0, readOnly = 0;
@@ -125,7 +125,7 @@ void MainWindow::replaceOneFromDialog()
         return;
     const QString pattern = m_searchDialog->searchText();
     const SearchEngine::Options options = m_searchDialog->searchOptions();
-    if (pattern.isEmpty())
+    if (pattern.isEmpty() || !dialogPatternIsValid())
         return;
     const QPair<int, int> selection = e->selectionRange();
     SearchEngine engine;
@@ -143,7 +143,7 @@ void MainWindow::replaceOneFromDialog()
 void MainWindow::markAllFromDialog()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog || !searchScopeText(e))
+    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScopeText(e))
         return;
     const QPair<int, int> selection = e->selectionRange();
     if (m_searchDialog->inSelection())
@@ -165,7 +165,7 @@ void MainWindow::findWithDialog(bool reverse)
     }
     Editor *e = currentEditor();
     const QString pattern = m_searchDialog->searchText();
-    if (!e || pattern.isEmpty())
+    if (!e || pattern.isEmpty() || !dialogPatternIsValid())
         return;
     SearchEngine::Options options = m_searchDialog->searchOptions();
     options.searchBackward = options.searchBackward != reverse;
@@ -188,4 +188,15 @@ void MainWindow::reportFind(bool found, const QString &pattern)
 {
     if (!found)
         statusBar()->showMessage(tr("Find: Can't find the text \"%1\"").arg(pattern), 5000);
+}
+
+// Every search action checks the dialog's pattern first: an invalid regular
+// expression is named in the dialog and the status bar, and nothing is done.
+bool MainWindow::dialogPatternIsValid()
+{
+    const QString error = SearchEngine::patternError(m_searchDialog->searchText(), m_searchDialog->searchOptions());
+    m_searchDialog->setStatus(error);
+    if (!error.isEmpty())
+        statusBar()->showMessage(error, 5000);
+    return error.isEmpty();
 }

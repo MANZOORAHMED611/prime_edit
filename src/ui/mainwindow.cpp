@@ -1497,7 +1497,7 @@ void MainWindow::onSearchResultActivated(const QString &filePath, int line)
 void MainWindow::onFindAllInCurrent()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog) return;
+    if (!e || !m_searchDialog || !dialogPatternIsValid()) return;
 
     SearchEngine engine;
     auto results = engine.findAll(e->toPlainText(),
@@ -1515,7 +1515,7 @@ void MainWindow::onFindAllInCurrent()
 
 void MainWindow::onFindAllInAllOpen()
 {
-    if (!m_searchDialog) return;
+    if (!m_searchDialog || !dialogPatternIsValid()) return;
 
     SearchEngine engine;
     m_searchResultsPanel->clear();
@@ -1547,7 +1547,7 @@ void MainWindow::onFindAllInAllOpen()
 
 void MainWindow::onFindInFiles()
 {
-    if (!m_searchDialog) return;
+    if (!m_searchDialog || !dialogPatternIsValid()) return;
 
     SearchEngine *engine = new SearchEngine(this);
 
@@ -1576,7 +1576,7 @@ void MainWindow::onFindInFiles()
 void MainWindow::onCountRequested()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog) return;
+    if (!e || !m_searchDialog || !dialogPatternIsValid()) return;
     const std::optional<QString> text = searchScopeText(e);  // whole text, or "In selection"
     if (!text) return;
 

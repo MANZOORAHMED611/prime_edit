@@ -421,6 +421,8 @@ private slots:
         for (QLabel *label : dialog->findChildren<QLabel *>())
             shownInDialog |= label->text().contains(QStringLiteral("Invalid regular expression"));
         QVERIFY(shownInDialog);
+        QCOMPARE(mw.statusBar()->currentMessage(),
+                 QStringLiteral("Invalid regular expression: missing closing parenthesis at position 3"));
     }
 };
 
