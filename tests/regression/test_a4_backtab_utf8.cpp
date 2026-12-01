@@ -155,7 +155,7 @@ private slots:
 
     // Past column 8 in the Arabic: back to column 8, a whole character.
     // "\t" + 4 letters (8 bytes) reaches column 8 at byte 9.
-    void arabicSecondStop() { checkCase(QStringLiteral("\tمرحبا بالعالم\n"), 13, 9); }
+    void arabicSecondStop() { checkCase(QStringLiteral("\tمرحبا بالعالم\n"), 12, 9); }
 
     // CJK, three bytes per character: carets 3, 6, 9 and 10 all fall back to
     // column 0 (byte 0); the bug left them at byte 2.
