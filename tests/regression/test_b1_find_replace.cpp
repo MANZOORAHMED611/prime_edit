@@ -381,6 +381,47 @@ private slots:
         QCOMPARE(editor->toPlainText(), QStringLiteral("b A a"));
         QCOMPARE(editor->selectionRange(), Range(4, 5));
     }
+
+    // ---- bug 5: an invalid regex is reported and nothing happens ----------
+    void invalidRegexIsReportedByEverySearchAction()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("a(b a(b"));
+        selectRange(editor, 1, 2);
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        dialog->setSearchText(QStringLiteral("a(b"));
+        dialog->setReplaceText(QStringLiteral("X"));
+        const QList<QPair<const char *, std::function<void()>>> actions = {
+            {"Find Next", [dialog]() { emit dialog->findNext(); }},
+            {"Find Previous", [dialog]() { emit dialog->findPrevious(); }},
+            {"Count", [dialog]() { emit dialog->countRequested(); }},
+            {"Replace", [dialog]() { emit dialog->replaceOne(); }},
+            {"Replace All", [dialog]() { emit dialog->replaceAll(); }},
+            {"Replace All in All Opened", [dialog]() { emit dialog->replaceAllInAllOpen(); }},
+            {"Find All in Current", [dialog]() { emit dialog->findAllInCurrent(); }},
+            {"Find All in All Open", [dialog]() { emit dialog->findAllInAllOpen(); }},
+            {"Find in Files", [dialog]() { emit dialog->findInFiles(); }},
+            {"Mark All", [dialog]() { emit dialog->markAll(); }},
+        };
+        for (const auto &action : actions) {
+            mw.statusBar()->clearMessage();
+            const QString box = messageBoxFrom(action.second);
+            QVERIFY2(box.isEmpty(), qPrintable(QString::fromLatin1(action.first) + ": " + box));
+            const QString status = mw.statusBar()->currentMessage();
+            QVERIFY2(status.contains(QStringLiteral("Invalid regular expression")),
+                     qPrintable(QString::fromLatin1(action.first) + ": \"" + status + "\""));
+            QCOMPARE(editor->toPlainText(), QStringLiteral("a(b a(b"));
+            QCOMPARE(editor->selectionRange(), Range(1, 2));
+            QCOMPARE(editor->markCount(), 0);
+        }
+        bool shownInDialog = false;
+        for (QLabel *label : dialog->findChildren<QLabel *>())
+            shownInDialog |= label->text().contains(QStringLiteral("Invalid regular expression"));
+        QVERIFY(shownInDialog);
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindReplace)
