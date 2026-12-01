@@ -20,6 +20,7 @@ struct FakeServer {
     QFile log;
     QStringList modes;
     QString renameFile;
+    QString applyEditFile;
     bool has(const char *mode) const { return modes.contains(QLatin1String(mode)); }
 };
 
@@ -98,6 +99,16 @@ QJsonValue renameReply(const FakeServer &server)
     return QJsonDocument::fromJson(file.readAll()).object();
 }
 
+// D3: a workspace/applyEdit request carrying the WorkspaceEdit in the file.
+void sendApplyEdit(const FakeServer &server)
+{
+    QFile file(server.applyEditFile);
+    const QJsonObject edit = file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object()
+                                                            : QJsonObject();
+    send(QJsonObject{{"id", "apply-1"}, {"method", "workspace/applyEdit"},
+                     {"params", QJsonObject{{"label", "fake edit"}, {"edit", edit}}}});
+}
+
 QJsonValue definitionReply(const QJsonObject &params)
 {
     const QJsonObject start{{"line", 1}, {"character", 0}};
@@ -122,6 +133,8 @@ bool serve(const FakeServer &server, const QJsonObject &message)
     if (method == QLatin1String("textDocument/hover")) {
         if (server.has("server-requests"))
             sendServerRequests(id);
+        if (!server.applyEditFile.isEmpty())
+            sendApplyEdit(server);
         reply(id, QJsonObject{{"contents", server.has("server-requests") ? "REAL HOVER" : "hover"}});
     } else if (method == QLatin1String("textDocument/rename") && server.has("rename-error")) {
         send(QJsonObject{{"id", id}, {"error", QJsonObject{{"code", -32803}, {"message", "Cannot rename here"}}}});
@@ -153,6 +166,8 @@ int runC3FakeServer(const QString &logPath, const QString &modes)
     for (const QString &mode : modes.split(QLatin1Char(','))) {
         if (mode.startsWith(QLatin1String("rename=")))
             server.renameFile = mode.mid(7);
+        if (mode.startsWith(QLatin1String("apply-edit=")))
+            server.applyEditFile = mode.mid(11);
         server.modes << mode;
     }
     if (server.has("deaf"))
