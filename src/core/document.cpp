@@ -208,7 +208,7 @@ EncodeResult Document::encodeForSave()
     const QString canonical = TextCodec::canonicalName(m_encoding);
     const bool bom = canonical == QLatin1String("UTF-8-BOM");
     if (canonical != QLatin1String("UTF-8") && !bom)
-        return TextCodec::encode(normalizeLineEndings(QString::fromUtf8(p, n), m_lineEnding), m_encoding);
+        return TextCodec::encode(normalizeLineEndings(Utf8Scan::toQString(p, n), m_lineEnding), m_encoding);
     EncodeResult result;
     const QByteArray prefix = bom ? kUtf8Bom : QByteArray();
     if (m_lineEnding == Unix && !std::memchr(p, '\r', size_t(n)))
@@ -378,7 +378,7 @@ TextBuffer *Document::buffer() const
 
 QString Document::text() const
 {
-    return QString::fromUtf8(m_buffer->bufferPointer(), m_buffer->length());
+    return Utf8Scan::toQString(m_buffer->bufferPointer(), m_buffer->length());
 }
 
 bool Document::isEmpty() const

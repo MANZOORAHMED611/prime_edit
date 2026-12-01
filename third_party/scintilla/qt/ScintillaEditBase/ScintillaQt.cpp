@@ -22,9 +22,30 @@
 #include <QTextCodec>
 #include <QScrollBar>
 #include <QTimer>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QStringDecoder>
+#endif
 
 using namespace Scintilla;
 using namespace Scintilla::Internal;
+
+namespace {
+
+// Document UTF-8 as a QString. QString::fromUtf8 drops a leading EF BB BF,
+// but in the document it is a U+FEFF character of the text (PrimeEdit A2).
+// Stateless matches fromUtf8 on a truncated trailing sequence (U+FFFD).
+QString StringFromUTF8(const char *s, size_t len)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+	QStringDecoder decoder(QStringDecoder::Utf8,
+		QStringDecoder::Flag::Stateless | QStringDecoder::Flag::ConvertInitialBom);
+	return decoder(QByteArrayView(s, static_cast<qsizetype>(len)));
+#else
+	return QString::fromUtf8(s, static_cast<int>(len));
+#endif
+}
+
+}
 
 ScintillaQt::ScintillaQt(QAbstractScrollArea *parent)
 : QObject(parent), scrollArea(parent), vMax(0),  hMax(0), vPage(0), hPage(0),
@@ -166,7 +187,7 @@ bool ScintillaQt::DragThreshold(Point ptStart, Point ptNow)
 static QString StringFromSelectedText(const SelectionText &selectedText)
 {
 	if (selectedText.codePage == SC_CP_UTF8) {
-		return QString::fromUtf8(selectedText.Data(), static_cast<int>(selectedText.Length()));
+		return StringFromUTF8(selectedText.Data(), selectedText.Length());
 	} else {
 		QTextCodec *codec = QTextCodec::codecForName(
 				CharacterSetID(selectedText.characterSet));
@@ -576,7 +597,7 @@ const char *ScintillaQt::CharacterSetIDOfDocument() const
 QString ScintillaQt::StringFromDocument(const char *s) const
 {
 	if (IsUnicodeMode()) {
-		return QString::fromUtf8(s);
+		return StringFromUTF8(s, strlen(s));
 	} else {
 		QTextCodec *codec = QTextCodec::codecForName(
 				CharacterSetID(CharacterSetOfDocument()));

@@ -1,5 +1,7 @@
 #include "utf8scan.h"
 
+#include <QStringDecoder>
+
 #include <algorithm>
 #include <cstring>
 
@@ -235,6 +237,22 @@ qint64 previewCut(const char *data, qint64 size, const QByteArray &encodingBase)
     if (base == "UTF-32LE" || base == "UTF-32BE")
         return size & ~qint64(3);
     return size;
+}
+
+// Stateless matters: without it the decoder holds back an incomplete trailing
+// sequence instead of emitting U+FFFD as fromUtf8 does. Probed on Qt 6.2.4:
+// with both flags the output equals fromUtf8 on every input that does not
+// start with EF BB BF (200k random byte strings), and keeps all leading
+// U+FEFF characters, where peeling one BOM and calling fromUtf8 on the rest
+// would drop the second. Text not starting with EF BB BF takes fromUtf8
+// itself, which is faster than the decoder.
+QString toQString(const char *data, qint64 size)
+{
+    if (size < 3 || std::memcmp(data, "\xEF\xBB\xBF", 3) != 0)
+        return QString::fromUtf8(data, size);
+    QStringDecoder decoder(QStringDecoder::Utf8,
+                           QStringDecoder::Flag::Stateless | QStringDecoder::Flag::ConvertInitialBom);
+    return decoder(QByteArrayView(data, size));
 }
 
 } // namespace Utf8Scan

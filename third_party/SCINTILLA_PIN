@@ -67,3 +67,11 @@ LEXILLA_SHA256=fa4093ad5c48acf49a6f3eca1b75143a5c824ef1a6f5b0ee59e8c3d6a970f229
 #               characters with MovePositionOutsideChar (regression suite
 #               tests/regression/test_a4_backtab_utf8.cpp)
 #     upstream: not yet reported (draft in the PR description; filing needs the owner)
+#
+#   0005-qt-utf8-leading-feff.patch (bug A2, PR #35 gate finding M1)
+#     touches:  scintilla/qt/ScintillaEditBase/ScintillaQt.cpp: StringFromSelectedText,
+#               ScintillaQt::StringFromDocument (new file-local helper StringFromUTF8)
+#     reason:   QString::fromUtf8 drops a leading EF BB BF, so copy, cut, drag and
+#               input-method text lost a U+FEFF that starts the selection; decode
+#               with QStringDecoder Stateless | ConvertInitialBom (Qt 6)
+#     upstream: not yet reported (filing needs the owner)
