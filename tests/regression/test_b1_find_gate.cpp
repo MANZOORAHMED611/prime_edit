@@ -126,6 +126,15 @@ private slots:
             QTest::addRow("guillemets %s", mode) << QStringLiteral("«ab» abc") << QStringLiteral("ab") << regex
                                                  << Range(1, 3) << 1 << QStringLiteral("«X» abc");
         }
+        // Notepad++ (Scintilla): a word edge is any change of character class
+        // (word, punctuation, space), so punctuation at the pattern's edge
+        // needs a different class next to it, not a non-word character.
+        QTest::addRow("punct end") << QStringLiteral("foo.bar") << QStringLiteral("foo.") << false << Range(0, 4)
+                                   << 1 << QStringLiteral("Xbar");
+        QTest::addRow("punct start") << QStringLiteral("a#x") << QStringLiteral("#x") << false << Range(1, 3) << 1
+                                     << QStringLiteral("aX");
+        QTest::addRow("punct run") << QStringLiteral("foo..") << QStringLiteral("foo.") << false << Range(0, 0) << 0
+                                   << QStringLiteral("foo..");
     }
     void unicodeWholeWordAgreesAcrossActions()
     {
@@ -203,6 +212,40 @@ private slots:
 #ifdef PRIMEEDIT_TIMING_ASSERTS
             QVERIFY2(ms <= 250, qPrintable(QStringLiteral("%1 took %2 ms").arg(c.pattern).arg(ms)));
 #endif
+        }
+    }
+    // A window with no line start near it still starts near the caret: one
+    // 20 MB line, or lines ended by \r alone. Measured in SearchEngine: on a
+    // single 20 MB line the editor's own position conversions and Scintilla
+    // layout cost about a second per selection, with or without a search.
+    void regexFindPreviousIsFastWithoutLineFeeds()
+    {
+        const QString words = QStringLiteral("lorem ipsum dolor sit amet consectetur adipiscing elit sed do 12345");
+        SearchEngine::Options backward;
+        backward.mode = SearchEngine::Regex;
+        backward.searchBackward = true;
+        SearchEngine engine;
+        for (const QString &ending : {QStringLiteral(" "), QStringLiteral("\r")}) {
+            QString big;
+            big.reserve(20100000);
+            while (big.size() < 20000000)
+                big += words + ending;
+            const int end = int(big.size());
+            for (const QString &pattern : {QStringLiteral("ipsum"), QStringLiteral(".")}) {
+                QElapsedTimer timer;
+                timer.start();
+                const SearchEngine::Match match = engine.findMatch(big, end, pattern, backward);
+                const qint64 ms = timer.elapsed();
+                // . matches the trailing space but not a \r
+                const int last = ending == "\r" ? end - 2 : end - 1;
+                const int start = pattern == "." ? last : end - int(words.size()) + 5;
+                QCOMPARE(match.start, start);
+                qInfo("Find Previous %s, line end %s: %lld ms", qPrintable(pattern),
+                      ending == "\r" ? "CR" : "none", ms);
+#ifdef PRIMEEDIT_TIMING_ASSERTS
+                QVERIFY2(ms <= 50, qPrintable(QStringLiteral("%1 took %2 ms").arg(pattern).arg(ms)));
+#endif
+            }
         }
     }
     // The last match that ends at or before the caret: [0,2) for "aa" in
