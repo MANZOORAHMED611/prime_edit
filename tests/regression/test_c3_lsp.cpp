@@ -171,6 +171,28 @@ void TestC3Lsp::deafServerIsDisconnectedPastTheCap()
     QVERIFY(!h.client->isInitialized());
 }
 
+// The cap was checked right after each write, when the whole new message is
+// still pending, so a burst over the cap (reopening several large documents
+// on a restarted server) dropped a server that was reading fine. Only a
+// server that has taken nothing for a while is taken to have stopped.
+void TestC3Lsp::readingServerSurvivesABurstOverTheCap()
+{
+    struct LimitGuard {
+        ~LimitGuard() { LSPClient::setPendingWriteLimitForTest(0); }
+    } guard;
+    LSPClient::setPendingWriteLimitForTest(1024 * 1024);
+    Harness h;
+    QVERIFY(h.start(QStringLiteral("none")));
+    QSignalSpy dropped(h.client.get(), &LSPClient::disconnected);
+    const QString text(3 * 1024 * 1024, QLatin1Char('x'));
+    h.client->didOpen(QStringLiteral("file:///burst.cpp"), QStringLiteral("cpp"), text);
+    QSignalSpy hover(h.client.get(), &LSPClient::hoverResult);
+    h.client->hover(QStringLiteral("file:///burst.cpp"), 0, 0);
+    QVERIFY2(hover.wait(5000), "the server's reply never came");
+    QCOMPARE(dropped.count(), 0);
+    QVERIFY(h.client->isRunning());
+}
+
 // Bug 6: startServer replaced a stopped client in m_clients without freeing
 // it, so every restart of a crashed server leaked a client.
 void TestC3Lsp::restartingAStoppedServerFreesTheOldClient()

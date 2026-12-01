@@ -46,6 +46,7 @@ private slots:
     void serverRequestsAreAnsweredNotTakenAsReplies();
     void writesNeverBlockOnADeafServer();
     void deafServerIsDisconnectedPastTheCap();
+    void readingServerSurvivesABurstOverTheCap();
     void restartingAStoppedServerFreesTheOldClient();
     // test_c3_lsp_window.cpp
     void renameAppliesWorkspaceEdit_data();
