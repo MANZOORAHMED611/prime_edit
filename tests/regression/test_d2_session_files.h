@@ -125,4 +125,5 @@ private slots:
     void reloadAfterConversionDetectsAgain();
     void macroPlaybackStopsWhenTargetIsDestroyed();
     void macroPlaybackSurvivesItsTabClosing();
+    void markdownImageOnFifoDoesNotBlock();
 };

@@ -2,9 +2,20 @@
 #include "test_d2_session_files.h"
 
 #include "core/macrorecorder.h"
+#include "ui/markdownpreview.h"
 
+#include <QElapsedTimer>
 #include <QPointer>
 #include <QSignalSpy>
+#include <QTextDocument>
+
+#include <atomic>
+#include <chrono>
+#include <thread>
+
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 using namespace d2;
 
@@ -121,4 +132,72 @@ void TestD2SessionFiles::macroPlaybackSurvivesItsTabClosing()
     QVERIFY(QMetaObject::invokeMethod(&window, "playbackMacro"));
     QVERIFY(!MacroRecorder::instance().isPlayingBack());
     QTRY_VERIFY(editor.isNull());
+}
+
+namespace {
+
+// loadResource is protected; the probe calls it the way the document does.
+class PreviewProbe : public MarkdownPreview
+{
+public:
+    using MarkdownPreview::loadResource;
+};
+
+// Opens the FIFO for writing once the deadline passes, which releases a
+// reader blocked in open(2). Without a blocked reader the open fails (ENXIO)
+// and it keeps trying until stop, so it never blocks itself.
+class FifoReleaser
+{
+public:
+    FifoReleaser(const QString &path, int afterMs)
+        : m_thread([this, path, afterMs]() { run(QFile::encodeName(path), afterMs); }) {}
+    ~FifoReleaser()
+    {
+        m_stop = true;
+        m_thread.join();
+    }
+
+private:
+    void run(const QByteArray &path, int afterMs)
+    {
+        QElapsedTimer clock;
+        clock.start();
+        while (!m_stop) {
+            if (clock.elapsed() >= afterMs) {
+                const int fd = ::open(path.constData(), O_WRONLY | O_NONBLOCK);
+                if (fd >= 0) {
+                    ::close(fd);
+                    return;
+                }
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+    }
+
+    std::atomic<bool> m_stop{false};
+    std::thread m_thread;
+};
+
+} // namespace
+
+// Item 7: a Markdown image pointing at a FIFO froze the UI: the format probe
+// (QImageReader::imageFormat) opened it, and open(2) on a FIFO blocks until a
+// writer appears. Only regular files are read now.
+void TestD2SessionFiles::markdownImageOnFifoDoesNotBlock()
+{
+    regression::TempDir dir;
+    const QString fifo = dir.filePath("pipe.png");
+    QCOMPARE(::mkfifo(QFile::encodeName(fifo).constData(), 0600), 0);
+    PreviewProbe preview;
+    QElapsedTimer clock;
+    clock.start();
+    QVariant image;
+    {
+        FifoReleaser releaser(fifo, 1500);
+        preview.render(QStringLiteral("text\n"), dir.path());
+        image = preview.loadResource(QTextDocument::ImageResource, QUrl(QStringLiteral("pipe.png")));
+    }
+    const qint64 blockedMs = clock.elapsed();
+    QVERIFY2(blockedMs < 1000, qPrintable(QStringLiteral("blocked for %1 ms").arg(blockedMs)));
+    QVERIFY(image.isNull());
 }
