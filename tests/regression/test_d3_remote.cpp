@@ -187,3 +187,22 @@ void TestD3LspRemote::uploadOfNewFileGetsDefaultMode()
     ::umask(mask);
     QCOMPARE(statOf(target).st_mode & 07777, mode_t(0666 & ~mask));
 }
+
+// Item 5: a writable file in a directory the user cannot write to (no temp
+// file beside it) still uploads: the temp file goes to the remote $TMPDIR.
+void TestD3LspRemote::uploadIntoReadOnlyDirectoryUsesTmpdir()
+{
+    const QString dir = remoteRoot() + QStringLiteral("/locked");
+    const QString target = dir + QStringLiteral("/file.txt");
+    QVERIFY(QDir().mkpath(dir));
+    QVERIFY(regression::writeBytes(target, "old\n"));
+    QVERIFY(::chmod(QFile::encodeName(dir).constData(), 0500) == 0);
+    QVERIFY(regression::writeBytes(localFile(), "new content\n"));
+    QString error;
+    const bool uploaded = upload(target, &error);
+    ::chmod(QFile::encodeName(dir).constData(), 0700);
+    QVERIFY2(uploaded, qPrintable(error));
+    QCOMPARE(regression::readBytes(target), QByteArray("new content\n"));
+    QCOMPARE(QDir(dir).entryList(QDir::Files | QDir::Hidden), QStringList{QStringLiteral("file.txt")});
+    QVERIFY(QDir(QDir::tempPath()).entryList({QStringLiteral("prime-edit-upload.*")}, QDir::Files).isEmpty());
+}

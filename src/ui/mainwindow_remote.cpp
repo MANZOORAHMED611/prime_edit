@@ -76,7 +76,7 @@ void MainWindow::onRemoteFileSelected(
 
 // Uploads run after the local save, one at a time per file: a save while an
 // upload runs is queued and uploaded when that one ends, so an older, slower
-// `cat >` can never finish last. Until the last upload has succeeded the
+// upload can never finish last. Until the last upload has succeeded the
 // document reads modified; a failure keeps it so and opens an error with Retry.
 void MainWindow::uploadRemoteFile(const QString &localPath)
 {

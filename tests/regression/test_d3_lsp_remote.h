@@ -55,6 +55,7 @@ private slots:
     void droppedUploadLeavesRemoteFileIntact();
     void uploadKeepsModeInodeAndLinks();
     void uploadOfNewFileGetsDefaultMode();
+    void uploadIntoReadOnlyDirectoryUsesTmpdir();
     // test_d3_instance.cpp
     void longSocketPathFallsBackToShortPrivateDir();
     void unansweredForwardSaysFilesMayStillOpen();
