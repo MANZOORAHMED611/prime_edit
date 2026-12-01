@@ -1,3 +1,44 @@
+# PrimeEdit 1.1.4 — Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+Tabs, remote editing, language servers and privacy fixes from the 1.1.1 QA pass. Sessions, unsaved drafts, settings and macros carry over unchanged.
+
+## Tabs and interface
+- **Untitled tabs keep their number.** An edited "Untitled 2" no longer turns into "Untitled" in the tab, title bar, close prompt or Window menu. New tabs take the lowest free number, as Notepad++ does.
+- **Cancel stops Close Others, Close to the Left, Close to the Right and Close All.** Before, a Cancel only skipped one tab and the rest still closed.
+- **Markdown preview and outline follow the second pane** and the pane that has focus.
+- **Opening a file replaces the empty "Untitled 1" tab** when it is the only tab and has never been touched, also for File > Open and files sent from a second launch.
+- **The Column Editor pads short lines** with spaces when the column lies past the end of a line, instead of inserting at the line end.
+
+## Remote editing (SSH)
+- **Opening and saving remote files works.** Transfers no longer fail with "filename does not match request" or "No such file"; names with spaces, quotes, `$` or other special characters are kept exactly.
+- **A failed upload leaves the document marked unsaved** and shows an "Upload Failed" box with **Retry Upload**. "Uploaded to …" appears only after the upload succeeds.
+- **Local copies of remote files are private** (a random folder only you can read) and are deleted when their tab closes. A copy whose upload is pending or failed is kept.
+- **Quitting with an upload in progress** waits up to 15 seconds, then offers Retry, Keep a copy, or Cancel. Kept copies go to `~/.local/share/PrimeEdit/PrimeEdit/unsynced-remote-copies/` with a note of where each belongs. Copies left behind by a crash are moved there on the next start.
+- **Directory listings show names exactly,** including names with spaces or unusual characters.
+- **The host and user name are checked** before anything is passed to ssh.
+
+## Language servers
+- **Requests from the server are answered** instead of being mistaken for replies, which lost the real reply (for example a hover).
+- **Rename Symbol works.** It edits every affected file, as one undo step per file. Files that were not open are opened and left unsaved for you to review. Nothing is changed if any file is read-only, has been edited since the rename started, or the rename would create or delete files.
+- **The server is told when a file is saved or closed,** and Save As moves the file to its new name on the server.
+- **A server that stops reading can no longer freeze PrimeEdit;** after 5 seconds without progress it is disconnected.
+- File paths with spaces or non-ASCII characters are sent correctly, a memory leak is fixed, and restarting a server reconnects the open files.
+
+## Privacy and limits
+- **Unsaved drafts, recovery copies, session files, settings and the Evaluate Selection endpoint file (which holds its API key) are readable only by you.** Their folders are made private at startup.
+- **Evaluate Selection** sends the API key only over https (plain http is allowed to localhost for local models), asks once before sending text to a new endpoint, and times out after 60 seconds (5 minutes for localhost).
+- **Out-of-range settings are corrected:** auto-save interval 5 s–1 h, font size 6–72, tab width 1–16. An auto-save interval of 0 no longer keeps a CPU core busy.
+- **Disabled plugins no longer run any code,** plugins load once, and plugin folders that others can write to are skipped.
+
+## Known limits
+- Ctrl+V on a column selection pastes the whole clipboard into every row; use Edit > Column Editor instead.
+- Changing the language from the Language menu leaves the file on the old language's server until it is reopened.
+- Remote editing needs a POSIX shell (sh, bash, zsh) on the server.
+
+---
+
 # PrimeEdit 1.1.3 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
