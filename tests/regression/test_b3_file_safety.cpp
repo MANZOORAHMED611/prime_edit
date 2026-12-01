@@ -142,6 +142,33 @@ private slots:
         QCOMPARE(readXattr(path, "system.posix_acl_access"), before);
     }
 
+    // Bug 1 (gate M1): a file without an access ACL gets none from the
+    // folder's default ACL on save, which would widen access.
+    void saveAddsNoInheritedAcl()
+    {
+        const passwd *nobody = ::getpwnam("nobody");
+        if (!nobody)
+            QSKIP("no 'nobody' user to grant an ACL entry to");
+        regression::TempDir dir;
+        const QByteArray acl = aclGrantingRead(nobody->pw_uid);
+        if (::setxattr(nativePath(dir.path()).constData(), "system.posix_acl_default", acl.constData(),
+                       size_t(acl.size()), 0) != 0) {
+            QSKIP(qPrintable(QStringLiteral("filesystem rejects default ACLs: %1").arg(qt_error_string(errno))));
+        }
+        const QString path = dir.filePath(QStringLiteral("plain.txt"));
+        QVERIFY(regression::writeBytes(path, "text\n"));
+        ::removexattr(nativePath(path).constData(), "system.posix_acl_access");  // setfacl -b
+        QVERIFY(::chmod(nativePath(path).constData(), 0640) == 0);
+        QVERIFY(readXattr(path, "system.posix_acl_access").isEmpty());
+        Document doc;
+        QVERIFY(editAndSave(doc, path));
+        QVERIFY2(readXattr(path, "system.posix_acl_access").isEmpty(),
+                 "the save gave the file the folder's default ACL");
+        struct stat st {};
+        QVERIFY(::stat(nativePath(path).constData(), &st) == 0);
+        QCOMPARE(st.st_mode & 07777, mode_t(0640));
+    }
+
     // Bug 1: a user.* extended attribute survives a save, also through a symlink.
     void saveKeepsUserXattr()
     {
