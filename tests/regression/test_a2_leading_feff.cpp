@@ -9,11 +9,13 @@
 
 #include "core/codectransforms.h"
 #include "core/document.h"
+#include "core/encoding.h"
 #include "core/lspchangetracker.h"
 #include "core/textbuffer.h"
 #include "core/textcodec.h"
 #include "ui/editor.h"
 
+#include <QClipboard>
 #include <QRandomGenerator>
 
 namespace {
@@ -84,8 +86,12 @@ private slots:
     void documentTextKeepsLeadingFeff();
     void editorTextPathsKeepLeadingFeff();
     void recoveryFileKeepsLeadingFeff();
+    void copyKeepsLeadingFeff_data();
+    void copyKeepsLeadingFeff();
+    void cutPasteKeepsLeadingFeff();
     void lspInsertKeepsLeadingFeff();
     void decodedTransformKeepsLeadingFeff();
+    void legacyDecodeStripsOnlyTheFileBom();
     void loadSaveDifferentialFuzz();
 };
 
@@ -168,6 +174,45 @@ void TestA2LeadingFeff::editorTextPathsKeepLeadingFeff()
              bytes("\xFF\xFE" "A\0\n\0b\0", 8));
 }
 
+// Scintilla's Qt layer (ScintillaQt.cpp StringFromSelectedText, used by copy,
+// cut and drag) decoded the selection with fromUtf8 (patch 0005).
+void TestA2LeadingFeff::copyKeepsLeadingFeff_data()
+{
+    QTest::addColumn<QString>("text");
+    QTest::addColumn<int>("start");
+    QTest::addColumn<QByteArray>("clipboardUtf8");
+    QTest::newRow("file start") << QString(kFeff) + QStringLiteral("AB") << 0 << QByteArray("\xEF\xBB\xBF" "A");
+    QTest::newRow("mid file") << QStringLiteral("x\n") + kFeff + QStringLiteral("AB") << 2
+                              << QByteArray("\xEF\xBB\xBF" "A");
+}
+
+void TestA2LeadingFeff::copyKeepsLeadingFeff()
+{
+    QFETCH(QString, text);
+    QFETCH(int, start);
+    QFETCH(QByteArray, clipboardUtf8);
+    Document doc;
+    doc.setText(text);
+    Editor editor(&doc);
+    QApplication::clipboard()->clear();
+    editor.select(start, start + 2);
+    editor.copy();
+    QCOMPARE(QApplication::clipboard()->text().toUtf8().toHex(), clipboardUtf8.toHex());
+}
+
+void TestA2LeadingFeff::cutPasteKeepsLeadingFeff()
+{
+    Document doc;
+    doc.setText(QString(kFeff) + QStringLiteral("AB"));
+    Editor editor(&doc);
+    editor.select(0, 2);
+    editor.cut();
+    QCOMPARE(editor.rawText(), QStringLiteral("B"));
+    editor.setCursorPosition(0);
+    editor.paste();
+    QCOMPARE(editor.rawText().toUtf8().toHex(), QByteArray("\xEF\xBB\xBF" "AB").toHex());
+}
+
 void TestA2LeadingFeff::recoveryFileKeepsLeadingFeff()
 {
     regression::TempDir dir;
@@ -202,6 +247,15 @@ void TestA2LeadingFeff::decodedTransformKeepsLeadingFeff()
     QCOMPARE(CodecTransforms::base64Decode(QStringLiteral("77u/QQ==")).value_or(QString()), expected);
     QCOMPARE(CodecTransforms::urlDecode(QStringLiteral("%EF%BB%BFA")).value_or(QString()), expected);
     QCOMPARE(CodecTransforms::hexToAscii(QStringLiteral("EFBBBF41")).value_or(QString()), expected);
+}
+
+// The legacy Encoding::decode strips the file BOM itself; the U+FEFF after it
+// is text and must not be stripped a second time.
+void TestA2LeadingFeff::legacyDecodeStripsOnlyTheFileBom()
+{
+    const QByteArray twoBoms("\xEF\xBB\xBF\xEF\xBB\xBF" "A", 7);
+    QCOMPARE(Encoding::decode(twoBoms, QStringLiteral("UTF-8-BOM")), QString(kFeff) + QStringLiteral("A"));
+    QCOMPARE(Encoding::decode(QByteArray("\xEF\xBB\xBF" "A", 4), QStringLiteral("UTF-8")), QStringLiteral("A"));
 }
 
 // Port of the QA load/save differential fuzzer: random text (often starting
