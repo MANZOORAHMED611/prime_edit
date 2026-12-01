@@ -282,6 +282,46 @@ private slots:
         emit dialog->findNext();
         QCOMPARE(editor->selectionRange(), Range(13, 13));
     }
+
+    // ---- bug 4: $N, ${N} and $0 in a regex replacement ---------------------
+    void regexReplaceAllExpandsDollarGroups()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        const struct {
+            QString text, find, with, expected;
+        } cases[] = {
+            {"key=value", "(\\w+)=(\\w+)", "$2=$1", "value=key"},
+            {"key=value", "(\\w+)=(\\w+)", "\\2=\\1", "value=key"},
+            {"ab cd", "\\w+", "<$0>", "<ab> <cd>"},
+            {"ab", "(a)(b)", "${2}0${1}", "b0a"},
+            {"ab", "(a)b", "$$1 \\$ $&", "$1 $ ab"},
+            {"ab", "(a)(b)", "\\1\\n\\2\\t", "a\nb\t"},
+        };
+        for (const auto &c : cases) {
+            setEditorText(editor, c.text);
+            dialog->setSearchText(c.find);
+            dialog->setReplaceText(c.with);
+            emit dialog->replaceAll();
+            QVERIFY2(editor->toPlainText() == c.expected, qPrintable(c.with + " -> " + editor->toPlainText()));
+        }
+    }
+    // Outside regex mode a replacement is literal text.
+    void normalReplaceAllIsLiteral()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("a-a"));
+        SearchDialog *dialog = searchDialog(mw);
+        dialog->setSearchText(QStringLiteral("a"));
+        dialog->setReplaceText(QStringLiteral("\\1$1"));
+        emit dialog->replaceAll();
+        QCOMPARE(editor->toPlainText(), QStringLiteral("\\1$1-\\1$1"));
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindReplace)
