@@ -44,6 +44,61 @@ private slots:
         emit dialog->replaceAll();
         QCOMPARE(editor->rawText(), QStringLiteral("aX\r\nbX\r\ncX"));
     }
+
+    // ---- M2: an empty match at the end of the document wraps --------------
+    void regexEmptyMatchAtEndWraps()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        const struct {
+            QString text, pattern;
+            int caret;
+            QList<Range> expected;
+        } cases[] = {
+            {"a\r\nb\r\nc", "$", 0, {{1, 1}, {4, 4}, {7, 7}, {1, 1}}},
+            {"a\nb", "$", 0, {{1, 1}, {3, 3}, {1, 1}}},
+            {"ab cd", "\\b", 4, {{5, 5}, {0, 0}, {2, 2}}},
+            {"abc", "x*", 2, {{3, 3}, {0, 0}, {1, 1}}},
+        };
+        for (const auto &c : cases) {
+            setEditorText(editor, c.text);
+            moveTo(editor, c.caret);
+            dialog->setSearchText(c.pattern);
+            QList<Range> found;
+            for (int i = 0; i < c.expected.size(); ++i) {
+                emit dialog->findNext();
+                found << editor->selectionRange();
+            }
+            QString got;
+            for (const Range &r : found)
+                got += QStringLiteral("[%1,%2) ").arg(r.first).arg(r.second);
+            QString shown = c.text;
+            shown.replace('\r', QStringLiteral("\\r")).replace('\n', QStringLiteral("\\n"));
+            QVERIFY2(found == c.expected, qPrintable(c.pattern + " in \"" + shown + "\": got " + got));
+        }
+    }
+    // Without wrap, the end of the document is the end: nothing more is found.
+    void regexEmptyMatchAtEndWithoutWrapStops()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("a\nb"));
+        moveTo(editor, 2);
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        QVERIFY(setOption(dialog, QStringLiteral("Wrap ar&ound"), false));
+        dialog->setSearchText(QStringLiteral("$"));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(3, 3));
+        mw.statusBar()->clearMessage();
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(3, 3));
+        QVERIFY(mw.statusBar()->currentMessage().contains(QStringLiteral("Can't find")));
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindGate)
