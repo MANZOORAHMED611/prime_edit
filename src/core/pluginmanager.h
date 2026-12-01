@@ -86,6 +86,8 @@ private:
     static void dropPlugin(QPluginLoader *loader);
     static PluginEntry describePlugin(const QJsonObject &meta, const QString &filePath);
     bool isKnownPluginFile(const QString &filePath) const;
+    static bool hasEnabledState(const QString &id);
+    static void rememberRuntimeName(const PluginEntry &entry);
     static bool isSafePluginDirectory(const QString &dir);
 
     QMap<QString, PluginEntry> m_plugins;

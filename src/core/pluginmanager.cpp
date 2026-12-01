@@ -13,6 +13,12 @@
 
 #include "utils/fileutils.h"
 
+namespace {
+// Additive QSettings key: the runtime name() a plugin without a metadata
+// "name" last loaded with, keyed by its file-derived id.
+const QString kRuntimeNamePrefix = QStringLiteral("Plugins/RuntimeName/");
+} // namespace
+
 PluginManager::PluginManager()
 {
     // Default plugin directories (most-specific first)
@@ -91,7 +97,10 @@ void PluginManager::loadPlugin(const QString &filePath)
         delete loader;
         return;
     }
-    const PluginEntry described = describePlugin(meta, filePath);
+    PluginEntry described = describePlugin(meta, filePath);
+    // Listed under the runtime name it last loaded with, so the Plugins
+    // dialog shows one name whether or not the plugin is enabled.
+    described.name = QSettings().value(kRuntimeNamePrefix + described.id, described.id).toString();
     if (!isPluginEnabled(described.id)) {
         delete loader;
         if (!m_plugins.contains(described.name)) {
@@ -107,9 +116,11 @@ void PluginManager::loadPlugin(const QString &filePath)
     entry.loader = loader;
     entry.interface = iface;
     entry.name = iface->name();
-    if (!isPluginEnabled(entry.name)) {
-        // Disabled under its runtime name by an older version: record the
-        // file's id too, so the next start runs none of its code.
+    rememberRuntimeName(entry);
+    if (!hasEnabledState(entry.id) && !isPluginEnabled(entry.name)) {
+        // Disabled under its runtime name by an older version, which wrote no
+        // id key: record the id too, so the next start runs none of its code.
+        // Once an id key exists it alone decides (gate round 1, M1).
         setPluginEnabled(entry.id, false);
         dropPlugin(loader);
         entry.loader = nullptr;
@@ -196,6 +207,23 @@ PluginManager::PluginEntry PluginManager::describePlugin(const QJsonObject &meta
     entry.author = data.value(QStringLiteral("author")).toString();
     entry.description = data.value(QStringLiteral("description")).toString();
     return entry;
+}
+
+bool PluginManager::hasEnabledState(const QString &id)
+{
+    return QSettings().contains("Plugins/Enabled/" + id);
+}
+
+// Stored only when the runtime name differs from the id (no metadata name).
+void PluginManager::rememberRuntimeName(const PluginEntry &entry)
+{
+    if (entry.name == entry.id) {
+        return;
+    }
+    QSettings settings;
+    if (settings.value(kRuntimeNamePrefix + entry.id).toString() != entry.name) {
+        settings.setValue(kRuntimeNamePrefix + entry.id, entry.name);
+    }
 }
 
 bool PluginManager::isKnownPluginFile(const QString &filePath) const
