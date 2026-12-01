@@ -60,11 +60,17 @@ QRegularExpression SearchEngine::buildRegex(
     }
 
     if (opts.wholeWord) {
-        regexPattern = "\\b" + regexPattern + "\\b";
+        regexPattern = "\\b(?:" + regexPattern + ")\\b";
     }
 
+    // Notepad++: ^ and $ match at every line, and a line ends at \r\n, \r
+    // or \n (PCRE2's ANYCRLF newline convention, which must lead the pattern).
     QRegularExpression::PatternOptions regexOpts =
         QRegularExpression::NoPatternOption;
+    if (opts.mode == Regex) {
+        regexPattern.prepend(QStringLiteral("(*ANYCRLF)"));
+        regexOpts |= QRegularExpression::MultilineOption;
+    }
     if (!opts.caseSensitive) {
         regexOpts |= QRegularExpression::CaseInsensitiveOption;
     }

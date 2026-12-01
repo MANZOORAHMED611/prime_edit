@@ -255,6 +255,15 @@ private slots:
                  QStringLiteral("aZ\r\naZ\r\n"));
         QCOMPARE(engine.matchCount(QStringLiteral("a\r\nb\r\n"), QStringLiteral("^.$"), regex), 2);
     }
+    // Whole word wraps the whole pattern: "cat|dog" does not match "catalog".
+    void regexWholeWordCoversEveryAlternative()
+    {
+        SearchEngine::Options regex;
+        regex.mode = SearchEngine::Regex;
+        regex.wholeWord = true;
+        SearchEngine engine;
+        QCOMPARE(engine.matchCount(QStringLiteral("catalog dog cat"), QStringLiteral("cat|dog"), regex), 2);
+    }
     void regexFindNextAtLineStart()
     {
         MainWindow mw;
