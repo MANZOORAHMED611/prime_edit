@@ -7,7 +7,9 @@
 #include <QSaveFile>
 #include <QStandardPaths>
 
+#include <cerrno>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 namespace FileUtils {
@@ -147,8 +149,15 @@ bool writeFileAtomic(const QString &path, const QByteArray &bytes)
     // Unbuffered and synced here, as in Document::writeAtomic: a buffered
     // QSaveFile commits a temp file truncated by a failed write(2), and Qt's
     // commit() ignores a failed fdatasync (spec P1.12).
+    // QSaveFile gives its temp file the replaced file's mode, or 0666 & ~umask;
+    // narrowed here before any byte is written, so the content is never
+    // readable by others, and the rename keeps 0600.
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) {
+        return false;
+    }
+    if (::fchmod(file.handle(), S_IRUSR | S_IWUSR) != 0) {
+        file.cancelWriting();
         return false;
     }
     if (file.write(bytes) != bytes.size() || ::fdatasync(file.handle()) != 0) {
@@ -156,6 +165,49 @@ bool writeFileAtomic(const QString &path, const QByteArray &bytes)
         return false;
     }
     return file.commit();
+}
+
+namespace {
+
+// Clears the group and other bits of `path` when we own it.
+void clearGroupOtherBits(const QByteArray &path)
+{
+    struct stat st;
+    if (::stat(path.constData(), &st) == 0 && st.st_uid == ::getuid()
+        && (st.st_mode & (S_IRWXG | S_IRWXO)) != 0) {
+        ::chmod(path.constData(), st.st_mode & 07700);
+    }
+}
+
+} // namespace
+
+bool ensurePrivateDir(const QString &path)
+{
+    const QString target = QDir::cleanPath(QDir(path).absolutePath());
+    QStringList missing;
+    for (QString dir = target; !QFileInfo::exists(dir);) {
+        missing.prepend(dir);
+        const QString parent = QFileInfo(dir).absolutePath();
+        if (parent == dir) {
+            break;
+        }
+        dir = parent;
+    }
+    for (const QString &dir : missing) {
+        if (::mkdir(QFile::encodeName(dir).constData(), S_IRWXU) != 0 && errno != EEXIST) {
+            return false;
+        }
+    }
+    if (!QFileInfo(target).isDir()) {
+        return false;
+    }
+    clearGroupOtherBits(QFile::encodeName(target));
+    return true;
+}
+
+void tightenPrivateFile(const QString &path)
+{
+    clearGroupOtherBits(QFile::encodeName(path));
 }
 
 QString preserveCorruptCopy(const QString &path)

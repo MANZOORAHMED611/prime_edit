@@ -113,6 +113,7 @@ private:
     QJsonObject m_heldState;
 
     void holdCorruptFile(const QString &filePath);
+    void loadEditorSettings(const QJsonObject &editor);
     QJsonObject toJson() const;
 };
 

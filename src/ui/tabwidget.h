@@ -59,12 +59,12 @@ public:
 
 signals:
     void newTabRequested();
-
-private slots:
-    void onCloseOthersRequested(int index);
-    void onCloseToRightRequested(int index);
-    void onCloseToLeftRequested(int index);
-    void onCloseAllRequested();
+    // The tab menu's bulk closes, forwarded whole so the window can stop at
+    // the first Cancel (one tabCloseRequested per tab could not).
+    void closeOthersRequested(int index);
+    void closeToRightRequested(int index);
+    void closeToLeftRequested(int index);
+    void closeAllRequested();
 
 private:
     TabBar *m_tabBar;

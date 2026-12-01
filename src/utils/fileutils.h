@@ -37,8 +37,16 @@ bool restoreBackup(const QString &backupPath, const QString &originalPath);
 
 // Persistence files (spec D10)
 // Writes through QSaveFile: the previous content survives any failed write or
-// data sync, and the call returns false.
+// data sync, and the call returns false. Every caller writes PrimeEdit's own
+// config or data, so the result is always mode 0600 (C4), whatever the umask
+// or the replaced file's mode.
 bool writeFileAtomic(const QString &path, const QByteArray &bytes);
+// Private storage (C4). Creates the missing directories of `path` with mode
+// 0700, then clears the group and other bits of `path` itself if it is ours.
+// A directory already stricter than 0700 is never widened.
+bool ensurePrivateDir(const QString &path);
+// Clears the group and other bits of an existing file we own. No-op otherwise.
+void tightenPrivateFile(const QString &path);
 // Copies an unparsable file to "<path>.corrupt-<yyyyMMdd-hhmmss>" and leaves
 // the original in place. Returns the copy's path, or empty if it failed.
 QString preserveCorruptCopy(const QString &path);

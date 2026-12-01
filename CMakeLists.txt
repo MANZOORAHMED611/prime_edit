@@ -54,6 +54,7 @@ set(CORE_SOURCES
     src/core/session.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
+    src/core/lspclient_documents.cpp
     src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
@@ -84,6 +85,7 @@ set(UI_SOURCES
     src/ui/mainwindow_extended.cpp
     src/ui/mainwindow_remote.cpp
     src/ui/mainwindow_views.cpp
+    src/ui/mainwindow_tabs.cpp
     src/ui/mainwindow_npp.cpp
     src/ui/mainwindow_npp_format.cpp
     src/ui/mainwindow_npp_tools.cpp
@@ -126,6 +128,7 @@ set(UI_SOURCES
     src/ui/macrodialog.cpp
     src/ui/documentmap.cpp
     src/ui/lspbridge.cpp
+    src/ui/lspbridge_rename.cpp
     src/ui/evalresultwidget.cpp
     src/ui/endpointconfigdialog.cpp
     src/ui/validationpanel.cpp

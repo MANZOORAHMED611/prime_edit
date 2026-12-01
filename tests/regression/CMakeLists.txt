@@ -54,6 +54,9 @@ set(REGRESSION_SUITES
     test_b1_find_replace
     test_b1_find_gate
     test_c2_remote
+    test_c1_tabs_ui
+    test_c3_lsp
+    test_c4_privacy
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -87,12 +90,19 @@ endforeach()
 if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=[^ ]*undefined")
     set_property(TEST test_b4_detection APPEND PROPERTY ENVIRONMENT
         "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
+    # C3: the LSP bridge's destroyed() handler once downcast a QObject that
+    # was already in ~QObject (UB only UBSan reports), so this suite halts too.
+    set_property(TEST test_c3_lsp APPEND PROPERTY ENVIRONMENT
+        "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
 endif()
 
 # test_s2_editor is split in two halves sharing one header (500-line limit).
 target_sources(test_s2_editor PRIVATE test_s2_editor.h test_s2_editor_rows.cpp)
 # test_s3_lsp is also its own fake LSP server (--fake-lsp), kept in a second file.
 target_sources(test_s3_lsp PRIVATE test_s3_lsp.h test_s3_lsp_server.cpp test_s3_lsp_project.cpp)
+# test_c3_lsp is its own fake LSP server (--fake-lsp-c3) and drives MainWindow too.
+target_sources(test_c3_lsp PRIVATE test_c3_lsp.h test_c3_lsp_project.h test_c3_lsp_server.cpp
+    test_c3_lsp_window.cpp test_c3_lsp_gate.cpp)
 # test_s4_views is split in two halves sharing one header (SB5).
 target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
 # test_ui_sweep is split in two halves sharing one header (500-line limit).
@@ -135,6 +145,17 @@ target_link_libraries(p111_direct_write_driver PRIVATE prime-edit-core)
 # The two A1 git suites share their armed-repository fixture.
 target_sources(test_a1_git_gutter PRIVATE test_a1_git.h)
 target_sources(test_a1_git_vectors PRIVATE test_a1_git.h)
+# C4: a test-only plugin that records when its code runs (test_c4_privacy).
+add_library(c4_probe_plugin MODULE c4_probe_plugin/c4_probe_plugin.cpp)
+target_include_directories(c4_probe_plugin PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(c4_probe_plugin PRIVATE Qt${QT_VERSION_MAJOR}::Core)
+add_library(c4_trap_plugin MODULE c4_probe_plugin/c4_trap_plugin.cpp)
+target_include_directories(c4_trap_plugin PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(c4_trap_plugin PRIVATE Qt${QT_VERSION_MAJOR}::Core)
+add_dependencies(test_c4_privacy c4_probe_plugin c4_trap_plugin)
+target_compile_definitions(test_c4_privacy PRIVATE
+    C4_PROBE_PLUGIN="$<TARGET_FILE:c4_probe_plugin>"
+    C4_TRAP_PLUGIN="$<TARGET_FILE:c4_trap_plugin>")
 # The two B1 find suites share their MainWindow / SearchDialog helpers.
 target_sources(test_b1_find_replace PRIVATE test_b1_find.h)
 target_sources(test_b1_find_gate PRIVATE test_b1_find.h)

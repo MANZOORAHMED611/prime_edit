@@ -73,7 +73,7 @@ void Editor::printPages(QPrinter *printer) const
 {
     if (!printer)
         return;
-    const PrintFrame frame = makeFrame(printer, font(), m_document ? m_document->fileName() : QString());
+    const PrintFrame frame = makeFrame(printer, font(), m_document ? m_document->displayName() : QString());
     QPainter painter;
     if (!painter.begin(printer))
         return;

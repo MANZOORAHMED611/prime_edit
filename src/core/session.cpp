@@ -13,7 +13,6 @@
 #include <QUuid>
 #include <QFileInfo>
 #include <QScopeGuard>
-#include <QTabWidget>
 
 Session &Session::instance()
 {
@@ -38,6 +37,7 @@ void Session::save(MainWindow *window)
         return;
     }
     // Only a successful write is remembered, so a failed one is retried.
+    FileUtils::ensurePrivateDir(QFileInfo(sessionFilePath()).absolutePath());
     if (FileUtils::writeFileAtomic(sessionFilePath(), QJsonDocument(json).toJson())) {
         m_lastWritten = json;
     }
@@ -142,7 +142,7 @@ QString Session::sessionFilePath() const
 QString Session::namedSessionPath(const QString &name) const
 {
     QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/sessions";
-    QDir().mkpath(path);
+    FileUtils::ensurePrivateDir(path);
     return path + "/" + name + ".json";
 }
 
@@ -260,20 +260,6 @@ Document::LineEnding lineEndingFromName(const QString &name)
     return Document::Unix;
 }
 
-// The title the tab shows, from whichever pane holds the editor.
-QString tabTitle(Editor *editor)
-{
-    for (QWidget *w = editor->parentWidget(); w; w = w->parentWidget()) {
-        if (auto *tabs = qobject_cast<QTabWidget *>(w)) {
-            const int index = tabs->indexOf(editor);
-            if (index >= 0) {
-                return tabs->tabText(index);
-            }
-        }
-    }
-    return editor->document()->displayName();
-}
-
 // The editor's own text, not the PieceTable, holds what the user typed:
 // the PieceTable is only synced on save. Reading it lost untitled drafts.
 bool needsCaching(Editor *editor)
@@ -306,7 +292,7 @@ void Session::recoverCacheDirectories()
     const QString fresh = base + ".new";
     const QString old = base + ".old";
     const QString legacy = base + "_tmp";
-    QDir().mkpath(QFileInfo(base).absolutePath());
+    FileUtils::ensurePrivateDir(QFileInfo(base).absolutePath());
 
     QDir(fresh).removeRecursively();  // incomplete write: the old set is whole
     if (QDir(old).exists()) {
@@ -337,7 +323,7 @@ void Session::recoverCacheDirectories()
 void Session::moveToCorruptDir(const QString &path) const
 {
     const QString dir = unsavedCacheDir() + ".corrupt";
-    QDir().mkpath(dir);
+    FileUtils::ensurePrivateDir(dir);
     QString target = dir + "/" + QFileInfo(path).fileName();
     if (QFile::exists(target)) {
         target += "." + QUuid::createUuid().toString(QUuid::Id128);
@@ -386,12 +372,14 @@ void Session::restoreDrafts(MainWindow *window)
 }
 
 // A new untitled tab for a draft whose file cannot take it. It keeps the path
-// as the "originalFilePath" property (Save As default, and re-cached).
-Editor *Session::untitledEditorFor(MainWindow *window, const QString &original,
+// as the "originalFilePath" property (Save As default, and re-cached). A draft
+// of an untitled document keeps its cached "Untitled N" while that is free.
+Editor *Session::untitledEditorFor(MainWindow *window, const QJsonObject &draft,
                                    const QString &notice)
 {
-    window->newFile();
-    Editor *editor = window->currentEditor();
+    const QString original = draft["originalFilePath"].toString();
+    Editor *editor = window->untitledTabForDraft(
+        original.isEmpty() ? draft["title"].toString() : QString());
     if (!editor || !editor->document()) {
         return nullptr;
     }
@@ -434,7 +422,7 @@ bool Session::placeDraft(MainWindow *window, const QJsonObject &draft, QSet<Edit
         }
     }
     if (!editor) {
-        editor = untitledEditorFor(window, original, notice);
+        editor = untitledEditorFor(window, draft, notice);
         if (!editor) {
             return false;
         }
@@ -463,7 +451,9 @@ QJsonObject Session::draftEntry(Editor *editor) const
     obj["text"] = editor->rawText();  // keeps U+00A0 and U+2028 (spec D11)
     obj["cursorPosition"] = editor->cursorPosition();
     obj["scrollPosition"] = editor->firstVisibleLine();  // 0-based
-    obj["title"] = tabTitle(editor);
+    // The document's own name ("Untitled 3", not the tab's "Untitled 3 *"):
+    // restore gives an untitled draft this name back.
+    obj["title"] = doc->displayName();
     obj["originalFilePath"] = doc->isUntitled()
         ? doc->property("originalFilePath").toString() : doc->filePath();
     obj["encoding"] = doc->encoding();
@@ -501,7 +491,9 @@ bool Session::replaceCacheSet(const QList<QJsonObject> &entries)
     const QString fresh = base + ".new";
     const QString old = base + ".old";
     QDir(fresh).removeRecursively();
-    if (!QDir().mkpath(fresh)) {
+    // The parent (sessions/) too, not only at startup: the set is renamed in it.
+    FileUtils::ensurePrivateDir(QFileInfo(base).absolutePath());
+    if (!FileUtils::ensurePrivateDir(fresh)) {
         return false;
     }
     QSet<QString> written;
@@ -533,5 +525,5 @@ void Session::clearUnsavedCache()
 {
     QDir dir(unsavedCacheDir());
     dir.removeRecursively();
-    dir.mkpath(".");
+    FileUtils::ensurePrivateDir(dir.path());
 }

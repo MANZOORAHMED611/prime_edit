@@ -11,6 +11,9 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
+#include <sys/stat.h>
+#include "utils/fileutils.h"
+
 namespace {
 // Lifts the buffer's read-only flag for one programmatic edit (spec 3.2):
 // read-only blocks user edits only, as it always has.
@@ -66,7 +69,7 @@ QString Document::fileName() const
 QString Document::displayName() const
 {
     if (m_filePath.isEmpty()) {
-        return tr("Untitled");
+        return m_untitledName.isEmpty() ? tr("Untitled") : m_untitledName;
     }
     return fileName();
 }
@@ -264,13 +267,22 @@ bool Document::loadRecovery()
 void Document::saveRecovery()
 {
     QString recoveryPath = recoveryFilePath();
-    QDir().mkpath(QFileInfo(recoveryPath).absolutePath());
+    FileUtils::ensurePrivateDir(QFileInfo(recoveryPath).absolutePath());
 
+    // The copy is as private as the strictest file it may hold (C4). It is
+    // opened without truncating and narrowed to 0600 first, so a failed
+    // fchmod leaves an existing copy whole; only then is it rewritten in place.
     QFile file(recoveryPath);
-    if (!file.open(QIODevice::WriteOnly)) {
+    if (!file.open(QIODevice::ReadWrite)) {
         return;
     }
-
+    if (::fchmod(file.handle(), S_IRUSR | S_IWUSR) != 0) {
+        qWarning("Recovery copy not updated: cannot make %s private", qPrintable(recoveryPath));
+        return;
+    }
+    if (!file.resize(0)) {
+        return;
+    }
     file.write(m_buffer->bufferPointer(), m_buffer->length());
     file.close();
 }

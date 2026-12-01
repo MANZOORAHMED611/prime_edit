@@ -1,19 +1,19 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFileInfo>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QIcon>
 #include <QMessageBox>
 #include <QPixmap>
 #include "ui/mainwindow.h"
-#include "ui/editor.h"
 #include "ui/recoverydialog.h"
 #include "ui/theme.h"
 #include "ui/tabwidget.h"
-#include "core/document.h"
 #include "utils/settings.h"
+#include "utils/fileutils.h"
 #include "core/session.h"
-#include "core/pluginmanager.h"
 #include "core/singleinstance.h"
 #include "core/commandline.h"
 
@@ -50,14 +50,25 @@ LaunchRequest parseArguments(QApplication &app)
     return CommandLine::request(parser);
 }
 
+// PrimeEdit's config and data hold drafts, recovery copies and an API key:
+// every directory is 0700 (C4), created so and tightened if an older version
+// left it wider. The organisation directory above each holds QSettings'
+// PrimeEdit.conf, which is tightened to 0600 here.
 void ensureDirectories()
 {
     const QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     const QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(configPath);
-    QDir().mkpath(dataPath);
-    QDir().mkpath(dataPath + "/recovery");
-    QDir().mkpath(dataPath + "/sessions");
+    for (const QString &app : {configPath, dataPath}) {
+        const QFileInfo info(app);
+        if (info.dir().dirName() == QCoreApplication::organizationName()) {
+            FileUtils::ensurePrivateDir(info.absolutePath());
+        }
+    }
+    FileUtils::ensurePrivateDir(configPath);
+    FileUtils::ensurePrivateDir(dataPath);
+    FileUtils::ensurePrivateDir(dataPath + "/recovery");
+    FileUtils::ensurePrivateDir(dataPath + "/sessions");
+    FileUtils::tightenPrivateFile(QSettings().fileName());
 }
 
 // Another instance holds the profile: hand it the files. On no answer, report
@@ -89,7 +100,8 @@ void openRequested(MainWindow &window, const QStringList &files, const OpenOptio
 }
 
 // Drafts on every launch; saved files only under the preference; then the
-// command line. The initial empty "Untitled" tab is closed as before.
+// command line. The first file or draft placed takes over the initial
+// untouched "Untitled 1" tab (MainWindow::openFile, untitledTabForDraft).
 void restoreAndOpen(MainWindow &window, const LaunchRequest &request)
 {
     Session::instance().restoreDrafts(&window);
@@ -97,13 +109,6 @@ void restoreAndOpen(MainWindow &window, const LaunchRequest &request)
         Session::instance().restoreFiles(&window);
     }
     openRequested(window, request.files, request.options);
-    if (window.tabWidget()->count() > 1) {
-        Editor *first = qobject_cast<Editor*>(window.tabWidget()->widget(0));
-        if (first && first->document() && first->document()->isUntitled()
-            && first->toPlainText().isEmpty()) {
-            window.closeFile(0);
-        }
-    }
 }
 
 } // namespace
@@ -134,9 +139,9 @@ int main(int argc, char *argv[])
     ThemeManager::instance().loadThemes();
     ThemeManager::instance().applyTheme(Settings::instance().theme());
 
+    // MainWindow loads the plugins once, after giving them its EditorAPI.
     MainWindow mainWindow;
     mainWindow.show();
-    PluginManager::instance().loadPlugins();
     restoreAndOpen(mainWindow, request);
     mainWindow.recoverRemoteLeftovers();  // after the restore: its notice stays visible
     // Only after restore: a modal dialog there runs a nested event loop, and a

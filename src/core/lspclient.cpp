@@ -3,6 +3,7 @@
 #include <QJsonArray>
 #include <QDebug>
 #include <QFileInfo>
+#include <QUrl>
 #include <QCoreApplication>
 
 namespace {
@@ -17,6 +18,8 @@ constexpr int kMaxLspHeaderBlock = 64 * 1024;
 // Bytes kept from unterminated junk: enough to hold the start of a header
 // that the next read completes.
 constexpr int kLspJunkTail = 256;
+// JSON-RPC 2.0 error code for a request whose method the client does not handle.
+constexpr int kMethodNotFound = -32601;
 
 // Content-Length of an LSP header block, or -1 when it is missing or not a
 // positive integer no larger than kMaxLspContentLength. Parsed as 64-bit so
@@ -61,6 +64,7 @@ void LSPClient::initialize(const QString &rootPath)
     m_process->setProcessChannelMode(QProcess::SeparateChannels);
 
     connect(m_process, &QProcess::readyReadStandardOutput, this, &LSPClient::onReadyRead);
+    connect(m_process, &QProcess::bytesWritten, this, [this] { m_lastWriteProgress.restart(); });
     connect(m_process, &QProcess::errorOccurred, this, &LSPClient::onProcessError);
     connect(m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
             this, &LSPClient::onProcessFinished);
@@ -76,7 +80,7 @@ void LSPClient::initialize(const QString &rootPath)
     QJsonObject params;
     params["processId"] = QCoreApplication::applicationPid();
     params["rootPath"] = m_rootPath;
-    params["rootUri"] = "file://" + m_rootPath;
+    params["rootUri"] = uriFromPath(m_rootPath);
 
     QJsonObject capabilities;
     QJsonObject textDocument;
@@ -100,6 +104,7 @@ void LSPClient::shutdown()
         m_process->waitForFinished(2000);
         if (m_process->state() == QProcess::Running) {
             m_process->kill();
+            m_process->waitForFinished(1000);  // reap it; SIGKILL is immediate
         }
     }
 
@@ -111,167 +116,15 @@ void LSPClient::shutdown()
     m_initialized = false;
 }
 
-void LSPClient::didOpen(const QString &uri, const QString &languageId, const QString &text)
+// The request id, or -1 when nothing was sent.
+int LSPClient::sendPositionRequest(const QString &method, const QString &uri, int line, int character,
+                                   QJsonObject params)
 {
-    if (!m_initialized) return;
-
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    textDocument["languageId"] = languageId;
-    textDocument["version"] = 1;
-    textDocument["text"] = text;
-    params["textDocument"] = textDocument;
-
-    // The first didChange then carries version 2.
-    m_documentVersions[uri] = 1;
-    sendNotification("textDocument/didOpen", params);
-}
-
-void LSPClient::didChange(const QString &uri, const QString &text)
-{
-    if (!m_initialized || m_syncKind == LspSyncKind::None) return;
-
-    LspContentChange whole;
-    whole.full = true;
-    whole.text = text;
-    sendNotification("textDocument/didChange",
-                     didChangeParams(uri, ++m_documentVersions[uri], {whole}));
-}
-
-void LSPClient::didChange(const QString &uri, const QVector<LspContentChange> &changes)
-{
-    if (!m_initialized || m_syncKind == LspSyncKind::None || changes.isEmpty()) return;
-
-    sendNotification("textDocument/didChange",
-                     didChangeParams(uri, ++m_documentVersions[uri], changes));
-}
-
-// LSP 3.17 DidChangeTextDocumentParams. A change with a range replaces that
-// range; one without replaces the whole text. Positions are UTF-16.
-QJsonObject LSPClient::didChangeParams(const QString &uri, int version,
-                                       const QVector<LspContentChange> &changes)
-{
-    QJsonArray contentChanges;
-    for (const LspContentChange &change : changes) {
-        QJsonObject event{{"text", change.text}};
-        if (!change.full) {
-            event["range"] = QJsonObject{
-                {"start", QJsonObject{{"line", change.startLine}, {"character", change.startChar}}},
-                {"end", QJsonObject{{"line", change.endLine}, {"character", change.endChar}}}};
-        }
-        contentChanges.append(event);
-    }
-    return QJsonObject{{"textDocument", QJsonObject{{"uri", uri}, {"version", version}}},
-                       {"contentChanges", contentChanges}};
-}
-
-// textDocumentSync is a TextDocumentSyncKind number or an options object
-// whose change member is one; anything else syncs nothing.
-LspSyncKind LSPClient::parseSyncKind(const QJsonObject &serverCapabilities)
-{
-    const QJsonValue sync = serverCapabilities["textDocumentSync"];
-    const int kind = sync.isObject() ? sync.toObject()["change"].toInt() : sync.toInt();
-    if (kind == 2) return LspSyncKind::Incremental;
-    if (kind == 1) return LspSyncKind::Full;
-    return LspSyncKind::None;
-}
-
-void LSPClient::didClose(const QString &uri)
-{
-    if (!m_initialized) return;
-
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    params["textDocument"] = textDocument;
-
-    m_documentVersions.remove(uri);
-    sendNotification("textDocument/didClose", params);
-}
-
-void LSPClient::didSave(const QString &uri)
-{
-    if (!m_initialized) return;
-
-    QJsonObject params;
-    QJsonObject textDocument;
-    textDocument["uri"] = uri;
-    params["textDocument"] = textDocument;
-
-    sendNotification("textDocument/didSave", params);
-}
-
-// A LargeFile document's buffer is a view, not the file (spec 3.8.1, 3.8.8).
-bool LSPClient::openDocument(Document *doc, const QString &uri, const QString &languageId)
-{
-    if (!m_initialized || !doc || uri.isEmpty() || doc->isPartialView()) return false;
-    if (m_openDocuments.count(doc)) return true;  // another view of an open document
-
-    didOpen(uri, languageId, doc->text());
-    OpenDocument &open = m_openDocuments[doc];
-    open.doc = doc;
-    open.uri = uri;
-    open.tracker = std::make_unique<LspChangeTracker>(doc->buffer());
-    connect(doc, &Document::bufferReplaced, this, [this, doc] { onBufferReplaced(doc); });
-    connect(doc, &QObject::destroyed, this, [this, doc] { forgetDocument(doc); });
-    return true;
-}
-
-const LspChangeTracker *LSPClient::trackerFor(const Document *doc) const
-{
-    const auto it = m_openDocuments.find(doc);
-    return it == m_openDocuments.end() ? nullptr : it->second.tracker.get();
-}
-
-// A load built a new buffer: send its whole text as one change with no range,
-// which incremental sync allows. A reload that made it a LargeFile closes it.
-void LSPClient::onBufferReplaced(Document *doc)
-{
-    const auto it = m_openDocuments.find(doc);
-    if (it == m_openDocuments.end()) return;
-    if (doc->isPartialView()) {
-        didClose(it->second.uri);
-        disconnect(doc, nullptr, this, nullptr);
-        m_openDocuments.erase(it);
-        return;
-    }
-    it->second.tracker->resetToFullText(doc->buffer(), doc->text());
-}
-
-// From QObject::destroyed: the Document part is gone, so only the key is used.
-void LSPClient::forgetDocument(const Document *doc)
-{
-    const auto it = m_openDocuments.find(doc);
-    if (it == m_openDocuments.end()) return;
-    didClose(it->second.uri);
-    m_openDocuments.erase(it);
-}
-
-void LSPClient::flushChanges()
-{
-    for (auto &entry : m_openDocuments)
-        flushDocument(entry.second);
-}
-
-void LSPClient::flushDocument(OpenDocument &open)
-{
-    if (!open.tracker->hasPending() || !open.doc) return;
-    const QVector<LspContentChange> changes = open.tracker->takePending();
-    if (m_syncKind == LspSyncKind::Incremental)
-        didChange(open.uri, changes);
-    else if (m_syncKind == LspSyncKind::Full)
-        didChange(open.uri, open.doc->text());
-}
-
-void LSPClient::sendPositionRequest(const QString &method, const QString &uri, int line, int character,
-                                    QJsonObject params)
-{
-    if (!m_initialized) return;
+    if (!m_initialized) return -1;
 
     params["textDocument"] = QJsonObject{{"uri", uri}};
     params["position"] = QJsonObject{{"line", line}, {"character", character}};
-    sendRequest(method, params);
+    return sendRequest(method, params);
 }
 
 void LSPClient::completion(const QString &uri, int line, int character)
@@ -298,8 +151,24 @@ void LSPClient::references(const QString &uri, int line, int character)
 void LSPClient::rename(const QString &uri, int line, int character,
                        const QString &newName)
 {
-    sendPositionRequest("textDocument/rename", uri, line, character,
-                        QJsonObject{{"newName", newName}});
+    const int id = sendPositionRequest("textDocument/rename", uri, line, character,
+                                       QJsonObject{{"newName", newName}});
+    if (id >= 0)
+        emit renameRequested(id);
+}
+
+// RFC 8089 file URIs, percent-encoded, as servers expect: "file://" + path
+// is not a URI once the path holds a space, '#', '%' or non-ASCII.
+QString LSPClient::uriFromPath(const QString &path)
+{
+    return QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+}
+
+// Empty for a URI that names no local file.
+QString LSPClient::pathFromUri(const QString &uri)
+{
+    const QUrl url(uri);
+    return url.isLocalFile() ? url.toLocalFile() : QString();
 }
 
 bool LSPClient::isRunning() const
@@ -307,7 +176,7 @@ bool LSPClient::isRunning() const
     return m_process && m_process->state() == QProcess::Running;
 }
 
-void LSPClient::sendRequest(const QString &method, const QJsonObject &params)
+int LSPClient::sendRequest(const QString &method, const QJsonObject &params)
 {
     // Every document request sees the server's text up to date (spec 3.8.1).
     if (method.startsWith(QLatin1String("textDocument/")))
@@ -322,6 +191,7 @@ void LSPClient::sendRequest(const QString &method, const QJsonObject &params)
     message["method"] = method;
     message["params"] = params;
     writeMessage(message);
+    return id;
 }
 
 void LSPClient::sendNotification(const QString &method, const QJsonObject &params)
@@ -340,10 +210,46 @@ void LSPClient::writeMessage(const QJsonObject &message)
     QString header = QString("Content-Length: %1\r\n\r\n").arg(content.size());
     QByteArray message_data = header.toUtf8() + content;
 
+    // Asynchronous: QProcess buffers what the pipe does not take yet and
+    // writes it from the event loop, so the GUI thread never waits on the
+    // server. A server that stops reading lets the buffer grow; past the cap,
+    // and with no progress for the stall time, it is dropped instead of
+    // letting the editor's memory grow without end. Nothing pending before
+    // this write means nothing was stalled, so the clock starts now.
     if (m_process && m_process->state() == QProcess::Running) {
+        if (m_process->bytesToWrite() == 0 || !m_lastWriteProgress.isValid())
+            m_lastWriteProgress.restart();
         m_process->write(message_data);
-        m_process->waitForBytesWritten();
+        if (m_process->bytesToWrite() > s_maxPendingWrite && m_lastWriteProgress.elapsed() >= s_writeStallMs)
+            dropUnresponsiveServer();
     }
+}
+
+qint64 LSPClient::s_maxPendingWrite = LSPClient::kMaxPendingWrite;
+int LSPClient::s_writeStallMs = LSPClient::kWriteStallMs;
+
+void LSPClient::setPendingWriteLimitForTest(qint64 bytes, int stallMs)
+{
+    s_maxPendingWrite = bytes > 0 ? bytes : kMaxPendingWrite;
+    s_writeStallMs = stallMs > 0 ? stallMs : kWriteStallMs;
+}
+
+// SIGKILL ends the process at once, so the wait only reaps it; it is bounded
+// in case the kernel is slow. The server's language features are gone until
+// the next file open starts it again.
+void LSPClient::dropUnresponsiveServer()
+{
+    const QString message =
+        tr("Language server %1 stopped reading its input and was disconnected. Its language "
+           "features are off until a file of its language is opened again, which restarts it.")
+            .arg(m_serverCommand);
+    qWarning().noquote() << "LSP:" << message << m_process->bytesToWrite() << "bytes unsent";
+    m_initialized = false;
+    m_pendingRequests.clear();
+    m_process->kill();
+    m_process->waitForFinished(1000);
+    emit disconnected(message);
+    emit errorOccurred(message);
 }
 
 void LSPClient::onReadyRead()
@@ -437,22 +343,51 @@ QJsonObject LSPClient::parseMessage(const QByteArray &data)
     return doc.object();
 }
 
+// JSON-RPC 2.0: a message with a method is a request when it has an id and a
+// notification when it has none; one with an id and no method is a response.
+// A server numbers its own requests, so a request's id can equal a pending
+// request of ours and must never be matched against m_pendingRequests.
 void LSPClient::processMessage(const QJsonObject &message)
 {
-    if (message.contains("id")) {
-        // This is a response
+    const bool hasId = message.contains("id");
+    if (message.contains("method")) {
+        const QString method = message["method"].toString();
+        if (hasId)
+            handleServerRequest(message["id"], method, message["params"]);
+        else
+            handleNotification(method, message["params"].toObject());
+    } else if (hasId) {
         handleResponse(message);
-    } else if (message.contains("method")) {
-        // This is a notification
-        QString method = message["method"].toString();
-        QJsonObject params = message["params"].toObject();
-        handleNotification(method, params);
     }
+}
+
+// Every server request gets exactly one reply. Settings are not configurable
+// yet, so workspace/configuration answers null for each item asked, which the
+// spec defines as "no setting"; a registration or progress token is accepted
+// (null result); anything else is MethodNotFound.
+void LSPClient::handleServerRequest(const QJsonValue &id, const QString &method, const QJsonValue &params)
+{
+    QJsonObject reply{{"jsonrpc", "2.0"}, {"id", id}};
+    if (method == QLatin1String("workspace/configuration")) {
+        QJsonArray nulls;
+        for (int i = 0; i < params.toObject()["items"].toArray().size(); ++i)
+            nulls.append(QJsonValue::Null);
+        reply["result"] = nulls;
+    } else if (method == QLatin1String("client/registerCapability")
+               || method == QLatin1String("client/unregisterCapability")
+               || method == QLatin1String("window/workDoneProgress/create")) {
+        reply["result"] = QJsonValue::Null;
+    } else {
+        reply["error"] = QJsonObject{{"code", kMethodNotFound},
+                                     {"message", QStringLiteral("Unhandled method %1").arg(method)}};
+    }
+    writeMessage(reply);
 }
 
 void LSPClient::handleInitializeResult(const QJsonObject &result)
 {
     m_syncKind = parseSyncKind(result["capabilities"].toObject());
+    m_saveKind = parseSaveKind(result["capabilities"].toObject());
     m_initialized = true;
     sendNotification("initialized", QJsonObject());
     emit initialized();
@@ -511,7 +446,10 @@ void LSPClient::handleResponse(const QJsonObject &response)
             locations.append(parseLocation(val.toObject()));
         emit referencesResult(locations);
     } else if (method == "textDocument/rename") {
-        emit renameResult(result.toObject());
+        if (response.contains("error"))
+            emit renameFailed(response["error"].toObject()["message"].toString(), id);
+        else
+            emit renameResult(result.toObject(), id);
     }
 }
 
