@@ -126,11 +126,14 @@ void MainWindow::markAllFromDialog()
     if (!e || !m_searchDialog || !searchScopeText(e))
         return;
     const QPair<int, int> selection = e->selectionRange();
-    if (m_searchDialog->inSelection())
-        e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions(),
-                   selection.first, selection.second);
-    else
-        e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions());
+    const bool inSelection = m_searchDialog->inSelection();
+    const QSet<int> lines = e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions(),
+                                       inSelection ? selection.first : 0,
+                                       inSelection ? selection.second : -1);
+    // Notepad++ "Bookmark line": each line with a match is bookmarked too;
+    // bookmarks already set stay.
+    if (m_searchDialog->bookmarkLine() && !lines.isEmpty())
+        e->setBookmarks(e->bookmarks() | lines);
 }
 
 // Find All in one open document. Each result carries its Document, so

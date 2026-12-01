@@ -121,7 +121,8 @@ public:
                    QTextDocument::FindFlags flags = QTextDocument::FindFlags());
 
     // Marks matches that lie within [from, to); to < 0 means the end.
-    void markAll(const QString &pattern, const SearchEngine::Options &opts, int from = 0, int to = -1);
+    // Returns the 1-based lines that got a mark (Mark's "Bookmark line").
+    QSet<int> markAll(const QString &pattern, const SearchEngine::Options &opts, int from = 0, int to = -1);
     void clearMarks();
     int markCount() const { return m_markCount; }
 

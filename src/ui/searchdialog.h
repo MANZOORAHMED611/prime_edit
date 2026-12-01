@@ -32,6 +32,9 @@ public:
     bool inSelection() const;
     void setInSelection(bool on);
 
+    // Mark tab: "Bookmark line" also bookmarks each line Mark All marks.
+    bool bookmarkLine() const;
+
     // Find in Files accessors
     QString directory() const;
     QString fileFilter() const;

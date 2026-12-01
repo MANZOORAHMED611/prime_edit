@@ -81,11 +81,12 @@ int Editor::replaceAll(const QString &findText, const QString &replaceText, QTex
     return count;
 }
 
-void Editor::markAll(const QString &pattern, const SearchEngine::Options &opts, int from, int to)
+QSet<int> Editor::markAll(const QString &pattern, const SearchEngine::Options &opts, int from, int to)
 {
     clearMarks();
+    QSet<int> lines;
     if (pattern.isEmpty())
-        return;
+        return lines;
     const int end = to < 0 ? textLength() : to;
     SearchEngine engine;
     const QVector<SearchResult> results = engine.findAll(rawText(), pattern, opts);
@@ -99,7 +100,9 @@ void Editor::markAll(const QString &pattern, const SearchEngine::Options &opts, 
         const sptr_t b = bytePos(start);
         send(SCI_INDICATORFILLRANGE, b, bytePos(start + r.length) - b);
         ++m_markCount;
+        lines.insert(r.line);
     }
+    return lines;
 }
 
 void Editor::clearMarks()

@@ -333,6 +333,11 @@ void SearchDialog::setupNppOptions()
     });
 }
 
+bool SearchDialog::bookmarkLine() const
+{
+    return m_bookmarkLine->isChecked();
+}
+
 bool SearchDialog::inSelection() const
 {
     return !m_inSelectionChecks.isEmpty() && m_inSelectionChecks.first()->isChecked();
