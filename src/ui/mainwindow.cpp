@@ -144,7 +144,6 @@ void MainWindow::setupUi()
 
     connect(m_incrementalSearchBar, &IncrementalSearchBar::searchChanged,
             this, &MainWindow::onIncrementalSearchChanged);
-    // The bar's own Next / Previous search for the bar's text, never the dialog's.
     connect(m_incrementalSearchBar, &IncrementalSearchBar::findNext, this, [this]() { incrementalFind(false); });
     connect(m_incrementalSearchBar, &IncrementalSearchBar::findPrevious, this, [this]() { incrementalFind(true); });
 
