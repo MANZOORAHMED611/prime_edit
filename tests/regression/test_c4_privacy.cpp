@@ -2,12 +2,22 @@
 // 1. The LLM endpoint API key was written to eval-endpoint.json at 0664 in a
 //    0775 directory, and any http:// URL was accepted, so the Bearer key could
 //    travel unencrypted to a remote host.
+// 2. Drafts, recovery copies, the session files and settings.json of a 0600
+//    file were written 0664 in 0775 directories: wider than the original.
 // The permission cases run with umask 0002 set explicitly (initTestCase), the
 // umask under which QA saw group-readable files.
 #include "support.h"
 
+#include "core/document.h"
 #include "core/llmevaluator.h"
+#include "core/session.h"
+#include "editor_driver.h"
+#include "ui/editor.h"
+#include "ui/mainwindow.h"
+#include "utils/fileutils.h"
+#include "utils/settings.h"
 
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
 #include <QSignalSpy>
@@ -34,6 +44,25 @@ QString configDir()
     return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
 }
 
+QString dataDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+
+// Creates `dir` if needed and widens it to 0775, as 1.1.1 left it.
+void makeWideDir(const QString &dir)
+{
+    QDir().mkpath(dir);
+    ::chmod(QFile::encodeName(dir).constData(), 0775);
+}
+
+// Creates `path` with mode 0664, as 1.1.1 left it.
+void makeWideFile(const QString &path, const QByteArray &bytes)
+{
+    regression::writeBytes(path, bytes);
+    ::chmod(QFile::encodeName(path).constData(), 0664);
+}
+
 QString endpointPath() { return configDir() + QStringLiteral("/eval-endpoint.json"); }
 
 #define COMPARE_MODE(path, expected) \
@@ -52,6 +81,8 @@ private slots:
     void endpointKeyFileIsPrivate();
     void endpointRefusesPlainHttpToRemoteHost();
     void endpointUrlRules();
+    void draftsAndRecoveryArePrivate();
+    void settingsAndSessionFilesArePrivate();
 };
 
 void TestC4Privacy::initTestCase()
@@ -109,6 +140,72 @@ void TestC4Privacy::endpointUrlRules()
     for (const char *bad : {"http://api.example.com/v1", "http://192.168.1.5:11434/x",
                             "ftp://localhost/x", "localhost:11434", ""})
         QVERIFY2(!LLMEvaluator::endpointUrlError(QString::fromLatin1(bad)).isEmpty(), bad);
+}
+
+// Bug 2: a modified 0600 file. Its recovery copy and its draft are 0600 in
+// 0700 directories; directories and files left wider are tightened.
+void TestC4Privacy::draftsAndRecoveryArePrivate()
+{
+    regression::TempDir tmp;
+    const QString secret = tmp.filePath(QStringLiteral("secret.env"));
+    QVERIFY(regression::writeBytes(secret, "TOKEN=abc\n"));
+    ::chmod(QFile::encodeName(secret).constData(), 0600);
+    const QString recoveryDir = dataDir() + QStringLiteral("/recovery");
+    const QString recovery = recoveryDir + QLatin1Char('/')
+        + QString::fromLatin1(QCryptographicHash::hash(secret.toUtf8(), QCryptographicHash::Md5).toHex())
+        + QStringLiteral(".recovery");
+    makeWideDir(dataDir());
+    makeWideDir(recoveryDir);
+    makeWideDir(FileUtils::unsavedCacheBase());
+    makeWideFile(recovery, "stale");
+
+    MainWindow window;
+    Editor *editor = window.openFile(secret);
+    QVERIFY(editor);
+    editor->setFocus();
+    typeText(editor, QStringLiteral("X"));
+    QVERIFY(editor->document()->isModified());
+
+    editor->document()->saveRecovery();
+    COMPARE_MODE(recovery, 0600);
+    COMPARE_MODE(recoveryDir, 0700);
+    QVERIFY(Session::instance().saveUnsavedDocuments(&window));
+    const QDir drafts(FileUtils::unsavedCacheBase());
+    const QStringList names = drafts.entryList(QDir::Files);
+    QVERIFY(!names.isEmpty());
+    for (const QString &name : names)
+        COMPARE_MODE(drafts.filePath(name), 0600);
+    COMPARE_MODE(drafts.path(), 0700);
+    COMPARE_MODE(dataDir(), 0700);
+    COMPARE_MODE(secret, 0600);
+    editor->document()->clearRecovery();
+    Session::instance().clearUnsavedCache();
+}
+
+// Bug 2: settings.json, session.json and a named session are 0600 in 0700
+// directories, also when an earlier version left them 0664 / 0775.
+void TestC4Privacy::settingsAndSessionFilesArePrivate()
+{
+    makeWideDir(configDir());
+    makeWideDir(dataDir());
+    makeWideDir(dataDir() + QStringLiteral("/sessions"));
+    const QString settingsFile = configDir() + QStringLiteral("/settings.json");
+    const QString sessionFile = dataDir() + QStringLiteral("/session.json");
+    makeWideFile(settingsFile, "{}");
+    makeWideFile(sessionFile, "{}");
+
+    Settings::instance().save();
+    COMPARE_MODE(settingsFile, 0600);
+    COMPARE_MODE(configDir(), 0700);
+
+    MainWindow window;
+    Session::instance().save(&window);
+    COMPARE_MODE(sessionFile, 0600);
+    COMPARE_MODE(dataDir(), 0700);
+    Session::instance().saveSession(QStringLiteral("c4"), &window);
+    COMPARE_MODE(dataDir() + QStringLiteral("/sessions/c4.json"), 0600);
+    COMPARE_MODE(dataDir() + QStringLiteral("/sessions"), 0700);
+    Session::instance().deleteSession(QStringLiteral("c4"));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC4Privacy)
