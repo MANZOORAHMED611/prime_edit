@@ -51,9 +51,11 @@ void LanguageManager::initConfigFileMappings()
 
 void LanguageManager::initMappings()
 {
-    // C/C++
+    // C/C++, as Notepad++'s langs.xml: C is "c lex" and every header
+    // extension is C++, so a header reaches the C++ server.
     m_extensionToLanguage["c"] = "C";
-    m_extensionToLanguage["h"] = "C";
+    m_extensionToLanguage["lex"] = "C";
+    m_extensionToLanguage["h"] = "C++";
     m_extensionToLanguage["cpp"] = "C++";
     m_extensionToLanguage["cxx"] = "C++";
     m_extensionToLanguage["cc"] = "C++";
