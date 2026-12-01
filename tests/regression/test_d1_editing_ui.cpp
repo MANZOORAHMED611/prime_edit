@@ -16,118 +16,9 @@
 //    rectangle (it used the stream range from its start to its end).
 // 8. (verify) The command palette holds raw QAction pointers; none may come
 //    from a menu that is rebuilt.
-#include "support.h"
+#include "test_d1_editing_ui.h"
 
-#include "core/document.h"
-#include "core/texttransforms.h"
-#include "editor_driver.h"
-#include "ui/commandpalette.h"
-#include "ui/editor.h"
-#include "ui/mainwindow.h"
-#include "ui/notificationbar.h"
-#include "ui/searchdialog.h"
-#include "ui/tabwidget.h"
-
-#include <QAction>
-#include <QClipboard>
-#include <QLabel>
-#include <QListWidget>
-#include <QMenu>
-#include <QMenuBar>
-#include <QMimeData>
-#include <QSet>
-
-namespace {
-
-bool showActive(MainWindow &mw)
-{
-    mw.resize(1200, 800);
-    mw.show();
-    mw.activateWindow();
-    return QTest::qWaitForWindowActive(&mw);
-}
-
-bool invoke(MainWindow &mw, const char *slot)
-{
-    return QMetaObject::invokeMethod(&mw, slot, Qt::DirectConnection);
-}
-
-QMenu *topMenu(MainWindow &mw, const QString &title)
-{
-    for (QAction *top : mw.menuBar()->actions()) {
-        if (top->menu() && top->text().remove(QLatin1Char('&')) == title)
-            return top->menu();
-    }
-    return nullptr;
-}
-
-QAction *menuItem(QMenu *menu, const QString &text)
-{
-    for (QAction *a : menu ? menu->actions() : QList<QAction *>()) {
-        if (a->text().remove(QLatin1Char('&')) == text)
-            return a;
-    }
-    return nullptr;
-}
-
-QAction *editMenuAction(MainWindow &mw, const QString &text)
-{
-    return menuItem(topMenu(mw, QStringLiteral("Edit")), text);
-}
-
-QString notificationText(MainWindow &mw)
-{
-    auto *bar = mw.findChild<NotificationBar *>();
-    if (!bar || !bar->isVisible())
-        return QString();
-    QStringList parts;
-    for (QLabel *label : bar->findChildren<QLabel *>())
-        parts << label->text();
-    return parts.join(QLatin1Char(' '));
-}
-
-void hideNotification(MainWindow &mw)
-{
-    if (auto *bar = mw.findChild<NotificationBar *>())
-        bar->hide();
-}
-
-TabWidget *secondPane(MainWindow &mw)
-{
-    for (TabWidget *tw : mw.findChildren<TabWidget *>()) {
-        if (tw != mw.tabWidget())
-            return tw;
-    }
-    return nullptr;
-}
-
-Editor *openWith(MainWindow &mw, const regression::TempDir &dir, const QString &name,
-                 const QByteArray &bytes)
-{
-    const QString path = dir.filePath(name);
-    return regression::writeBytes(path, bytes) ? mw.openFile(path) : nullptr;
-}
-
-// A rectangle from (anchorLine, anchorCol) to (caretLine, caretCol), 0-based,
-// on ASCII text, where bytes and UTF-16 positions agree.
-void selectRectangle(Editor *e, int anchorLine, int anchorCol, int caretLine, int caretCol)
-{
-    e->send(SCI_SETRECTANGULARSELECTIONANCHOR, e->send(SCI_POSITIONFROMLINE, anchorLine) + anchorCol);
-    e->send(SCI_SETRECTANGULARSELECTIONCARET, e->send(SCI_POSITIONFROMLINE, caretLine) + caretCol);
-}
-
-// The paths a user pastes through.
-enum class PastePath { CtrlV, EditMenu };
-
-void pasteThrough(MainWindow &mw, Editor *e, PastePath path)
-{
-    if (path == PastePath::CtrlV)
-        keyChord(e, Qt::Key_V, Qt::ControlModifier);
-    else
-        editMenuAction(mw, QStringLiteral("Paste"))->trigger();
-}
-
-} // namespace
+using namespace d1;
 
 class TestD1EditingUi : public QObject
 {
@@ -141,6 +32,7 @@ private slots:
     // Bug 2
     void removeEmptyLinesMatchesNotepadPlusPlus_data();
     void removeEmptyLinesMatchesNotepadPlusPlus();
+    void removeEmptyLinesInSelectedLines_data();
     void removeEmptyLinesInSelectedLines();
     // Bug 3
     void readOnlyViewRefusesEveryTransformWithNotice();
@@ -154,6 +46,7 @@ private slots:
     void movingOnlyTabFromSingleViewKeepsOneView();
     // Bug 7
     void replaceAllInColumnSelectionStaysInside();
+    void replaceAllInTouchingSelectionsReplacesEdgeOnce();
     // Bug 8
     void commandPaletteHoldsNoRebuiltMenuAction();
 };
@@ -266,17 +159,63 @@ void TestD1EditingUi::removeEmptyLinesMatchesNotepadPlusPlus()
     QCOMPARE(got, out);
 }
 
-// With selected lines whose last one is empty, that line goes too.
+// Selected lines, as Notepad++: each empty (or blank) selected line goes with
+// its own EOL; a selection reaching the end also loses the final empty line.
+// end < 0: no selection.
+void TestD1EditingUi::removeEmptyLinesInSelectedLines_data()
+{
+    QTest::addColumn<QString>("slot");
+    QTest::addColumn<QString>("in");
+    QTest::addColumn<int>("start");
+    QTest::addColumn<int>("end");
+    QTest::addColumn<QString>("out");
+    const QString empty = QStringLiteral("removeEmptyLines");
+    QTest::newRow("last selected empty") << empty << "x\n\ny\n" << 0 << 3 << "x\ny\n";
+    QTest::newRow("only empty lines") << empty << "a\n\n\nb\n" << 2 << 4 << "a\nb\n";
+    QTest::newRow("one empty line") << empty << "a\n\n\nb\n" << 2 << 3 << "a\n\nb\n";
+    QTest::newRow("all selected") << empty << "a\n\nb\n\n" << 0 << 6 << "a\nb";
+    QTest::newRow("no selection") << empty << "a\n\nb\n\n" << 0 << -1 << "a\nb";
+    QTest::newRow("blank kept") << empty << "a\n \n\nb\n" << 2 << 5 << "a\n \nb\n";
+    QTest::newRow("blanks") << QStringLiteral("removeEmptyLinesWithBlanks") << "a\n \n\nb\n" << 2 << 5
+                            << "a\nb\n";
+}
+
 void TestD1EditingUi::removeEmptyLinesInSelectedLines()
 {
+    QFETCH(QString, slot);
+    QFETCH(QString, in);
+    QFETCH(int, start);
+    QFETCH(int, end);
+    QFETCH(QString, out);
     regression::TempDir dir;
     MainWindow mw;
     QVERIFY(showActive(mw));
-    Editor *e = openWith(mw, dir, QStringLiteral("sel.txt"), "x\n\ny\n");
+    Editor *e = openWith(mw, dir, QStringLiteral("sel.txt"), in.toUtf8());
     QVERIFY(e);
-    selectRange(e, 0, 3);  // lines 1-2 ("x", ""), ending at column 0 of line 3
-    QVERIFY(invoke(mw, "removeEmptyLines"));
-    QCOMPARE(e->toPlainText(), QStringLiteral("x\ny\n"));
+    if (end >= 0)
+        selectRange(e, start, end);
+    QVERIFY(invoke(mw, slot.toLatin1().constData()));
+    QCOMPARE(e->toPlainText(), out);
+}
+
+// Review note: two stream selections that touch both see a zero-length match
+// at their shared edge; it is replaced once.
+void TestD1EditingUi::replaceAllInTouchingSelectionsReplacesEdgeOnce()
+{
+    Document doc;
+    Editor editor(&doc);
+    setEditorText(&editor, QStringLiteral("abcd\n"));
+    editor.send(SCI_SETSELECTION, 1, 0);
+    editor.send(SCI_ADDSELECTION, 2, 1);
+    QCOMPARE(int(editor.send(SCI_GETSELECTIONS)), 2);
+    SearchEngine::Options options;
+    options.mode = SearchEngine::Regex;
+    const int count = editor.replaceMatches(TransformScope::Selection, [&](const QString &t, int from, int to) {
+        return SearchEngine().replacements(t, from, to, QStringLiteral("(?=b)|(?<=a)"), QStringLiteral("X"),
+                                           options);
+    });
+    QCOMPARE(editor.toPlainText(), QStringLiteral("aXbcd\n"));
+    QCOMPARE(count, 1);
 }
 
 // Bug 3: every Edit command that would change the text of a read-only view
