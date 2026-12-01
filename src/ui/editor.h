@@ -331,6 +331,7 @@ private:
 
     // editor_transforms.cpp
     QPair<int, int> scopeRange(TransformScope scope) const;
+    QVector<SearchEngine::Replacement> matchesInSelections(const QString &text, const MatchFinder &find) const;
     QVector<QPair<sptr_t, sptr_t>> byteSpans(const QString &text,
                                              const QVector<SearchEngine::Replacement> &matches) const;
     void applyReplacements(const QString &text, const QVector<SearchEngine::Replacement> &matches,
