@@ -11,6 +11,9 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
+#include <sys/stat.h>
+#include "utils/fileutils.h"
+
 namespace {
 // Lifts the buffer's read-only flag for one programmatic edit (spec 3.2):
 // read-only blocks user edits only, as it always has.
@@ -264,10 +267,16 @@ bool Document::loadRecovery()
 void Document::saveRecovery()
 {
     QString recoveryPath = recoveryFilePath();
-    QDir().mkpath(QFileInfo(recoveryPath).absolutePath());
+    FileUtils::ensurePrivateDir(QFileInfo(recoveryPath).absolutePath());
 
+    // The copy is as private as the strictest file it may hold (C4): an
+    // existing copy keeps QFile's truncate-in-place, its mode narrowed to
+    // 0600 before the text is written.
     QFile file(recoveryPath);
     if (!file.open(QIODevice::WriteOnly)) {
+        return;
+    }
+    if (::fchmod(file.handle(), S_IRUSR | S_IWUSR) != 0) {
         return;
     }
 

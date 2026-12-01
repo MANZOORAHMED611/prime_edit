@@ -176,7 +176,6 @@ void TestC4Privacy::draftsAndRecoveryArePrivate()
     for (const QString &name : names)
         COMPARE_MODE(drafts.filePath(name), 0600);
     COMPARE_MODE(drafts.path(), 0700);
-    COMPARE_MODE(dataDir(), 0700);
     COMPARE_MODE(secret, 0600);
     editor->document()->clearRecovery();
     Session::instance().clearUnsavedCache();

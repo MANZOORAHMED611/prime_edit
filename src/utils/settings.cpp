@@ -98,7 +98,9 @@ void Settings::save()
     m_holdWrites = false;
 
     QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    QDir().mkpath(configPath);
+    if (!FileUtils::ensurePrivateDir(configPath)) {
+        return;
+    }
     FileUtils::writeFileAtomic(configPath + "/settings.json",
                                QJsonDocument(root).toJson(QJsonDocument::Indented));
 }

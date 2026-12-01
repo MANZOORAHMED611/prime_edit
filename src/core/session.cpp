@@ -38,6 +38,7 @@ void Session::save(MainWindow *window)
         return;
     }
     // Only a successful write is remembered, so a failed one is retried.
+    FileUtils::ensurePrivateDir(QFileInfo(sessionFilePath()).absolutePath());
     if (FileUtils::writeFileAtomic(sessionFilePath(), QJsonDocument(json).toJson())) {
         m_lastWritten = json;
     }
@@ -142,7 +143,7 @@ QString Session::sessionFilePath() const
 QString Session::namedSessionPath(const QString &name) const
 {
     QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/sessions";
-    QDir().mkpath(path);
+    FileUtils::ensurePrivateDir(path);
     return path + "/" + name + ".json";
 }
 
@@ -306,7 +307,7 @@ void Session::recoverCacheDirectories()
     const QString fresh = base + ".new";
     const QString old = base + ".old";
     const QString legacy = base + "_tmp";
-    QDir().mkpath(QFileInfo(base).absolutePath());
+    FileUtils::ensurePrivateDir(QFileInfo(base).absolutePath());
 
     QDir(fresh).removeRecursively();  // incomplete write: the old set is whole
     if (QDir(old).exists()) {
@@ -337,7 +338,7 @@ void Session::recoverCacheDirectories()
 void Session::moveToCorruptDir(const QString &path) const
 {
     const QString dir = unsavedCacheDir() + ".corrupt";
-    QDir().mkpath(dir);
+    FileUtils::ensurePrivateDir(dir);
     QString target = dir + "/" + QFileInfo(path).fileName();
     if (QFile::exists(target)) {
         target += "." + QUuid::createUuid().toString(QUuid::Id128);
@@ -501,7 +502,7 @@ bool Session::replaceCacheSet(const QList<QJsonObject> &entries)
     const QString fresh = base + ".new";
     const QString old = base + ".old";
     QDir(fresh).removeRecursively();
-    if (!QDir().mkpath(fresh)) {
+    if (!FileUtils::ensurePrivateDir(fresh)) {
         return false;
     }
     QSet<QString> written;
@@ -533,5 +534,5 @@ void Session::clearUnsavedCache()
 {
     QDir dir(unsavedCacheDir());
     dir.removeRecursively();
-    dir.mkpath(".");
+    FileUtils::ensurePrivateDir(dir.path());
 }
