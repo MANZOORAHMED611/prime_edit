@@ -199,6 +199,80 @@ private slots:
         edit->setText(QStringLiteral("ab"));
         QCOMPARE(editor->selectionRange(), Range(0, 2));
     }
+
+    // ---- bug 2: regex ^ and $ match at every line --------------------------
+    void regexCountMatchesEveryLineStart()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("la\nlb\nlc\n"));
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        dialog->setSearchText(QStringLiteral("^l"));
+        const QString shown = messageBoxFrom([dialog]() { emit dialog->countRequested(); });
+        QCOMPARE(shown, QStringLiteral("3 matches found"));
+        emit dialog->markAll();
+        QCOMPARE(editor->markCount(), 3);
+        SearchEngine::Options regex;
+        regex.mode = SearchEngine::Regex;
+        SearchEngine engine;
+        QCOMPARE(engine.findAll(editor->rawText(), QStringLiteral("^l"), regex).size(), 3);
+    }
+    void regexReplaceAllDollarOnEveryLine()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("ab\nab\n"));
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        dialog->setSearchText(QStringLiteral("b$"));
+        dialog->setReplaceText(QStringLiteral("Z"));
+        emit dialog->replaceAll();
+        QCOMPARE(editor->toPlainText(), QStringLiteral("aZ\naZ\n"));
+    }
+    void regexReplaceAllEmptyLines()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("x\n\ny\n"));
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        dialog->setSearchText(QStringLiteral("^$"));
+        dialog->setReplaceText(QStringLiteral("E"));
+        emit dialog->replaceAll();
+        QCOMPARE(editor->toPlainText(), QStringLiteral("x\nE\ny\n"));
+    }
+    // Windows line endings: $ is before the \r\n, as in Notepad++.
+    void regexDollarBeforeCrLf()
+    {
+        SearchEngine::Options regex;
+        regex.mode = SearchEngine::Regex;
+        SearchEngine engine;
+        QCOMPARE(engine.replaceInText(QStringLiteral("ab\r\nab\r\n"), QStringLiteral("b$"), QStringLiteral("Z"), regex),
+                 QStringLiteral("aZ\r\naZ\r\n"));
+        QCOMPARE(engine.matchCount(QStringLiteral("a\r\nb\r\n"), QStringLiteral("^.$"), regex), 2);
+    }
+    void regexFindNextAtLineStart()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("one\ntwo\n\nend\n\n"));
+        moveTo(editor, 0);
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        dialog->setSearchText(QStringLiteral("^two"));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(4, 7));
+        dialog->setSearchText(QStringLiteral("^$"));  // each empty line in turn
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(8, 8));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(13, 13));
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindReplace)
