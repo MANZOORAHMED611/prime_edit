@@ -22,8 +22,12 @@ public:
 
     void evaluate(const QString &text, const EvalEndpoint &endpoint);
     void cancel();
-    // A request with no data for this long fails with a clear error (C4).
+    // A request with no data for this long fails with a clear error (C4):
+    // 60 s for a remote endpoint, 5 min for a loopback one, where a local
+    // model may compute a whole answer before sending a byte. A positive
+    // setRequestTimeout() overrides both (tests).
     Q_INVOKABLE void setRequestTimeout(int ms) { m_requestTimeoutMs = ms; }
+    Q_INVOKABLE int requestTimeoutFor(const QString &url) const;
 
     static EvalEndpoint loadEndpoint();
     // Written atomically at 0600 in a 0700 directory: the file holds the key.
@@ -50,7 +54,8 @@ private:
     QNetworkReply *m_currentReply = nullptr;
     QString m_accumulatedResponse;
     EvalEndpoint m_currentEndpoint;
-    int m_requestTimeoutMs = 60000;
+    int m_requestTimeoutMs = 0;     // 0: by endpoint, see requestTimeoutFor()
+    int m_activeTimeoutMs = 0;      // the timeout of the request in flight
 };
 
 #endif // LLMEVALUATOR_H

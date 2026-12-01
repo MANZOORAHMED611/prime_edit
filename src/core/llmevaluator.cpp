@@ -56,7 +56,8 @@ void LLMEvaluator::evaluate(const QString &text, const EvalEndpoint &endpoint)
 
     QNetworkRequest request(QUrl(endpoint.url));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    request.setTransferTimeout(m_requestTimeoutMs);
+    m_activeTimeoutMs = requestTimeoutFor(endpoint.url);
+    request.setTransferTimeout(m_activeTimeoutMs);
 
     if (!endpoint.apiKey.isEmpty()) {
         request.setRawHeader("Authorization", ("Bearer " + endpoint.apiKey).toUtf8());
@@ -118,7 +119,7 @@ void LLMEvaluator::onReplyFinished()
         // transfer timeout.
         const bool timedOut = m_currentReply->error() == QNetworkReply::OperationCanceledError;
         emit errorOccurred(timedOut ? tr("The endpoint did not answer within %1 seconds.")
-                                          .arg(m_requestTimeoutMs / 1000.0)
+                                          .arg(m_activeTimeoutMs / 1000.0)
                                     : m_currentReply->errorString());
         m_currentReply->deleteLater();
         m_currentReply = nullptr;
@@ -199,6 +200,14 @@ QString LLMEvaluator::endpointUrlError(const QString &url)
                   "localhost, 127.0.0.1 and ::1).").arg(parsed.host());
     }
     return QString();
+}
+
+int LLMEvaluator::requestTimeoutFor(const QString &url) const
+{
+    if (m_requestTimeoutMs > 0) {
+        return m_requestTimeoutMs;
+    }
+    return isLoopbackHost(QUrl(url).host()) ? 300000 : 60000;
 }
 
 bool LLMEvaluator::isEndpointConfirmed(const EvalEndpoint &endpoint)
