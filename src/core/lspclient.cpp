@@ -181,6 +181,21 @@ LspSyncKind LSPClient::parseSyncKind(const QJsonObject &serverCapabilities)
     return LspSyncKind::None;
 }
 
+// The save member of textDocumentSync options (spec 3.17): absent or false
+// sends no didSave, true or SaveOptions sends it, with the text only when
+// includeText is true. A bare TextDocumentSyncKind number says nothing about
+// saves; it is read as save without text, as VS Code's client does.
+LspSaveKind LSPClient::parseSaveKind(const QJsonObject &serverCapabilities)
+{
+    const QJsonValue sync = serverCapabilities["textDocumentSync"];
+    if (sync.isDouble())
+        return LspSaveKind::Plain;
+    const QJsonValue save = sync.toObject()["save"];
+    if (save.isObject())
+        return save.toObject()["includeText"].toBool() ? LspSaveKind::WithText : LspSaveKind::Plain;
+    return save.toBool() ? LspSaveKind::Plain : LspSaveKind::None;
+}
+
 void LSPClient::didClose(const QString &uri)
 {
     if (!m_initialized) return;
@@ -241,6 +256,37 @@ void LSPClient::onBufferReplaced(Document *doc)
         return;
     }
     it->second.tracker->resetToFullText(doc->buffer(), doc->text());
+}
+
+// The document's last view closed: the server stops tracking it now, not
+// when the Document is deleted later.
+void LSPClient::closeDocument(const Document *doc)
+{
+    const auto it = m_openDocuments.find(doc);
+    if (it == m_openDocuments.end()) return;
+    didClose(it->second.uri);
+    disconnect(doc, nullptr, this, nullptr);
+    m_openDocuments.erase(it);
+}
+
+// A save went through. Its edits reach the server first, so didSave (and its
+// text) describe the same content. A Save As to another path is a close of
+// the old URI and an open of the new one, whose didOpen carries the text.
+void LSPClient::saveDocument(Document *doc, const QString &uri, const QString &languageId)
+{
+    const auto it = m_openDocuments.find(doc);
+    if (!m_initialized || it == m_openDocuments.end()) return;
+    if (it->second.uri != uri) {
+        closeDocument(doc);
+        if (!openDocument(doc, uri, languageId)) return;
+    }
+    OpenDocument &open = m_openDocuments.at(doc);
+    flushDocument(open);
+    if (m_saveKind == LspSaveKind::None) return;
+    QJsonObject params{{"textDocument", QJsonObject{{"uri", uri}}}};
+    if (m_saveKind == LspSaveKind::WithText)
+        params["text"] = doc->text();
+    sendNotification("textDocument/didSave", params);
 }
 
 // From QObject::destroyed: the Document part is gone, so only the key is used.
@@ -527,6 +573,7 @@ void LSPClient::handleServerRequest(const QJsonValue &id, const QString &method,
 void LSPClient::handleInitializeResult(const QJsonObject &result)
 {
     m_syncKind = parseSyncKind(result["capabilities"].toObject());
+    m_saveKind = parseSaveKind(result["capabilities"].toObject());
     m_initialized = true;
     sendNotification("initialized", QJsonObject());
     emit initialized();

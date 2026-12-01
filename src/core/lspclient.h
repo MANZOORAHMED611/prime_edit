@@ -41,6 +41,8 @@ struct Location {
 // capabilities.textDocumentSync from the initialize result (spec 3.8.1):
 // 2 incremental, 1 full, 0 or absent sends no didChange.
 enum class LspSyncKind { None, Full, Incremental };
+// textDocumentSync.save: whether didSave is sent, and with the text.
+enum class LspSaveKind { None, Plain, WithText };
 
 class LSPClient : public QObject
 {
@@ -69,10 +71,16 @@ public:
     // request flushes first, so its position matches the server's text.
     bool openDocument(Document *doc, const QString &uri, const QString &languageId);
     const LspChangeTracker *trackerFor(const Document *doc) const;
+    // closeDocument sends didClose and stops tracking; saveDocument sends
+    // didSave as the server asked (see parseSaveKind), after the pending
+    // edits, reopening the document first when its URI changed (Save As).
+    void closeDocument(const Document *doc);
+    void saveDocument(Document *doc, const QString &uri, const QString &languageId);
     void flushChanges();
 
     LspSyncKind syncKind() const { return m_syncKind; }
     static LspSyncKind parseSyncKind(const QJsonObject &serverCapabilities);
+    static LspSaveKind parseSaveKind(const QJsonObject &serverCapabilities);
     static QJsonObject didChangeParams(const QString &uri, int version,
                                        const QVector<LspContentChange> &changes);
 
@@ -159,6 +167,7 @@ private:
     QMap<int, QString> m_pendingRequests;  // id -> method
     QMap<QString, int> m_documentVersions;  // uri -> version counter
     LspSyncKind m_syncKind = LspSyncKind::None;
+    LspSaveKind m_saveKind = LspSaveKind::None;
     std::map<const Document *, OpenDocument> m_openDocuments;
 };
 

@@ -942,6 +942,7 @@ void MainWindow::finishEditorSave(Editor *editor)
                             "owner, group or permissions.").arg(doc->displayName()));
     }
     PluginManager::instance().broadcastFileSaved(doc->filePath());
+    if (m_lspBridge) m_lspBridge->onEditorSaved(editor);
     updateWindowTitle();
     updateTabTextForDocument(doc);
     updateMenuState();
@@ -1087,6 +1088,9 @@ bool MainWindow::closeTab(TabWidget *tw, int index)
     Document *doc = shared ? nullptr : editor->document();
     const QString closedPath = doc ? doc->filePath() : QString();
 
+    if (doc && m_lspBridge) {
+        m_lspBridge->onEditorClosed(editor);  // the document's last view
+    }
     tw->removeTab(index);
     editor->deleteLater();
     if (doc) {

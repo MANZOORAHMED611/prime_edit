@@ -181,7 +181,10 @@ void TestC3Lsp::didSaveAndDidCloseAreSent()
     ea->insertText(QStringLiteral("// saved\n"));
     p.window.saveFile();
     QCOMPARE(regression::readBytes(a), ea->rawText().toUtf8());
+    const Document *doc = ea->document();
+    QVERIFY(p.client()->trackerFor(doc));
     p.window.closeFile();  // a, the current tab
+    QVERIFY2(!p.client()->trackerFor(doc), "didClose waited for the Document's deferred delete");
     QTRY_COMPARE_WITH_TIMEOUT(c3Logged(p.log, QStringLiteral("textDocument/didClose")).size(), 1, 3000);
     const QList<QJsonObject> saves = c3Logged(p.log, QStringLiteral("textDocument/didSave"));
     QCOMPARE(saves.size(), expectedSaves);
@@ -194,6 +197,33 @@ void TestC3Lsp::didSaveAndDidCloseAreSent()
             QCOMPARE(saves[0]["params"]["text"].toString(), QString::fromUtf8(regression::readBytes(a)));
         QVERIFY(c3Logged(p.log, QStringLiteral("textDocument/didChange")).size() >= 1);
     }
+}
+
+// A save to another path (Save As) closes the old URI and opens the new one,
+// then sends didSave for it. The dialog is skipped: the Document is saved and
+// the bridge told, as MainWindow::finishEditorSave does.
+void TestC3Lsp::saveAsReopensUnderTheNewUri()
+{
+    using K = LspSaveKind;
+    QCOMPARE(LSPClient::parseSaveKind({{"textDocumentSync", 2}}), K::Plain);  // a bare kind, as VS Code
+    QCOMPARE(LSPClient::parseSaveKind({{"textDocumentSync", QJsonObject{{"save", true}}}}), K::Plain);
+    QCOMPARE(LSPClient::parseSaveKind({{"textDocumentSync", QJsonObject{{"save", false}}}}), K::None);
+    QCOMPARE(LSPClient::parseSaveKind({}), K::None);
+    Project p;
+    const QString a = p.write(QStringLiteral("a.cpp"), kA), moved = p.root + QStringLiteral("/moved.cpp");
+    QVERIFY(p.configure(QStringLiteral("save-plain")));
+    p.window.show();
+    Editor *ea = p.open(a);
+    LSPBridge *bridge = p.window.findChild<LSPBridge *>();
+    QVERIFY(ea && bridge);
+    QCOMPARE(ea->document()->saveAs(moved), SaveResult::Ok);
+    bridge->onEditorSaved(ea);
+    QTRY_COMPARE_WITH_TIMEOUT(c3Logged(p.log, QStringLiteral("textDocument/didSave")).size(), 1, 3000);
+    const QJsonObject close = c3Logged(p.log, QStringLiteral("textDocument/didClose")).value(0);
+    QCOMPARE(close["params"]["textDocument"]["uri"].toString(), uriOf(a));
+    QCOMPARE(p.opened(moved), 1);
+    const QJsonObject save = c3Logged(p.log, QStringLiteral("textDocument/didSave")).value(0);
+    QCOMPARE(save["params"]["textDocument"]["uri"].toString(), uriOf(moved));
 }
 
 // Bug 5: URIs were "file://" + path, so a space, '#' or '%' in a path made an

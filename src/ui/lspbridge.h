@@ -1,12 +1,15 @@
 #ifndef LSPBRIDGE_H
 #define LSPBRIDGE_H
 
+#include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QTimer>
 
 class MainWindow;
 class Editor;
 class LSPClient;
+class Document;
 
 class LSPBridge : public QObject
 {
@@ -28,10 +31,12 @@ private:
     QString fileUri(Editor *editor) const;
     QString languageId(Editor *editor) const;
     QString rootPath() const;
+    void trackDocument(Document *doc, LSPClient *client);
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;
     Editor *m_activeEditor = nullptr;
+    QHash<const Document *, QPointer<LSPClient>> m_documentClients;
 };
 
 #endif // LSPBRIDGE_H

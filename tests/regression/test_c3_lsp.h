@@ -49,5 +49,6 @@ private slots:
     void renameRefusesReadOnlyDocument();
     void didSaveAndDidCloseAreSent_data();
     void didSaveAndDidCloseAreSent();
+    void saveAsReopensUnderTheNewUri();
     void fileUrisArePercentEncoded();
 };

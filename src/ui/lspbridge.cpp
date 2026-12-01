@@ -159,30 +159,41 @@ void LSPBridge::onEditorOpened(Editor *editor)
         QString uri = fileUri(editor);
         if (uri.isEmpty()) return;
         if (!client->openDocument(editor->document(), uri, languageId(editor))) return;
+        trackDocument(editor->document(), client);
         connect(editor, &Editor::textChanged, &m_changeTimer,
                 QOverload<>::of(&QTimer::start), Qt::UniqueConnection);
         connectResults(client, editor, m_mainWindow);
     };
 
+    // The editor is the context: closed before the server is ready, it is
+    // never touched.
     if (client->isInitialized()) {
         connectWhenReady();
     } else {
         connect(client, &LSPClient::initialized,
-                this, connectWhenReady, Qt::SingleShotConnection);
+                editor, connectWhenReady, Qt::SingleShotConnection);
     }
 
     m_activeEditor = editor;
 }
 
+// The client a document was opened on, which a Save As that changed its
+// language no longer names. Forgotten when the Document is deleted, so a new
+// Document at the same address never inherits it.
+void LSPBridge::trackDocument(Document *doc, LSPClient *client)
+{
+    if (!m_documentClients.contains(doc))
+        connect(doc, &QObject::destroyed, this, [this, doc] { m_documentClients.remove(doc); });
+    m_documentClients.insert(doc, client);
+}
+
+// MainWindow calls this when the document's last view closes: didClose goes
+// out now rather than when the Document is deleted later.
 void LSPBridge::onEditorClosed(Editor *editor)
 {
-    LSPClient *client = clientForEditor(editor);
-    if (!client) return;
-
-    QString uri = fileUri(editor);
-    if (!uri.isEmpty()) {
-        client->didClose(uri);
-    }
+    if (!editor || !editor->document()) return;
+    if (LSPClient *client = m_documentClients.take(editor->document()))
+        client->closeDocument(editor->document());
 }
 
 void LSPBridge::onEditorChanged(Editor *editor)
@@ -191,15 +202,26 @@ void LSPBridge::onEditorChanged(Editor *editor)
     m_changeTimer.start();
 }
 
+// After a save that wrote the file. The same client gets didSave (reopening
+// the document first if Save As changed its path). A Save As that changed the
+// language, or gave an untitled document its first path, opens it afresh.
 void LSPBridge::onEditorSaved(Editor *editor)
 {
-    LSPClient *client = clientForEditor(editor);
-    if (!client) return;
-
-    QString uri = fileUri(editor);
-    if (!uri.isEmpty()) {
-        client->didSave(uri);
+    if (!editor || !editor->document()) return;
+    Document *doc = editor->document();
+    LSPClient *client = m_documentClients.value(doc);
+    if (client && client == clientForEditor(editor)) {
+        client->saveDocument(doc, fileUri(editor), languageId(editor));
+        return;
     }
+    if (client) {
+        client->closeDocument(doc);
+        m_documentClients.remove(doc);
+    } else if (LSPClient *starting = clientForEditor(editor);
+               starting && starting->isRunning() && !starting->isInitialized()) {
+        return;  // its open is queued for initialized and reads the path then
+    }
+    onEditorOpened(editor);
 }
 
 // The debounce fired: flush every tracked document, not only the active
