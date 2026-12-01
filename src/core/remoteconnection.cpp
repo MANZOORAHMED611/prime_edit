@@ -27,8 +27,9 @@ static bool isIpv6Address(const QString &text)
 // never be read as an option, a user@ prefix or a :path suffix.
 static bool isHostName(const QString &host)
 {
-    static const QRegularExpression label(
-        QStringLiteral("^[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$"));
+    // anchoredPattern, not ^...$: "$" also matches before a final newline.
+    static const QRegularExpression label(QRegularExpression::anchoredPattern(
+        QStringLiteral("[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?")));
     const QString name = host.endsWith(QLatin1Char('.')) ? host.chopped(1) : host;
     if (name.isEmpty() || name.size() > 253)
         return false;
