@@ -2,76 +2,7 @@
 // real MainWindow and its SearchDialog (or the incremental search bar), the
 // way a user's button press does, and checks the editor's text and selection.
 
-#include "support.h"
-
-#include "core/searchengine.h"
-#include "editor_driver.h"
-#include "ui/editor.h"
-#include "ui/incrementalsearchbar.h"
-#include "ui/mainwindow.h"
-#include "ui/searchdialog.h"
-
-#include <QAbstractButton>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QStatusBar>
-#include <QTimer>
-
-#include <functional>
-
-namespace {
-
-using Range = QPair<int, int>;
-
-// The Find dialog, created the way Search > Find creates it.
-SearchDialog *searchDialog(MainWindow &mw)
-{
-    QMetaObject::invokeMethod(&mw, "find", Qt::DirectConnection);
-    return mw.findChild<SearchDialog *>();
-}
-
-// Checks or unchecks the dialog button (check box or radio) with this caption.
-bool setOption(SearchDialog *dialog, const QString &caption, bool on)
-{
-    for (QAbstractButton *button : dialog->findChildren<QAbstractButton *>()) {
-        if (button->text() == caption) {
-            button->setChecked(on);
-            return true;
-        }
-    }
-    return false;
-}
-
-bool useRegex(SearchDialog *dialog) { return setOption(dialog, QStringLiteral("Regular &expression"), true); }
-
-// Runs action; a message box it opens is read and closed. Empty when none opened.
-QString messageBoxFrom(const std::function<void()> &action)
-{
-    QString text;
-    QTimer timer;
-    timer.setInterval(10);
-    QObject::connect(&timer, &QTimer::timeout, [&text]() {
-        if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
-            text = box->text();
-            box->accept();
-        }
-    });
-    timer.start();
-    action();
-    timer.stop();
-    return text;
-}
-
-// The incremental search bar, shown, with its line edit.
-QLineEdit *incrementalEdit(MainWindow &mw)
-{
-    QMetaObject::invokeMethod(&mw, "showIncrementalSearch", Qt::DirectConnection);
-    auto *bar = mw.findChild<IncrementalSearchBar *>();
-    return bar ? bar->findChild<QLineEdit *>() : nullptr;
-}
-
-} // namespace
+#include "test_b1_find.h"
 
 class TestB1FindReplace : public QObject
 {
