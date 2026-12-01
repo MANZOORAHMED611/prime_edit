@@ -65,6 +65,35 @@ QStringList trustedRoots()
     return QSettings().value(QLatin1String(trustKey())).toStringList();
 }
 
+// The visible consent box whose text names folder, or null.
+QMessageBox *boxFor(const QString &folder)
+{
+    for (QWidget *w : QApplication::topLevelWidgets())
+        if (auto *box = qobject_cast<QMessageBox *>(w); box && box->isVisible() && box->text().contains(folder))
+            return box;
+    return nullptr;
+}
+
+// Clicks the box's button whose text is label.
+bool clickButton(QMessageBox *box, const QString &label)
+{
+    for (QAbstractButton *b : box ? box->buttons() : QList<QAbstractButton *>())
+        if (b->text().remove(QLatin1Char('&')) == label) {
+            b->click();
+            return true;
+        }
+    return false;
+}
+
+// The rootUri of every initialize the fake logged.
+QStringList initializedRoots(const QString &log)
+{
+    QStringList roots;
+    for (const QJsonObject &m : logged(log, QStringLiteral("initialize")))
+        roots << m["params"]["rootUri"].toString();
+    return roots;
+}
+
 }  // namespace
 
 void TestD3LspRemote::cleanup()
@@ -199,6 +228,59 @@ void TestD3LspRemote::headerReachesTheCppServer()
     const QJsonObject opened = logged(p.log(cpp), QStringLiteral("textDocument/didOpen")).constLast();
     QCOMPARE(opened["params"]["textDocument"]["languageId"].toString(), QStringLiteral("cpp"));
     QCOMPARE(p.count(QStringLiteral("c"), QStringLiteral("textDocument/didOpen"), h), 0);
+}
+
+// Output gate round 1 (B1, Umar's repro): the server was started with the
+// current tab's folder as its workspace. Trusting "good" while a tab of the
+// untrusted "evil" project was current gave rust-analyzer rootUri .../evil/src.
+// A server now starts with the trust root of the document it is for, one per
+// root, and a document under an untrusted root never reaches another root's
+// server.
+void TestD3LspRemote::serverRootIsTheTrustedRoot()
+{
+    Project p;
+    p.write(QStringLiteral("good/Cargo.toml"), "[package]\nname = \"g\"\n");
+    const QString a = p.write(QStringLiteral("good/src/a.rs"), "fn a() {}\n");
+    p.write(QStringLiteral("evil/Cargo.toml"), "[package]\nname = \"e\"\n");
+    const QString b = p.write(QStringLiteral("evil/src/b.rs"), "fn b() {}\n");
+    const QString rust = QStringLiteral("rust");
+    const QString good = p.root + QStringLiteral("/good"), evil = p.root + QStringLiteral("/evil");
+    QVERIFY(configureServers(p.dir.path(), {{rust, QStringLiteral("none")}}));
+    p.window->show();
+    QVERIFY(p.window->openFile(a));
+    QVERIFY(p.window->openFile(b));  // current tab; e.g. a forwarded launch
+    QTRY_VERIFY_WITH_TIMEOUT(boxFor(good) && boxFor(evil), 3000);
+    QVERIFY(clickButton(boxFor(good), QStringLiteral("Start Server")));
+    QTRY_COMPARE_WITH_TIMEOUT(p.count(rust, QStringLiteral("textDocument/didOpen"), a), 1, 5000);
+    QCOMPARE(initializedRoots(p.log(rust)), QStringList{uriOf(good)});
+    QTest::qWait(300);
+    QCOMPARE(p.count(rust, QStringLiteral("textDocument/didOpen"), b), 0);  // evil is not trusted
+
+    // Trusting evil too starts a second server, rooted there.
+    QVERIFY(clickButton(boxFor(evil), QStringLiteral("Start Server")));
+    QTRY_COMPARE_WITH_TIMEOUT(p.count(rust, QStringLiteral("textDocument/didOpen"), b), 1, 5000);
+    QCOMPARE(initializedRoots(p.log(rust)), (QStringList{uriOf(good), uriOf(evil)}));
+    QCOMPARE(p.count(rust, QStringLiteral("textDocument/didOpen"), a), 1);
+}
+
+// Output gate round 1 (m2): a stray project file in $HOME (~/package.json)
+// made the whole home folder the project to trust. $HOME and / are never a
+// project root; the file's own folder is asked about instead.
+void TestD3LspRemote::homeIsNeverTheProjectRoot()
+{
+    Project p;  // under the suite's TMPDIR, inside $HOME
+    QVERIFY2(p.root.startsWith(QDir::homePath() + QLatin1Char('/')), qPrintable(p.root));
+    const QString stray = QDir::homePath() + QStringLiteral("/package.json");
+    QVERIFY(regression::writeBytes(stray, "{}\n"));
+    const QString js = p.write(QStringLiteral("sub/a.js"), "let a;\n");
+    QVERIFY(configureServers(p.dir.path(), {{QStringLiteral("javascript"), QStringLiteral("none")}}));
+    BoxAnswerer answerer({QStringLiteral("Not Now")});
+    p.window->show();
+    QVERIFY(p.window->openFile(js));
+    QTRY_COMPARE_WITH_TIMEOUT(answerer.texts().size(), 1, 3000);
+    QFile::remove(stray);
+    QVERIFY2(answerer.texts().constFirst().contains(p.root + QStringLiteral("/sub?")),
+             qPrintable(answerer.texts().constFirst()));
 }
 
 int main(int argc, char *argv[])

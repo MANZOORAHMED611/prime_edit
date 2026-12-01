@@ -43,6 +43,8 @@ private slots:
     // test_d3_lsp_remote.cpp
     void codeRunningServerWaitsForConsent();
     void trustIsAskedOncePerRootAndRemembered();
+    void serverRootIsTheTrustedRoot();
+    void homeIsNeverTheProjectRoot();
     void languageMenuMovesDocumentToTheNewServer();
     void headersAreCpp_data();
     void headersAreCpp();
