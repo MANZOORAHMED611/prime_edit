@@ -1974,6 +1974,11 @@ Editor *MainWindow::createEditor(Document *document)
 
     connect(document, &Document::modifiedChanged, this, &MainWindow::onDocumentModified);
     connect(editor, &Editor::cursorPositionChanged, this, &MainWindow::onCursorPositionChanged);
+    // An EOL conversion and its Undo/Redo, from any view: queued, because
+    // Undo reports it from inside Scintilla's step.
+    connect(document, &Document::lineEndingChanged, editor, [this, editor]() {
+        if (currentEditor() == editor) m_statusBar->updateFromEditor(editor);
+    }, Qt::QueuedConnection);
 
     // Forward editor events to plugin system
     connect(editor, &Editor::textChanged, this, []() {

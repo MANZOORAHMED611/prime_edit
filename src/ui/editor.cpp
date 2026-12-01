@@ -174,6 +174,8 @@ void Editor::connectSignals()
         connect(m_document, &Document::languageChanged, this, &Editor::applyLanguage);
         connect(m_document, &Document::bufferReplaced, this, &Editor::attachBuffer);
         connect(m_document, &Document::lineEndingChanged, this, &Editor::updateEolRepresentation);
+        // A conversion adds an undo step without a text notification.
+        connect(m_document, &Document::lineEndingChanged, this, &Editor::notifyUndoState);
     }
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &Editor::applyLook);
     connect(&Settings::instance(), &Settings::fontChanged, this, &Editor::applySettings);
@@ -263,6 +265,9 @@ void Editor::onModified(const Scintilla::NotificationData *scn)
     const int type = static_cast<int>(scn->modificationType);
     if (type & SC_MOD_CONTAINER)
         restoreBookmarkSnapshot(scn->token, type & SC_PERFORMED_UNDO);
+    // A step of markers only (an EOL conversion) changes no text.
+    if (type & SC_LASTSTEPINUNDOREDO)
+        notifyUndoState();
     if (!(type & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) || m_batchEdit)
         return;
     if (scn->linesAdded != 0)

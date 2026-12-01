@@ -506,7 +506,7 @@ void MainWindow::convertToWindows()
 {
     Editor *e = convertibleEditor();
     if (!e) return;
-    e->document()->setLineEnding(Document::Windows);
+    e->document()->convertLineEnding(Document::Windows);
     m_statusBar->updateFromEditor(e);
     statusBar()->showMessage(tr("Line ending changed to Windows (CRLF)"), 3000);
 }
@@ -515,7 +515,7 @@ void MainWindow::convertToUnix()
 {
     Editor *e = convertibleEditor();
     if (!e) return;
-    e->document()->setLineEnding(Document::Unix);
+    e->document()->convertLineEnding(Document::Unix);
     m_statusBar->updateFromEditor(e);
     statusBar()->showMessage(tr("Line ending changed to Unix (LF)"), 3000);
 }
@@ -524,7 +524,7 @@ void MainWindow::convertToMac()
 {
     Editor *e = convertibleEditor();
     if (!e) return;
-    e->document()->setLineEnding(Document::ClassicMac);
+    e->document()->convertLineEnding(Document::ClassicMac);
     m_statusBar->updateFromEditor(e);
     statusBar()->showMessage(tr("Line ending changed to Mac (CR)"), 3000);
 }
