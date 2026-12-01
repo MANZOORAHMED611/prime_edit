@@ -1,3 +1,44 @@
+# PrimeEdit 1.1.3 — Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+Search and file-handling fixes from the 1.1.1 QA pass. Sessions, unsaved drafts, settings and macros carry over unchanged.
+
+## Search and replace
+- **Find Next and Find Previous use the Find dialog's options:** Match case, Whole word, Regular expression, Wrap around and direction. Before, they ignored all of them.
+- **Regular expressions match per line:** `^` and `$` match at the start and end of every line (also with Windows line endings), as in Notepad++. Before, they matched only at the start and end of the file, so Replace All could change something other than what you asked for.
+- **Replace replaces only a real match.** A selection that does not match the search is no longer overwritten; Replace moves to the next match instead.
+- **Replacements accept `$1`, `${1}`, `$&` and `\1`.** Normal mode stays literal.
+- **An invalid regular expression shows an error** (for example "missing closing parenthesis at position 3") instead of silently finding nothing.
+- **Whole word works for Arabic and accented letters,** and Find Next, Count, Mark and Replace All agree on what a word is. Punctuation at the edge of the search text follows Notepad++'s rule.
+- **In selection** searches with the text around the selection in view, so `^` and look-behind behave correctly.
+- **Replace All keeps bookmarks, folds, the caret and the scroll position,** and is still one undo step. It is also fast on very long lines.
+- **Find All results open the right document.** Results from Find All in All Opened Documents now cover both views and open the document they came from (not a file of the same name in the current folder); Find All in Current Document no longer jumps into another tab.
+- **Mark → "Bookmark line" works,** and Undo after Remove Unmarked or Remove Bookmarked Lines keeps the bookmarks of the lines that remain.
+- **Incremental search** extends the match under the caret and searches for its own text.
+- Regex Find Previous is fast on large files.
+
+## Files
+- **Saving keeps the file's group, access control lists (ACLs) and extended attributes,** and no longer adds a folder's default ACL to a file that had none. Where those cannot be kept, PrimeEdit writes the file in place and says so.
+- **Reload keeps a read-only lock** set with `-ro`.
+- **Pipes, devices and sockets are refused** with a message instead of hanging or reading forever. `/proc` files still open.
+- **A reload that fails leaves the document exactly as it was.**
+
+## Encodings and languages
+- **Western text is no longer mistaken for Japanese.** Short French, German, Spanish or Portuguese files (for example "résumé") opened read-only as Shift_JIS mojibake. Detection now never chooses an encoding that would change the file when a lossless one exists, and recognises Chinese, Japanese, Korean, Cyrillic, Greek, Hebrew and Arabic text more reliably.
+- **Short files with zero bytes** are no longer taken for UTF-16.
+- **Makefile, CMakeLists.txt, Dockerfile, .gitignore, .vimrc and similar files get their highlighting,** and every one of the 96 languages can be chosen from the Language menu.
+
+## Known limits
+- A short single-byte Cyrillic, Greek or Arabic file can still open as Latin-1 (unchanged on disk); use Encoding > Reopen with Encoding.
+- With very many tiny replacements (about a million), Replace All takes a few seconds.
+- In regular expressions, `\w` does not include Arabic vowel marks (use whole word, which does).
+
+## Scintilla changes carried by PrimeEdit
+One more recorded patch (in `third_party/SCINTILLA_PIN`): the Tcl lexer no longer shifts a negative fold level.
+
+---
+
 # PrimeEdit 1.1.2 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new dependencies
