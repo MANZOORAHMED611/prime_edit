@@ -837,10 +837,13 @@ void MainWindow::evaluateSelection()
     Editor *e = currentEditor();
     if (!e) return;
 
-    QString selectedText = e->selectedText();
+    // Only one stream selection is evaluated: its range is where the result
+    // goes, and a column or multiple selection has no single range.
+    const bool single = !e->isColumnSelectionActive() && !e->hasMultipleCursors();
+    QString selectedText = single ? e->selectedText() : QString();
     if (selectedText.isEmpty()) {
-        statusBar()->showMessage(
-            tr("No text selected for evaluation"), 3000);
+        statusBar()->showMessage(single ? tr("No text selected for evaluation")
+                                        : tr("Evaluate Selection needs a single selection"), 5000);
         return;
     }
 
