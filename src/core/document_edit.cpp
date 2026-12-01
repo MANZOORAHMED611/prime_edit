@@ -3,6 +3,7 @@
 // file under 500 lines.
 #include "document.h"
 #include "textbuffer.h"
+#include "utf8scan.h"
 
 #include <QCryptographicHash>
 #include <QDir>
@@ -246,7 +247,7 @@ bool Document::loadRecovery()
         return false;
     }
 
-    QString text = QString::fromUtf8(file.readAll());
+    QString text = Utf8Scan::toQString(file.readAll());
     file.close();
 
     restoreUnsavedText(text);

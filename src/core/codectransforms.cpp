@@ -21,10 +21,12 @@ QCryptographicHash::Algorithm qtAlgorithm(HashAlgorithm algorithm)
     return QCryptographicHash::Sha512;
 }
 
-// Decoded bytes become text only when they are valid UTF-8.
+// Decoded bytes become text only when they are valid UTF-8. Leading EF BB BF
+// is decoded bytes, not a file BOM, so it stays U+FEFF (A2).
 std::optional<QString> fromUtf8Strict(const QByteArray &bytes)
 {
-    QStringDecoder decoder(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
+    QStringDecoder decoder(QStringDecoder::Utf8,
+                           QStringDecoder::Flag::Stateless | QStringDecoder::Flag::ConvertInitialBom);
     const QString text = decoder.decode(bytes);
     if (decoder.hasError())
         return std::nullopt;

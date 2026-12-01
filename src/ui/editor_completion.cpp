@@ -3,6 +3,7 @@
 // read through the facade.
 #include "editor.h"
 #include "core/document.h"
+#include "core/utf8scan.h"
 #include "core/lspmanager.h"
 
 #include <QDir>
@@ -71,7 +72,7 @@ QString Editor::wordBeforeCaret(int *start) const
     const sptr_t from = send(SCI_WORDSTARTPOSITION, caret, 1);
     if (start)
         *start = utf16Pos(from);
-    return QString::fromUtf8(bytesInRange(from, caret));
+    return Utf8Scan::toQString(bytesInRange(from, caret));
 }
 
 void Editor::triggerCompletion()

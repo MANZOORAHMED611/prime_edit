@@ -4241,7 +4241,7 @@ void Editor::Indent(bool forwards, bool lineIndent) {
 						((column - 1) / pdoc->tabInChars) * pdoc->tabInChars);
 					Sci::Position newPos = caretPosition;
 					while (pdoc->GetColumn(newPos) > newColumn)
-						newPos--;
+						newPos = pdoc->MovePositionOutsideChar(newPos - 1, -1);
 					sel.Range(r) = SelectionRange(newPos);
 				}
 			}
