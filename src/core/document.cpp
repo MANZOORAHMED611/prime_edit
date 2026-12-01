@@ -332,7 +332,7 @@ void Document::restoreOriginal(int fd, const QString &path, const QByteArray &or
     const QString dir = FileUtils::unsavedCacheBase() + QStringLiteral(".recovered");
     const QString copy = dir + QLatin1Char('/') + QFileInfo(path).fileName() + QLatin1Char('.')
         + QUuid::createUuid().toString(QUuid::WithoutBraces);
-    if (!QDir().mkpath(dir) || !FileUtils::writeFileAtomic(copy, original))
+    if (!FileUtils::ensurePrivateDir(dir) || !FileUtils::writeFileAtomic(copy, original))
         return;
     // writeFileAtomic reports a failed write or sync (spec P1.12); the size
     // check stays as a cheap second proof before telling the user the old

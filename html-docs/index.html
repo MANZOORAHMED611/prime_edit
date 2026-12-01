@@ -1457,13 +1457,15 @@ make -j$(nproc)
             <ol>
                 <li>Select text in the editor</li>
                 <li>Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></li>
-                <li>Text is sent to the configured LLM endpoint</li>
+                <li>The first time for an endpoint, PrimeEdit asks before sending and names the host; it does not ask again for that endpoint</li>
+                <li>Text is sent to the configured LLM endpoint. With no response, the request fails after 60 seconds (remote endpoint) or 5 minutes (local endpoint)</li>
                 <li>Result appears in an inline overlay with line-by-line diff (green = additions, red strikeout = removals)</li>
                 <li>Press <kbd>A</kbd> to accept (replaces selection, full undo support) or <kbd>Escape</kbd> to reject</li>
             </ol>
 
             <h3>Endpoint Configuration</h3>
-            <p>Stored in <code>~/.config/PrimeEdit/PrimeEdit/eval-endpoint.json</code>. Configurable via <strong>Tools &gt; Configure Endpoint</strong>.</p>
+            <p>Stored in <code>~/.config/PrimeEdit/PrimeEdit/eval-endpoint.json</code>. Configurable via <strong>Tools &gt; Configure Endpoint</strong>. The file holds the API key and is written with mode 0600 in a 0700 directory.</p>
+            <p>A remote endpoint must use <code>https://</code>. Plain <code>http://</code> is accepted only for <code>localhost</code>, <code>127.0.0.1</code> and <code>::1</code> (for example Ollama); any other http URL is refused with an error and nothing is sent.</p>
             <table>
                 <thead><tr><th>Field</th><th>Default</th><th>Description</th></tr></thead>
                 <tbody>
@@ -1559,7 +1561,7 @@ make -j$(nproc)
                 <div class="feature-card">
                     <div class="card-icon">&#9881;</div>
                     <h3>Plugin Management</h3>
-                    <p>Plugin management dialog with enable/disable toggles. Plugins are loaded from <code>~/.config/PrimeEdit/PrimeEdit/plugins/</code> and <code>/usr/lib/prime-edit/plugins/</code>.</p>
+                    <p>Plugin management dialog with enable/disable toggles. Plugins are loaded from <code>~/.config/PrimeEdit/PrimeEdit/plugins/</code> and <code>/usr/lib/prime-edit/plugins/</code>. A disabled plugin's code is never loaded; world-writable or foreign-owned plugin directories are skipped.</p>
                 </div>
                 <div class="feature-card">
                     <div class="card-icon">&#128737;</div>

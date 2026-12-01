@@ -1,12 +1,20 @@
 #ifndef LSPBRIDGE_H
 #define LSPBRIDGE_H
 
+#include <QHash>
+#include <QJsonObject>
+#include <QPair>
 #include <QObject>
+#include <QPointer>
 #include <QTimer>
+#include <QVector>
+
+#include "core/lspclient.h"
+#include "core/textbuffer.h"
 
 class MainWindow;
 class Editor;
-class LSPClient;
+class Document;
 
 class LSPBridge : public QObject
 {
@@ -21,17 +29,59 @@ public:
 
     LSPClient *clientForEditor(Editor *editor);
 
+    // Tests only: rename snapshots still waiting for the server's answer.
+    Q_INVOKABLE int pendingRenameCountForTest() const { return int(m_renameSnapshots.size()); }
+
 private slots:
     void onTextChanged();
+    void onRenameRequested(int requestId);
+    void onRenameResult(const QJsonObject &workspaceEdit, int requestId);
+    void onRenameFailed(const QString &message, int requestId);
+    void onClientDisconnected();
+    void onClientDestroyed(QObject *client);
+    void onServerStarted(const QString &language);
 
 private:
     QString fileUri(Editor *editor) const;
     QString languageId(Editor *editor) const;
     QString rootPath() const;
+    void trackDocument(Document *doc, LSPClient *client);
+    Editor *editorForPath(const QString &path) const;
+    void attachEditor(Editor *editor, LSPClient *client);
+
+    // Rename Symbol (lspbridge_rename.cpp). When a rename is sent, every
+    // open document's buffer and change count are recorded by path,
+    // whichever server tracks it, so a target edited while the server works
+    // is refused. Kept per request: several renames can be in flight.
+    struct DocumentGeneration {
+        QPointer<TextBuffer> buffer;
+        quint64 changes = 0;
+    };
+    using RenameSnapshot = QHash<QString, DocumentGeneration>;
+    struct RenameTarget {
+        QString path;
+        Editor *editor = nullptr;  // null until a file that was not open is opened
+        QVector<LspTextEdit> edits;
+    };
+    struct RenameRequest {
+        const LSPClient *client = nullptr;
+        RenameSnapshot snapshot;
+        QVector<RenameTarget> targets;
+    };
+    bool changedSinceRequest(const RenameSnapshot &snapshot, const QString &path) const;
+    bool addRenameTarget(const LspDocumentEdit &edit, RenameRequest *request, QString *error);
+    bool planRename(const QVector<LspDocumentEdit> &edits, RenameRequest *request, QString *error);
+    bool openRenameTargets(QVector<RenameTarget> *targets, QString *error);
+    int applyRenameTargets(const QVector<RenameTarget> &targets, QString *error);
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;
     Editor *m_activeEditor = nullptr;
+    QHash<const Document *, QPointer<LSPClient>> m_documentClients;
+    // (client, request id). The client as a plain QObject: compared after it
+    // is destroyed, never cast.
+    QHash<QPair<const QObject *, int>, RenameSnapshot> m_renameSnapshots;
+    void forgetRenamesOf(const QObject *client);
 };
 
 #endif // LSPBRIDGE_H

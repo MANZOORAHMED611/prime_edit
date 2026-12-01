@@ -783,7 +783,7 @@ void MainWindow::findReferences()
 
     int line = e->currentLine() - 1;
     int col = e->currentColumn() - 1;
-    QString uri = QStringLiteral("file://") + e->document()->filePath();
+    QString uri = LSPClient::uriFromPath(e->document()->filePath());
     client->references(uri, line, col);
 }
 
@@ -807,13 +807,40 @@ void MainWindow::renameSymbol()
 
     int line = e->currentLine() - 1;
     int col = e->currentColumn() - 1;
-    QString uri = QStringLiteral("file://") + e->document()->filePath();
+    QString uri = LSPClient::uriFromPath(e->document()->filePath());
     client->rename(uri, line, col, newName);
 }
 
 // ============================================================
 // LLM Block Evaluation
 // ============================================================
+
+namespace {
+
+// C4: nothing is sent to an endpoint the URL rules refuse, and the first send
+// to an endpoint asks the user, naming the host the text goes to.
+bool approveEvaluationTarget(QWidget *parent, const EvalEndpoint &endpoint)
+{
+    const QString urlError = LLMEvaluator::endpointUrlError(endpoint.url);
+    if (!urlError.isEmpty()) {
+        QMessageBox::warning(parent, MainWindow::tr("Evaluate Selection"), urlError);
+        return false;
+    }
+    if (LLMEvaluator::isEndpointConfirmed(endpoint)) return true;
+    const QString question = MainWindow::tr(
+        "The selected text will be sent to %1 (%2) for evaluation.\n\n"
+        "Send it? You will not be asked again for this endpoint.")
+        .arg(QUrl(endpoint.url).host(), endpoint.url);
+    if (QMessageBox::question(parent, MainWindow::tr("Send Selection?"), question,
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
+        != QMessageBox::Yes) {
+        return false;
+    }
+    LLMEvaluator::setEndpointConfirmed(endpoint);
+    return true;
+}
+
+} // namespace
 
 void MainWindow::evaluateSelection()
 {
@@ -829,6 +856,8 @@ void MainWindow::evaluateSelection()
                                         : tr("Evaluate Selection needs a single selection"), 5000);
         return;
     }
+    const EvalEndpoint endpoint = LLMEvaluator::loadEndpoint();
+    if (!approveEvaluationTarget(this, endpoint)) return;
 
     m_evalOriginalText = selectedText;
     m_evalRange = e->selectionRange();
@@ -852,13 +881,10 @@ void MainWindow::evaluateSelection()
         m_evalResult->setParent(e);
     }
 
-    QRect selRect = e->caretRect();
+    const QRect selRect = e->caretRect();
     m_evalResult->move(selRect.left(), selRect.bottom() + 10);
-    m_evalResult->resize(
-        e->width() - selRect.left() - 20, 250);
+    m_evalResult->resize(e->width() - selRect.left() - 20, 250);
     m_evalResult->showLoading();
-
-    EvalEndpoint endpoint = LLMEvaluator::loadEndpoint();
     m_evaluator->evaluate(selectedText, endpoint);
 }
 
@@ -895,11 +921,14 @@ void MainWindow::configureEndpoint()
 {
     EndpointConfigDialog dialog(this);
     dialog.setEndpoint(LLMEvaluator::loadEndpoint());
-    if (dialog.exec() == QDialog::Accepted) {
-        LLMEvaluator::saveEndpoint(dialog.endpoint());
-        statusBar()->showMessage(
-            tr("Endpoint configuration saved"), 3000);
+    if (dialog.exec() != QDialog::Accepted) return;
+    const QString urlError = LLMEvaluator::endpointUrlError(dialog.endpoint().url);
+    if (!urlError.isEmpty()) {
+        QMessageBox::warning(this, tr("Endpoint Not Saved"), urlError);
+        return;
     }
+    LLMEvaluator::saveEndpoint(dialog.endpoint());
+    statusBar()->showMessage(tr("Endpoint configuration saved"), 3000);
 }
 
 // --- Islamic Knowledge Integration ---

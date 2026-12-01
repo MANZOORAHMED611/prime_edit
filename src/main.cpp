@@ -1,6 +1,8 @@
 #include <QApplication>
 #include <QCommandLineParser>
 #include <QDir>
+#include <QFileInfo>
+#include <QSettings>
 #include <QStandardPaths>
 #include <QIcon>
 #include <QMessageBox>
@@ -10,8 +12,8 @@
 #include "ui/theme.h"
 #include "ui/tabwidget.h"
 #include "utils/settings.h"
+#include "utils/fileutils.h"
 #include "core/session.h"
-#include "core/pluginmanager.h"
 #include "core/singleinstance.h"
 #include "core/commandline.h"
 
@@ -48,14 +50,25 @@ LaunchRequest parseArguments(QApplication &app)
     return CommandLine::request(parser);
 }
 
+// PrimeEdit's config and data hold drafts, recovery copies and an API key:
+// every directory is 0700 (C4), created so and tightened if an older version
+// left it wider. The organisation directory above each holds QSettings'
+// PrimeEdit.conf, which is tightened to 0600 here.
 void ensureDirectories()
 {
     const QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
     const QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QDir().mkpath(configPath);
-    QDir().mkpath(dataPath);
-    QDir().mkpath(dataPath + "/recovery");
-    QDir().mkpath(dataPath + "/sessions");
+    for (const QString &app : {configPath, dataPath}) {
+        const QFileInfo info(app);
+        if (info.dir().dirName() == QCoreApplication::organizationName()) {
+            FileUtils::ensurePrivateDir(info.absolutePath());
+        }
+    }
+    FileUtils::ensurePrivateDir(configPath);
+    FileUtils::ensurePrivateDir(dataPath);
+    FileUtils::ensurePrivateDir(dataPath + "/recovery");
+    FileUtils::ensurePrivateDir(dataPath + "/sessions");
+    FileUtils::tightenPrivateFile(QSettings().fileName());
 }
 
 // Another instance holds the profile: hand it the files. On no answer, report
@@ -126,9 +139,9 @@ int main(int argc, char *argv[])
     ThemeManager::instance().loadThemes();
     ThemeManager::instance().applyTheme(Settings::instance().theme());
 
+    // MainWindow loads the plugins once, after giving them its EditorAPI.
     MainWindow mainWindow;
     mainWindow.show();
-    PluginManager::instance().loadPlugins();
     restoreAndOpen(mainWindow, request);
     // Only after restore: a modal dialog there runs a nested event loop, and a
     // running timer would write a half-restored file list (spec P1.10 3.4).

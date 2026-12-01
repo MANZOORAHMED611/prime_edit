@@ -89,6 +89,8 @@ struct EvalWindow {
         EvalEndpoint endpoint;
         endpoint.url = QStringLiteral("http://127.0.0.1:%1/api/generate").arg(closedLocalPort());
         LLMEvaluator::saveEndpoint(endpoint);
+        // C4: the first send to an endpoint asks; these cases are past that.
+        LLMEvaluator::setEndpointConfirmed(endpoint);
         regression::writeBytes(tmp.filePath(QStringLiteral("a.txt")), "alpha beta");
         regression::writeBytes(tmp.filePath(QStringLiteral("b.txt")), "other text");
         a = mw.openFile(tmp.filePath(QStringLiteral("a.txt")));
