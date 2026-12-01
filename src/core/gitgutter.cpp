@@ -1,5 +1,6 @@
 #include "gitgutter.h"
 #include "gitsafe.h"
+#include "textcodec.h"
 
 #include <QFile>
 #include <QFileInfo>
@@ -20,22 +21,53 @@ QString GitGutter::repoRootFor(const QString &filePath) const
 }
 
 void GitGutter::updateForFile(const QString &filePath,
-                              const QString &currentContent)
+                              const QString &currentContent,
+                              const QString &encoding)
 {
     m_filePath = filePath;
     m_changes.clear();
     if (!filePath.isEmpty())
-        computeChanges(filePath, currentContent);
+        computeChanges(filePath, currentContent, encoding);
     emit gutterUpdated();
 }
+
+namespace {
+
+// The editor's text is UTF-8 without a BOM. Bytes in any other encoding
+// (a legacy code page, UTF-16, UTF-8 with BOM) are decoded and re-encoded so
+// both sides of the diff compare as text. Plain UTF-8 is passed through
+// untouched, as is anything the codec cannot decode.
+QByteArray asEditorUtf8(const QByteArray &bytes, const QString &encoding)
+{
+    const QString canonical = TextCodec::canonicalName(encoding);
+    if (canonical.isEmpty() || canonical == QLatin1String("UTF-8"))
+        return bytes;
+    const DecodeResult decoded = TextCodec::decode(bytes, canonical);
+    if (decoded.text.isNull() && !bytes.isEmpty())
+        return bytes;
+    return decoded.text.toUtf8();
+}
+
+// git reports the repository's real (symlink-free) top level, so the file's
+// path must be resolved the same way or the relative path climbs out of it.
+QString resolvedPath(const QString &filePath)
+{
+    const QFileInfo info(filePath);
+    const QString canonical = info.canonicalFilePath();
+    return canonical.isEmpty() ? info.absoluteFilePath() : canonical;
+}
+
+} // namespace
 
 // Diffs the HEAD blob against the text without ever letting git look at the
 // working tree: the blob comes from `git cat-file`, which runs no filter or
 // textconv, and the diff runs outside the repository (GitSafe::diffTexts), so
 // the repository's config and attributes cannot run programs. Empty content
 // means "diff the saved file", as before.
-void GitGutter::computeChanges(const QString &filePath, const QString &currentContent)
+void GitGutter::computeChanges(const QString &rawPath, const QString &currentContent,
+                               const QString &encoding)
 {
+    const QString filePath = resolvedPath(rawPath);
     const QString repoRoot = repoRootFor(filePath);
     if (repoRoot.isEmpty())
         return;
@@ -59,10 +91,10 @@ void GitGutter::computeChanges(const QString &filePath, const QString &currentCo
         QFile file(filePath);
         if (!file.open(QIODevice::ReadOnly))
             return;
-        current = file.readAll();
+        current = asEditorUtf8(file.readAll(), encoding);
     }
     QByteArray diff;
-    const int code = GitSafe::diffTexts(head, current, &diff);
+    const int code = GitSafe::diffTexts(asEditorUtf8(head, encoding), current, &diff);
     if (code == 0 || code == 1)  // 1 means "differences found"
         parseDiff(QString::fromUtf8(diff));
 }
@@ -91,8 +123,11 @@ void GitGutter::parseDiff(const QString &diffOutput)
             change.type = GitLineChange::Added;
             change.lineCount = newCount;
         } else if (newCount == 0) {
-            // Pure deletion (lines removed after newStart)
+            // Pure deletion (lines removed after newStart). newStart is 0
+            // when the deleted lines were the first ones: shown on line 1,
+            // since no line 0 exists to carry the marker.
             change.type = GitLineChange::Deleted;
+            change.startLine = qMax(1, newStart);
             change.lineCount = 0;
         } else {
             // Modification (old lines replaced with new lines)
