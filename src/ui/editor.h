@@ -117,6 +117,11 @@ public:
 
     bool findNext(const QString &text, QTextDocument::FindFlags flags = QTextDocument::FindFlags());
     bool findPrevious(const QString &text, QTextDocument::FindFlags flags = QTextDocument::FindFlags());
+    // Find Next with every Find-dialog option, backward when opts.searchBackward.
+    // from < 0: from the selection end (its start when backward); otherwise
+    // from that UTF-16 position. False, with the selection unchanged, when
+    // nothing matches.
+    bool findWithOptions(const QString &pattern, const SearchEngine::Options &opts, int from = -1);
     int replaceAll(const QString &findText, const QString &replaceText,
                    QTextDocument::FindFlags flags = QTextDocument::FindFlags());
 
@@ -278,6 +283,8 @@ private:
     void setFindFlags(QTextDocument::FindFlags flags);
     bool searchTarget(const QByteArray &needle, sptr_t from, sptr_t to);
     void selectFound();
+    bool findLiteral(const QString &text, const SearchEngine::Options &opts, int from);
+    bool findRegex(const QString &pattern, const SearchEngine::Options &opts, int from);
     void revealSelections();
     void updateBraceMatch();
     void showDiagnosticTip(int x, int y);

@@ -145,8 +145,8 @@ void MainWindow::setupUi()
 
     connect(m_incrementalSearchBar, &IncrementalSearchBar::searchChanged,
             this, &MainWindow::onIncrementalSearchChanged);
-    connect(m_incrementalSearchBar, &IncrementalSearchBar::findNext, this, &MainWindow::findNext);
-    connect(m_incrementalSearchBar, &IncrementalSearchBar::findPrevious, this, &MainWindow::findPrevious);
+    connect(m_incrementalSearchBar, &IncrementalSearchBar::findNext, this, [this]() { incrementalFind(false); });
+    connect(m_incrementalSearchBar, &IncrementalSearchBar::findPrevious, this, [this]() { incrementalFind(true); });
 
     // Setup search results dock widget
     m_searchResultsPanel = new SearchResultsPanel(this);
@@ -812,7 +812,10 @@ Editor *MainWindow::openFile(const QString &filePath)
     Document *doc = DocumentManager::instance().openDocument(path);
     QApplication::restoreOverrideCursor();
     if (!doc) {
-        QMessageBox::warning(this, tr("Error"), tr("Could not open file: %1").arg(path));
+        const QString reason = DocumentManager::instance().lastOpenError();
+        QMessageBox::warning(this, tr("Error"), reason.isEmpty()
+                                 ? tr("Could not open file: %1").arg(path)
+                                 : tr("Could not open file: %1\n%2").arg(path, reason));
         return nullptr;
     }
 
@@ -936,8 +939,8 @@ void MainWindow::finishEditorSave(Editor *editor)
     Document *doc = editor->document();
     editor->runSyncedEdit(SyncTarget::Clean, {});
     if (doc->lastSaveWasDirect()) {
-        showNotification(tr("'%1' was written in place to keep its hard link or owner, "
-                            "not atomically.").arg(doc->displayName()));
+        showNotification(tr("'%1' was written in place, not atomically, to keep its hard link, "
+                            "owner, group or permissions.").arg(doc->displayName()));
     }
     PluginManager::instance().broadcastFileSaved(doc->filePath());
     updateWindowTitle();
@@ -1468,34 +1471,12 @@ void MainWindow::find()
 
 void MainWindow::findNext()
 {
-    Editor *editor = currentEditor();
-    if (!editor) return;
-
-    QString pattern;
-    if (m_searchDialog) {
-        pattern = m_searchDialog->searchText();
-    } else if (m_incrementalSearchBar && m_incrementalSearchBar->isVisible()) {
-        pattern = m_incrementalSearchBar->searchText();
-    }
-    if (pattern.isEmpty()) return;
-
-    editor->findNext(pattern, QTextDocument::FindFlags());
+    findWithDialog(false);
 }
 
 void MainWindow::findPrevious()
 {
-    Editor *editor = currentEditor();
-    if (!editor) return;
-
-    QString pattern;
-    if (m_searchDialog) {
-        pattern = m_searchDialog->searchText();
-    } else if (m_incrementalSearchBar && m_incrementalSearchBar->isVisible()) {
-        pattern = m_incrementalSearchBar->searchText();
-    }
-    if (pattern.isEmpty()) return;
-
-    editor->findPrevious(pattern, QTextDocument::FindFlags());
+    findWithDialog(true);
 }
 
 void MainWindow::replace()
@@ -1527,7 +1508,7 @@ void MainWindow::onSearchResultActivated(const QString &filePath, int line)
 void MainWindow::onFindAllInCurrent()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog) return;
+    if (!e || !m_searchDialog || !dialogPatternIsValid()) return;
 
     SearchEngine engine;
     auto results = engine.findAll(e->toPlainText(),
@@ -1545,7 +1526,7 @@ void MainWindow::onFindAllInCurrent()
 
 void MainWindow::onFindAllInAllOpen()
 {
-    if (!m_searchDialog) return;
+    if (!m_searchDialog || !dialogPatternIsValid()) return;
 
     SearchEngine engine;
     m_searchResultsPanel->clear();
@@ -1577,7 +1558,7 @@ void MainWindow::onFindAllInAllOpen()
 
 void MainWindow::onFindInFiles()
 {
-    if (!m_searchDialog) return;
+    if (!m_searchDialog || !dialogPatternIsValid()) return;
 
     SearchEngine *engine = new SearchEngine(this);
 
@@ -1606,23 +1587,25 @@ void MainWindow::onFindInFiles()
 void MainWindow::onCountRequested()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog) return;
-    const std::optional<QString> text = searchScopeText(e);  // whole text, or "In selection"
-    if (!text) return;
+    if (!e || !m_searchDialog || !dialogPatternIsValid()) return;
+    const std::optional<QPair<int, int>> scope = searchScope(e);  // whole text, or "In selection"
+    if (!scope) return;
 
     SearchEngine engine;
-    int count = engine.matchCount(*text,
-                                   m_searchDialog->searchText(),
-                                   m_searchDialog->searchOptions());
+    int count = engine.matchCountIn(e->rawText(), scope->first, scope->second,
+                                    m_searchDialog->searchText(),
+                                    m_searchDialog->searchOptions());
     QMessageBox::information(this, tr("Count"),
                              tr("%1 matches found").arg(count));
 }
 
+// Typing searches from the selection start, so the match under the caret
+// grows ("a" then "ab") instead of being skipped.
 void MainWindow::onIncrementalSearchChanged(const QString &text)
 {
     Editor *e = currentEditor();
     if (!e || text.isEmpty()) return;
-    e->findNext(text, QTextDocument::FindFlags());
+    incrementalFind(false, e->selectionRange().first);
 }
 
 void MainWindow::goToLineDialog()
