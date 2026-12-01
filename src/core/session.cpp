@@ -502,6 +502,8 @@ bool Session::replaceCacheSet(const QList<QJsonObject> &entries)
     const QString fresh = base + ".new";
     const QString old = base + ".old";
     QDir(fresh).removeRecursively();
+    // The parent (sessions/) too, not only at startup: the set is renamed in it.
+    FileUtils::ensurePrivateDir(QFileInfo(base).absolutePath());
     if (!FileUtils::ensurePrivateDir(fresh)) {
         return false;
     }
