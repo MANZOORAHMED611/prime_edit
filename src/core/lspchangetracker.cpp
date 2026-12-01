@@ -1,6 +1,7 @@
 #include "lspchangetracker.h"
 
 #include "textbuffer.h"
+#include "utf8scan.h"
 
 #include <QObject>
 
@@ -67,7 +68,7 @@ void LspChangeTracker::onChange(const BufferChange &change)
         positionOf(change.position, &insert.startLine, &insert.startChar);
         insert.endLine = insert.startLine;
         insert.endChar = insert.startChar;
-        insert.text = QString::fromUtf8(change.text.constData(), change.text.size());
+        insert.text = Utf8Scan::toQString(change.text);
         m_pending.append(insert);
         break;
     }

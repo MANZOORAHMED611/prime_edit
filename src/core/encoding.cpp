@@ -1,4 +1,5 @@
 #include "encoding.h"
+#include "utf8scan.h"
 #include <QStringEncoder>
 #include <QStringDecoder>
 
@@ -71,7 +72,7 @@ QString Encoding::decode(const QByteArray &data, const QString &encoding)
         if (data.startsWith("\xEF\xBB\xBF")) {
             actualData = data.mid(3);
         }
-        return QString::fromUtf8(actualData);
+        return Utf8Scan::toQString(actualData);  // a second EF BB BF is text (A2)
     }
     if (encoding == "UTF-16LE") {
         auto decoder = QStringDecoder(QStringDecoder::Utf16LE);

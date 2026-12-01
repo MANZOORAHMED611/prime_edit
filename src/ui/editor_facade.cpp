@@ -4,6 +4,7 @@
 // is O(log lines + line length) on every tier (R1-9).
 #include "editor.h"
 #include "core/document.h"
+#include "core/utf8scan.h"
 
 #include <QFontMetrics>
 
@@ -169,7 +170,7 @@ QString Editor::wordUnderCursor() const
     const sptr_t caret = caretPos();
     const sptr_t start = send(SCI_WORDSTARTPOSITION, caret, 1);
     const sptr_t end = send(SCI_WORDENDPOSITION, caret, 1);
-    return QString::fromUtf8(bytesInRange(start, end));
+    return Utf8Scan::toQString(bytesInRange(start, end));
 }
 
 bool Editor::isLineVisible(int line) const
@@ -181,8 +182,8 @@ QString Editor::lineText(int line) const
 {
     if (line < 1 || line > lineCount())
         return QString();
-    return QString::fromUtf8(bytesInRange(send(SCI_POSITIONFROMLINE, line - 1),
-                                          send(SCI_GETLINEENDPOSITION, line - 1)));
+    return Utf8Scan::toQString(bytesInRange(send(SCI_POSITIONFROMLINE, line - 1),
+                                            send(SCI_GETLINEENDPOSITION, line - 1)));
 }
 
 // Descending, so each replacement leaves the earlier positions valid; one
@@ -209,7 +210,7 @@ QString Editor::rawText() const
 {
     const sptr_t length = send(SCI_GETLENGTH);
     const char *p = reinterpret_cast<const char *>(send(SCI_GETCHARACTERPOINTER));
-    return p ? QString::fromUtf8(p, int(length)) : QString();
+    return p ? Utf8Scan::toQString(p, length) : QString();
 }
 
 QString Editor::toPlainText() const { return rawText(); }
@@ -283,9 +284,9 @@ QString Editor::selectedText() const
     if (send(SCI_GETSELECTIONS) > 1 || send(SCI_SELECTIONISRECTANGLE)) {
         QByteArray text(int(send(SCI_GETSELTEXT, 0, 0)) + 1, '\0');
         send(SCI_GETSELTEXT, 0, reinterpret_cast<sptr_t>(text.data()));
-        return QString::fromUtf8(text.constData());
+        return Utf8Scan::toQString(text.constData(), qstrlen(text.constData()));
     }
-    return QString::fromUtf8(bytesInRange(send(SCI_GETSELECTIONSTART), send(SCI_GETSELECTIONEND)));
+    return Utf8Scan::toQString(bytesInRange(send(SCI_GETSELECTIONSTART), send(SCI_GETSELECTIONEND)));
 }
 
 void Editor::replaceSelection(const QString &text) { insertText(text); }

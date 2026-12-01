@@ -19,6 +19,7 @@
 #include "core/schemavalidator.h"
 #include "core/lspmanager.h"
 #include "core/lspclient.h"
+#include "core/gitsafe.h"
 #include <QMessageBox>
 #include <QRegularExpression>
 #include <QProcess>
@@ -1167,14 +1168,10 @@ void MainWindow::updateGitBranch()
         repoPath = QDir::currentPath();
     }
 
-    QProcess proc;
-    proc.setWorkingDirectory(repoPath);
-    proc.start("git", {"rev-parse", "--abbrev-ref", "HEAD"});
-    proc.waitForFinished(3000);
-
-    if (proc.exitCode() == 0) {
-        QString branch =
-            QString::fromUtf8(proc.readAllStandardOutput()).trimmed();
+    // Runs on every tab switch, so it goes through GitSafe like the gutter.
+    QByteArray out;
+    if (GitSafe::run(repoPath, {"rev-parse", "--abbrev-ref", "HEAD"}, &out, 3000) == 0) {
+        QString branch = QString::fromUtf8(out).trimmed();
         m_gitBranchLabel->setText(branch);
         m_gitBranchLabel->setToolTip(tr("Git branch: %1").arg(branch));
         m_gitBranchLabel->show();

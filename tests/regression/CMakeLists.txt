@@ -42,6 +42,11 @@ set(REGRESSION_SUITES
     test_wrap_home_end
     test_function_list
     test_a3_completion_eval
+    test_a1_git_gutter
+    test_a1_lsp_framing
+    test_a1_git_vectors
+    test_a2_leading_feff
+    test_a4_backtab_utf8
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -109,3 +114,6 @@ target_link_libraries(sync_failure_driver PRIVATE prime-edit-core)
 add_executable(p111_direct_write_driver EXCLUDE_FROM_ALL tools/p111_direct_write_driver.cpp)
 target_include_directories(p111_direct_write_driver PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../validation)
 target_link_libraries(p111_direct_write_driver PRIVATE prime-edit-core)
+# The two A1 git suites share their armed-repository fixture.
+target_sources(test_a1_git_gutter PRIVATE test_a1_git.h)
+target_sources(test_a1_git_vectors PRIVATE test_a1_git.h)
