@@ -126,7 +126,8 @@ public:
                    QTextDocument::FindFlags flags = QTextDocument::FindFlags());
 
     // Marks matches that lie within [from, to); to < 0 means the end.
-    void markAll(const QString &pattern, const SearchEngine::Options &opts, int from = 0, int to = -1);
+    // Returns the 1-based lines that got a mark (Mark's "Bookmark line").
+    QSet<int> markAll(const QString &pattern, const SearchEngine::Options &opts, int from = 0, int to = -1);
     void clearMarks();
     int markCount() const { return m_markCount; }
 
@@ -155,6 +156,15 @@ public:
     bool applyTextTransform(TransformScope scope, const TextTransform &fn);
     QString textInRange(int start, int end) const;
     void replaceRange(int start, int end, const QString &text, bool selectResult);
+    // Replace All: find gets the whole text and the scope [from, to) and
+    // returns the matches inside it (UTF-16 offsets into the whole text);
+    // each is replaced in place as one undo action. Returns the match count.
+    using MatchFinder = std::function<QVector<SearchEngine::Replacement>(const QString &, int, int)>;
+    int replaceMatches(TransformScope scope, const MatchFinder &find);
+    // The listed lines (0-based; a trailing EOL starts no line, as in
+    // TextTransforms::splitLines) are deleted in place as one undo action, so
+    // the other lines keep their bookmarks, through Undo too (B2).
+    bool removeLines(const QSet<int> &lines);
     void insertBlankLine(bool above);
     void setBookmarks(const QSet<int> &lines);  // 1-based line numbers
     QString selectWordIfNoSelection();
@@ -303,6 +313,8 @@ private:
     void transformLines(const std::function<QString(const QString &)> &fn);
     QVector<QPair<sptr_t, sptr_t>> selectionSpans() const;
     void insertAtSpans(const QStringList &texts);
+    void deleteLineRun(int first, int last, int lines, bool trailingEol);
+    void restoreBookmarkSnapshot(int token, bool undone);
 
     // editor_completion.cpp
     void triggerCompletion();
@@ -319,6 +331,10 @@ private:
 
     // editor_transforms.cpp
     QPair<int, int> scopeRange(TransformScope scope) const;
+    QVector<QPair<sptr_t, sptr_t>> byteSpans(const QString &text,
+                                             const QVector<SearchEngine::Replacement> &matches) const;
+    void applyReplacements(const QString &text, const QVector<SearchEngine::Replacement> &matches,
+                           const QVector<QPair<sptr_t, sptr_t>> &spans);
 
     Document *m_document;
     void *m_attachedDoc = nullptr;  // the Scintilla document this view shows
@@ -329,6 +345,7 @@ private:
     bool m_insertSpaces = true;
     int m_zoomLevel = 0;
     int m_markCount = 0;
+    bool m_batchEdit = false;  // replaceMatches: one textChanged for the batch
     bool m_showWhitespace = false;
     bool m_showEOL = false;
     bool m_showIndentGuide = false;

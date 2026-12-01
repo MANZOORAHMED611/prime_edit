@@ -25,6 +25,108 @@ void Editor::replaceRange(int start, int end, const QString &text, bool selectRe
     setSelectionBytes(selectResult ? from : after, after);
 }
 
+// Each match is replaced where it is, back to front so earlier byte positions
+// stay valid, inside one undo action. Only the matched text changes, so
+// markers (bookmarks), folds, the caret and the scroll position on untouched
+// text stay put, as in Notepad++. Matches are found in the whole text, so ^
+// and lookbehind at a selection's edge see what surrounds it (as #39).
+int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
+{
+    if (isReadOnly() || !find)
+        return 0;
+    const QPair<int, int> range = scopeRange(scope);
+    if (scope == TransformScope::Selection && range.first == range.second)
+        return 0;
+    const QString text = rawText();
+    const QVector<SearchEngine::Replacement> matches = find(text, range.first, range.second);
+    const QVector<QPair<sptr_t, sptr_t>> spans = byteSpans(text, matches);  // before any edit
+    const sptr_t scopeStart = bytePos(range.first);
+    const sptr_t scopeEnd = bytePos(range.second);
+    const sptr_t lengthBefore = send(SCI_GETLENGTH);
+    applyReplacements(text, matches, spans);
+    if (scope == TransformScope::Selection)  // the selection still covers the scope
+        setSelectionBytes(scopeStart, scopeEnd + send(SCI_GETLENGTH) - lengthBefore);
+    return int(matches.size());
+}
+
+namespace {
+
+// UTF-8 length of text[from, to): 1-3 bytes per BMP unit, 4 per pair.
+sptr_t utf8Length(const QString &text, int from, int to)
+{
+    sptr_t bytes = 0;
+    for (int i = from; i < to; ++i) {
+        const char16_t u = text.at(i).unicode();
+        if (u < 0x80)
+            bytes += 1;
+        else if (u < 0x800)
+            bytes += 2;
+        else if (QChar::isHighSurrogate(u) && i + 1 < to && QChar::isLowSurrogate(text.at(i + 1).unicode())) {
+            bytes += 4;
+            ++i;
+        } else
+            bytes += 3;
+    }
+    return bytes;
+}
+
+} // namespace
+
+// Each match's byte range, in one pass over the text from the first match:
+// bytePos walks from its line's start, so calling it per match was
+// O(matches x line length) - minutes on a long minified line (gate B1). If
+// the count disagrees with Scintilla at the end (bytes the UTF-16 view does
+// not round-trip), every position is asked of Scintilla instead.
+QVector<QPair<sptr_t, sptr_t>> Editor::byteSpans(const QString &text,
+                                                 const QVector<SearchEngine::Replacement> &matches) const
+{
+    QVector<QPair<sptr_t, sptr_t>> spans;
+    if (matches.isEmpty())
+        return spans;
+    spans.reserve(matches.size());
+    int at = matches.first().start;
+    sptr_t byte = bytePos(at);
+    for (const SearchEngine::Replacement &m : matches) {
+        byte += utf8Length(text, at, m.start);
+        const sptr_t end = byte + utf8Length(text, m.start, m.start + m.length);
+        spans.append({byte, end});
+        at = m.start + m.length;
+        byte = end;
+    }
+    if (byte == bytePos(at))
+        return spans;
+    for (int i = 0; i < matches.size(); ++i)
+        spans[i] = {bytePos(matches.at(i).start), bytePos(matches.at(i).start + matches.at(i).length)};
+    return spans;
+}
+
+// Back to front, so the byte ranges taken before the first edit stay valid.
+// textChanged, the margin width and the undo state are updated once for the
+// batch rather than twice per match (100k matches: edits ~430 -> ~250 ms).
+void Editor::applyReplacements(const QString &text, const QVector<SearchEngine::Replacement> &matches,
+                               const QVector<QPair<sptr_t, sptr_t>> &spans)
+{
+    bool changed = false;
+    m_batchEdit = true;
+    send(SCI_BEGINUNDOACTION);
+    for (int i = int(matches.size()) - 1; i >= 0; --i) {
+        const SearchEngine::Replacement &m = matches.at(i);
+        if (QStringView(text).mid(m.start, m.length) == m.text)
+            continue;  // nothing would change
+        const QByteArray utf8 = m.text.toUtf8();
+        send(SCI_SETTARGETRANGE, spans.at(i).first, spans.at(i).second);
+        send(SCI_REPLACETARGET, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+        changed = true;
+    }
+    send(SCI_ENDUNDOACTION);
+    m_batchEdit = false;
+    if (!changed)
+        return;
+    updateMarginWidths();
+    emit textChanged();
+    notifyUndoState();
+}
+
 QPair<int, int> Editor::scopeRange(TransformScope scope) const
 {
     const QPair<int, int> sel = selectionRange();

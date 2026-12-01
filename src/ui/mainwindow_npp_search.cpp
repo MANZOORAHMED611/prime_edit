@@ -104,34 +104,38 @@ void MainWindow::cutBookmarkedLines()
         removeBookmarkedLines();
 }
 
+// Both edit the lines in place (Editor::removeLines), so Undo keeps the
+// bookmarks of the lines that stayed (B2).
 void MainWindow::removeBookmarkedLines()
 {
     Editor *editor = currentEditor();
     if (!editor)
         return;
-    const QSet<int> marked = markedLineIndexes(editor);
-    if (transformCurrent(TransformScope::Document, [marked](const QString &t) {
-            return TextTransforms::keepLines(t, marked, false);
-        })) {
-        editor->setBookmarks({});
+    if (editor->isReadOnly()) {
+        notifyReadOnly(editor);
+        return;
     }
+    editor->removeLines(markedLineIndexes(editor));
 }
 
-// What is left is exactly the marked lines, so they stay marked.
+// What is left is exactly the marked lines, still marked.
 void MainWindow::removeUnmarkedLines()
 {
     Editor *editor = currentEditor();
     if (!editor)
         return;
-    const QSet<int> marked = markedLineIndexes(editor);
-    if (transformCurrent(TransformScope::Document, [marked](const QString &t) {
-            return TextTransforms::keepLines(t, marked, true);
-        })) {
-        QSet<int> kept;
-        for (int line = 1; line <= marked.size(); ++line)
-            kept.insert(line);
-        editor->setBookmarks(kept);
+    if (editor->isReadOnly()) {
+        notifyReadOnly(editor);
+        return;
     }
+    const QSet<int> marked = markedLineIndexes(editor);
+    const int lineCount = int(TextTransforms::splitLines(editor->rawText()).lines.size());
+    QSet<int> unmarked;
+    for (int line = 0; line < lineCount; ++line) {
+        if (!marked.contains(line))
+            unmarked.insert(line);
+    }
+    editor->removeLines(unmarked);
 }
 
 // Each bookmarked line becomes the clipboard's lines; the mark moves to the

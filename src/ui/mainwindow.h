@@ -197,6 +197,7 @@ private slots:
     void goToLineDialog();
     void showIncrementalSearch();
     void onSearchResultActivated(const QString &filePath, int line);
+    void onDocumentResultActivated(Document *document, const QString &filePath, int line);
     void onFindAllInCurrent();
     void onFindAllInAllOpen();
     void onFindInFiles();
@@ -362,6 +363,9 @@ private:
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
     void markAllFromDialog();
+    void connectSearchResults();
+    int addFindAllResults(Editor *e);
+    Editor *activateDocumentEditor(Document *document);
     void replaceOneFromDialog();
     bool dialogPatternIsValid();
     void findWithDialog(bool reverse);

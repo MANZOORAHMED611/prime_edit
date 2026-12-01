@@ -345,6 +345,21 @@ QString SearchEngine::replaceInRange(const QString &text, int from, int to, cons
     return result;
 }
 
+QVector<SearchEngine::Replacement> SearchEngine::replacements(const QString &text, int from, int to,
+                                                             const QString &pattern, const QString &replacement,
+                                                             const Options &opts) const
+{
+    QVector<Replacement> out;
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    if (pattern.isEmpty() || !regex.isValid())
+        return out;
+    forEachMatchIn(regex, text, from, to, [&](const QRegularExpressionMatch &match) {
+        out.append({int(match.capturedStart()), int(match.capturedLength()),
+                    replacementFor(match, replacement, opts.mode)});
+    });
+    return out;
+}
+
 std::optional<QString> SearchEngine::replacementAt(const QString &text, int start, int end, const QString &pattern,
                                                    const QString &replacement, const Options &opts) const
 {

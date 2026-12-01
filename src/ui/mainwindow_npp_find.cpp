@@ -5,6 +5,8 @@
 #include "mainwindow.h"
 #include "editor.h"
 #include "searchdialog.h"
+#include "searchresultspanel.h"
+#include "tabwidget.h"
 #include "core/document.h"
 #include "core/searchengine.h"
 #include "incrementalsearchbar.h"
@@ -59,23 +61,18 @@ std::optional<QPair<int, int>> MainWindow::searchScope(Editor *e)
     return e->selectionRange();
 }
 
-// Replaces every match within scope as one undo step; returns the count.
-// Matches are searched in the whole text, so ^ and lookbehind at the edge
-// of a selection see the text around it.
+// Replaces every match within scope, in place, as one undo step; returns the
+// count. Matches are searched in the whole text, so ^ and lookbehind at the
+// edge of a selection see the text around it. Bookmarks, folds and the caret
+// survive (B2).
 int MainWindow::replaceAllIn(Editor *e, TransformScope scope)
 {
     const QString pattern = m_searchDialog->searchText();
     const QString replacement = m_searchDialog->replaceText();
     const SearchEngine::Options options = m_searchDialog->searchOptions();
-    const QString full = e->rawText();
-    const QPair<int, int> range =
-        scope == TransformScope::Selection ? e->selectionRange() : qMakePair(0, int(full.size()));
-    SearchEngine engine;
-    const int count = engine.matchCountIn(full, range.first, range.second, pattern, options);
-    e->applyTextTransform(scope, [&](const QString &text) {
-        return count ? engine.replaceInRange(full, range.first, range.second, pattern, replacement, options) : text;
+    return e->replaceMatches(scope, [&](const QString &text, int from, int to) {
+        return SearchEngine().replacements(text, from, to, pattern, replacement, options);
     });
-    return count;
 }
 
 void MainWindow::replaceAllInCurrent()
@@ -149,11 +146,73 @@ void MainWindow::markAllFromDialog()
     if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScope(e))
         return;
     const QPair<int, int> selection = e->selectionRange();
-    if (m_searchDialog->inSelection())
-        e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions(),
-                   selection.first, selection.second);
-    else
-        e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions());
+    const bool inSelection = m_searchDialog->inSelection();
+    const QSet<int> lines = e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions(),
+                                       inSelection ? selection.first : 0,
+                                       inSelection ? selection.second : -1);
+    // Notepad++ "Bookmark line": each line with a match is bookmarked too;
+    // bookmarks already set stay.
+    if (m_searchDialog->bookmarkLine() && !lines.isEmpty())
+        e->setBookmarks(e->bookmarks() | lines);
+}
+
+// Find in Files results open their file; Find All results (open documents)
+// go to their Document.
+void MainWindow::connectSearchResults()
+{
+    connect(m_searchResultsPanel, &SearchResultsPanel::resultActivated,
+            this, &MainWindow::onSearchResultActivated);
+    connect(m_searchResultsPanel, &SearchResultsPanel::documentResultActivated,
+            this, &MainWindow::onDocumentResultActivated);
+}
+
+// Find All in one open document. Each result carries its Document, so
+// activating it later reaches this document whatever tab is current and
+// without opening anything from disk (B2). Returns the hit count.
+int MainWindow::addFindAllResults(Editor *e)
+{
+    Document *doc = e->document();
+    if (!doc)
+        return 0;
+    const QVector<SearchResult> results = SearchEngine().findAll(
+        e->toPlainText(), m_searchDialog->searchText(), m_searchDialog->searchOptions());
+    const QString label = doc->filePath().isEmpty() ? doc->displayName() : doc->filePath();
+    for (SearchResult r : results) {
+        r.filePath = doc->filePath();
+        m_searchResultsPanel->addDocumentResult(r, doc, label);
+    }
+    return int(results.size());
+}
+
+// The editor showing document, brought to the front in its pane: the current
+// editor when it shows it, else the active pane's, else the other pane's.
+Editor *MainWindow::activateDocumentEditor(Document *document)
+{
+    Editor *current = currentEditor();
+    if (current && current->document() == document)
+        return current;
+    for (TabWidget *tw : {activeTabWidget(), inactiveTabWidget()}) {
+        for (int i = 0; tw && i < tw->count(); ++i) {
+            Editor *ed = qobject_cast<Editor *>(tw->widget(i));
+            if (ed && ed->document() == document) {
+                tw->setCurrentIndex(i);
+                focusCurrentEditorIn(tw);
+                return ed;
+            }
+        }
+    }
+    return nullptr;
+}
+
+// A Find All result: its document if still open; if it was closed, its file
+// is opened again (an untitled one is gone, so nothing happens).
+void MainWindow::onDocumentResultActivated(Document *document, const QString &filePath, int line)
+{
+    Editor *e = document ? activateDocumentEditor(document) : nullptr;
+    if (!e && !document && !filePath.isEmpty())
+        e = openFile(filePath);
+    if (e)
+        e->goToLine(line);
 }
 
 // Find Next / Find Previous: the dialog's text with every one of its options.

@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QHash>
 #include <algorithm>
 
 namespace {
@@ -262,4 +263,104 @@ void Editor::pasteAtColumn()
             line.chop(1);
     }
     insertAtSpans(lines);
+}
+
+// Remove Bookmarked / Unmarked Lines, as Notepad++ does them: each run of
+// listed lines is deleted where it is, last run first, in one undo action.
+// Scintilla moves a line's markers with its text, so the surviving lines keep
+// their bookmarks, and Undo re-inserts the removed lines in front of them
+// without taking those bookmarks away. The text result is the one
+// TextTransforms::keepLines gives.
+namespace {
+
+// Bookmarks before and after a line removal, by container undo token.
+// Shared by every view: any view of the document may perform the Undo.
+struct BookmarkSnapshot {
+    QSet<int> before;
+    QSet<int> after;
+};
+QHash<int, BookmarkSnapshot> &bookmarkSnapshots()
+{
+    static QHash<int, BookmarkSnapshot> snapshots;
+    return snapshots;
+}
+
+// 1-based bookmarks renumbered for the removal of `removed` (0-based,
+// sorted); those on removed lines are dropped.
+QSet<int> bookmarksAfterRemoving(const QSet<int> &before, const QList<int> &removed)
+{
+    QSet<int> after;
+    for (int line : before) {
+        const auto below = std::lower_bound(removed.begin(), removed.end(), line - 1);
+        if (below != removed.end() && *below == line - 1)
+            continue;
+        after.insert(line - int(below - removed.begin()));
+    }
+    return after;
+}
+
+} // namespace
+
+// Undo or Redo of a removeLines group: its bookmarks are set as they were
+// before or after it. Scintilla does not record markers in its undo history,
+// and an Undo that re-inserts lines at a line start (or refills a buffer that
+// was emptied) would otherwise move or drop them (gate M1).
+void Editor::restoreBookmarkSnapshot(int token, bool undone)
+{
+    const auto it = bookmarkSnapshots().constFind(token);
+    if (it != bookmarkSnapshots().constEnd())
+        setBookmarks(undone ? it->before : it->after);
+}
+
+bool Editor::removeLines(const QSet<int> &lines)
+{
+    const int count = int(send(SCI_GETLINECOUNT));
+    const bool trailingEol = count > 1 && send(SCI_LINELENGTH, count - 1) == 0;
+    const int real = trailingEol ? count - 1 : count;
+    QList<int> order;
+    for (int line : lines) {
+        if (line >= 0 && line < real)
+            order.append(line);
+    }
+    if (order.isEmpty() || isReadOnly())
+        return false;
+    std::sort(order.begin(), order.end());
+    static int nextToken = 0;
+    const int token = ++nextToken;
+    const QSet<int> before = bookmarks();
+    bookmarkSnapshots().insert(token, {before, bookmarksAfterRemoving(before, order)});
+    send(SCI_BEGINUNDOACTION);
+    // A container action at each end: whichever way the group is undone or
+    // redone, the last one restores the bookmarks once the text is back.
+    send(SCI_ADDUNDOACTION, token, UNDO_NONE);
+    for (int end = int(order.size()) - 1; end >= 0;) {
+        int begin = end;
+        while (begin > 0 && order.at(begin - 1) == order.at(begin) - 1)
+            --begin;
+        deleteLineRun(order.at(begin), order.at(end), real, trailingEol);
+        end = begin - 1;
+    }
+    send(SCI_ADDUNDOACTION, token, UNDO_NONE);
+    send(SCI_ENDUNDOACTION);
+    restoreBookmarkSnapshot(token, false);  // emptying the buffer drops every marker
+    return true;
+}
+
+// Deletes lines first..last of `lines` real lines. A removed line's markers go
+// first: Scintilla would otherwise merge them into a line that stays.
+void Editor::deleteLineRun(int first, int last, int lines, bool trailingEol)
+{
+    for (int line = first; line <= last; ++line)
+        send(SCI_MARKERDELETE, line, -1);
+    const bool all = first == 0 && last == lines - 1;
+    sptr_t from = send(SCI_POSITIONFROMLINE, first);
+    sptr_t to = send(SCI_POSITIONFROMLINE, last + 1);
+    if (all && trailingEol) {
+        to = send(SCI_GETLINEENDPOSITION, last);  // only the final EOL is left
+    } else if (last == lines - 1 && !trailingEol) {
+        // The last line has no EOL of its own: the one before it goes instead.
+        from = first == 0 ? 0 : send(SCI_GETLINEENDPOSITION, first - 1);
+        to = send(SCI_GETLENGTH);
+    }
+    send(SCI_DELETERANGE, from, to - from);
 }
