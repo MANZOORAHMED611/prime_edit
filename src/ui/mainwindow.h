@@ -580,6 +580,15 @@ private:
     void markRemoteDocumentUploaded(const QString &localPath);
     void showRemoteUploadError(const QString &localPath, const QString &error);
     void retryRemoteUpload(const QString &localPath);
+    // Quit: waits for running uploads, then asks about any the host lacks.
+    // False cancels the quit. Never deletes a copy whose upload did not succeed.
+    enum class RemoteQuitChoice { Retry, Keep, Cancel };
+    bool settleRemoteFilesBeforeQuit();
+    void waitForRemoteUploads(int timeoutMs);
+    QStringList unsyncedRemoteFiles() const;
+    RemoteQuitChoice askAboutUnsyncedRemoteFiles(const QStringList &localPaths);
+    void keepUnsyncedRemoteCopies();
+    QString remoteTarget(const RemoteFileEntry &entry) const;
 
     // State
     int m_untitledCounter = 0;

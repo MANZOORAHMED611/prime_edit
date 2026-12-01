@@ -7,7 +7,10 @@
 #include "core/remotefilestore.h"
 #include "core/textbuffer.h"
 
+#include <QElapsedTimer>
+#include <QEventLoop>
 #include <QFileInfo>
+#include <QTimer>
 #include <QMessageBox>
 #include <QPushButton>
 
@@ -83,6 +86,8 @@ void MainWindow::uploadRemoteFile(const QString &localPath)
     if (it->uploadErrorBox)
         it->uploadErrorBox->close();
     markRemoteDocumentUnsaved(localPath);
+    if (m_remoteStore)
+        m_remoteStore->setUnsynced(localPath, remoteTarget(*it));
     if (it->uploadPending) {
         it->reuploadAfter = true;
         return;
@@ -129,6 +134,8 @@ void MainWindow::onRemoteUploadFinished(const QString &localPath, const QString 
         return;
     }
     markRemoteDocumentUploaded(localPath);
+    if (m_remoteStore)
+        m_remoteStore->setSynced(localPath);
     if (m_notificationBar)
         m_notificationBar->showMessage(tr("Uploaded to %1").arg(it->remotePath));
     if (it->tabClosed)
@@ -213,4 +220,102 @@ void MainWindow::releaseRemoteFile(const QString &localPath)
     m_remoteFiles.erase(it);
     if (m_remoteStore)
         m_remoteStore->removeLocalCopy(localPath);
+}
+
+QString MainWindow::remoteTarget(const RemoteFileEntry &entry) const
+{
+    const RemoteConnection::ConnectionInfo &ci = entry.connInfo;
+    return QStringLiteral("%1@%2 port %3: %4").arg(ci.username, ci.host).arg(ci.port)
+        .arg(entry.remotePath);
+}
+
+// Quit never drops an edit the host lacks. Running uploads get time to
+// finish; whatever is still not uploaded is retried, kept, or the quit is
+// cancelled. There is no "discard": a kept copy costs a file, a lost one an edit.
+bool MainWindow::settleRemoteFilesBeforeQuit()
+{
+    constexpr int kUploadWaitMs = 15000;
+    for (;;) {
+        waitForRemoteUploads(kUploadWaitMs);
+        const QStringList unsynced = unsyncedRemoteFiles();
+        if (unsynced.isEmpty())
+            return true;
+        switch (askAboutUnsyncedRemoteFiles(unsynced)) {
+        case RemoteQuitChoice::Cancel:
+            return false;
+        case RemoteQuitChoice::Keep:
+            keepUnsyncedRemoteCopies();
+            return true;
+        case RemoteQuitChoice::Retry:
+            for (const QString &localPath : unsynced)
+                retryRemoteUpload(localPath);
+            break;
+        }
+    }
+}
+
+void MainWindow::waitForRemoteUploads(int timeoutMs)
+{
+    auto pending = [this]() {
+        for (const RemoteFileEntry &entry : qAsConst(m_remoteFiles)) {
+            if (entry.uploadPending)
+                return true;
+        }
+        return false;
+    };
+    if (pending() && m_notificationBar)
+        m_notificationBar->showMessage(tr("Waiting for remote uploads to finish..."));
+    QElapsedTimer timer;
+    timer.start();
+    while (pending() && timer.elapsed() < timeoutMs) {
+        QEventLoop loop;
+        QTimer::singleShot(50, &loop, &QEventLoop::quit);
+        loop.exec();
+    }
+}
+
+QStringList MainWindow::unsyncedRemoteFiles() const
+{
+    QStringList paths;
+    for (auto it = m_remoteFiles.cbegin(); it != m_remoteFiles.cend(); ++it) {
+        if (it->uploadPending || it->uploadFailed)
+            paths << it.key();
+    }
+    return paths;
+}
+
+MainWindow::RemoteQuitChoice MainWindow::askAboutUnsyncedRemoteFiles(const QStringList &localPaths)
+{
+    QStringList targets;
+    for (const QString &localPath : localPaths) {
+        RemoteFileEntry &entry = m_remoteFiles[localPath];
+        if (entry.uploadErrorBox)
+            entry.uploadErrorBox->close();  // this question replaces it
+        targets << remoteTarget(entry) + (entry.uploadPending ? tr(" (upload still running)") : QString());
+    }
+    QMessageBox box(QMessageBox::Warning, tr("Remote Files Not Uploaded"),
+                    tr("These remote files have changes the host does not have:\n\n%1\n\n"
+                       "Retry the upload, or quit and keep the local copies in %2.")
+                        .arg(targets.join(QLatin1Char('\n')), RemoteFileStore::keptRoot()),
+                    QMessageBox::Cancel, this);
+    QPushButton *retry = box.addButton(tr("Retry Upload"), QMessageBox::AcceptRole);
+    QPushButton *keep = box.addButton(tr("Keep Local Copies and Quit"), QMessageBox::DestructiveRole);
+    box.setDefaultButton(retry);
+    box.setEscapeButton(QMessageBox::Cancel);
+    box.exec();
+    if (box.clickedButton() == retry)
+        return RemoteQuitChoice::Retry;
+    return box.clickedButton() == keep ? RemoteQuitChoice::Keep : RemoteQuitChoice::Cancel;
+}
+
+void MainWindow::keepUnsyncedRemoteCopies()
+{
+    const QStringList kept = m_remoteStore ? m_remoteStore->preserveUnsynced() : QStringList();
+    if (kept.isEmpty())
+        return;
+    QMessageBox::information(
+        this, tr("Local Copies Kept"),
+        tr("These files were not uploaded. Their local copies were kept:\n\n%1\n\n"
+           "Next to each, a .remote-target.txt file names the host and path it belongs to.")
+            .arg(kept.join(QLatin1Char('\n'))));
 }

@@ -2,19 +2,29 @@
 #define REMOTEFILESTORE_H
 
 #include <QString>
+#include <QStringList>
 #include <QTemporaryDir>
 
 /**
  * Local copies of remote files for one editor session. They live in a private
  * directory ($TMPDIR/prime-edit-remote-XXXXXX, mode 0700, random name), each
  * in its own numbered 0700 subdirectory so the copy keeps the remote basename
- * (tab title, syntax by extension) without two copies ever colliding. The
- * whole directory is removed when the store is destroyed.
+ * (tab title, syntax by extension) without two copies ever colliding.
+ *
+ * A copy saved locally but not yet confirmed on the host is "unsynced": its
+ * subdirectory holds a marker file naming the upload target. Unsynced copies
+ * are never deleted. preserveUnsynced() moves them to keptRoot(), a lasting
+ * 0700 directory under the app data dir, and the destructor does the same
+ * before the session directory is removed.
  */
 class RemoteFileStore
 {
 public:
     RemoteFileStore();
+    ~RemoteFileStore();
+
+    RemoteFileStore(const RemoteFileStore &) = delete;
+    RemoteFileStore &operator=(const RemoteFileStore &) = delete;
 
     bool isValid() const;
     QString path() const;
@@ -25,7 +35,20 @@ public:
     /** Deletes a copy made by newLocalPath() and its subdirectory. */
     void removeLocalCopy(const QString &localPath);
 
+    /** Marks a copy as holding data the host lacks; target names where it goes. */
+    void setUnsynced(const QString &localPath, const QString &target);
+    /** Clears the mark once the host has the copy's content. */
+    void setSynced(const QString &localPath);
+
+    /** Moves every unsynced copy to keptRoot(); returns the new paths. */
+    QStringList preserveUnsynced();
+
+    /** Where unsynced copies are kept: <app data>/unsynced-remote-copies. */
+    static QString keptRoot();
+
 private:
+    bool owns(const QString &localPath) const;
+
     QTemporaryDir m_dir;
     int m_next = 0;
 };
