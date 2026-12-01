@@ -14,6 +14,8 @@
 #include <QSet>
 #include <QPointer>
 #include "../core/remoteconnection.h"
+
+#include <memory>
 #include "../core/document.h"
 #include "transformscope.h"
 #include "../core/openoptions.h"
@@ -560,7 +562,12 @@ private:
         QString remotePath;
     };
     QMap<QString, RemoteFileEntry> m_remoteFiles;
+    // Private directory of the local copies; created on the first remote open
+    // and removed, with every copy, when the window is destroyed.
+    std::unique_ptr<RemoteFileStore> m_remoteStore;
     void uploadRemoteFile(const QString &localPath);
+    // A closed tab's copy: deleted once nothing still needs it.
+    void releaseRemoteFile(const QString &localPath);
 
     // State
     int m_untitledCounter = 0;

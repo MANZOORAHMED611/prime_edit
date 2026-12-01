@@ -1095,6 +1095,7 @@ bool MainWindow::closeTab(TabWidget *tw, int index)
     if (!closedPath.isEmpty()) {
         m_pendingReloads.remove(closedPath);
         PluginManager::instance().broadcastFileClosed(closedPath);
+        releaseRemoteFile(closedPath);  // a remote file's local copy
     }
 
     if (tw == m_tabWidget2) {

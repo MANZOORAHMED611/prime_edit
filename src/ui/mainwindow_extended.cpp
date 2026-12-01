@@ -1198,17 +1198,16 @@ void MainWindow::onRemoteFileSelected(
     const RemoteConnection::ConnectionInfo &info,
     const QString &remotePath)
 {
-    // Build a temp local path for the downloaded file
-    QString tempDir = QStandardPaths::writableLocation(
-        QStandardPaths::TempLocation);
-    QString fileName = QFileInfo(remotePath).fileName();
-    QString localPath = tempDir + "/prime-edit-remote-" + fileName;
-
-    // Avoid collisions with already-open remote files
-    int suffix = 1;
-    while (m_remoteFiles.contains(localPath)) {
-        localPath = tempDir + "/prime-edit-remote-"
-                    + QString::number(suffix++) + "-" + fileName;
+    // A fresh path in the private per-session directory: never a predictable
+    // name in the shared temp directory, never another tab's copy.
+    if (!m_remoteStore)
+        m_remoteStore = std::make_unique<RemoteFileStore>();
+    const QString localPath = m_remoteStore->newLocalPath(remotePath);
+    if (localPath.isEmpty()) {
+        QMessageBox::warning(this, tr("Remote Error"),
+                             tr("Could not create a private temporary directory for %1.")
+                                 .arg(remotePath));
+        return;
     }
 
     // Track this as a remote file before download completes
@@ -1234,6 +1233,7 @@ void MainWindow::onRemoteFileSelected(
     connect(conn, &RemoteConnection::connectionError,
             this, [this, conn, localPath](const QString &err) {
         m_remoteFiles.remove(localPath);
+        m_remoteStore->removeLocalCopy(localPath);
         QMessageBox::warning(this, tr("Remote Error"), err);
         conn->deleteLater();
     });
@@ -1269,4 +1269,13 @@ void MainWindow::uploadRemoteFile(const QString &localPath)
     });
 
     conn->uploadFile(localPath, entry.remotePath);
+}
+
+void MainWindow::releaseRemoteFile(const QString &localPath)
+{
+    if (!m_remoteFiles.contains(localPath))
+        return;
+    m_remoteFiles.remove(localPath);
+    if (m_remoteStore)
+        m_remoteStore->removeLocalCopy(localPath);
 }
