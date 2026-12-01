@@ -159,8 +159,8 @@ void LSPBridge::onEditorOpened(Editor *editor)
     connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
     connect(client, &LSPClient::renameFailed, this, &LSPBridge::onRenameFailed, Qt::UniqueConnection);
     connect(client, &LSPClient::renameRequested, this, &LSPBridge::onRenameRequested, Qt::UniqueConnection);
-    connect(client, &LSPClient::disconnected, this, &LSPBridge::forgetClientRenames, Qt::UniqueConnection);
-    connect(client, &QObject::destroyed, this, &LSPBridge::forgetClientRenames, Qt::UniqueConnection);
+    connect(client, &LSPClient::disconnected, this, &LSPBridge::onClientDisconnected, Qt::UniqueConnection);
+    connect(client, &QObject::destroyed, this, &LSPBridge::onClientDestroyed, Qt::UniqueConnection);
 
     auto connectWhenReady = [this, editor, client]() { attachEditor(editor, client); };
 

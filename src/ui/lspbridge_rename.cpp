@@ -119,7 +119,7 @@ void LSPBridge::onRenameRequested(int requestId)
         if (doc && !doc->filePath().isEmpty() && doc->buffer())
             snapshot.insert(doc->filePath(), DocumentGeneration{doc->buffer(), doc->buffer()->changeCount()});
     }
-    m_renameSnapshots.insert({qobject_cast<const LSPClient *>(sender()), requestId}, snapshot);
+    m_renameSnapshots.insert({sender(), requestId}, snapshot);
 }
 
 // One target per file, found by its decoded path, so two spellings of one
@@ -219,8 +219,9 @@ int LSPBridge::applyRenameTargets(const QVector<RenameTarget> &targets, QString 
 void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit, int requestId)
 {
     RenameRequest request;
+    // The client is emitting, so it is alive and the cast is sound.
     request.client = qobject_cast<const LSPClient *>(sender());
-    const auto key = qMakePair(request.client, requestId);
+    const auto key = qMakePair(static_cast<const QObject *>(sender()), requestId);
     const bool recorded = m_renameSnapshots.contains(key);
     request.snapshot = m_renameSnapshots.take(key);
     QVector<LspDocumentEdit> edits;
@@ -245,18 +246,27 @@ void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit, int requestId)
 
 void LSPBridge::onRenameFailed(const QString &message, int requestId)
 {
-    m_renameSnapshots.remove({qobject_cast<const LSPClient *>(sender()), requestId});
+    m_renameSnapshots.remove({sender(), requestId});
     m_mainWindow->showNotification(tr("Rename Symbol failed: %1")
                                        .arg(message.isEmpty() ? tr("the server gave no reason.") : message));
 }
 
-// The client was dropped as unresponsive or is being destroyed: none of its
-// renames will be answered. From destroyed() the LSPClient part is gone, so
-// the sender is only compared as an address (single inheritance from
-// QObject), never used.
-void LSPBridge::forgetClientRenames()
+// None of this client's renames will be answered. Keys are plain QObject
+// pointers, compared and never cast: from destroyed() the object is already
+// in ~QObject, and even a static_cast to LSPClient is undefined there.
+void LSPBridge::forgetRenamesOf(const QObject *client)
 {
-    const LSPClient *client = static_cast<const LSPClient *>(sender());
     for (auto it = m_renameSnapshots.begin(); it != m_renameSnapshots.end();)
         it = it.key().first == client ? m_renameSnapshots.erase(it) : std::next(it);
+}
+
+// The server was dropped as unresponsive; the client is still alive.
+void LSPBridge::onClientDisconnected()
+{
+    forgetRenamesOf(sender());
+}
+
+void LSPBridge::onClientDestroyed(QObject *client)
+{
+    forgetRenamesOf(client);
 }

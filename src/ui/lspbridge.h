@@ -37,7 +37,8 @@ private slots:
     void onRenameRequested(int requestId);
     void onRenameResult(const QJsonObject &workspaceEdit, int requestId);
     void onRenameFailed(const QString &message, int requestId);
-    void forgetClientRenames();
+    void onClientDisconnected();
+    void onClientDestroyed(QObject *client);
     void onServerStarted(const QString &language);
 
 private:
@@ -77,7 +78,10 @@ private:
     QTimer m_changeTimer;
     Editor *m_activeEditor = nullptr;
     QHash<const Document *, QPointer<LSPClient>> m_documentClients;
-    QHash<QPair<const LSPClient *, int>, RenameSnapshot> m_renameSnapshots;  // (client, request id)
+    // (client, request id). The client as a plain QObject: compared after it
+    // is destroyed, never cast.
+    QHash<QPair<const QObject *, int>, RenameSnapshot> m_renameSnapshots;
+    void forgetRenamesOf(const QObject *client);
 };
 
 #endif // LSPBRIDGE_H
