@@ -4,6 +4,8 @@
 //    travel unencrypted to a remote host.
 // 2. Drafts, recovery copies, the session files and settings.json of a 0600
 //    file were written 0664 in 0775 directories: wider than the original.
+// 3. "autoSaveInterval": 0 in settings.json started a 0 ms timer that pinned a
+//    core; fontSize -40 and other out-of-range numbers were accepted as is.
 // The permission cases run with umask 0002 set explicitly (initTestCase), the
 // umask under which QA saw group-readable files.
 #include "support.h"
@@ -83,6 +85,9 @@ private slots:
     void endpointUrlRules();
     void draftsAndRecoveryArePrivate();
     void settingsAndSessionFilesArePrivate();
+    void numericSettingsAreClamped_data();
+    void numericSettingsAreClamped();
+    void numericSettersAreClamped();
 };
 
 void TestC4Privacy::initTestCase()
@@ -205,6 +210,56 @@ void TestC4Privacy::settingsAndSessionFilesArePrivate()
     COMPARE_MODE(dataDir() + QStringLiteral("/sessions/c4.json"), 0600);
     COMPARE_MODE(dataDir() + QStringLiteral("/sessions"), 0700);
     Session::instance().deleteSession(QStringLiteral("c4"));
+}
+
+// Bug 3: ranges are autoSaveInterval 5 s - 1 h, fontSize 6-72, tabWidth 1-16
+// (the Preferences dialog's spin box ranges). Zero or negative is the default.
+void TestC4Privacy::numericSettingsAreClamped_data()
+{
+    QTest::addColumn<int>("written");   // the same number for all three keys
+    QTest::addColumn<int>("interval");
+    QTest::addColumn<int>("fontSize");
+    QTest::addColumn<int>("tabWidth");
+    QTest::newRow("zero") << 0 << 30000 << 10 << 4;
+    QTest::newRow("negative") << -40 << 30000 << 10 << 4;
+    QTest::newRow("too small") << 1 << 5000 << 6 << 1;
+    QTest::newRow("too large") << 999999999 << 3600000 << 72 << 16;
+}
+
+void TestC4Privacy::numericSettingsAreClamped()
+{
+    QFETCH(int, written);
+    QDir().mkpath(configDir());
+    const QString path = configDir() + QStringLiteral("/settings.json");
+    const QByteArray json = QStringLiteral(
+        "{\"editor\": {\"autoSaveInterval\": %1, \"fontSize\": %1, \"tabWidth\": %1}}")
+        .arg(written).toUtf8();
+    QVERIFY(regression::writeBytes(path, json));
+    Settings &settings = Settings::instance();
+    settings.load();
+    const int interval = settings.autoSaveInterval();
+    const int fontSize = settings.fontSize();
+    const int tabWidth = settings.tabWidth();
+    settings.reset();
+    QFile::remove(path);
+    QTEST(interval, "interval");
+    QTEST(fontSize, "fontSize");
+    QTEST(tabWidth, "tabWidth");
+}
+
+void TestC4Privacy::numericSettersAreClamped()
+{
+    Settings &settings = Settings::instance();
+    settings.setAutoSaveInterval(0);
+    settings.setFontSize(-40);
+    settings.setTabWidth(0);
+    const int interval = settings.autoSaveInterval();
+    const int fontSize = settings.fontSize();
+    const int tabWidth = settings.tabWidth();
+    settings.reset();
+    QCOMPARE(interval, 30000);
+    QCOMPARE(fontSize, 10);
+    QCOMPARE(tabWidth, 4);
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC4Privacy)
