@@ -13,7 +13,6 @@
 #include <QUuid>
 #include <QFileInfo>
 #include <QScopeGuard>
-#include <QTabWidget>
 
 Session &Session::instance()
 {
@@ -261,20 +260,6 @@ Document::LineEnding lineEndingFromName(const QString &name)
     return Document::Unix;
 }
 
-// The title the tab shows, from whichever pane holds the editor.
-QString tabTitle(Editor *editor)
-{
-    for (QWidget *w = editor->parentWidget(); w; w = w->parentWidget()) {
-        if (auto *tabs = qobject_cast<QTabWidget *>(w)) {
-            const int index = tabs->indexOf(editor);
-            if (index >= 0) {
-                return tabs->tabText(index);
-            }
-        }
-    }
-    return editor->document()->displayName();
-}
-
 // The editor's own text, not the PieceTable, holds what the user typed:
 // the PieceTable is only synced on save. Reading it lost untitled drafts.
 bool needsCaching(Editor *editor)
@@ -387,12 +372,14 @@ void Session::restoreDrafts(MainWindow *window)
 }
 
 // A new untitled tab for a draft whose file cannot take it. It keeps the path
-// as the "originalFilePath" property (Save As default, and re-cached).
-Editor *Session::untitledEditorFor(MainWindow *window, const QString &original,
+// as the "originalFilePath" property (Save As default, and re-cached). A draft
+// of an untitled document keeps its cached "Untitled N" while that is free.
+Editor *Session::untitledEditorFor(MainWindow *window, const QJsonObject &draft,
                                    const QString &notice)
 {
-    window->newFile();
-    Editor *editor = window->currentEditor();
+    const QString original = draft["originalFilePath"].toString();
+    Editor *editor = window->untitledTabForDraft(
+        original.isEmpty() ? draft["title"].toString() : QString());
     if (!editor || !editor->document()) {
         return nullptr;
     }
@@ -435,7 +422,7 @@ bool Session::placeDraft(MainWindow *window, const QJsonObject &draft, QSet<Edit
         }
     }
     if (!editor) {
-        editor = untitledEditorFor(window, original, notice);
+        editor = untitledEditorFor(window, draft, notice);
         if (!editor) {
             return false;
         }
@@ -464,7 +451,9 @@ QJsonObject Session::draftEntry(Editor *editor) const
     obj["text"] = editor->rawText();  // keeps U+00A0 and U+2028 (spec D11)
     obj["cursorPosition"] = editor->cursorPosition();
     obj["scrollPosition"] = editor->firstVisibleLine();  // 0-based
-    obj["title"] = tabTitle(editor);
+    // The document's own name ("Untitled 3", not the tab's "Untitled 3 *"):
+    // restore gives an untitled draft this name back.
+    obj["title"] = doc->displayName();
     obj["originalFilePath"] = doc->isUntitled()
         ? doc->property("originalFilePath").toString() : doc->filePath();
     obj["encoding"] = doc->encoding();

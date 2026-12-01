@@ -53,6 +53,7 @@ set(REGRESSION_SUITES
     test_b3_file_safety
     test_b1_find_replace
     test_b1_find_gate
+    test_c1_tabs_ui
     test_c3_lsp
     test_c4_privacy
 )

@@ -129,8 +129,7 @@ void MainWindow::setupUi()
     centralLayout->addWidget(m_splitter);
     setCentralWidget(centralContainer);
 
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
-    connect(m_tabWidget, &QTabWidget::tabCloseRequested, this, &MainWindow::onTabCloseRequested);
+    connectTabWidget(m_tabWidget);
 
     // Track last-focused tab widget so activeTabWidget() works during menus/dialogs
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget*, QWidget *now) {
@@ -649,9 +648,7 @@ void MainWindow::setupMenus()
     // ============================================================
     // Window menu (dynamically populated)
     // ============================================================
-    m_windowMenu = menuBar()->addMenu(tr("&Window"));
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::updateWindowMenu);
-    updateWindowMenu();
+    setupWindowMenu();
 
     // ============================================================
     // ? (Help) menu
@@ -728,18 +725,7 @@ void MainWindow::setupShortcuts()
 
 void MainWindow::newFile()
 {
-    Document *doc = DocumentManager::instance().createDocument();
-    Editor *editor = createEditor(doc);
-
-    QString title = tr("Untitled %1").arg(++m_untitledCounter);
-    int index = m_tabWidget->addTab(editor, title);
-    m_tabWidget->setTabIcon(index, TabBar::iconForFile(QString()));
-    m_tabWidget->setCurrentIndex(index);
-    focusCurrentEditorIn(m_tabWidget);
-
-    if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
-
-    updateWindowTitle();
+    newUntitledFile();
 }
 
 QList<Editor*> MainWindow::allEditors() const
@@ -820,11 +806,15 @@ Editor *MainWindow::openFile(const QString &filePath)
 
     doc->setLanguage(detectedLanguage(doc, path));
 
+    // Taken before the new tab exists; closed once the file's tab is current.
+    QPointer<Editor> pristine = solePristineUntitled();
     Editor *editor = createEditor(doc);
     int index = m_tabWidget->addTab(editor, doc->displayName());
     m_tabWidget->setTabIcon(index, TabBar::iconForFile(path));
     m_tabWidget->setCurrentIndex(index);
     focusCurrentEditorIn(m_tabWidget);
+    if (pristine && isPristineUntitled(pristine))
+        closeTab(m_tabWidget, m_tabWidget->indexOf(pristine));
     showOpenNotices(doc);
 
     if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
@@ -2104,6 +2094,7 @@ TabWidget *MainWindow::inactiveTabWidget() const
 
 void MainWindow::connectTabWidget(TabWidget *tw)
 {
+    connectBulkClose(tw);
     if (tw == m_tabWidget) {
         connect(tw, &QTabWidget::currentChanged,
                 this, &MainWindow::onTabChanged);
@@ -2211,6 +2202,9 @@ void MainWindow::onTab2Changed(int index)
         }
         if (m_lspBridge) {
             m_lspBridge->onEditorChanged(currentEditor());
+        }
+        if (m_markdownMode) {
+            m_markdownMode->setActiveEditor(currentEditor());
         }
         showPendingReloadBar();
     }

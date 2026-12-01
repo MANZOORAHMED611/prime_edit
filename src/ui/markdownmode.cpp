@@ -6,7 +6,7 @@
 #include "markdownpreview.h"
 
 #include <QAction>
-
+#include <QApplication>
 #include <QDockWidget>
 #include <QEvent>
 #include <QFileInfo>
@@ -38,6 +38,25 @@ MarkdownModeController::MarkdownModeController(QMainWindow *window)
     m_renderTimer.setSingleShot(true);
     m_renderTimer.setInterval(kRenderDelayMs);
     connect(&m_renderTimer, &QTimer::timeout, this, &MarkdownModeController::renderNow);
+    // The panels follow the focused editor in either view, also when focus
+    // moves to the other pane without a tab change.
+    connect(qApp, &QApplication::focusChanged, this,
+            [this](QWidget *, QWidget *now) { followFocus(now); });
+}
+
+// An editor of this window (or a widget inside one, such as its rendered
+// overlay) taking focus becomes the active editor. Focus on anything else,
+// the preview dock or a dialog, leaves the active editor as it is.
+void MarkdownModeController::followFocus(QWidget *now)
+{
+    for (QWidget *w = now; w; w = w->parentWidget()) {
+        auto *editor = qobject_cast<Editor *>(w);
+        if (!editor)
+            continue;
+        if (editor != m_active && editor->window() == parent())
+            setActiveEditor(editor);
+        return;
+    }
 }
 
 // A LargeFile view never counts (spec 3.8.8): the outline and the preview would
@@ -67,6 +86,9 @@ void MarkdownModeController::cycle(Editor *editor)
 {
     if (!isMarkdown(editor)) {
         return;
+    }
+    if (editor != m_active) {
+        setActiveEditor(editor);  // the editor acted on is the one shown
     }
     const int next = (static_cast<int>(modeOf(editor)) + 1) % 3;
     setMode(editor, static_cast<Mode>(next));

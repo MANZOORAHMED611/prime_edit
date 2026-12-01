@@ -192,19 +192,24 @@ void Editor::toTitleCase()
     applyTextTransform(TransformScope::Selection, titleCase);
 }
 
-// Every selection (the rows of a rectangle, or the carets), in document order.
+// The start of every selection (the rows of a rectangle, or the carets), in
+// document order, with its virtual space: the columns past the end of a line
+// shorter than the rectangle's left edge.
 QVector<QPair<sptr_t, sptr_t>> Editor::selectionSpans() const
 {
     QVector<QPair<sptr_t, sptr_t>> spans;
     for (sptr_t i = 0; i < send(SCI_GETSELECTIONS); ++i)
-        spans.append({send(SCI_GETSELECTIONNSTART, i), send(SCI_GETSELECTIONNEND, i)});
+        spans.append({send(SCI_GETSELECTIONNSTART, i), send(SCI_GETSELECTIONNSTARTVIRTUALSPACE, i)});
     std::sort(spans.begin(), spans.end());
     return spans;
 }
 
-// texts[i] goes in at the start of span i, as one undo step. Ascending, with
-// the shift of earlier insertions carried, so undo returns the caret to the
-// first row. The caret ends after the last insertion.
+// texts[i] goes in at the start of span i, as one undo step. A short line is
+// first padded with spaces up to the rectangle's column, as Notepad++ does;
+// virtual space counts display columns, so a tab before it is already
+// allowed for. Ascending, with the shift of earlier insertions carried, so
+// undo returns the caret to the first row. The caret ends after the last
+// insertion.
 void Editor::insertAtSpans(const QStringList &texts)
 {
     if (isReadOnly())
@@ -214,7 +219,8 @@ void Editor::insertAtSpans(const QStringList &texts)
     sptr_t caret = caretPos();
     send(SCI_BEGINUNDOACTION);
     for (int i = 0; i < spans.size(); ++i) {
-        const QByteArray utf8 = i < texts.size() ? texts.at(i).toUtf8() : QByteArray();
+        const QByteArray utf8 = QByteArray(int(spans.at(i).second), ' ')
+            + (i < texts.size() ? texts.at(i).toUtf8() : QByteArray());
         const sptr_t at = spans.at(i).first + shift;
         send(SCI_INSERTTEXT, at, reinterpret_cast<sptr_t>(utf8.constData()));
         shift += utf8.size();

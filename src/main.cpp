@@ -8,11 +8,9 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include "ui/mainwindow.h"
-#include "ui/editor.h"
 #include "ui/recoverydialog.h"
 #include "ui/theme.h"
 #include "ui/tabwidget.h"
-#include "core/document.h"
 #include "utils/settings.h"
 #include "utils/fileutils.h"
 #include "core/session.h"
@@ -102,7 +100,8 @@ void openRequested(MainWindow &window, const QStringList &files, const OpenOptio
 }
 
 // Drafts on every launch; saved files only under the preference; then the
-// command line. The initial empty "Untitled" tab is closed as before.
+// command line. The first file or draft placed takes over the initial
+// untouched "Untitled 1" tab (MainWindow::openFile, untitledTabForDraft).
 void restoreAndOpen(MainWindow &window, const LaunchRequest &request)
 {
     Session::instance().restoreDrafts(&window);
@@ -110,13 +109,6 @@ void restoreAndOpen(MainWindow &window, const LaunchRequest &request)
         Session::instance().restoreFiles(&window);
     }
     openRequested(window, request.files, request.options);
-    if (window.tabWidget()->count() > 1) {
-        Editor *first = qobject_cast<Editor*>(window.tabWidget()->widget(0));
-        if (first && first->document() && first->document()->isUntitled()
-            && first->toPlainText().isEmpty()) {
-            window.closeFile(0);
-        }
-    }
 }
 
 } // namespace
