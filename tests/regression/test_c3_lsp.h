@@ -66,4 +66,8 @@ private slots:
     void renameErrorIsShown();
     void refusedRenameOpensNoTab();
     void restartedServerGetsTheOpenDocuments();
+    // test_c3_lsp_gate.cpp: output gate round 2
+    void renameRefusesHeaderTypedDuringTheRequest();
+    void typingInAnotherDocumentDoesNotBlockRename();
+    void overlappingRenamesKeepTheirOwnSnapshot();
 };

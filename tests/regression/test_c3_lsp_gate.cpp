@@ -4,12 +4,25 @@
 #include "test_c3_lsp_project.h"
 
 #include <QSignalSpy>
+#include <QStandardPaths>
 
 using namespace c3;
 
 namespace {
 
 const QByteArray kFoo = "int foo = 1;\n";
+
+// Adds the fake as the "c" server (headers are language C) beside the C++
+// one already configured.
+bool addCServer(const QString &logPath)
+{
+    const QString file = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
+                         + QStringLiteral("/lsp-servers.json");
+    QJsonObject config = QJsonDocument::fromJson(regression::readBytes(file)).object();
+    config[QStringLiteral("c")] = QJsonObject{{"command", QCoreApplication::applicationFilePath()},
+                                              {"args", QJsonArray{"--fake-lsp-c3", logPath, "none"}}};
+    return regression::writeBytes(file, QJsonDocument(config).toJson());
+}
 
 } // namespace
 
@@ -160,4 +173,77 @@ void TestC3Lsp::restartedServerGetsTheOpenDocuments()
     QTest::qWait(200);
     QCOMPARE(openedOn2(a), 1);
     QCOMPARE(openedOn2(b), 1);
+}
+
+// Output gate round 2 (R2-1): the F1 snapshot held only the documents the
+// requesting client tracked. A header is language "C" with its own server,
+// so text typed into it during a C++ rename was overwritten at stale
+// offsets ("//baz\nextern int foo;\n"). Every open document is now
+// snapshotted when the request is sent, whichever server tracks it.
+void TestC3Lsp::renameRefusesHeaderTypedDuringTheRequest()
+{
+    Project p;
+    const QString a = p.write(QStringLiteral("a.cpp"), kFoo);
+    const QString h = p.write(QStringLiteral("foo.h"), "extern int foo;\n");
+    const QJsonObject workspaceEdit{{"changes", QJsonObject{{uriOf(a), QJsonArray{textEdit(0, 4, 7, "baz")}},
+                                                            {uriOf(h), QJsonArray{textEdit(0, 11, 14, "baz")}}}}};
+    QVERIFY(p.configureRename(workspaceEdit, QStringLiteral(",rename-slow")));
+    QVERIFY(addCServer(p.dir.filePath(QStringLiteral("c.log"))));
+    p.window.show();
+    Editor *ea = p.open(a);
+    Editor *eh = p.window.openFile(h);
+    QVERIFY(ea && eh && p.client());
+    QCOMPARE(eh->document()->language(), QStringLiteral("C"));
+    QVERIFY(!p.client()->trackerFor(eh->document()));  // not the C++ server's document
+    QSignalSpy renamed(p.client(), &LSPClient::renameResult);
+    p.client()->rename(uriOf(a), 0, 5, QStringLiteral("baz"));
+    eh->setCursorPosition(0);
+    eh->insertText(QStringLiteral("//\n"));  // typed into the header while the server works
+    QVERIFY(renamed.wait(5000));
+    QTRY_VERIFY_WITH_TIMEOUT(p.notification().contains(QStringLiteral("not applied")), 3000);
+    QCOMPARE(eh->rawText(), QStringLiteral("//\nextern int foo;\n"));
+    QCOMPARE(ea->rawText(), QString::fromUtf8(kFoo));
+    QVERIFY(p.notification().contains(QStringLiteral("foo.h")));
+}
+
+// The other side of R2-1: typing in a document the edit does not touch does
+// not block the rename.
+void TestC3Lsp::typingInAnotherDocumentDoesNotBlockRename()
+{
+    Project p;
+    const QString a = p.write(QStringLiteral("a.cpp"), kFoo), b = p.write(QStringLiteral("b.cpp"), "int other;\n");
+    QVERIFY(p.configureRename(QJsonObject{{"changes", QJsonObject{{uriOf(a), QJsonArray{textEdit(0, 4, 7, "baz")}}}}},
+                              QStringLiteral(",rename-slow")));
+    p.window.show();
+    Editor *ea = p.open(a);
+    Editor *eb = p.open(b);
+    QVERIFY(ea && eb && p.client());
+    p.client()->rename(uriOf(a), 0, 5, QStringLiteral("baz"));
+    eb->insertText(QStringLiteral("x"));
+    QTRY_COMPARE_WITH_TIMEOUT(ea->rawText(), QStringLiteral("int baz = 1;\n"), 5000);
+}
+
+// R2-3: one snapshot was kept, so a second rename sent before the first was
+// answered replaced it and the first answer was checked against the newer
+// state. Snapshots are now kept per request. The fake answers each request
+// with edit.json as it is then; the second answer matches the typed text.
+void TestC3Lsp::overlappingRenamesKeepTheirOwnSnapshot()
+{
+    Project p;
+    const QString a = p.write(QStringLiteral("a.cpp"), kFoo);
+    QVERIFY(p.configureRename(QJsonObject{{"changes", QJsonObject{{uriOf(a), QJsonArray{textEdit(0, 4, 7, "baz")}}}}},
+                              QStringLiteral(",rename-slow")));
+    p.window.show();
+    Editor *ea = p.open(a);
+    QVERIFY(ea && p.client());
+    QSignalSpy renamed(p.client(), &LSPClient::renameResult);
+    p.client()->rename(uriOf(a), 0, 5, QStringLiteral("baz"));
+    ea->setCursorPosition(0);
+    ea->insertText(QStringLiteral("//\n"));  // after the first request, before the second
+    p.client()->rename(uriOf(a), 1, 5, QStringLiteral("baz"));
+    QVERIFY(renamed.wait(5000));  // the first answer, computed before the typing
+    const QJsonObject second{{"changes", QJsonObject{{uriOf(a), QJsonArray{textEdit(1, 4, 7, "baz")}}}}};
+    QVERIFY(regression::writeBytes(p.dir.filePath(QStringLiteral("edit.json")), QJsonDocument(second).toJson()));
+    QTRY_COMPARE_WITH_TIMEOUT(renamed.count(), 2, 5000);
+    QTRY_COMPARE_WITH_TIMEOUT(ea->rawText(), QStringLiteral("//\nint baz = 1;\n"), 3000);
 }
