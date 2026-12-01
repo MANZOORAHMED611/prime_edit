@@ -84,12 +84,13 @@ struct ProbePlugin {
     QString path;
     QString marker;
 
-    ProbePlugin(const QString &dir, const QString &markerDir)
-        : path(dir + QStringLiteral("/libc4_probe_plugin.so")),
+    ProbePlugin(const QString &dir, const QString &markerDir,
+                const QString &source = QStringLiteral(C4_PROBE_PLUGIN))
+        : path(dir + QLatin1Char('/') + QFileInfo(source).fileName()),
           marker(markerDir + QStringLiteral("/runs.txt"))
     {
         QFile::remove(marker);
-        QFile::copy(QStringLiteral(C4_PROBE_PLUGIN), path);
+        QFile::copy(source, path);
         qputenv("C4_PROBE_MARKER", QFile::encodeName(marker));
     }
     QByteArray runs() const { return regression::readBytes(marker); }
@@ -167,6 +168,7 @@ private slots:
     void disabledPluginCodeNeverRuns();
     void pluginsLoadOnce();
     void unsafePluginDirectoryIsSkipped();
+    void unnamedPluginCanBeReenabled();
     void evaluationTimesOut();
     void evaluationAsksOncePerEndpoint();
 };
@@ -391,6 +393,61 @@ void TestC4Privacy::unsafePluginDirectoryIsSkipped()
     manager.unloadAllPlugins();
     QVERIFY2(runs.isNull(), runs.constData());
     QVERIFY(!loaded);
+}
+
+namespace {
+
+// The name the Plugins dialog lists a file's entry under, or empty.
+QString listedName(const QString &filePath)
+{
+    for (const PluginManager::PluginEntry &e : PluginManager::instance().allEntries()) {
+        if (e.filePath == filePath)
+            return e.name;
+    }
+    return QString();
+}
+
+void clearPluginStates()
+{
+    QSettings settings;
+    settings.remove(QStringLiteral("Plugins"));
+}
+
+} // namespace
+
+// Gate round 1, M1: a plugin whose metadata has no "name" (id from the file
+// name, runtime name "C4Trap"). Each "start" is a fresh load after unloading
+// everything. Disabled, it runs no code; enabled again from the dialog's
+// listing, it loads on the next start; and it is listed under one name.
+void TestC4Privacy::unnamedPluginCanBeReenabled()
+{
+    clearPluginStates();
+    regression::TempDir tmp;
+    const ProbePlugin probe(tmp.path(), tmp.path(), QStringLiteral(C4_TRAP_PLUGIN));
+    PluginManager &manager = PluginManager::instance();
+
+    manager.loadPlugin(probe.path);                        // start 1
+    QVERIFY(manager.plugin(QStringLiteral("C4Trap")));
+    const QString name1 = listedName(probe.path);
+    manager.setPluginEnabled(name1, false);
+    manager.unloadAllPlugins();
+    QFile::remove(probe.marker);
+
+    manager.loadPlugin(probe.path);                        // start 2
+    const QByteArray disabledRuns = probe.runs();
+    const QString name2 = listedName(probe.path);
+    manager.setPluginEnabled(name2, true);
+    manager.unloadAllPlugins();
+
+    manager.loadPlugin(probe.path);                        // start 3
+    const bool loaded = manager.plugin(QStringLiteral("C4Trap")) != nullptr;
+    const QString name3 = listedName(probe.path);
+    manager.unloadAllPlugins();
+    clearPluginStates();
+    QVERIFY2(disabledRuns.isNull(), disabledRuns.constData());
+    QVERIFY2(loaded, "the re-enabled plugin did not load on the next start");
+    QCOMPARE(name2, name1);
+    QCOMPARE(name3, name1);
 }
 
 // Bug 5: a request with no answer ends in a clear error after the timeout
