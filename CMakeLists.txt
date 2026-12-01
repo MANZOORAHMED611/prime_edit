@@ -61,6 +61,7 @@ set(CORE_SOURCES
     src/core/searchengine.cpp
     src/core/charsetdetector.cpp
     src/core/gitgutter.cpp
+    src/core/gitsafe.cpp
     src/core/llmevaluator.cpp
     src/core/islamicbridge.cpp
     src/core/schemavalidator.cpp
@@ -161,6 +162,7 @@ set(HEADERS
     src/core/searchengine.h
     src/core/charsetdetector.h
     src/core/gitgutter.h
+    src/core/gitsafe.h
     src/core/llmevaluator.h
     src/core/islamicbridge.h
     src/core/schemavalidator.h

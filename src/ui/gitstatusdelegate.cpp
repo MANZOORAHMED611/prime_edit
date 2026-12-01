@@ -1,4 +1,5 @@
 #include "gitstatusdelegate.h"
+#include "core/gitsafe.h"
 #include <QPainter>
 #include <QFileSystemModel>
 #include <QProcess>
@@ -66,27 +67,23 @@ void GitStatusDelegate::updateFromRepository(const QString &repoPath)
     clearStatuses();
 
     // Check if Git is available and if this is a Git repository
-    QProcess gitCheck;
-    gitCheck.setWorkingDirectory(repoPath);
-    gitCheck.start("git", QStringList() << "rev-parse" << "--git-dir");
-    gitCheck.waitForFinished(1000);
-
-    if (gitCheck.exitCode() != 0) {
-        // Not a Git repository
+    if (GitSafe::run(repoPath, {"rev-parse", "--git-dir"}, nullptr, 1000) != 0)
         return;
-    }
 
-    // Get Git status
-    QProcess gitStatus;
-    gitStatus.setWorkingDirectory(repoPath);
-    gitStatus.start("git", QStringList() << "status" << "--porcelain" << "--ignored");
-    gitStatus.waitForFinished(5000);
-
-    if (gitStatus.exitCode() != 0) {
+    // Runs whenever the explorer shows a folder, so the repository's config
+    // must not run programs (GitSafe): no fsmonitor, no clean filters, and no
+    // recursion into submodules, whose own config would apply there.
+    bool overridable = false;
+    const QStringList noFilters = GitSafe::filterOverrides(repoPath, &overridable);
+    if (!overridable)
         return;
-    }
+    QByteArray statusOut;
+    if (GitSafe::run(repoPath, noFilters + QStringList{"status", "--porcelain", "--ignored",
+                                                       "--ignore-submodules=all"},
+                     &statusOut, 5000) != 0)
+        return;
 
-    QString output = gitStatus.readAllStandardOutput();
+    QString output = QString::fromUtf8(statusOut);
     QStringList lines = output.split('\n', Qt::SkipEmptyParts);
 
     for (const QString &line : lines) {

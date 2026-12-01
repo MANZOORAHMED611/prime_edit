@@ -21,7 +21,8 @@ public:
     explicit GitGutter(QObject *parent = nullptr);
 
     /// Re-compute gutter marks for the given file.
-    /// Uses `git diff -U0 HEAD` comparing working-tree content.
+    /// Diffs currentContent (the saved file when empty) against HEAD; see
+    /// computeChanges() for why git never reads the working tree.
     void updateForFile(const QString &filePath, const QString &currentContent);
 
     QVector<GitLineChange> changes() const { return m_changes; }
@@ -40,6 +41,7 @@ signals:
     void gutterUpdated();
 
 private:
+    void computeChanges(const QString &filePath, const QString &currentContent);
     void parseDiff(const QString &diffOutput);
     QString repoRootFor(const QString &filePath) const;
 
