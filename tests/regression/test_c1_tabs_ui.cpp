@@ -3,6 +3,8 @@
 // 1. An untitled tab lost its number once edited ("Untitled 2" became
 //    "Untitled *", then "Untitled" after undo), in the tab, the close prompt,
 //    the Window menu, the title bar and the cached draft.
+// 2. Cancel did not stop Close Tabs to the Left/Right/Others or the tab
+//    menu's bulk closes: the same file was asked about again, or the next one.
 #include "support.h"
 
 #include "core/document.h"
@@ -14,6 +16,7 @@
 
 #include <QAbstractButton>
 #include <QAction>
+#include <QContextMenuEvent>
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -22,6 +25,7 @@
 #include <QMessageBox>
 #include <QSet>
 #include <QStandardPaths>
+#include <QTabBar>
 #include <QTimer>
 
 namespace {
@@ -113,6 +117,69 @@ bool writeUntitledDraft(const QString &name, const QString &text, const QString 
     return regression::writeBytes(cacheDir() + "/" + name, QJsonDocument(obj).toJson());
 }
 
+// Picks one item from the next popup menu, as a user choosing it would.
+class PopupChooser
+{
+public:
+    explicit PopupChooser(const QString &item) : m_item(item)
+    {
+        QObject::connect(&m_timer, &QTimer::timeout, [this]() { poll(); });
+        m_timer.start(20);
+    }
+    bool chose() const { return m_chose; }
+
+private:
+    void poll()
+    {
+        auto *menu = qobject_cast<QMenu *>(QApplication::activePopupWidget());
+        if (!menu)
+            return;
+        m_timer.stop();
+        for (QAction *a : menu->actions()) {
+            if (a->text().remove(QLatin1Char('&')) == m_item && a->isEnabled()) {
+                m_chose = true;
+                menu->setActiveAction(a);
+                QTest::keyClick(menu, Qt::Key_Return);
+                return;
+            }
+        }
+        QTest::keyClick(menu, Qt::Key_Escape);
+    }
+
+    QString m_item;
+    QTimer m_timer;
+    bool m_chose = false;
+};
+
+// A right-click on tab index of tw, choosing item from the tab menu.
+bool chooseFromTabMenu(TabWidget *tw, int index, const QString &item)
+{
+    QTabBar *bar = tw->tabBar();
+    const QPoint pos = bar->tabRect(index).center();
+    PopupChooser chooser(item);
+    QContextMenuEvent event(QContextMenuEvent::Mouse, pos, bar->mapToGlobal(pos));
+    QApplication::sendEvent(bar, &event);
+    return chooser.chose();
+}
+
+// Opens name in dir with some text; modified adds one typed character.
+Editor *openFixture(MainWindow &mw, const regression::TempDir &dir, const QString &name,
+                    bool modified)
+{
+    const QString path = dir.filePath(name);
+    if (!regression::writeBytes(path, "text\n"))
+        return nullptr;
+    Editor *editor = mw.openFile(path);
+    if (editor && modified)
+        typeText(editor, QStringLiteral("x"));
+    return editor;
+}
+
+bool isOpen(MainWindow &mw, Editor *editor)
+{
+    return mw.allEditors().contains(editor);
+}
+
 Editor *editorWithText(const MainWindow &mw, const QString &text)
 {
     for (Editor *editor : mw.allEditors()) {
@@ -137,6 +204,15 @@ private slots:
     void editedUntitledTabsKeepDistinctNamesEverywhere();
     void untitledNameSurvivesMoveToOtherView();
     void restoredUntitledDraftsKeepUniqueNumbers();
+
+    // Bug 2
+    void closeTabsToLeftStopsAtCancel();
+    void closeTabsToLeftDiscardContinues();
+    void closeOtherTabsStopsAtCancel();
+    void closeTabsToRightStopsAtCancel();
+    void tabMenuCloseToLeftStopsAtCancel();
+    void tabMenuCloseAllStopsAtCancel();
+    void pane2TabMenuCloseOthersStopsAtCancel();
 };
 
 // Bug 1: New gave "Untitled 2"; one typed character made it "Untitled *" and
@@ -234,6 +310,137 @@ void TestC1TabsUi::restoredUntitledDraftsKeepUniqueNumbers()
         titles.insert(QJsonDocument::fromJson(regression::readBytes(dir.filePath(name)))
                           .object()["title"].toString());
     QVERIFY2(titles.contains(QStringLiteral("Untitled 7")), qPrintable(QStringList(titles.values()).join(", ")));
+}
+
+// Bug 2: l1 and l2 modified, r current. Cancel on l1 asked about l1 a second
+// time (closeFile(0) in a loop) and left l2 open only by accident.
+void TestC1TabsUi::closeTabsToLeftStopsAtCancel()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *l1 = openFixture(mw, dir, "l1.txt", true);
+    Editor *l2 = openFixture(mw, dir, "l2.txt", true);
+    Editor *r = openFixture(mw, dir, "r.txt", false);
+    QVERIFY(l1 && l2 && r);
+    PromptAnswerer cancel(QMessageBox::Cancel);
+    QVERIFY(QMetaObject::invokeMethod(&mw, "closeTabsToLeft", Qt::DirectConnection));
+    QCOMPARE(cancel.answered(), 1);
+    QVERIFY2(cancel.texts().first().contains("l1.txt"), qPrintable(cancel.texts().first()));
+    QVERIFY(isOpen(mw, l1));
+    QVERIFY(isOpen(mw, l2));
+    QVERIFY(isOpen(mw, r));
+}
+
+// Bug 2: "No" (discard) is not a cancel: every tab to the left closes.
+void TestC1TabsUi::closeTabsToLeftDiscardContinues()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *l1 = openFixture(mw, dir, "l1.txt", true);
+    Editor *l2 = openFixture(mw, dir, "l2.txt", true);
+    Editor *r = openFixture(mw, dir, "r.txt", false);
+    QVERIFY(l1 && l2 && r);
+    PromptAnswerer discard(QMessageBox::Discard);
+    QVERIFY(QMetaObject::invokeMethod(&mw, "closeTabsToLeft", Qt::DirectConnection));
+    QCOMPARE(discard.answered(), 2);
+    QCOMPARE(mw.tabWidget()->count(), 1);
+    QVERIFY(isOpen(mw, r));
+}
+
+// Bug 2: Close Others went on to the tabs left of the current one after a
+// Cancel on a tab to its right.
+void TestC1TabsUi::closeOtherTabsStopsAtCancel()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *left = openFixture(mw, dir, "left.txt", true);
+    Editor *right = openFixture(mw, dir, "right.txt", true);
+    Editor *middle = openFixture(mw, dir, "middle.txt", false);
+    QVERIFY(left && middle && right);
+    mw.tabWidget()->tabBar()->moveTab(mw.tabWidget()->indexOf(middle), mw.tabWidget()->indexOf(right));
+    mw.tabWidget()->setCurrentWidget(middle);
+    PromptAnswerer cancel(QMessageBox::Cancel);
+    QVERIFY(QMetaObject::invokeMethod(&mw, "closeOtherTabs", Qt::DirectConnection));
+    QCOMPARE(cancel.answered(), 1);
+    QVERIFY(isOpen(mw, left));
+    QVERIFY(isOpen(mw, right));
+    QVERIFY(isOpen(mw, middle));
+}
+
+void TestC1TabsUi::closeTabsToRightStopsAtCancel()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *first = openFixture(mw, dir, "first.txt", false);
+    Editor *a = openFixture(mw, dir, "a.txt", true);
+    Editor *b = openFixture(mw, dir, "b.txt", true);
+    QVERIFY(first && a && b);
+    mw.tabWidget()->setCurrentWidget(first);
+    PromptAnswerer cancel(QMessageBox::Cancel);
+    QVERIFY(QMetaObject::invokeMethod(&mw, "closeTabsToRight", Qt::DirectConnection));
+    QCOMPARE(cancel.answered(), 1);
+    QVERIFY(isOpen(mw, a));
+    QVERIFY(isOpen(mw, b));
+}
+
+// Bug 2: the tab menu's bulk closes sent one close request per tab, so a
+// Cancel only skipped that tab.
+void TestC1TabsUi::tabMenuCloseToLeftStopsAtCancel()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *l1 = openFixture(mw, dir, "l1.txt", true);
+    Editor *l2 = openFixture(mw, dir, "l2.txt", true);
+    Editor *r = openFixture(mw, dir, "r.txt", false);
+    QVERIFY(l1 && l2 && r);
+    PromptAnswerer cancel(QMessageBox::Cancel);
+    QVERIFY(chooseFromTabMenu(mw.tabWidget(), mw.tabWidget()->indexOf(r), "Close to the Left"));
+    QCOMPARE(cancel.answered(), 1);
+    QVERIFY(isOpen(mw, l1));
+    QVERIFY(isOpen(mw, l2));
+}
+
+void TestC1TabsUi::tabMenuCloseAllStopsAtCancel()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *a = openFixture(mw, dir, "a.txt", true);
+    Editor *b = openFixture(mw, dir, "b.txt", true);
+    QVERIFY(a && b);
+    PromptAnswerer cancel(QMessageBox::Cancel);
+    QVERIFY(chooseFromTabMenu(mw.tabWidget(), 0, "Close All"));
+    QCOMPARE(cancel.answered(), 1);
+    QVERIFY(isOpen(mw, a));
+    QVERIFY(isOpen(mw, b));
+}
+
+void TestC1TabsUi::pane2TabMenuCloseOthersStopsAtCancel()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *a = openFixture(mw, dir, "a.txt", true);
+    QVERIFY(moveCurrentToOtherView(mw));
+    mw.tabWidget()->setCurrentIndex(mw.tabWidget()->count() - 1);
+    Editor *b = openFixture(mw, dir, "b.txt", false);
+    QVERIFY(moveCurrentToOtherView(mw));
+    mw.tabWidget()->widget(0)->setFocus();
+    Editor *c = openFixture(mw, dir, "c.txt", true);
+    QVERIFY(moveCurrentToOtherView(mw));
+    TabWidget *pane2 = secondPane(mw);
+    QVERIFY(pane2);
+    QCOMPARE(pane2->count(), 3);
+    PromptAnswerer cancel(QMessageBox::Cancel);
+    QVERIFY(chooseFromTabMenu(pane2, pane2->indexOf(b), "Close Others"));
+    QCOMPARE(cancel.answered(), 1);
+    QVERIFY(isOpen(mw, a));
+    QVERIFY(isOpen(mw, c));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC1TabsUi)
