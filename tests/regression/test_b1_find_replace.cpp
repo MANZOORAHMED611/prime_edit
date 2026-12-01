@@ -322,6 +322,65 @@ private slots:
         emit dialog->replaceAll();
         QCOMPARE(editor->toPlainText(), QStringLiteral("\\1$1-\\1$1"));
     }
+
+    // ---- bug 3: single Replace replaces only a matching selection ---------
+    void replaceLeavesANonMatchingSelection()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("alpha beta"));
+        selectRange(editor, 0, 5);
+        SearchDialog *dialog = searchDialog(mw);
+        dialog->showTab(1);
+        dialog->setSearchText(QStringLiteral("beta"));
+        dialog->setReplaceText(QStringLiteral("X"));
+        emit dialog->replaceOne();  // "alpha" is not a match: only finds "beta"
+        QCOMPARE(editor->toPlainText(), QStringLiteral("alpha beta"));
+        QCOMPARE(editor->selectionRange(), Range(6, 10));
+        emit dialog->replaceOne();
+        QCOMPARE(editor->toPlainText(), QStringLiteral("alpha X"));
+    }
+    void replaceExpandsRegexGroups()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        SearchDialog *dialog = searchDialog(mw);
+        dialog->showTab(1);
+        QVERIFY(useRegex(dialog));
+        dialog->setSearchText(QStringLiteral("(\\w+)=(\\w+)"));
+        for (const QString &with : {QStringLiteral("\\2=\\1"), QStringLiteral("$2=$1")}) {
+            setEditorText(editor, QStringLiteral("key=value"));
+            selectRange(editor, 0, 9);
+            dialog->setReplaceText(with);
+            emit dialog->replaceOne();
+            QVERIFY2(editor->toPlainText() == QStringLiteral("value=key"), qPrintable(editor->toPlainText()));
+        }
+    }
+    // A matching selection is replaced, then the next match is selected.
+    void replaceThenMovesToTheNextMatch()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("a A a"));
+        moveTo(editor, 0);
+        SearchDialog *dialog = searchDialog(mw);
+        dialog->showTab(1);
+        dialog->setSearchText(QStringLiteral("a"));
+        dialog->setReplaceText(QStringLiteral("b"));
+        emit dialog->replaceOne();  // empty selection: finds the first "a"
+        QCOMPARE(editor->toPlainText(), QStringLiteral("a A a"));
+        QCOMPARE(editor->selectionRange(), Range(0, 1));
+        emit dialog->replaceOne();
+        QCOMPARE(editor->toPlainText(), QStringLiteral("b A a"));
+        QCOMPARE(editor->selectionRange(), Range(2, 3));
+        QVERIFY(setOption(dialog, QStringLiteral("Match &case"), true));
+        emit dialog->replaceOne();  // "A" no longer matches
+        QCOMPARE(editor->toPlainText(), QStringLiteral("b A a"));
+        QCOMPARE(editor->selectionRange(), Range(4, 5));
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindReplace)
