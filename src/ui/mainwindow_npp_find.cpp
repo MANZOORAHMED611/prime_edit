@@ -66,19 +66,16 @@ std::optional<QString> MainWindow::searchScopeText(Editor *e)
     return e->textInRange(selection.first, selection.second);
 }
 
-// Replaces every match within scope as one undo step; returns the count.
+// Replaces every match within scope, in place, as one undo step; returns the
+// count. Bookmarks, folds and the caret survive (B2).
 int MainWindow::replaceAllIn(Editor *e, TransformScope scope)
 {
     const QString pattern = m_searchDialog->searchText();
     const QString replacement = m_searchDialog->replaceText();
     const SearchEngine::Options options = m_searchDialog->searchOptions();
-    int count = 0;
-    e->applyTextTransform(scope, [&](const QString &text) {
-        SearchEngine engine;
-        count = engine.matchCount(text, pattern, options);
-        return count ? engine.replaceInText(text, pattern, replacement, options) : text;
+    return e->replaceMatches(scope, [&](const QString &text) {
+        return SearchEngine().replacements(text, pattern, replacement, options);
     });
-    return count;
 }
 
 void MainWindow::replaceAllInCurrent()

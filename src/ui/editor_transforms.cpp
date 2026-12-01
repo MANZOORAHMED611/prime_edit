@@ -25,6 +25,41 @@ void Editor::replaceRange(int start, int end, const QString &text, bool selectRe
     setSelectionBytes(selectResult ? from : after, after);
 }
 
+// Each match is replaced where it is, back to front so earlier byte positions
+// stay valid, inside one undo action. Only the matched text changes, so
+// markers (bookmarks), folds, the caret and the scroll position on untouched
+// text stay put, as in Notepad++. Positions are UTF-16 within the scope.
+int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
+{
+    if (isReadOnly() || !find)
+        return 0;
+    const QPair<int, int> range = scopeRange(scope);
+    if (scope == TransformScope::Selection && range.first == range.second)
+        return 0;
+    const QString text = textInRange(range.first, range.second);
+    const QVector<SearchEngine::Replacement> matches = find(text);
+    QVector<QPair<sptr_t, sptr_t>> spans;  // byte ranges, taken before any edit
+    spans.reserve(matches.size());
+    for (const SearchEngine::Replacement &m : matches)
+        spans.append({bytePos(range.first + m.start), bytePos(range.first + m.start + m.length)});
+    const sptr_t scopeStart = bytePos(range.first);
+    const sptr_t scopeEnd = bytePos(range.second);
+    const sptr_t lengthBefore = send(SCI_GETLENGTH);
+    send(SCI_BEGINUNDOACTION);
+    for (int i = int(matches.size()) - 1; i >= 0; --i) {
+        const SearchEngine::Replacement &m = matches.at(i);
+        if (QStringView(text).mid(m.start, m.length) == m.text)
+            continue;  // nothing would change
+        const QByteArray utf8 = m.text.toUtf8();
+        send(SCI_SETTARGETRANGE, spans.at(i).first, spans.at(i).second);
+        send(SCI_REPLACETARGET, utf8.size(), reinterpret_cast<sptr_t>(utf8.constData()));
+    }
+    send(SCI_ENDUNDOACTION);
+    if (scope == TransformScope::Selection)  // the selection still covers the scope
+        setSelectionBytes(scopeStart, scopeEnd + send(SCI_GETLENGTH) - lengthBefore);
+    return int(matches.size());
+}
+
 QPair<int, int> Editor::scopeRange(TransformScope scope) const
 {
     const QPair<int, int> sel = selectionRange();

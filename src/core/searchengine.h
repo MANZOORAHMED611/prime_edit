@@ -40,6 +40,17 @@ public:
     QString replaceInText(const QString &text, const QString &pattern,
                          const QString &replacement, const Options &opts);
 
+    // Replace All, match by match (searchengine_replace.cpp): each match's
+    // UTF-16 range in text and the text that replaces it, in order. Applying
+    // them gives exactly what replaceInText returns.
+    struct Replacement {
+        int start = 0;
+        int length = 0;
+        QString text;
+    };
+    QVector<Replacement> replacements(const QString &text, const QString &pattern,
+                                      const QString &replacement, const Options &opts) const;
+
     // Find in files
     void findInFiles(const QString &directory, const QString &pattern,
                      const QString &fileFilter, const Options &opts,

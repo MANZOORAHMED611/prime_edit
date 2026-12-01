@@ -150,6 +150,10 @@ public:
     bool applyTextTransform(TransformScope scope, const TextTransform &fn);
     QString textInRange(int start, int end) const;
     void replaceRange(int start, int end, const QString &text, bool selectResult);
+    // Replace All: find gets the scope's text and returns its matches; each
+    // is replaced in place as one undo action. Returns the match count.
+    using MatchFinder = std::function<QVector<SearchEngine::Replacement>(const QString &)>;
+    int replaceMatches(TransformScope scope, const MatchFinder &find);
     void insertBlankLine(bool above);
     void setBookmarks(const QSet<int> &lines);  // 1-based line numbers
     QString selectWordIfNoSelection();
