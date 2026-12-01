@@ -152,6 +152,9 @@ public:
     static void setMemoryBudgetForTest(qint64 bytes);
     static void setLongLineThresholdForTest(qint64 bytes);
     static void setUtf16CapForTest(qint64 units);
+    // Tests only: true makes every load fail as if its buffer could not be
+    // allocated (TextBuffer::fromUtf8 returning null).
+    static void setBufferFailureForTest(bool fail);
 
     // Recovery
     bool hasRecoveryFile() const;
@@ -207,6 +210,7 @@ private:
     static qint64 s_memoryBudget;
     static qint64 s_longLineThreshold;
     static qint64 s_utf16Cap;
+    static bool s_failBuffer;
     static bool s_reserveSpace;
 
     friend class ModifiedSignalHold;

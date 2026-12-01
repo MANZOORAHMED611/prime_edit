@@ -102,6 +102,8 @@ bool Document::load(const QString &filePath)
     std::unique_ptr<TextBuffer> buffer = TextBuffer::fromUtf8(
         utf8, mode == SmallFile ? BufferOptions::Styled : BufferOptions::StylesNone);
     utf8 = QByteArray();
+    if (s_failBuffer)
+        buffer.reset();
     if (!buffer) {
         m_lastError = tr("There is not enough memory to open this file.");
         return false;
@@ -243,6 +245,11 @@ void Document::setUtf16CapForTest(qint64 units)
     s_utf16Cap = units < 0 ? std::numeric_limits<int>::max() : units;
 }
 
+void Document::setBufferFailureForTest(bool fail)
+{
+    s_failBuffer = fail;
+}
+
 bool Document::isFormatDirty() const
 {
     return m_formatDirty;
@@ -315,6 +322,7 @@ qint64 Document::s_largeThreshold = Document::LARGE_FILE_THRESHOLD;
 qint64 Document::s_memoryBudget = -1;  // -1: 60 % of MemAvailable at each open
 qint64 Document::s_longLineThreshold = Document::LONG_LINE_THRESHOLD;
 qint64 Document::s_utf16Cap = std::numeric_limits<int>::max();
+bool Document::s_failBuffer = false;
 
 // Tests force Medium mode on small fixtures. Pass MEDIUM_FILE_THRESHOLD and
 // LARGE_FILE_THRESHOLD to restore the production values.
