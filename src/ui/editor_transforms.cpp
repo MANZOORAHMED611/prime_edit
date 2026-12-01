@@ -56,7 +56,8 @@ int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
 }
 
 // The matches inside each selection, in document order. Selections never
-// overlap, so neither do their matches.
+// overlap, but two may touch, and both then see a zero-length match at their
+// shared edge; it is kept once.
 QVector<SearchEngine::Replacement> Editor::matchesInSelections(const QString &text, const MatchFinder &find) const
 {
     QVector<QPair<int, int>> rows;
@@ -65,8 +66,14 @@ QVector<SearchEngine::Replacement> Editor::matchesInSelections(const QString &te
     std::sort(rows.begin(), rows.end());
     QVector<SearchEngine::Replacement> matches;
     for (const QPair<int, int> &row : rows) {
-        if (row.first < row.second)
-            matches += find(text, row.first, row.second);
+        if (row.first >= row.second)
+            continue;
+        for (const SearchEngine::Replacement &m : find(text, row.first, row.second)) {
+            const bool repeat = !matches.isEmpty() && matches.constLast().start == m.start
+                                && matches.constLast().length == m.length;
+            if (!repeat)
+                matches.append(m);
+        }
     }
     return matches;
 }
