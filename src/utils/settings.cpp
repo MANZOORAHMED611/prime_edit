@@ -8,6 +8,34 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
+#include <algorithm>
+
+namespace {
+
+// C4: numbers from settings.json drive a timer and font and tab metrics, so
+// each is held to a sane range. Zero or negative means "unset": the default.
+// The font and tab ranges are the Preferences dialog's spin box ranges.
+constexpr int kDefaultFontSize = 10;
+constexpr int kMinFontSize = 6;
+constexpr int kMaxFontSize = 72;
+constexpr int kDefaultTabWidth = 4;
+constexpr int kMinTabWidth = 1;
+constexpr int kMaxTabWidth = 16;
+constexpr int kDefaultAutoSaveMs = 30000;
+constexpr int kMinAutoSaveMs = 5000;
+constexpr int kMaxAutoSaveMs = 3600000;
+
+int bounded(int value, int low, int high, int fallback)
+{
+    return value <= 0 ? fallback : std::clamp(value, low, high);
+}
+
+int boundedFontSize(int size) { return bounded(size, kMinFontSize, kMaxFontSize, kDefaultFontSize); }
+int boundedTabWidth(int width) { return bounded(width, kMinTabWidth, kMaxTabWidth, kDefaultTabWidth); }
+int boundedAutoSave(int ms) { return bounded(ms, kMinAutoSaveMs, kMaxAutoSaveMs, kDefaultAutoSaveMs); }
+
+} // namespace
+
 Settings &Settings::instance()
 {
     static Settings instance;
@@ -17,6 +45,22 @@ Settings &Settings::instance()
 Settings::Settings(QObject *parent)
     : QObject(parent)
 {
+}
+
+// Numbers are bounded (C4): see the ranges above.
+void Settings::loadEditorSettings(const QJsonObject &editor)
+{
+    m_fontFamily = editor.value("fontFamily").toString(m_fontFamily);
+    m_fontSize = boundedFontSize(editor.value("fontSize").toInt(m_fontSize));
+    m_tabWidth = boundedTabWidth(editor.value("tabWidth").toInt(m_tabWidth));
+    m_insertSpaces = editor.value("insertSpaces").toBool(m_insertSpaces);
+    m_wordWrap = editor.value("wordWrap").toBool(m_wordWrap);
+    m_showLineNumbers = editor.value("lineNumbers").toBool(m_showLineNumbers);
+    m_showMinimap = editor.value("minimap").toBool(m_showMinimap);
+    m_highlightCurrentLine = editor.value("highlightCurrentLine").toBool(m_highlightCurrentLine);
+    m_autoSave = editor.value("autoSave").toBool(m_autoSave);
+    m_autoSaveInterval = boundedAutoSave(
+        editor.value("autoSaveInterval").toInt(m_autoSaveInterval));
 }
 
 void Settings::load()
@@ -35,20 +79,8 @@ void Settings::load()
     }
 
     QJsonObject root = doc.object();
-
-    // Editor settings
     if (root.contains("editor")) {
-        QJsonObject editor = root["editor"].toObject();
-        m_fontFamily = editor.value("fontFamily").toString(m_fontFamily);
-        m_fontSize = editor.value("fontSize").toInt(m_fontSize);
-        m_tabWidth = editor.value("tabWidth").toInt(m_tabWidth);
-        m_insertSpaces = editor.value("insertSpaces").toBool(m_insertSpaces);
-        m_wordWrap = editor.value("wordWrap").toBool(m_wordWrap);
-        m_showLineNumbers = editor.value("lineNumbers").toBool(m_showLineNumbers);
-        m_showMinimap = editor.value("minimap").toBool(m_showMinimap);
-        m_highlightCurrentLine = editor.value("highlightCurrentLine").toBool(m_highlightCurrentLine);
-        m_autoSave = editor.value("autoSave").toBool(m_autoSave);
-        m_autoSaveInterval = editor.value("autoSaveInterval").toInt(m_autoSaveInterval);
+        loadEditorSettings(root["editor"].toObject());
     }
 
     // Theme
@@ -98,7 +130,9 @@ void Settings::save()
     m_holdWrites = false;
 
     QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
-    QDir().mkpath(configPath);
+    if (!FileUtils::ensurePrivateDir(configPath)) {
+        return;
+    }
     FileUtils::writeFileAtomic(configPath + "/settings.json",
                                QJsonDocument(root).toJson(QJsonDocument::Indented));
 }
@@ -186,6 +220,7 @@ void Settings::setFontFamily(const QString &family)
 
 void Settings::setFontSize(int size)
 {
+    size = boundedFontSize(size);
     if (m_fontSize != size) {
         m_fontSize = size;
         emit fontChanged();
@@ -201,6 +236,7 @@ QFont Settings::font() const
 
 void Settings::setTabWidth(int width)
 {
+    width = boundedTabWidth(width);
     if (m_tabWidth != width) {
         m_tabWidth = width;
         emit tabSettingsChanged();
@@ -257,7 +293,7 @@ void Settings::setAutoSave(bool enabled)
 
 void Settings::setAutoSaveInterval(int ms)
 {
-    m_autoSaveInterval = ms;
+    m_autoSaveInterval = boundedAutoSave(ms);
 }
 
 void Settings::setTheme(const QString &theme)

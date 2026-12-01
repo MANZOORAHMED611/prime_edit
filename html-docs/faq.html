@@ -453,6 +453,7 @@
                 <div class="faq-question">Where are plugins stored?</div>
                 <div class="faq-answer">
                     <p><code>~/.config/PrimeEdit/PrimeEdit/plugins/</code> for user plugins, <code>/usr/lib/prime-edit/plugins/</code> for system-wide plugins.</p>
+                    <p>A plugin directory that is world-writable, or owned by another user (other than root), is skipped with a warning: anyone who can write there could run code in the editor.</p>
                 </div>
             </div>
 
@@ -508,6 +509,7 @@
                 <div class="faq-question">Do I need an internet connection?</div>
                 <div class="faq-answer">
                     <p>No, if you use Ollama (the default). Ollama runs locally on your machine. You can also configure any OpenAI-compatible endpoint if you prefer a cloud-based model.</p>
+                    <p>A remote endpoint must use <code>https://</code>: plain <code>http://</code> is accepted only for <code>localhost</code>, <code>127.0.0.1</code> and <code>::1</code>, so the API key and your text never travel unencrypted. The first time you evaluate a selection against an endpoint, PrimeEdit asks before sending and names the host; it does not ask again for that endpoint. A request with no response fails after 60 seconds for a remote endpoint and 5 minutes for a local one.</p>
                 </div>
             </div>
 
@@ -521,7 +523,7 @@
             <div class="faq-item">
                 <div class="faq-question">Block evaluation returns an error</div>
                 <div class="faq-answer">
-                    <p>Verify that: (1) Ollama is running (<code>ollama serve</code>), (2) you have a model pulled (<code>ollama list</code>), (3) the endpoint URL in <strong>Tools &gt; Configure Endpoint</strong> matches your Ollama address (default: <code>http://localhost:11434/api/generate</code>).</p>
+                    <p>Verify that: (1) Ollama is running (<code>ollama serve</code>), (2) you have a model pulled (<code>ollama list</code>), (3) the endpoint URL in <strong>Tools &gt; Configure Endpoint</strong> matches your Ollama address (default: <code>http://localhost:11434/api/generate</code>), (4) a remote endpoint URL starts with <code>https://</code>. "The endpoint did not answer within ... seconds" means no response arrived before the timeout (60 s remote, 5 min local).</p>
                 </div>
             </div>
         </div>

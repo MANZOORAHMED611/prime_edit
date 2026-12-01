@@ -4,6 +4,20 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QCoreApplication>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonObject>
+
+#include <sys/stat.h>
+#include <unistd.h>
+
+#include "utils/fileutils.h"
+
+namespace {
+// Additive QSettings key: the runtime name() a plugin without a metadata
+// "name" last loaded with, keyed by its file-derived id.
+const QString kRuntimeNamePrefix = QStringLiteral("Plugins/RuntimeName/");
+} // namespace
 
 PluginManager::PluginManager()
 {
@@ -47,108 +61,199 @@ void PluginManager::setEditorAPI(EditorAPI *api)
 
 void PluginManager::loadPlugins()
 {
+#ifdef Q_OS_WIN
+    const QStringList filters{QStringLiteral("*.dll")};
+#elif defined(Q_OS_MAC)
+    const QStringList filters{QStringLiteral("*.dylib")};
+#else
+    const QStringList filters{QStringLiteral("*.so")};
+#endif
     for (const QString &dir : m_pluginDirs) {
         QDir pluginDir(dir);
-        if (!pluginDir.exists()) {
+        if (!pluginDir.exists() || !isSafePluginDirectory(dir)) {
             continue;
         }
-
-        QStringList filters;
-#ifdef Q_OS_WIN
-        filters << "*.dll";
-#elif defined(Q_OS_MAC)
-        filters << "*.dylib";
-#else
-        filters << "*.so";
-#endif
-
         const QStringList files = pluginDir.entryList(filters, QDir::Files);
         for (const QString &file : files) {
-            loadPlugin(pluginDir.absoluteFilePath(file));
+            // Called once from MainWindow; a repeated pass loads nothing twice.
+            const QString path = pluginDir.absoluteFilePath(file);
+            if (!isKnownPluginFile(path)) {
+                loadPlugin(path);
+            }
         }
     }
 }
 
+// The enabled state is checked from the plugin's metadata, which QPluginLoader
+// reads from the file without loading it: a disabled plugin's code never runs
+// (C4). Only an enabled plugin is loaded, constructed and initialised.
 void PluginManager::loadPlugin(const QString &filePath)
 {
     auto *loader = new QPluginLoader(filePath);
-    QObject *pluginObj = loader->instance();
+    const QJsonObject meta = loader->metaData();
+    if (meta.value(QStringLiteral("IID")).toString() != QLatin1String(PluginInterface_iid)) {
+        emit pluginError(filePath, meta.isEmpty() ? loader->errorString()
+                                                  : QStringLiteral("Not a valid PrimeEdit plugin"));
+        delete loader;
+        return;
+    }
+    PluginEntry described = describePlugin(meta, filePath);
+    // Listed under the runtime name it last loaded with, so the Plugins
+    // dialog shows one name whether or not the plugin is enabled.
+    described.name = QSettings().value(kRuntimeNamePrefix + described.id, described.id).toString();
+    if (!isPluginEnabled(described.id)) {
+        delete loader;
+        if (!m_plugins.contains(described.name)) {
+            m_plugins[described.name] = described;
+        }
+        return;
+    }
+    PluginInterface *iface = instantiatePlugin(loader, filePath);
+    if (!iface) {
+        return;
+    }
+    PluginEntry entry = described;
+    entry.loader = loader;
+    entry.interface = iface;
+    entry.name = iface->name();
+    rememberRuntimeName(entry);
+    if (!hasEnabledState(entry.id) && !isPluginEnabled(entry.name)) {
+        // Disabled under its runtime name by an older version, which wrote no
+        // id key: record the id too, so the next start runs none of its code.
+        // Once an id key exists it alone decides (gate round 1, M1).
+        setPluginEnabled(entry.id, false);
+        dropPlugin(loader);
+        entry.loader = nullptr;
+        entry.interface = nullptr;
+        m_plugins[entry.name] = entry;
+        return;
+    }
+    if (!initialisePlugin(entry)) {
+        return;
+    }
+    entry.loaded = true;
+    m_plugins[entry.name] = entry;
+    emit pluginLoaded(entry.name);
+}
 
+// Loads the library and builds its root object. Null, with the loader freed
+// and an error emitted, if it is not a PrimeEdit plugin or already loaded.
+PluginInterface *PluginManager::instantiatePlugin(QPluginLoader *loader, const QString &filePath)
+{
+    QObject *pluginObj = loader->instance();
     if (!pluginObj) {
         emit pluginError(filePath, loader->errorString());
         delete loader;
-        return;
+        return nullptr;
     }
-
     auto *iface = qobject_cast<PluginInterface *>(pluginObj);
     if (!iface) {
         emit pluginError(filePath, "Not a valid PrimeEdit plugin");
-        loader->unload();
-        delete loader;
-        return;
+        dropPlugin(loader);
+        return nullptr;
     }
-
-    const QString pluginName = iface->name();
-
-    // Duplicate guard
-    if (m_plugins.contains(pluginName)) {
-        emit pluginError(filePath, "Plugin already loaded: " + pluginName);
-        loader->unload();
-        delete loader;
-        return;
+    if (m_plugins.contains(iface->name())) {
+        emit pluginError(filePath, "Plugin already loaded: " + iface->name());
+        dropPlugin(loader);
+        return nullptr;
     }
+    return iface;
+}
 
-    // Check persisted enabled state (default: enabled)
-    if (!isPluginEnabled(pluginName)) {
-        // Store metadata but don't initialise
-        PluginEntry entry;
-        entry.loader = loader;
-        entry.interface = iface;
-        entry.filePath = filePath;
-        entry.name = pluginName;
-        entry.version = iface->version();
-        entry.author = iface->author();
-        entry.description = iface->description();
-        entry.loaded = false;
-        m_plugins[pluginName] = entry;
-        return;
-    }
-
-    // Initialise with the EditorAPI
+// Runs initialize(); on failure the plugin is unloaded and an error emitted.
+bool PluginManager::initialisePlugin(const PluginEntry &entry)
+{
+    QString failure;
     try {
-        if (!iface->initialize(m_editorAPI)) {
-            emit pluginError(filePath,
-                             "Plugin initialisation failed: " + pluginName);
-            loader->unload();
-            delete loader;
-            return;
+        if (!entry.interface->initialize(m_editorAPI)) {
+            failure = "Plugin initialisation failed: " + entry.name;
         }
     } catch (const std::exception &e) {
-        qWarning() << "Plugin" << pluginName << "crashed during initialize:" << e.what();
-        emit pluginError(filePath, "Plugin crashed during initialize: " + pluginName);
-        loader->unload();
-        delete loader;
-        return;
+        qWarning() << "Plugin" << entry.name << "crashed during initialize:" << e.what();
+        failure = "Plugin crashed during initialize: " + entry.name;
     } catch (...) {
-        qWarning() << "Plugin" << pluginName << "crashed during initialize with unknown exception";
-        emit pluginError(filePath, "Plugin crashed during initialize: " + pluginName);
-        loader->unload();
-        delete loader;
+        qWarning() << "Plugin" << entry.name << "crashed during initialize with unknown exception";
+        failure = "Plugin crashed during initialize: " + entry.name;
+    }
+    if (failure.isEmpty()) {
+        return true;
+    }
+    emit pluginError(entry.filePath, failure);
+    dropPlugin(entry.loader);
+    return false;
+}
+
+void PluginManager::dropPlugin(QPluginLoader *loader)
+{
+    loader->unload();
+    delete loader;
+}
+
+// An entry from the file's metadata alone. Its id, which keys the enabled
+// state before any code runs, is the metadata "name", else the file's base
+// name.
+PluginManager::PluginEntry PluginManager::describePlugin(const QJsonObject &meta,
+                                                         const QString &filePath)
+{
+    const QJsonObject data = meta.value(QStringLiteral("MetaData")).toObject();
+    PluginEntry entry;
+    entry.filePath = filePath;
+    entry.id = data.value(QStringLiteral("name")).toString();
+    if (entry.id.isEmpty()) {
+        entry.id = QFileInfo(filePath).completeBaseName();
+    }
+    entry.name = entry.id;
+    entry.version = data.value(QStringLiteral("version")).toString();
+    entry.author = data.value(QStringLiteral("author")).toString();
+    entry.description = data.value(QStringLiteral("description")).toString();
+    return entry;
+}
+
+bool PluginManager::hasEnabledState(const QString &id)
+{
+    return QSettings().contains("Plugins/Enabled/" + id);
+}
+
+// Stored only when the runtime name differs from the id (no metadata name).
+void PluginManager::rememberRuntimeName(const PluginEntry &entry)
+{
+    if (entry.name == entry.id) {
         return;
     }
+    QSettings settings;
+    if (settings.value(kRuntimeNamePrefix + entry.id).toString() != entry.name) {
+        settings.setValue(kRuntimeNamePrefix + entry.id, entry.name);
+    }
+}
 
-    PluginEntry entry;
-    entry.loader = loader;
-    entry.interface = iface;
-    entry.filePath = filePath;
-    entry.name = pluginName;
-    entry.version = iface->version();
-    entry.author = iface->author();
-    entry.description = iface->description();
-    entry.loaded = true;
-    m_plugins[pluginName] = entry;
+bool PluginManager::isKnownPluginFile(const QString &filePath) const
+{
+    for (const PluginEntry &e : m_plugins) {
+        if (e.filePath == filePath) {
+            return true;
+        }
+    }
+    return false;
+}
 
-    emit pluginLoaded(pluginName);
+// Anyone who can write a plugin directory can run code in the editor, so a
+// world-writable directory, or one owned by another user (not root), is
+// skipped with a warning.
+bool PluginManager::isSafePluginDirectory(const QString &dir)
+{
+    struct stat st;
+    if (::stat(QFile::encodeName(dir).constData(), &st) != 0) {
+        return false;
+    }
+    if ((st.st_mode & S_IWOTH) != 0) {
+        qWarning("Skipping world-writable plugin directory %s", qPrintable(dir));
+        return false;
+    }
+    if (st.st_uid != ::getuid() && st.st_uid != 0) {
+        qWarning("Skipping plugin directory %s: owned by another user", qPrintable(dir));
+        return false;
+    }
+    return true;
 }
 
 void PluginManager::unloadPlugin(const QString &pluginName)
@@ -193,10 +298,18 @@ bool PluginManager::isPluginEnabled(const QString &name) const
     return settings.value("Plugins/Enabled/" + name, true).toBool();
 }
 
+// The Plugins dialog passes the runtime name; the state is also stored under
+// the file's id, which the next start checks before loading (C4).
 void PluginManager::setPluginEnabled(const QString &name, bool enabled)
 {
     QSettings settings;
     settings.setValue("Plugins/Enabled/" + name, enabled);
+    const auto it = m_plugins.constFind(name);
+    if (it != m_plugins.constEnd() && !it->id.isEmpty() && it->id != name) {
+        settings.setValue("Plugins/Enabled/" + it->id, enabled);
+    }
+    settings.sync();
+    FileUtils::tightenPrivateFile(settings.fileName());
 }
 
 // ----------------------------------------------------------------

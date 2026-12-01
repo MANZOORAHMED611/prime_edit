@@ -757,9 +757,10 @@ make -j$(nproc)
                 <li><strong>User plugins:</strong> <code>~/.config/PrimeEdit/PrimeEdit/plugins/</code></li>
                 <li><strong>System-wide plugins:</strong> <code>/usr/lib/prime-edit/plugins/</code></li>
             </ul>
+            <p>A plugin directory that is world-writable, or owned by another user (other than root), is skipped with a warning: anyone who can write there could run code in the editor.</p>
 
             <h3>Managing Plugins</h3>
-            <p>Open <strong>Tools &gt; Plugins</strong> to see all installed plugins. Toggle the checkbox next to any plugin to enable or disable it. Changes take effect immediately.</p>
+            <p>Open <strong>Tools &gt; Plugins</strong> to see all installed plugins. Toggle the checkbox next to any plugin to enable or disable it. Changes take effect the next time PrimeEdit starts; a disabled plugin's code is not loaded at all.</p>
 
             <h3>Writing a Plugin</h3>
             <p>Plugins are Qt shared libraries (<code>.so</code>) implementing the <code>PluginInterface</code>. Each plugin receives an <code>EditorAPI</code> object with access to:</p>
