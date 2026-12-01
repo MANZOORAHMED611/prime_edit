@@ -3,8 +3,83 @@
 #include <QStringDecoder>
 
 #include <cstring>
+#include <unicode/ucnv.h>
+#include <unicode/ucsdet.h>
 
 namespace {
+
+// ICU's statistical detector reads at most this much: its n-gram scores
+// settle long before, and a large file must not pay for a full scan.
+constexpr int32_t kStatisticalSample = 64 * 1024;
+// Below this confidence an ICU match is noise. The corpus in
+// tests/regression/test_b4_detection.cpp scores 38-100; short Western text
+// scores at most 21 for any non-Western charset.
+constexpr int32_t kMinConfidence = 30;
+
+// Charsets ICU may report that PrimeEdit takes from its statistical detector.
+// Western ones (ISO-8859-1/2/9, windows-1250/1252/1254) are left to the
+// byte rules, which keep the spec 9.1 names; UTF-16/32 and EBCDIC (IBM420,
+// IBM424) are never a BOM-less legacy text file's charset here.
+const char *const kStatisticalCharsets[] = {
+    "Shift_JIS", "EUC-JP", "GB18030", "Big5", "EUC-KR",
+    "windows-1251", "KOI8-R", "ISO-8859-5",
+    "windows-1256", "ISO-8859-6", "windows-1253", "ISO-8859-7",
+    "windows-1255", "ISO-8859-8",
+};
+
+const char *const kWesternCharsets[] = {
+    "ISO-8859-1", "ISO-8859-2", "ISO-8859-9",
+    "windows-1250", "windows-1252", "windows-1254",
+};
+
+template <size_t N>
+bool listed(const char *const (&list)[N], const char *name)
+{
+    for (const char *entry : list) {
+        if (std::strcmp(entry, name) == 0)
+            return true;
+    }
+    return false;
+}
+
+// True when ICU decodes every byte: no illegal sequence, no unassigned code.
+bool decodesCleanly(const unsigned char *bytes, qsizetype len, const char *charset)
+{
+    UErrorCode status = U_ZERO_ERROR;
+    UConverter *conv = ucnv_open(charset, &status);
+    if (U_FAILURE(status))
+        return false;
+    ucnv_setToUCallBack(conv, UCNV_TO_U_CALLBACK_STOP, nullptr, nullptr, nullptr, &status);
+    UChar buffer[4096];
+    const char *source = reinterpret_cast<const char *>(bytes);
+    const char *sourceLimit = source + len;
+    do {
+        status = U_ZERO_ERROR;
+        UChar *target = buffer;
+        ucnv_toUnicode(conv, &target, buffer + 4096, &source, sourceLimit, nullptr, true, &status);
+    } while (status == U_BUFFER_OVERFLOW_ERROR);
+    ucnv_close(conv);
+    return U_SUCCESS(status);
+}
+
+bool isAsciiLetter(unsigned char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
+// High bytes 0xC0-0xFF (Latin-1 letters) with an ASCII letter beside them:
+// the shape of an accented letter inside a Latin word.
+qsizetype latinLetterBytes(const unsigned char *bytes, qsizetype len)
+{
+    qsizetype count = 0;
+    for (qsizetype i = 0; i < len; ++i) {
+        if (bytes[i] < 0xC0)
+            continue;
+        if ((i > 0 && isAsciiLetter(bytes[i - 1])) || (i + 1 < len && isAsciiLetter(bytes[i + 1])))
+            ++count;
+    }
+    return count;
+}
 
 bool isTextControl(char32_t cp)
 {
@@ -72,10 +147,11 @@ CharsetGuess CharsetDetector::detectCharset(const QByteArray &data)
     return {detectWithoutBom(bytes, len), false};
 }
 
-// The 1.0.0 heuristics, unchanged except that they see every byte they are
-// given (1.0.0 stopped at 8 KB), return the spec 9.1 spellings, and try
-// BOM-less UTF-16 first (T1.8). A wrong
-// guess is caught by the lossless check on load, which opens the file
+// The 1.0.0 heuristics, made to see every byte they are given (1.0.0 stopped
+// at 8 KB), to return the spec 9.1 spellings, and to try BOM-less UTF-16
+// first (T1.8). B4 added ICU's statistical detector for non-Western legacy
+// charsets and requires every legacy guess to decode without error. A wrong
+// guess is still caught by the lossless check on load, which opens the file
 // read-only and offers Reopen with Encoding.
 // BOM-less UTF-16: NUL bytes are valid UTF-8, so this runs first. Text with
 // any Latin content has many code units whose high byte is NUL, all at one
@@ -116,31 +192,80 @@ QString CharsetDetector::detectWithoutBom(const unsigned char *bytes, qsizetype 
         return "UTF-8";
     }
 
-    const qsizetype highBytes = countHighBytes(bytes, len, 0x80, 0xFF);
+    // Legacy charsets never contain NUL: NUL text keeps the Western guess
+    // (and T1.8's read-only treatment) rather than a statistical one.
+    if (!std::memchr(bytes, 0, size_t(len))) {
+        const QString nonWestern = detectNonWestern(bytes, len);
+        if (!nonWestern.isEmpty()) {
+            return nonWestern;
+        }
+    }
+    return detectWestern(bytes, len);
+}
 
-    // Windows-1252: bytes in 0x80-0x9F are control chars in
-    // ISO-8859-1 but printable in Windows-1252
-    if (countHighBytes(bytes, len, 0x80, 0x9F) > 0) {
+// ICU's matches, best first. The first listed non-Western charset with enough
+// confidence that decodes every byte wins; a Western match ranked above it
+// leaves the decision to the byte rules. Empty when nothing qualifies.
+QString CharsetDetector::detectNonWestern(const unsigned char *bytes, qsizetype len)
+{
+    UErrorCode status = U_ZERO_ERROR;
+    UCharsetDetector *detector = ucsdet_open(&status);
+    const int32_t sample = int32_t(qMin<qsizetype>(len, kStatisticalSample));
+    ucsdet_setText(detector, reinterpret_cast<const char *>(bytes), sample, &status);
+    int32_t count = 0;
+    const UCharsetMatch **matches = ucsdet_detectAll(detector, &count, &status);
+    QString found;
+    for (int32_t i = 0; U_SUCCESS(status) && i < count && found.isEmpty(); ++i) {
+        const char *name = ucsdet_getName(matches[i], &status);
+        const int32_t confidence = ucsdet_getConfidence(matches[i], &status);
+        if (U_FAILURE(status) || listed(kWesternCharsets, name))
+            break;
+        if (listed(kStatisticalCharsets, name) && confidence >= kMinConfidence
+            && decodesCleanly(bytes, len, name)) {
+            found = QString::fromLatin1(name);
+        }
+    }
+    ucsdet_close(detector);
+    return found;
+}
+
+// Windows-1252 when bytes 0x80-0x9F occur (control characters in ISO-8859-1,
+// printable in windows-1252) and windows-1252 assigns them all; Shift_JIS
+// when it decodes cleanly and looks like Japanese rather than accented Latin;
+// otherwise ISO-8859-1, which decodes every byte (and, without 0x80-0x9F,
+// gives the same text as windows-1252).
+QString CharsetDetector::detectWestern(const unsigned char *bytes, qsizetype len)
+{
+    if (countHighBytes(bytes, len, 0x80, 0x9F) > 0
+        && decodesCleanly(bytes, len, "windows-1252")) {
         return "windows-1252";
     }
+    if (looksLikeShiftJis(bytes, len)) {
+        return "Shift_JIS";
+    }
+    return "ISO-8859-1";
+}
 
-    // Shift-JIS: lead bytes 0x81-0x9F and 0xE0-0xEF
-    qsizetype sjisLeads = 0;
+// Shift_JIS lead bytes are 0x81-0x9F and 0xE0-0xEF; the second range is also
+// a-grave to i-diaeresis in Latin-1. Double-byte pairs must be over a third of
+// the high bytes and outnumber Latin letters beside ASCII letters
+// (B4: "r\xE9sum\xE9" is not Japanese), and ICU must decode every byte.
+bool CharsetDetector::looksLikeShiftJis(const unsigned char *bytes, qsizetype len)
+{
+    qsizetype pairs = 0;
     for (qsizetype i = 0; i < len - 1; ++i) {
         if ((bytes[i] >= 0x81 && bytes[i] <= 0x9F)
             || (bytes[i] >= 0xE0 && bytes[i] <= 0xEF)) {
             if (bytes[i + 1] >= 0x40 && bytes[i + 1] <= 0xFC
                 && bytes[i + 1] != 0x7F) {
-                sjisLeads++;
+                pairs++;
                 i++; // skip trail byte
             }
         }
     }
-    if (sjisLeads > highBytes / 3) {
-        return "Shift_JIS";
-    }
-
-    return "ISO-8859-1";
+    const qsizetype highBytes = countHighBytes(bytes, len, 0x80, 0xFF);
+    return pairs > highBytes / 3 && pairs > latinLetterBytes(bytes, len)
+        && decodesCleanly(bytes, len, "Shift_JIS");
 }
 
 bool CharsetDetector::isValidUtf8(
