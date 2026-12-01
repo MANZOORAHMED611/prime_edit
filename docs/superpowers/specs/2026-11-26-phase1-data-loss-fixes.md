@@ -587,3 +587,26 @@ T0.1 and T0.2 run 1 to 3 and 5 to 6. T0.1 runs no command 4 (it has no new tests
 | R1-15 | No reference counting (allEditors scan); fixed directory names under the lock |
 | R1-16 | Base `0e79f0f`, harness merges first; rollback is the .deb, rehearsed |
 | R1-17 | D10: copy, keep the original; named sessions in I4 |
+
+## 11. Amendments
+
+The original text above is left as approved. Where an amendment below supersedes it, the amendment wins.
+
+### A1 (2026-11-30): detection never picks a lossy encoding (bug B4, PR #41)
+
+**Ruling:** charset detection never chooses an encoding that would decode lossily when a lossless one exists. This was the B4 gate's M1 ruling (Umar), approved by the owner on 2026-11-30. ISO-8859-1 decodes any byte sequence losslessly, so BOM-less bytes that are not UTF never open lossily on detection.
+
+**Superseded text:**
+- §5, D6 test list, "CP932 many-to-one bytes open read-only".
+- §9 task table, row T1.3, suite column, "CP932 many-to-one opens read-only".
+
+**New behaviour:**
+- CP932 many-to-one bytes, for example `abc \xED\x40 def\n`, now open lossless and editable as ISO-8859-1.
+- They open read-only only when the user explicitly reopens them as Shift_JIS. The read-only state, the refused save and the untouched bytes are as D6 specifies.
+
+**Tests:**
+- `test_t1_3_encoding::cp932ManyToOneOpensReadOnly` now asserts the ISO-8859-1 open, then the explicit Shift_JIS reopen with the original D6 assertions.
+- The lossy-decode cases in `test_t3_3_encoding_ui` and `test_t3_4_reload` now use UTF-16LE with a BOM and a lone surrogate. That input still decodes lossily on detection. Their assertions are unchanged.
+- Umar ruled all three test changes legitimate in the B4 round-2 validation.
+
+**Unchanged:** "a lossy decode opens read-only" (D6) still holds. It now applies to an encoding the user chooses, and to BOM-fixed decodes that are lossy.
