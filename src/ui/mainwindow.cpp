@@ -1830,18 +1830,19 @@ void MainWindow::runMacroMultipleTimes()
     MacroDialog dialog(this);
     if (dialog.exec() != QDialog::Accepted) return;
 
-    Editor *editor = currentEditor();
+    // A run can close the editor (playback processes events): stop then.
+    QPointer<Editor> editor = currentEditor();
     if (!editor) return;
 
     if (dialog.runUntilEnd()) {
         int lastLine = editor->lineCount();
-        while (editor->currentLine() < lastLine) {
+        while (editor && editor->currentLine() < lastLine) {
             int prevLine = editor->currentLine();
             MacroRecorder::instance().playback(editor);
-            if (editor->currentLine() == prevLine) break;
+            if (!editor || editor->currentLine() == prevLine) break;
         }
     } else {
-        for (int i = 0; i < dialog.runCount(); ++i) {
+        for (int i = 0; i < dialog.runCount() && editor; ++i) {
             MacroRecorder::instance().playback(editor);
         }
     }
