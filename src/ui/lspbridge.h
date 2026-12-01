@@ -85,7 +85,6 @@ private:
     void listenTo(LSPClient *client);
 
     // Project trust (lspbridge_trust.cpp).
-    static QString trustRoot(const QString &filePath, const QString &language);
     bool serverAllowed(const Document *doc) const;
     bool serverAllowedOrAsk(const Document *doc);
     void askTrust(const QString &root, const QString &command);

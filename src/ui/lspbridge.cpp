@@ -133,8 +133,8 @@ QString LSPBridge::rootPath() const
 LSPClient *LSPBridge::clientForEditor(Editor *editor)
 {
     if (!editor || !editor->document()) return nullptr;
-    QString lang = editor->document()->language();
-    return LSPManager::instance().clientForLanguage(lang);
+    return LSPManager::instance().clientForDocument(editor->document()->language(),
+                                                    editor->document()->filePath());
 }
 
 // Spec 3.8.1: the client tracks the document from didOpen on, and a LargeFile
@@ -156,9 +156,11 @@ void LSPBridge::onEditorOpened(Editor *editor)
     if (!insideProject(path, LSPManager::instance().projectMarkers(lang))) return;
     if (!serverAllowedOrAsk(editor->document())) return;  // asked; the answer reopens it
 
-    LSPManager::instance().startServer(lang, rootPath());
+    // A server that runs project code is rooted at the document's own trusted
+    // project (gate B1), never at the current tab's folder.
+    LSPManager::instance().startServerForDocument(lang, path, rootPath());
 
-    LSPClient *client = LSPManager::instance().clientForLanguage(lang);
+    LSPClient *client = LSPManager::instance().clientForDocument(lang, path);
     if (!client) return;
     listenTo(client);
 
@@ -203,18 +205,19 @@ void LSPBridge::attachEditor(Editor *editor, LSPClient *client)
     connectResults(client, editor, m_mainWindow);
 }
 
-// A server for this language is ready: every open editor of the language
-// that qualifies gets it, so a server started again after its predecessor
-// exited or was dropped hears of the documents opened before.
+// A server for this language is ready: every open editor that qualifies and
+// whose own server (per language, or per project) is ready gets it, so a
+// server started again after its predecessor exited or was dropped hears of
+// the documents opened before.
 void LSPBridge::onServerStarted(const QString &language)
 {
-    LSPClient *client = LSPManager::instance().clientForLanguage(language);
-    if (!client) return;
     for (Editor *editor : m_mainWindow->allEditors()) {
         const Document *doc = editor->document();
-        if (!doc || doc->isPartialView() || doc->filePath().isEmpty() || clientForEditor(editor) != client)
+        if (!doc || doc->isPartialView() || doc->filePath().isEmpty() || doc->language().toLower() != language)
             continue;
-        if (insideProject(doc->filePath(), LSPManager::instance().projectMarkers(doc->language()))
+        LSPClient *client = clientForEditor(editor);
+        if (client && client->isInitialized()
+            && insideProject(doc->filePath(), LSPManager::instance().projectMarkers(doc->language()))
             && serverAllowed(doc))
             attachEditor(editor, client);
     }

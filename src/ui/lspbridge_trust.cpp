@@ -22,9 +22,6 @@ namespace {
 
 const char kTrustedRootsKey[] = "lsp/trustedProjectRoots";
 
-// A cap past any real path depth: cdUp stops at the root first.
-constexpr int kMaxTrustDepth = 128;
-
 QStringList trustedRoots()
 {
     return QSettings().value(QLatin1String(kTrustedRootsKey)).toStringList();
@@ -32,20 +29,15 @@ QStringList trustedRoots()
 
 } // namespace
 
-// The nearest directory, from the file's own up, holding one of the
-// language's project markers; with none, the file's directory.
-QString LSPBridge::trustRoot(const QString &filePath, const QString &language)
+namespace {
+
+// What the user is asked to trust: the document's project root.
+QString trustRoot(const QString &filePath, const QString &language)
 {
-    const QStringList markers = LSPManager::instance().trustRootMarkers(language);
-    const QDir fileDir = QFileInfo(filePath).absoluteDir();
-    QDir dir = fileDir;
-    for (int depth = 0; depth < kMaxTrustDepth && !markers.isEmpty(); ++depth) {
-        for (const QString &marker : markers)
-            if (QFileInfo::exists(dir.filePath(marker))) return QDir::cleanPath(dir.absolutePath());
-        if (!dir.cdUp()) break;
-    }
-    return QDir::cleanPath(fileDir.absolutePath());
+    return LSPManager::instance().projectRoot(filePath, language);
 }
+
+} // namespace
 
 // True when the document's server may run: it runs no project code, or the
 // user trusted the project's root.
@@ -73,13 +65,15 @@ void LSPBridge::askTrust(const QString &root, const QString &command)
 {
     if (m_askingTrust.contains(root)) return;
     m_askingTrust.insert(root);
-    const QString text = tr("%1 can run code from the project it analyses, such as build scripts, "
-                            "macros or the project's own tools.\n\nStart it for %2?")
+    const QString text = tr("Language servers, such as %1, can run code from the project they "
+                            "analyse: build scripts, macros or the project's own tools.\n\n"
+                            "Start language servers for this folder: %2?")
                              .arg(QFileInfo(command).fileName(), QDir::toNativeSeparators(root));
     auto *box = new QMessageBox(QMessageBox::Question, tr("Start Language Server?"), text,
                                 QMessageBox::NoButton, m_mainWindow);
-    box->setInformativeText(tr("Start Server is remembered for this folder; Not Now lasts until "
-                               "PrimeEdit restarts. The file can be edited either way."));
+    box->setInformativeText(tr("The answer covers every language server for this folder. Start "
+                               "Server is remembered; Not Now lasts until PrimeEdit restarts. The "
+                               "file can be edited either way."));
     box->setAttribute(Qt::WA_DeleteOnClose);
     QPushButton *start = box->addButton(tr("Start Server"), QMessageBox::AcceptRole);
     box->setDefaultButton(box->addButton(tr("Not Now"), QMessageBox::RejectRole));

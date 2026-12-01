@@ -778,7 +778,7 @@ void MainWindow::findReferences()
 
     QString lang = e->document()->language();
     LSPClient *client =
-        LSPManager::instance().clientForLanguage(lang);
+        LSPManager::instance().clientForDocument(lang, e->document()->filePath());
     if (!client || !client->isInitialized()) return;
 
     int line = e->currentLine() - 1;
@@ -802,7 +802,7 @@ void MainWindow::renameSymbol()
 
     QString lang = e->document()->language();
     LSPClient *client =
-        LSPManager::instance().clientForLanguage(lang);
+        LSPManager::instance().clientForDocument(lang, e->document()->filePath());
     if (!client || !client->isInitialized()) return;
 
     int line = e->currentLine() - 1;

@@ -334,7 +334,7 @@ void Editor::requestHover(int line, int character)
 {
     if (!m_document)
         return;
-    LSPClient *client = LSPManager::instance().clientForLanguage(m_document->language());
+    LSPClient *client = LSPManager::instance().clientForDocument(m_document->language(), m_document->filePath());
     if (client && client->isInitialized())
         client->hover(LSPClient::uriFromPath(m_document->filePath()), line, character);
 }
@@ -343,7 +343,7 @@ void Editor::requestGotoDefinition()
 {
     if (!m_document)
         return;
-    LSPClient *client = LSPManager::instance().clientForLanguage(m_document->language());
+    LSPClient *client = LSPManager::instance().clientForDocument(m_document->language(), m_document->filePath());
     if (client && client->isInitialized())
         client->gotoDefinition(LSPClient::uriFromPath(m_document->filePath()), currentLine() - 1, currentColumn() - 1);
 }
@@ -352,7 +352,7 @@ void Editor::requestLSPCompletion()
 {
     if (!m_document)
         return;
-    LSPClient *client = LSPManager::instance().clientForLanguage(m_document->language());
+    LSPClient *client = LSPManager::instance().clientForDocument(m_document->language(), m_document->filePath());
     if (client && client->isInitialized())
         client->completion(LSPClient::uriFromPath(m_document->filePath()), currentLine() - 1, currentColumn() - 1);
 }
