@@ -30,7 +30,10 @@
 #include "ui/mainwindow.h"
 #include "ui/tabwidget.h"
 
+#include <QDirIterator>
 #include <QElapsedTimer>
+#include <QStandardPaths>
+#include <QTimer>
 #include <QAbstractButton>
 #include <QFileInfo>
 #include <QMessageBox>
@@ -97,6 +100,55 @@ QAbstractButton *visibleBoxButton(const QString &label)
 }
 
 bool writeExecutable(const QString &path, const QByteArray &body);
+
+// Answers every QMessageBox that becomes visible while it is alive (modal ones
+// too, from inside their exec loop): clicks the first button whose text holds
+// one of labels, in order of preference. Records each box's text.
+class BoxAnswerer
+{
+public:
+    explicit BoxAnswerer(const QStringList &labels) : m_labels(labels)
+    {
+        QObject::connect(&m_timer, &QTimer::timeout, [this]() { answer(); });
+        m_timer.start(20);
+    }
+    QStringList texts() const { return m_texts; }
+
+private:
+    void answer()
+    {
+        for (QWidget *w : QApplication::topLevelWidgets()) {
+            auto *box = qobject_cast<QMessageBox*>(w);
+            if (!box || !box->isVisible() || box->property("answered").toBool())
+                continue;
+            for (const QString &label : m_labels) {
+                for (QAbstractButton *b : box->buttons()) {
+                    if (b->text().remove(QLatin1Char('&')).contains(label, Qt::CaseInsensitive)) {
+                        box->setProperty("answered", true);
+                        m_texts << box->text();
+                        b->click();
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    QTimer m_timer;
+    QStringList m_labels;
+    QStringList m_texts;
+};
+
+// Files named name anywhere under the isolated XDG data dir (the suite's HOME).
+QStringList keptCopies(const QString &name)
+{
+    QStringList found;
+    QDirIterator it(QString::fromLocal8Bit(qgetenv("XDG_DATA_HOME")), {name}, QDir::Files,
+                    QDirIterator::Subdirectories);
+    while (it.hasNext())
+        found << it.next();
+    return found;
+}
 
 // Prepends a directory holding a remote-side `cat` to PATH for one test. The
 // upload form (`cat` with no arguments) sleeps SLOW_SECS while SLOW_FLAG
@@ -171,6 +223,9 @@ private slots:
     void failedUploadKeepsDocumentModifiedAndOffersRetry();
     void successfulUploadLeavesDocumentSaved();
     void savesDuringAnUploadAreUploadedInOrder();
+    void quitAfterFailedUploadKeepsTheCopy();
+    void quitDuringUploadWaitsForIt();
+    void destroyedWindowKeepsUnsyncedCopy();
 
     // Bug 3
     void remoteCopyLivesInPrivateDirectory();
@@ -432,6 +487,86 @@ void TestC2Remote::savesDuringAnUploadAreUploadedInOrder()
     QCOMPARE(regression::readBytes(doc->filePath()), expected);
     QVERIFY2(modifiedWhileUploading, "the document must read modified while its upload runs");
     QVERIFY(!doc->isModified());
+}
+
+// Gate F1a: failed upload, tab closed, error dismissed, quit. The host never
+// got the edit, so the local copy must survive at a lasting path the user is
+// told about.
+void TestC2Remote::quitAfterFailedUploadKeepsTheCopy()
+{
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("lost.txt")), "host copy\n"));
+    QStringList texts;
+    {
+        MainWindow mw;
+        Editor *e = openRemote(mw, remote(QStringLiteral("lost.txt")));
+        QVERIFY(e);
+        typeText(e, QStringLiteral("X"));
+        QVERIFY(regression::writeBytes(m_failFlag, ""));
+        mw.saveFile();
+        QTRY_VERIFY_WITH_TIMEOUT(visibleBoxButton(QStringLiteral("Retry")) != nullptr, 10000);
+        visibleBoxButton(QStringLiteral("Close"))->click();
+        {
+            BoxAnswerer discard({QStringLiteral("Discard"), QStringLiteral("Don't Save")});
+            QVERIFY(mw.closeFile(mw.tabWidget()->indexOf(e)));
+        }
+        BoxAnswerer quit({QStringLiteral("Keep"), QStringLiteral("OK")});
+        mw.close();
+        texts = quit.texts();
+    }
+    QCOMPARE(regression::readBytes(remote(QStringLiteral("lost.txt"))), QByteArray("host copy\n"));
+    const QStringList kept = keptCopies(QStringLiteral("lost.txt"));
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(regression::readBytes(kept.first()), QByteArray("Xhost copy\n"));
+    QVERIFY2(texts.join(QLatin1Char('\n')).contains(QFileInfo(kept.first()).absolutePath()),
+             qPrintable(texts.join(QLatin1Char('\n'))));
+}
+
+// Gate F1b: quit while an upload runs. Quit waits for it, so the host gets the
+// saved text and nothing is left to keep.
+void TestC2Remote::quitDuringUploadWaitsForIt()
+{
+    SlowRemoteCat slow(m_fixture.filePath(QStringLiteral("slowbin-f1b")));
+    QVERIFY(slow.isValid());
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("quit.txt")), "precious original\n"));
+    {
+        MainWindow mw;
+        Editor *e = openRemote(mw, remote(QStringLiteral("quit.txt")));
+        QVERIFY(e);
+        typeText(e, QStringLiteral("NEW WORK "));
+        QVERIFY(slow.slowNextUpload());
+        mw.saveFile();
+        QTest::qWait(500);  // the upload is running
+        BoxAnswerer answerer({QStringLiteral("Keep"), QStringLiteral("OK")});
+        mw.close();
+        // close() returns only once the upload has landed, before the window
+        // (and the ssh it owns) is destroyed.
+        QCOMPARE(regression::readBytes(remote(QStringLiteral("quit.txt"))),
+                 QByteArray("NEW WORK precious original\n"));
+        QVERIFY(answerer.texts().isEmpty());
+    }
+    QTest::qWait(2500);  // nothing still running may change the host afterwards
+    QCOMPARE(regression::readBytes(remote(QStringLiteral("quit.txt"))),
+             QByteArray("NEW WORK precious original\n"));
+    QCOMPARE(keptCopies(QStringLiteral("quit.txt")), QStringList());
+}
+
+// The window is destroyed without closeEvent (no prompt can run): a copy the
+// host does not have is still never deleted.
+void TestC2Remote::destroyedWindowKeepsUnsyncedCopy()
+{
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("gone.txt")), "host\n"));
+    {
+        MainWindow mw;
+        Editor *e = openRemote(mw, remote(QStringLiteral("gone.txt")));
+        QVERIFY(e);
+        typeText(e, QStringLiteral("Y"));
+        QVERIFY(regression::writeBytes(m_failFlag, ""));
+        mw.saveFile();
+        QTRY_VERIFY_WITH_TIMEOUT(visibleBoxButton(QStringLiteral("Retry")) != nullptr, 10000);
+    }
+    const QStringList kept = keptCopies(QStringLiteral("gone.txt"));
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(regression::readBytes(kept.first()), QByteArray("Yhost\n"));
 }
 
 // The copy is not at the old predictable name (where a planted symlink would
