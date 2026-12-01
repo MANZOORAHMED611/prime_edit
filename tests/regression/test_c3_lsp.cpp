@@ -158,13 +158,16 @@ void TestC3Lsp::deafServerIsDisconnectedPastTheCap()
     struct LimitGuard {
         ~LimitGuard() { LSPClient::setPendingWriteLimitForTest(0); }
     } guard;
-    LSPClient::setPendingWriteLimitForTest(2 * 1024 * 1024);
+    LSPClient::setPendingWriteLimitForTest(2 * 1024 * 1024, 300);
     Harness h;
     QVERIFY(h.start(QStringLiteral("deaf")));
     QSignalSpy dropped(h.client.get(), &LSPClient::disconnected);
     const QString text(1024 * 1024, QLatin1Char('x'));
-    for (int i = 0; i < 4 && dropped.isEmpty(); ++i)
+    for (int i = 0; i < 4; ++i)
         h.client->didOpen(QStringLiteral("file:///big%1.cpp").arg(i), QStringLiteral("cpp"), text);
+    QCOMPARE(dropped.count(), 0);  // over the cap, but not yet stalled for 300 ms
+    QTest::qWait(600);  // the pipe takes its first 64 KiB, then nothing
+    h.client->didOpen(QStringLiteral("file:///more.cpp"), QStringLiteral("cpp"), text);
     QCOMPARE(dropped.count(), 1);
     QVERIFY(dropped.first().first().toString().contains(QStringLiteral("stopped reading")));
     QVERIFY(!h.client->isRunning());
@@ -180,7 +183,7 @@ void TestC3Lsp::readingServerSurvivesABurstOverTheCap()
     struct LimitGuard {
         ~LimitGuard() { LSPClient::setPendingWriteLimitForTest(0); }
     } guard;
-    LSPClient::setPendingWriteLimitForTest(1024 * 1024);
+    LSPClient::setPendingWriteLimitForTest(1024 * 1024, 300);
     Harness h;
     QVERIFY(h.start(QStringLiteral("none")));
     QSignalSpy dropped(h.client.get(), &LSPClient::disconnected);

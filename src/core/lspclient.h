@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QProcess>
+#include <QElapsedTimer>
 #include <QJsonObject>
 #include <QJsonDocument>
 #include <QString>
@@ -134,14 +135,15 @@ public:
     bool isInitialized() const { return m_initialized; }
     bool isRunning() const;
 
-    // Bytes written to the server and not yet taken by it, past which the
-    // server is taken to have stopped reading and is disconnected. A healthy
-    // server drains each message as it arrives; the largest single message,
-    // didOpen of a document just under Document::LARGE_FILE_THRESHOLD (50 MB)
-    // with JSON escaping, stays under it.
+    // A server is taken to have stopped reading, and is disconnected, when
+    // more than kMaxPendingWrite bytes wait for it and it has taken none for
+    // kWriteStallMs. Both are needed: a burst (several large didOpens on a
+    // restart) can pass the cap for a moment while the server reads on, and
+    // a server that is merely slow moves the buffer along.
     static constexpr qint64 kMaxPendingWrite = 128 * 1024 * 1024;
-    // Tests only: a smaller cap; 0 or less restores kMaxPendingWrite.
-    static void setPendingWriteLimitForTest(qint64 bytes);
+    static constexpr int kWriteStallMs = 5000;
+    // Tests only: a smaller cap and stall; 0 or less restores the default.
+    static void setPendingWriteLimitForTest(qint64 bytes, int stallMs = 0);
 
 signals:
     void initialized();
@@ -176,6 +178,8 @@ private:
     void writeMessage(const QJsonObject &message);
     void dropUnresponsiveServer();
     static qint64 s_maxPendingWrite;
+    static int s_writeStallMs;
+    QElapsedTimer m_lastWriteProgress;  // restarted when the server takes bytes
     void sendPositionRequest(const QString &method, const QString &uri, int line, int character,
                              QJsonObject params = QJsonObject());
     void handleInitializeResult(const QJsonObject &result);

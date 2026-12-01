@@ -64,6 +64,7 @@ void LSPClient::initialize(const QString &rootPath)
     m_process->setProcessChannelMode(QProcess::SeparateChannels);
 
     connect(m_process, &QProcess::readyReadStandardOutput, this, &LSPClient::onReadyRead);
+    connect(m_process, &QProcess::bytesWritten, this, [this] { m_lastWriteProgress.restart(); });
     connect(m_process, &QProcess::errorOccurred, this, &LSPClient::onProcessError);
     connect(m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
             this, &LSPClient::onProcessFinished);
@@ -213,20 +214,26 @@ void LSPClient::writeMessage(const QJsonObject &message)
 
     // Asynchronous: QProcess buffers what the pipe does not take yet and
     // writes it from the event loop, so the GUI thread never waits on the
-    // server. A server that stops reading lets the buffer grow; past the cap
-    // it is dropped instead of letting the editor's memory grow without end.
+    // server. A server that stops reading lets the buffer grow; past the cap,
+    // and with no progress for the stall time, it is dropped instead of
+    // letting the editor's memory grow without end. Nothing pending before
+    // this write means nothing was stalled, so the clock starts now.
     if (m_process && m_process->state() == QProcess::Running) {
+        if (m_process->bytesToWrite() == 0 || !m_lastWriteProgress.isValid())
+            m_lastWriteProgress.restart();
         m_process->write(message_data);
-        if (m_process->bytesToWrite() > s_maxPendingWrite)
+        if (m_process->bytesToWrite() > s_maxPendingWrite && m_lastWriteProgress.elapsed() >= s_writeStallMs)
             dropUnresponsiveServer();
     }
 }
 
 qint64 LSPClient::s_maxPendingWrite = LSPClient::kMaxPendingWrite;
+int LSPClient::s_writeStallMs = LSPClient::kWriteStallMs;
 
-void LSPClient::setPendingWriteLimitForTest(qint64 bytes)
+void LSPClient::setPendingWriteLimitForTest(qint64 bytes, int stallMs)
 {
     s_maxPendingWrite = bytes > 0 ? bytes : kMaxPendingWrite;
+    s_writeStallMs = stallMs > 0 ? stallMs : kWriteStallMs;
 }
 
 // SIGKILL ends the process at once, so the wait only reaps it; it is bounded
