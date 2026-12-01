@@ -136,6 +136,16 @@ void MainWindow::markAllFromDialog()
         e->setBookmarks(e->bookmarks() | lines);
 }
 
+// Find in Files results open their file; Find All results (open documents)
+// go to their Document.
+void MainWindow::connectSearchResults()
+{
+    connect(m_searchResultsPanel, &SearchResultsPanel::resultActivated,
+            this, &MainWindow::onSearchResultActivated);
+    connect(m_searchResultsPanel, &SearchResultsPanel::documentResultActivated,
+            this, &MainWindow::onDocumentResultActivated);
+}
+
 // Find All in one open document. Each result carries its Document, so
 // activating it later reaches this document whatever tab is current and
 // without opening anything from disk (B2). Returns the hit count.

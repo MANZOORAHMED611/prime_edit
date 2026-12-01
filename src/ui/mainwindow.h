@@ -363,6 +363,7 @@ private:
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
     void markAllFromDialog();
+    void connectSearchResults();
     int addFindAllResults(Editor *e);
     Editor *activateDocumentEditor(Document *document);
     // Null, with a notification, when the current language has no comments.

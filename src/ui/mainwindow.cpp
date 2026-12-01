@@ -154,10 +154,7 @@ void MainWindow::setupUi()
     m_searchResultsDock->setAllowedAreas(Qt::BottomDockWidgetArea);
     addDockWidget(Qt::BottomDockWidgetArea, m_searchResultsDock);
     m_searchResultsDock->hide();
-    connect(m_searchResultsPanel, &SearchResultsPanel::resultActivated,
-            this, &MainWindow::onSearchResultActivated);
-    connect(m_searchResultsPanel, &SearchResultsPanel::documentResultActivated,
-            this, &MainWindow::onDocumentResultActivated);
+    connectSearchResults();
 
     // Setup terminal dock widget
     m_terminal = new TerminalWidget(this);
