@@ -103,7 +103,13 @@ public:
     // File info
     QString filePath() const { return m_filePath; }
     QString fileName() const;
+    // The file name, or for an untitled document its untitled name ("Untitled
+    // N", given by the window that created it). The name belongs to the
+    // document, so every view of it (tab, prompts, menus, drafts) agrees and
+    // it survives edits, undo and moves between views.
     QString displayName() const;
+    QString untitledName() const { return m_untitledName; }
+    void setUntitledName(const QString &name) { m_untitledName = name; }
 
     // Encoding
     QString encoding() const { return m_encoding; }
@@ -191,6 +197,7 @@ public slots:
 private:
     std::unique_ptr<TextBuffer> m_buffer;
     QString m_filePath;
+    QString m_untitledName;
     QString m_encoding = "UTF-8";
     LineEnding m_lineEnding = Unix;
     QString m_language;

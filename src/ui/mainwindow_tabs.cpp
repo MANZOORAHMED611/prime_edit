@@ -1,0 +1,72 @@
+// MainWindow: untitled names and the tabs that hold them.
+#include "mainwindow.h"
+#include "editor.h"
+#include "lspbridge.h"
+#include "tabwidget.h"
+#include "core/document.h"
+#include "core/documentmanager.h"
+
+#include <QRegularExpression>
+#include <QSet>
+
+namespace {
+
+// N when name is exactly the translated "Untitled N" with N >= 1, else 0.
+int untitledNumber(const QString &name)
+{
+    const QStringList parts = MainWindow::tr("Untitled %1").split(QStringLiteral("%1"));
+    if (parts.size() != 2)
+        return 0;
+    const QRegularExpression pattern(QStringLiteral("^%1([1-9][0-9]{0,8})%2$")
+                                         .arg(QRegularExpression::escape(parts.at(0)),
+                                              QRegularExpression::escape(parts.at(1))));
+    const QRegularExpressionMatch match = pattern.match(name);
+    return match.hasMatch() ? match.captured(1).toInt() : 0;
+}
+
+} // namespace
+
+bool MainWindow::isUntitledNameFree(const QString &name) const
+{
+    for (const Editor *editor : allEditors()) {
+        const Document *doc = editor->document();
+        if (doc && doc->isUntitled() && doc->untitledName() == name)
+            return false;
+    }
+    return true;
+}
+
+// The lowest number no open untitled document uses, as Notepad++ numbers its
+// "new N" tabs, so names stay unique however tabs were closed or restored.
+QString MainWindow::nextUntitledName() const
+{
+    QSet<int> used;
+    for (const Editor *editor : allEditors()) {
+        const Document *doc = editor->document();
+        if (doc && doc->isUntitled())
+            used.insert(untitledNumber(doc->untitledName()));
+    }
+    int n = 1;
+    while (used.contains(n))
+        ++n;
+    return tr("Untitled %1").arg(n);
+}
+
+Editor *MainWindow::newUntitledFile(const QString &preferredName)
+{
+    const QString name = untitledNumber(preferredName) > 0 && isUntitledNameFree(preferredName)
+        ? preferredName : nextUntitledName();
+    Document *doc = DocumentManager::instance().createDocument();
+    doc->setUntitledName(name);
+    Editor *editor = createEditor(doc);
+
+    const int index = m_tabWidget->addTab(editor, name);
+    m_tabWidget->setTabIcon(index, TabBar::iconForFile(QString()));
+    m_tabWidget->setCurrentIndex(index);
+    focusCurrentEditorIn(m_tabWidget);
+
+    if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
+
+    updateWindowTitle();
+    return editor;
+}

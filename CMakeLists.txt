@@ -82,6 +82,7 @@ set(UI_SOURCES
     src/ui/mainwindow.cpp
     src/ui/mainwindow_extended.cpp
     src/ui/mainwindow_views.cpp
+    src/ui/mainwindow_tabs.cpp
     src/ui/mainwindow_npp.cpp
     src/ui/mainwindow_npp_format.cpp
     src/ui/mainwindow_npp_tools.cpp

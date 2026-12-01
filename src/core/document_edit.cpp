@@ -66,7 +66,7 @@ QString Document::fileName() const
 QString Document::displayName() const
 {
     if (m_filePath.isEmpty()) {
-        return tr("Untitled");
+        return m_untitledName.isEmpty() ? tr("Untitled") : m_untitledName;
     }
     return fileName();
 }

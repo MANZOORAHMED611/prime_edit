@@ -651,6 +651,9 @@ void MainWindow::setupMenus()
     // ============================================================
     m_windowMenu = menuBar()->addMenu(tr("&Window"));
     connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::updateWindowMenu);
+    // Tab names change without a tab change (an edit adds "*"), so the list is
+    // rebuilt each time the menu opens.
+    connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowMenu);
     updateWindowMenu();
 
     // ============================================================
@@ -728,18 +731,7 @@ void MainWindow::setupShortcuts()
 
 void MainWindow::newFile()
 {
-    Document *doc = DocumentManager::instance().createDocument();
-    Editor *editor = createEditor(doc);
-
-    QString title = tr("Untitled %1").arg(++m_untitledCounter);
-    int index = m_tabWidget->addTab(editor, title);
-    m_tabWidget->setTabIcon(index, TabBar::iconForFile(QString()));
-    m_tabWidget->setCurrentIndex(index);
-    focusCurrentEditorIn(m_tabWidget);
-
-    if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
-
-    updateWindowTitle();
+    newUntitledFile();
 }
 
 QList<Editor*> MainWindow::allEditors() const
