@@ -47,6 +47,8 @@ public:
         QPluginLoader *loader = nullptr;
         PluginInterface *interface = nullptr;
         QString filePath;
+        // Keys the enabled state before load: metadata "name", else file base name.
+        QString id;
         QString name;
         QString version;
         QString author;
@@ -78,6 +80,13 @@ private:
     ~PluginManager() override;
     PluginManager(const PluginManager &) = delete;
     PluginManager &operator=(const PluginManager &) = delete;
+
+    PluginInterface *instantiatePlugin(QPluginLoader *loader, const QString &filePath);
+    bool initialisePlugin(const PluginEntry &entry);
+    static void dropPlugin(QPluginLoader *loader);
+    static PluginEntry describePlugin(const QJsonObject &meta, const QString &filePath);
+    bool isKnownPluginFile(const QString &filePath) const;
+    static bool isSafePluginDirectory(const QString &dir);
 
     QMap<QString, PluginEntry> m_plugins;
     QStringList m_pluginDirs;

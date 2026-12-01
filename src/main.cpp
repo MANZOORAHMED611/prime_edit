@@ -16,7 +16,6 @@
 #include "utils/settings.h"
 #include "utils/fileutils.h"
 #include "core/session.h"
-#include "core/pluginmanager.h"
 #include "core/singleinstance.h"
 #include "core/commandline.h"
 
@@ -148,9 +147,9 @@ int main(int argc, char *argv[])
     ThemeManager::instance().loadThemes();
     ThemeManager::instance().applyTheme(Settings::instance().theme());
 
+    // MainWindow loads the plugins once, after giving them its EditorAPI.
     MainWindow mainWindow;
     mainWindow.show();
-    PluginManager::instance().loadPlugins();
     restoreAndOpen(mainWindow, request);
     // Only after restore: a modal dialog there runs a nested event loop, and a
     // running timer would write a half-restored file list (spec P1.10 3.4).
