@@ -82,24 +82,27 @@ int openQuoteStart(const QString &line, int column)
     return quoteStart;
 }
 
-// The column just after the '/' that begins the path segment at the caret, or
-// -1 when the caret is not in a path. A path token is what path completion
-// reads: the quoted string the caret is in (gatherCompletions). The '/' must
-// lie in that string with no whitespace between it and the caret, so a '/' of
-// a division, a // comment or an earlier URL never counts.
+// Quoted text that gatherCompletions completes as a file path.
+bool isCompletablePath(const QString &text)
+{
+    return text.startsWith(QLatin1Char('/')) || text.startsWith(QLatin1String("./"))
+        || text.startsWith(QLatin1String("../")) || text.startsWith(QLatin1String("~/"));
+}
+
+// The column just after the last '/' of the path the caret is in, or -1 when
+// the caret is not in one. A path is what path completion reads: the whole
+// quoted text before the caret, when isCompletablePath accepts it (it may hold
+// spaces). Anywhere else, including other strings, there is no segment: a '/'
+// of a division, a comment or a URL is not part of the word being completed.
 int pathSegmentStart(const QString &line, int column)
 {
     const int quoteStart = openQuoteStart(line, column);
     if (quoteStart < 0)
         return -1;
-    for (int i = qMin(column, int(line.size())) - 1; i >= quoteStart; --i) {
-        const QChar ch = line.at(i);
-        if (ch == QLatin1Char('/'))
-            return i + 1;
-        if (ch.isSpace())
-            return -1;
-    }
-    return -1;
+    const QString text = line.mid(quoteStart, column - quoteStart);
+    if (!isCompletablePath(text))
+        return -1;
+    return quoteStart + int(text.lastIndexOf(QLatin1Char('/'))) + 1;
 }
 
 } // namespace
@@ -144,7 +147,7 @@ void Editor::showPopupAtCaret()
 }
 
 // Replaces the word before the caret or, in a quoted path, the segment after
-// its last '/' (a segment may hold '-' or '.', which end a word).
+// its last '/' (a segment may hold '-', '.' or spaces, which end a word).
 void Editor::insertCompletion(const QString &completion)
 {
     int start = 0;
@@ -173,8 +176,7 @@ QVector<SimpleCompletionItem> Editor::gatherCompletions(const QString &prefix)
     const int quoteStart = openQuoteStart(line, column);
     if (quoteStart >= 0) {
         const QString path = line.mid(quoteStart, column - quoteStart);
-        if (path.startsWith(QLatin1Char('/')) || path.startsWith(QLatin1String("./"))
-            || path.startsWith(QLatin1String("../")) || path.startsWith(QLatin1String("~/"))) {
+        if (isCompletablePath(path)) {
             const QVector<SimpleCompletionItem> paths = gatherPathCompletions(path);
             if (!paths.isEmpty())
                 return paths;
