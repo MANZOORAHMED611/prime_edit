@@ -5,6 +5,7 @@
 #include "remoteconnectiondialog.h"
 #include "core/document.h"
 #include "core/remotefilestore.h"
+#include "core/textbuffer.h"
 
 #include <QFileInfo>
 #include <QMessageBox>
@@ -70,31 +71,40 @@ void MainWindow::onRemoteFileSelected(
     conn->downloadFile(remotePath, localPath);
 }
 
-// Uploads run after the local save. The document is never reported as
-// uploaded before the host confirms it: a failure marks it modified again and
-// keeps an error with Retry open until the user answers it.
+// Uploads run after the local save, one at a time per file: a save while an
+// upload runs is queued and uploaded when that one ends, so an older, slower
+// `cat >` can never finish last. Until the last upload has succeeded the
+// document reads modified; a failure keeps it so and opens an error with Retry.
 void MainWindow::uploadRemoteFile(const QString &localPath)
 {
     auto it = m_remoteFiles.find(localPath);
     if (it == m_remoteFiles.end())
         return;
-    const int generation = ++it->uploadGeneration;
-    it->uploadPending = true;
     if (it->uploadErrorBox)
         it->uploadErrorBox->close();
-    const RemoteConnection::ConnectionInfo info = it->connInfo;
-    const QString remotePath = it->remotePath;
+    markRemoteDocumentUnsaved(localPath);
+    if (it->uploadPending) {
+        it->reuploadAfter = true;
+        return;
+    }
+    startRemoteUpload(localPath);
+}
+
+void MainWindow::startRemoteUpload(const QString &localPath)
+{
+    RemoteFileEntry &entry = m_remoteFiles[localPath];
+    entry.uploadPending = true;
+    const QString remotePath = entry.remotePath;
 
     auto *conn = new RemoteConnection(this);
-    conn->setConnectionInfo(info);
-    connect(conn, &RemoteConnection::fileUploaded,
-            this, [this, conn, localPath, generation](const QString &) {
-        onRemoteUploadFinished(localPath, generation, QString());
+    conn->setConnectionInfo(entry.connInfo);
+    connect(conn, &RemoteConnection::fileUploaded, this, [this, conn, localPath](const QString &) {
+        onRemoteUploadFinished(localPath, QString());
         conn->deleteLater();
     });
     connect(conn, &RemoteConnection::connectionError,
-            this, [this, conn, localPath, generation](const QString &err) {
-        onRemoteUploadFinished(localPath, generation, err);
+            this, [this, conn, localPath](const QString &err) {
+        onRemoteUploadFinished(localPath, err);
         conn->deleteLater();
     });
     if (m_notificationBar)
@@ -102,27 +112,47 @@ void MainWindow::uploadRemoteFile(const QString &localPath)
     conn->uploadFile(localPath, remotePath);
 }
 
-void MainWindow::onRemoteUploadFinished(const QString &localPath, int generation,
-                                        const QString &error)
+void MainWindow::onRemoteUploadFinished(const QString &localPath, const QString &error)
 {
     auto it = m_remoteFiles.find(localPath);
-    if (it == m_remoteFiles.end() || it->uploadGeneration != generation)
-        return;  // a newer upload of this file decides its state
+    if (it == m_remoteFiles.end())
+        return;
     it->uploadPending = false;
+    if (it->reuploadAfter) {  // a newer save is waiting: it decides the state
+        it->reuploadAfter = false;
+        startRemoteUpload(localPath);
+        return;
+    }
     it->uploadFailed = !error.isEmpty();
     if (it->uploadFailed) {
-        markRemoteDocumentUnsaved(localPath);
         showRemoteUploadError(localPath, error);
         return;
     }
+    markRemoteDocumentUploaded(localPath);
     if (m_notificationBar)
         m_notificationBar->showMessage(tr("Uploaded to %1").arg(it->remotePath));
     if (it->tabClosed)
         releaseRemoteFile(localPath);
 }
 
-// Sticky until the next successful save: undoing back to the save point does
-// not clear it, since the host still has the old content.
+// Clean again only when the text is still what was saved and uploaded; edits
+// made since keep it modified.
+void MainWindow::markRemoteDocumentUploaded(const QString &localPath)
+{
+    for (Editor *editor : allEditors()) {
+        Document *doc = editor->document();
+        if (doc && doc->filePath() == localPath) {
+            if (doc->buffer()->isSavePoint())
+                doc->setModified(false);
+            updateTabTextForDocument(doc);
+            break;
+        }
+    }
+    updateWindowTitle();
+}
+
+// Sticky until an upload succeeds: undoing back to the save point does not
+// clear it, since the host does not have that text yet.
 void MainWindow::markRemoteDocumentUnsaved(const QString &localPath)
 {
     for (Editor *editor : allEditors()) {

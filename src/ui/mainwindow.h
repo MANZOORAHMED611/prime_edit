@@ -561,7 +561,7 @@ private:
     struct RemoteFileEntry {
         RemoteConnection::ConnectionInfo connInfo;
         QString remotePath;
-        int uploadGeneration = 0;     // only the latest upload's result counts
+        bool reuploadAfter = false;   // saved again while uploading: upload once more
         bool uploadPending = false;
         bool uploadFailed = false;    // the local copy holds data not on the host
         bool tabClosed = false;       // copy kept only for a pending or failed upload
@@ -574,9 +574,10 @@ private:
     void uploadRemoteFile(const QString &localPath);
     // A closed tab's copy: deleted once nothing still needs it.
     void releaseRemoteFile(const QString &localPath);
-    void onRemoteUploadFinished(const QString &localPath, int generation,
-                                const QString &error);
+    void startRemoteUpload(const QString &localPath);
+    void onRemoteUploadFinished(const QString &localPath, const QString &error);
     void markRemoteDocumentUnsaved(const QString &localPath);
+    void markRemoteDocumentUploaded(const QString &localPath);
     void showRemoteUploadError(const QString &localPath, const QString &error);
     void retryRemoteUpload(const QString &localPath);
 
