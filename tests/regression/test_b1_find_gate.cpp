@@ -99,6 +99,69 @@ private slots:
         QCOMPARE(editor->selectionRange(), Range(3, 3));
         QVERIFY(mw.statusBar()->currentMessage().contains(QStringLiteral("Can't find")));
     }
+
+    // ---- M3: whole word and \b use Unicode word characters ----------------
+    // Find Next, Count, Mark and Replace All agree, in Normal and Regex mode.
+    void unicodeWholeWordAgreesAcrossActions_data()
+    {
+        QTest::addColumn<QString>("text");
+        QTest::addColumn<QString>("word");
+        QTest::addColumn<bool>("regex");
+        QTest::addColumn<Range>("found");  // (0,0): no match
+        QTest::addColumn<int>("count");
+        QTest::addColumn<QString>("replaced");
+        const QString arabic = QStringLiteral("قرأت كتاب اليوم");
+        const QString arabicX = QStringLiteral("قرأت X اليوم");
+        const QString partial = QStringLiteral("كتا");
+        const QString book = QStringLiteral("كتاب");
+        for (bool regex : {false, true}) {
+            const char *mode = regex ? "regex" : "normal";
+            QTest::addRow("arabic %s", mode) << arabic << book << regex << Range(5, 9) << 1 << arabicX;
+            // A combining mark (tanween) is part of its word, as in Scintilla.
+            QTest::addRow("arabic mark %s", mode) << QStringLiteral("كتابٌ كتاب") << book << regex << Range(6, 10)
+                                                  << 1 << QStringLiteral("كتابٌ X");
+            QTest::addRow("arabic part %s", mode) << arabic << partial << regex << Range(0, 0) << 0 << arabic;
+            QTest::addRow("accented %s", mode) << QStringLiteral("café cafés") << QStringLiteral("café") << regex
+                                               << Range(0, 4) << 1 << QStringLiteral("X cafés");
+            QTest::addRow("guillemets %s", mode) << QStringLiteral("«ab» abc") << QStringLiteral("ab") << regex
+                                                 << Range(1, 3) << 1 << QStringLiteral("«X» abc");
+        }
+    }
+    void unicodeWholeWordAgreesAcrossActions()
+    {
+        QFETCH(QString, text);
+        QFETCH(QString, word);
+        QFETCH(bool, regex);
+        QFETCH(Range, found);
+        QFETCH(int, count);
+        QFETCH(QString, replaced);
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, text);
+        moveTo(editor, 0);
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(setOption(dialog, regex ? QStringLiteral("Regular &expression") : QStringLiteral("&Normal"), true));
+        QVERIFY(setOption(dialog, QStringLiteral("Match &whole word only"), true));
+        dialog->setSearchText(word);
+        dialog->setReplaceText(QStringLiteral("X"));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), found);
+        QCOMPARE(messageBoxFrom([dialog]() { emit dialog->countRequested(); }),
+                 QStringLiteral("%1 matches found").arg(count));
+        emit dialog->markAll();
+        QCOMPARE(editor->markCount(), count);
+        emit dialog->replaceAll();
+        QCOMPARE(editor->toPlainText(), replaced);
+    }
+    void regexWordClassIsUnicode()
+    {
+        SearchEngine::Options regex;
+        regex.mode = SearchEngine::Regex;
+        SearchEngine engine;
+        QCOMPARE(engine.matchCount(QStringLiteral("café naïve"), QStringLiteral("\\w+"), regex), 2);
+        QCOMPARE(engine.matchCount(QStringLiteral("كتاب جديد"), QStringLiteral("\\w+"), regex), 2);
+    }
 };
 
 PRIMEEDIT_REGRESSION_MAIN(TestB1FindGate)
