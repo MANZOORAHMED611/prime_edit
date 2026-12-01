@@ -123,9 +123,14 @@ private slots:
     void completionAfterUrlKeepsLine();
     void pathCompletionReplacesOnlySegment();
     void typedPathCompletionReplacesSegment();
+    void pathWithSpaceReplacesWholeSegment();
+    void nonPathStringReplacesOnlyWord_data();
+    void nonPathStringReplacesOnlyWord();
     void evalResultAfterTabClosed();
     void evalAcceptGoesToEvaluatedEditor();
     void evalAgainWhilePending();
+    void evalAcceptReplacesEvaluatedRange();
+    void evalAcceptSkipsEditedRange();
 };
 
 // QA: `int r = total / 2; cou` + "counter" gave `int r = total /counter`.
@@ -161,16 +166,62 @@ void TestA3CompletionEval::completionAfterUrlKeepsLine()
              head + QStringLiteral("s = \"see http://x.org/a then counter"));
 }
 
-// The '/' rule exists for paths: in a quoted path the segment after the last
-// '/' is replaced, including characters that are not word characters.
+// The '/' rule exists for paths: in a quoted path (one gatherCompletions
+// completes as a path) the segment after the last '/' is replaced, including
+// characters that are not word characters.
 void TestA3CompletionEval::pathCompletionReplacesOnlySegment()
 {
     const QString head = QStringLiteral("int core_library = 0;\n");
     QCOMPARE(acceptAtEnd(head + QStringLiteral("#include \"src/c"), QStringLiteral("o"), QStringLiteral("core/")),
              head + QStringLiteral("#include \"src/core/"));
-    QCOMPARE(acceptAtEnd(head + QStringLiteral("#include \"src/core-l"), QStringLiteral("i"),
+    QCOMPARE(acceptAtEnd(head + QStringLiteral("#include \"./src/core-l"), QStringLiteral("i"),
                          QStringLiteral("core-lib/")),
-             head + QStringLiteral("#include \"src/core-lib/"));
+             head + QStringLiteral("#include \"./src/core-lib/"));
+}
+
+// Gate round 1, M1: a path string may hold spaces. gatherPathCompletions
+// reads the whole quoted text as the path, so the segment runs from the last
+// '/' even across a space: `"../My Do` + "My Documents/" gave
+// `"../My My Documents/`.
+void TestA3CompletionEval::pathWithSpaceReplacesWholeSegment()
+{
+    regression::TempDir tmp;
+    QVERIFY(tmp.isValid());
+    QVERIFY(QDir(tmp.path()).mkpath(QStringLiteral("My Documents")));
+    QVERIFY(QDir(tmp.path()).mkpath(QStringLiteral("sub")));
+    const QString oldCwd = QDir::currentPath();
+    QVERIFY(QDir::setCurrent(tmp.filePath(QStringLiteral("sub"))));
+    EditorFixture f(QStringLiteral("x = \"../My Do"));
+    moveTo(f.editor, f.editor->textLength());
+    typeText(f.editor, QStringLiteral("c"));
+    const bool shown = QTest::qWaitFor([&]() { return popupOf(f.editor) && popupOf(f.editor)->isVisible(); }, 3000);
+    QDir::setCurrent(oldCwd);
+    QVERIFY(shown);
+    QCOMPARE(popupOf(f.editor)->selectedCompletion(), QStringLiteral("My Documents/"));
+    popupOf(f.editor)->acceptCurrent();
+    QCOMPARE(f.editor->toPlainText(), QStringLiteral("x = \"../My Documents/"));
+}
+
+// Gate round 1, m1: in a string that is not a path (or one opened by a prose
+// apostrophe, or after escaped quotes) only the word is replaced.
+void TestA3CompletionEval::nonPathStringReplacesOnlyWord_data()
+{
+    QTest::addColumn<QString>("line");
+    QTest::addColumn<QString>("expected");
+    QTest::newRow("apostrophe in comment") << QStringLiteral("// it's total/obj.co")
+                                           << QStringLiteral("// it's total/obj.counter");
+    QTest::newRow("escaped quotes") << QStringLiteral("s = \"say \\\"hi\\\" t/obj.co")
+                                    << QStringLiteral("s = \"say \\\"hi\\\" t/obj.counter");
+    QTest::newRow("url in string") << QStringLiteral("u = \"http://x.org/a-co")
+                                   << QStringLiteral("u = \"http://x.org/a-counter");
+}
+
+void TestA3CompletionEval::nonPathStringReplacesOnlyWord()
+{
+    QFETCH(QString, line);
+    QFETCH(QString, expected);
+    const QString head = QStringLiteral("int counter = 0;\n");
+    QCOMPARE(acceptAtEnd(head + line, QStringLiteral("u"), QStringLiteral("counter")), head + expected);
 }
 
 // End to end: the path candidates gatherPathCompletions lists for a relative
@@ -269,6 +320,36 @@ void TestA3CompletionEval::evalAgainWhilePending()
     QTest::qWait(300);
     QCOMPARE(w.a->toPlainText(), QStringLiteral("alpha BETA"));
     QCOMPARE(w.b->toPlainText(), QStringLiteral("other text"));
+}
+
+// Gate round 1, m2: the result replaces the evaluated range, wherever the
+// caret is when it is accepted (it was inserted at the caret).
+void TestA3CompletionEval::evalAcceptReplacesEvaluatedRange()
+{
+    EvalWindow w;
+    QVERIFY(w.ready());
+    QVERIFY(w.evaluateIn(w.a, 0, 5));
+    moveTo(w.a, 10);
+    emit w.evaluator->resultReady(QStringLiteral("IMPROVED"));
+    EvalResultWidget *r = w.a->findChild<EvalResultWidget *>();
+    QVERIFY(r);
+    emit r->accepted(r->result());
+    QCOMPARE(w.a->toPlainText(), QStringLiteral("IMPROVED beta"));
+}
+
+// If the evaluated text was edited meanwhile, the result is not applied.
+void TestA3CompletionEval::evalAcceptSkipsEditedRange()
+{
+    EvalWindow w;
+    QVERIFY(w.ready());
+    QVERIFY(w.evaluateIn(w.a, 0, 5));
+    w.a->replaceRange(0, 5, QStringLiteral("ALPHA"), false);
+    emit w.evaluator->resultReady(QStringLiteral("IMPROVED"));
+    EvalResultWidget *r = w.a->findChild<EvalResultWidget *>();
+    QVERIFY(r);
+    emit r->accepted(r->result());
+    QCOMPARE(w.a->toPlainText(), QStringLiteral("ALPHA beta"));
+    QVERIFY(r->isHidden());
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestA3CompletionEval)
