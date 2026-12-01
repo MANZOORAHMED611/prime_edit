@@ -70,4 +70,7 @@ private slots:
     void renameRefusesHeaderTypedDuringTheRequest();
     void typingInAnotherDocumentDoesNotBlockRename();
     void overlappingRenamesKeepTheirOwnSnapshot();
+    // output gate round 3
+    void renameSnapshotFreedWhenServerGoes_data();
+    void renameSnapshotFreedWhenServerGoes();
 };

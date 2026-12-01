@@ -247,3 +247,62 @@ void TestC3Lsp::overlappingRenamesKeepTheirOwnSnapshot()
     QTRY_COMPARE_WITH_TIMEOUT(renamed.count(), 2, 5000);
     QTRY_COMPARE_WITH_TIMEOUT(ea->rawText(), QStringLiteral("//\nint baz = 1;\n"), 3000);
 }
+
+namespace {
+
+// The bridge's rename snapshots still waiting for an answer, through its
+// Q_INVOKABLE test accessor; -1 when the bridge has none.
+int pendingRenames(MainWindow &window)
+{
+    int count = -1;
+    QObject *bridge = nullptr;
+    for (QObject *child : window.children())
+        if (qstrcmp(child->metaObject()->className(), "LSPBridge") == 0)
+            bridge = child;
+    if (!bridge || !QMetaObject::invokeMethod(bridge, "pendingRenameCountForTest", Q_RETURN_ARG(int, count)))
+        return -1;
+    return count;
+}
+
+} // namespace
+
+void TestC3Lsp::renameSnapshotFreedWhenServerGoes_data()
+{
+    QTest::addColumn<bool>("dropped");
+    QTest::newRow("server stopped (client destroyed)") << false;
+    QTest::newRow("server dropped as unresponsive") << true;
+}
+
+// R3-1: a snapshot was freed only by an answer, so one recorded for a
+// rename whose server stopped or was dropped first stayed for good.
+void TestC3Lsp::renameSnapshotFreedWhenServerGoes()
+{
+    QFETCH(bool, dropped);
+    struct LimitGuard {
+        ~LimitGuard() { LSPClient::setPendingWriteLimitForTest(0); }
+    } guard;
+    LSPClient::setPendingWriteLimitForTest(1024 * 1024, 200);
+    Project p;
+    const QString a = p.write(QStringLiteral("a.cpp"), kFoo);
+    // A deaf server never answers, so only the server's going can free it.
+    QVERIFY(p.configure(QStringLiteral("deaf")));
+    p.window.show();
+    QVERIFY(p.window.openFile(a));
+    QPointer<LSPClient> client = p.client();
+    QVERIFY(client);
+    QTRY_VERIFY_WITH_TIMEOUT(client->isInitialized(), 5000);
+    client->rename(uriOf(a), 0, 5, QStringLiteral("baz"));
+    QCOMPARE(pendingRenames(p.window), 1);
+    if (dropped) {
+        const QString text(2 * 1024 * 1024, QLatin1Char('x'));
+        client->didOpen(QStringLiteral("file:///big.cpp"), QStringLiteral("cpp"), text);
+        QTest::qWait(400);
+        client->didOpen(QStringLiteral("file:///big2.cpp"), QStringLiteral("cpp"), text);
+        QVERIFY(!client->isRunning());
+    } else {
+        LSPManager::instance().stopServer(QStringLiteral("c++"));
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        QVERIFY(client.isNull());
+    }
+    QCOMPARE(pendingRenames(p.window), 0);
+}
