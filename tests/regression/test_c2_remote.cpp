@@ -236,6 +236,7 @@ private slots:
     void quitDuringUploadWaitsForIt();
     void destroyedWindowKeepsUnsyncedCopy();
     void startupRecoversLeftoversOfACrashedSession();
+    void launchedBinarySweepsOnlyTheSuiteTmpdir();
 
     // Bug 3
     void remoteCopyLivesInPrivateDirectory();
@@ -267,6 +268,8 @@ private:
     QString m_logPath;
     QString m_failFlag;
     QString m_pwnedMarker;
+    // TMPDIR exactly as ctest set it, before initTestCase points it elsewhere
+    const QString m_ctestTmpdir = QString::fromLocal8Bit(qgetenv("TMPDIR"));
 };
 
 void TestC2Remote::initTestCase()
@@ -646,6 +649,35 @@ void TestC2Remote::startupRecoversLeftoversOfACrashedSession()
         shown += label->text();
     QVERIFY2(shown.contains(QFileInfo(kept.first()).absolutePath()), qPrintable(shown));
     QDir(live).removeRecursively();
+}
+
+// Gate R2-2: suites that launch the real binary must give it a private
+// TMPDIR, or its startup sweep runs against the developer's /tmp. ctest sets
+// TMPDIR=<suite home>/tmp (0700); the binary launched with the suite's
+// environment sweeps a dead session planted there.
+void TestC2Remote::launchedBinarySweepsOnlyTheSuiteTmpdir()
+{
+    const QString home = QDir::homePath();
+    QVERIFY2(!m_ctestTmpdir.isEmpty() && m_ctestTmpdir.startsWith(home + QLatin1Char('/')),
+             qPrintable(QStringLiteral("TMPDIR=[%1] HOME=[%2]").arg(m_ctestTmpdir, home)));
+    QCOMPARE(modeOf(m_ctestTmpdir), mode_t(0700));
+    const QString bin = qEnvironmentVariable("PRIMEEDIT_BIN");
+    QVERIFY(QFileInfo(bin).isExecutable());
+
+    const qint64 dead = deadPid();
+    const QString planted = m_ctestTmpdir + QStringLiteral("/prime-edit-remote-planted");
+    QDir(planted).removeRecursively();
+    QVERIFY(makeSessionDir(planted, dead, {{QStringLiteral("p.txt"), "planted\n"}}, {}));
+
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("TMPDIR"), m_ctestTmpdir);
+    QProcess app;
+    app.setProcessEnvironment(env);
+    app.start(bin, {});
+    QVERIFY(app.waitForStarted());
+    QTRY_VERIFY_WITH_TIMEOUT(!QFileInfo::exists(planted), 20000);
+    app.kill();
+    app.waitForFinished(5000);
 }
 
 // The copy is not at the old predictable name (where a planted symlink would
