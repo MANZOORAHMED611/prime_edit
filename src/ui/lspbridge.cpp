@@ -94,6 +94,8 @@ LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
     m_changeTimer.setInterval(300);
     connect(&m_changeTimer, &QTimer::timeout,
             this, &LSPBridge::onTextChanged);
+    connect(&LSPManager::instance(), &LSPManager::serverDisconnected, this,
+            [this](const QString &, const QString &message) { m_mainWindow->showNotification(message); });
 }
 
 QString LSPBridge::fileUri(Editor *editor) const

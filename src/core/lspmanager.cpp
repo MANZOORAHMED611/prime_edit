@@ -85,6 +85,10 @@ void LSPManager::startServer(const QString &language, const QString &rootPath)
         emit serverError(lang, error);
     });
 
+    connect(client, &LSPClient::disconnected, this, [this, lang](const QString &message) {
+        emit serverDisconnected(lang, message);
+    });
+
     client->initialize(rootPath);
 }
 

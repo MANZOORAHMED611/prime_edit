@@ -148,6 +148,27 @@ void TestC3Lsp::writesNeverBlockOnADeafServer()
             h.client->didOpen(QStringLiteral("file:///big%1.cpp").arg(i), QStringLiteral("cpp"), text);
     }
     QVERIFY2(timer.elapsed() < 2000, qPrintable(QStringLiteral("4 writes took %1 ms").arg(timer.elapsed())));
+    QVERIFY(h.client->isRunning());  // 4 MiB pending is under the default cap
+}
+
+// Past the pending-write cap the server is taken to have stopped reading: it
+// is killed and the user is told, instead of the buffer growing without end.
+void TestC3Lsp::deafServerIsDisconnectedPastTheCap()
+{
+    struct LimitGuard {
+        ~LimitGuard() { LSPClient::setPendingWriteLimitForTest(0); }
+    } guard;
+    LSPClient::setPendingWriteLimitForTest(2 * 1024 * 1024);
+    Harness h;
+    QVERIFY(h.start(QStringLiteral("deaf")));
+    QSignalSpy dropped(h.client.get(), &LSPClient::disconnected);
+    const QString text(1024 * 1024, QLatin1Char('x'));
+    for (int i = 0; i < 4 && dropped.isEmpty(); ++i)
+        h.client->didOpen(QStringLiteral("file:///big%1.cpp").arg(i), QStringLiteral("cpp"), text);
+    QCOMPARE(dropped.count(), 1);
+    QVERIFY(dropped.first().first().toString().contains(QStringLiteral("stopped reading")));
+    QVERIFY(!h.client->isRunning());
+    QVERIFY(!h.client->isInitialized());
 }
 
 // Bug 6: startServer replaced a stopped client in m_clients without freeing

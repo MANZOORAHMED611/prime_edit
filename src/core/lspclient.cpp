@@ -102,6 +102,7 @@ void LSPClient::shutdown()
         m_process->waitForFinished(2000);
         if (m_process->state() == QProcess::Running) {
             m_process->kill();
+            m_process->waitForFinished(1000);  // reap it; SIGKILL is immediate
         }
     }
 
@@ -342,10 +343,38 @@ void LSPClient::writeMessage(const QJsonObject &message)
     QString header = QString("Content-Length: %1\r\n\r\n").arg(content.size());
     QByteArray message_data = header.toUtf8() + content;
 
+    // Asynchronous: QProcess buffers what the pipe does not take yet and
+    // writes it from the event loop, so the GUI thread never waits on the
+    // server. A server that stops reading lets the buffer grow; past the cap
+    // it is dropped instead of letting the editor's memory grow without end.
     if (m_process && m_process->state() == QProcess::Running) {
         m_process->write(message_data);
-        m_process->waitForBytesWritten();
+        if (m_process->bytesToWrite() > s_maxPendingWrite)
+            dropUnresponsiveServer();
     }
+}
+
+qint64 LSPClient::s_maxPendingWrite = LSPClient::kMaxPendingWrite;
+
+void LSPClient::setPendingWriteLimitForTest(qint64 bytes)
+{
+    s_maxPendingWrite = bytes > 0 ? bytes : kMaxPendingWrite;
+}
+
+// SIGKILL ends the process at once, so the wait only reaps it; it is bounded
+// in case the kernel is slow. The server's language features are gone until
+// the next file open starts it again.
+void LSPClient::dropUnresponsiveServer()
+{
+    const QString message =
+        tr("Language server %1 stopped reading its input and was disconnected.").arg(m_serverCommand);
+    qWarning().noquote() << "LSP:" << message << m_process->bytesToWrite() << "bytes unsent";
+    m_initialized = false;
+    m_pendingRequests.clear();
+    m_process->kill();
+    m_process->waitForFinished(1000);
+    emit disconnected(message);
+    emit errorOccurred(message);
 }
 
 void LSPClient::onReadyRead()

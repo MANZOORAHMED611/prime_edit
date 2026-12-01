@@ -36,6 +36,8 @@ signals:
     void serverStarted(const QString &language);
     void serverStopped(const QString &language);
     void serverError(const QString &language, const QString &error);
+    // A running server stopped reading and was dropped; message is for the user.
+    void serverDisconnected(const QString &language, const QString &message);
 
 private:
     LSPManager();

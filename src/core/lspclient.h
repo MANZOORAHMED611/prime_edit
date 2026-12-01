@@ -87,6 +87,15 @@ public:
     bool isInitialized() const { return m_initialized; }
     bool isRunning() const;
 
+    // Bytes written to the server and not yet taken by it, past which the
+    // server is taken to have stopped reading and is disconnected. A healthy
+    // server drains each message as it arrives; the largest single message,
+    // didOpen of a document just under Document::LARGE_FILE_THRESHOLD (50 MB)
+    // with JSON escaping, stays under it.
+    static constexpr qint64 kMaxPendingWrite = 128 * 1024 * 1024;
+    // Tests only: a smaller cap; 0 or less restores kMaxPendingWrite.
+    static void setPendingWriteLimitForTest(qint64 bytes);
+
 signals:
     void initialized();
     void shutdownComplete();
@@ -97,6 +106,8 @@ signals:
     void diagnosticsPublished(const QString &uri, const QVector<Diagnostic> &diagnostics);
     void renameResult(const QJsonObject &workspaceEdit);
     void errorOccurred(const QString &error);
+    // The server stopped reading and was killed; message is for the user.
+    void disconnected(const QString &message);
 
 private slots:
     void onReadyRead();
@@ -114,6 +125,8 @@ private:
 
     QJsonObject parseMessage(const QByteArray &data);
     void writeMessage(const QJsonObject &message);
+    void dropUnresponsiveServer();
+    static qint64 s_maxPendingWrite;
     void sendPositionRequest(const QString &method, const QString &uri, int line, int character,
                              QJsonObject params = QJsonObject());
     void handleInitializeResult(const QJsonObject &result);
