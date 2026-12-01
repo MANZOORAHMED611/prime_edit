@@ -43,6 +43,8 @@
 #include <QSet>
 #include <QSignalSpy>
 
+#include <fcntl.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -240,6 +242,7 @@ private slots:
     void quitKeepsDotNamedCopies();
     void destroyedWindowKeepsDotNamedCopy();
     void launchedBinarySweepsOnlyTheSuiteTmpdir();
+    void sweepSkipsALockedSessionWhosePidLooksDead();
 
     // Bug 3
     void remoteCopyLivesInPrivateDirectory();
@@ -620,6 +623,27 @@ bool makeSessionDir(const QString &root, qint64 ownerPid,
     return true;
 }
 
+// Holds an exclusive flock on a session's .owner, as its live editor does.
+class OwnerLock
+{
+public:
+    explicit OwnerLock(const QString &sessionDir)
+        : m_fd(::open(QFile::encodeName(sessionDir + QStringLiteral("/.owner")).constData(), O_RDONLY))
+    {
+        m_locked = m_fd >= 0 && ::flock(m_fd, LOCK_EX | LOCK_NB) == 0;
+    }
+    ~OwnerLock()
+    {
+        if (m_fd >= 0)
+            ::close(m_fd);
+    }
+    bool isLocked() const { return m_locked; }
+
+private:
+    int m_fd = -1;
+    bool m_locked = false;
+};
+
 // Gate F7: a crash leaves the 0700 session dir behind. At startup, a dead
 // session's unsynced copies are kept (and the user told), its synced copies
 // and empty dirs deleted; a live session's dir is left alone.
@@ -639,6 +663,8 @@ void TestC2Remote::startupRecoversLeftoversOfACrashedSession()
     QVERIFY(makeSessionDir(deadB, dead, {{QStringLiteral("c.txt"), "synced\n"}}, {}));
     QVERIFY(makeSessionDir(live, ::getpid(), {{QStringLiteral("d.txt"), "in use\n"}},
                            {QStringLiteral("d.txt")}));
+    const OwnerLock liveLock(live);
+    QVERIFY(liveLock.isLocked());
 
     MainWindow mw;
     QVERIFY(QMetaObject::invokeMethod(&mw, "recoverRemoteLeftovers", Qt::DirectConnection));
@@ -658,6 +684,29 @@ void TestC2Remote::startupRecoversLeftoversOfACrashedSession()
         shown += label->text();
     QVERIFY2(shown.contains(QFileInfo(kept.first()).absolutePath()), qPrintable(shown));
     QDir(live).removeRecursively();
+}
+
+// Gate round 2 hardening: an editor in another PID namespace (flatpak, snap,
+// a container sharing /tmp) records a pid that looks dead here. Liveness is
+// the flock its editor holds on .owner, not the pid.
+void TestC2Remote::sweepSkipsALockedSessionWhosePidLooksDead()
+{
+    const QString dir = tmpRoot() + QStringLiteral("/prime-edit-remote-nsE5");
+    QDir(dir).removeRecursively();
+    QVERIFY(makeSessionDir(dir, deadPid(), {{QStringLiteral("e.txt"), "elsewhere\n"}},
+                           {QStringLiteral("e.txt")}));
+    MainWindow mw;
+    {
+        const OwnerLock lock(dir);
+        QVERIFY(lock.isLocked());
+        QVERIFY(QMetaObject::invokeMethod(&mw, "recoverRemoteLeftovers", Qt::DirectConnection));
+        QCOMPARE(regression::readBytes(dir + QStringLiteral("/1/e.txt")), QByteArray("elsewhere\n"));
+        QCOMPARE(keptCopies(QStringLiteral("e.txt")), QStringList());
+    }
+    // Once that editor is gone (lock released), the session is recovered.
+    QVERIFY(QMetaObject::invokeMethod(&mw, "recoverRemoteLeftovers", Qt::DirectConnection));
+    QCOMPARE(keptCopies(QStringLiteral("e.txt")).size(), 1);
+    QVERIFY(!QFileInfo::exists(dir));
 }
 
 // Gate R2-1: a copy of a hidden remote file (.env, .bashrc) was not found by
