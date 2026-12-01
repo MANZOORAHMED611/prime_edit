@@ -82,11 +82,14 @@ QString wholeFileEncoding(const QByteArray &data, Utf8Scan::Validation *valid)
 // Spec 3.5.1: pick a tier by size, read the whole file within the memory
 // budget (else a 2 MiB Preview), detect and convert to UTF-8, pick the view
 // kind, and build a new buffer. Editors re-attach on bufferReplaced.
+// All or nothing: a load that fails leaves the text, format and flags as
+// they were.
 bool Document::load(const QString &filePath)
 {
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly))
         return false;
+    const FormatState before = formatState();
     FileMode mode = file.size() > s_largeThreshold ? LargeFile
                   : file.size() > s_mediumThreshold ? MediumFile : SmallFile;
     ViewKind kind = ViewKind::Editable;
@@ -105,11 +108,25 @@ bool Document::load(const QString &filePath)
     if (s_failBuffer)
         buffer.reset();
     if (!buffer) {
+        restoreFormatState(before);
         m_lastError = tr("There is not enough memory to open this file.");
         return false;
     }
     adoptLoaded(filePath, std::move(buffer), mode, kind);
     return true;
+}
+
+Document::FormatState Document::formatState() const
+{
+    return {m_encoding, m_lineEnding, m_mixedLineEndings, m_decodedLossily};
+}
+
+void Document::restoreFormatState(const FormatState &state)
+{
+    m_encoding = state.encoding;
+    m_lineEnding = state.lineEnding;
+    m_mixedLineEndings = state.mixedLineEndings;
+    m_decodedLossily = state.decodedLossily;
 }
 
 // Returns the buffer text, or sets *kind to Preview when the file does not fit

@@ -218,6 +218,15 @@ private:
     static bool s_reserveSpace;
 
     friend class ModifiedSignalHold;
+    // What a load decides before its buffer exists; put back when it fails.
+    struct FormatState {
+        QString encoding;
+        LineEnding lineEnding;
+        bool mixedLineEndings;
+        bool decodedLossily;
+    };
+    FormatState formatState() const;
+    void restoreFormatState(const FormatState &state);
     void applyReadOnly(bool readOnly);
     void attachBuffer(std::unique_ptr<TextBuffer> buffer);
     void refreshModified();
