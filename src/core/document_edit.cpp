@@ -269,17 +269,20 @@ void Document::saveRecovery()
     QString recoveryPath = recoveryFilePath();
     FileUtils::ensurePrivateDir(QFileInfo(recoveryPath).absolutePath());
 
-    // The copy is as private as the strictest file it may hold (C4): an
-    // existing copy keeps QFile's truncate-in-place, its mode narrowed to
-    // 0600 before the text is written.
+    // The copy is as private as the strictest file it may hold (C4). It is
+    // opened without truncating and narrowed to 0600 first, so a failed
+    // fchmod leaves an existing copy whole; only then is it rewritten in place.
     QFile file(recoveryPath);
-    if (!file.open(QIODevice::WriteOnly)) {
+    if (!file.open(QIODevice::ReadWrite)) {
         return;
     }
     if (::fchmod(file.handle(), S_IRUSR | S_IWUSR) != 0) {
+        qWarning("Recovery copy not updated: cannot make %s private", qPrintable(recoveryPath));
         return;
     }
-
+    if (!file.resize(0)) {
+        return;
+    }
     file.write(m_buffer->bufferPointer(), m_buffer->length());
     file.close();
 }
