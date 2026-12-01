@@ -51,16 +51,6 @@ int trailingBlanksStart(const QString &line)
     return end;
 }
 
-QStringList filterLines(const QStringList &lines, const std::function<bool(const QString &)> &keep)
-{
-    QStringList out;
-    for (const QString &line : lines) {
-        if (keep(line))
-            out.append(line);
-    }
-    return out;
-}
-
 int nextTabStop(int column, int tabWidth)
 {
     return (column / tabWidth + 1) * tabWidth;
@@ -158,32 +148,74 @@ QString joinLines(const SplitText &split)
 
 namespace {
 
-// Notepad++'s Remove Empty Lines (Notepad_plus::removeEmptyLine) also
-// deletes the empty last line a final EOL leaves, so here that EOL starts a
-// line like any other and the result keeps no trailing EOL: "\n\n\n" -> ""
-// and "a\n\nb\n" -> "a\nb". In a line-scope selection the text ends at its
-// last line's end, so only an empty last selected line goes with it.
-QString keepLinesWhere(const QString &text, const std::function<bool(const QString &)> &keep)
+// The length of the line break starting at i (CRLF, CR or LF), 0 if none.
+int eolLengthAt(const QString &text, int i)
 {
-    SplitText split = splitLines(text);
-    if (split.trailingEol) {
-        split.lines.append(QString());
-        split.trailingEol = false;
+    if (text.at(i) == QLatin1Char('\n'))
+        return 1;
+    if (text.at(i) != QLatin1Char('\r'))
+        return 0;
+    return i + 1 < text.size() && text.at(i + 1) == QLatin1Char('\n') ? 2 : 1;
+}
+
+// Notepad++'s Remove Empty Lines (Notepad_plus::removeEmptyLine): a removed
+// line goes with its own EOL (its ^[\r\n]+ pass) and a kept line keeps its
+// own. At the document's end a removed final segment (the empty line after a
+// final EOL, or a last blank line) also takes the EOL before it (its second
+// pass): "\n\n\n" -> "", "a\n\nb\n" -> "a\nb". Elsewhere the text is whole
+// lines with their EOLs, and the empty segment after the last EOL is no line.
+QString keepLinesWhere(const QString &text, const std::function<bool(const QString &)> &keep,
+                       bool atDocumentEnd)
+{
+    QString out;
+    int lineStart = 0;
+    for (int i = 0; i < text.size(); ++i) {
+        const int eol = eolLengthAt(text, i);
+        if (!eol)
+            continue;
+        if (keep(text.mid(lineStart, i - lineStart)))
+            out += QStringView(text).mid(lineStart, i + eol - lineStart);
+        i += eol - 1;
+        lineStart = i + 1;
     }
-    split.lines = filterLines(split.lines, keep);
-    return joinLines(split);
+    const QString last = text.mid(lineStart);
+    if (keep(last))
+        out += last;
+    else if (atDocumentEnd && !out.isEmpty())  // out is whole lines here, each with its EOL
+        out.chop(out.endsWith(QLatin1String("\r\n")) ? 2 : 1);
+    return out;
+}
+
+bool notEmpty(const QString &line)
+{
+    return !line.isEmpty();
+}
+
+bool notBlank(const QString &line)
+{
+    return leadingBlanks(line) < line.size();
 }
 
 } // namespace
 
 QString removeEmptyLines(const QString &text)
 {
-    return keepLinesWhere(text, [](const QString &line) { return !line.isEmpty(); });
+    return removeEmptyLinesInRange(text, true);
 }
 
 QString removeBlankLines(const QString &text)
 {
-    return keepLinesWhere(text, [](const QString &line) { return leadingBlanks(line) < line.size(); });
+    return removeBlankLinesInRange(text, true);
+}
+
+QString removeEmptyLinesInRange(const QString &text, bool atDocumentEnd)
+{
+    return keepLinesWhere(text, notEmpty, atDocumentEnd);
+}
+
+QString removeBlankLinesInRange(const QString &text, bool atDocumentEnd)
+{
+    return keepLinesWhere(text, notBlank, atDocumentEnd);
 }
 
 QString removeConsecutiveDuplicateLines(const QString &text)

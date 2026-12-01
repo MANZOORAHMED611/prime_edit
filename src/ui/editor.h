@@ -155,6 +155,8 @@ public:
     // are the only replacement point; positions are UTF-16, text uses LF.
     bool applyTextTransform(TransformScope scope, const TextTransform &fn);
     QString textInRange(int start, int end) const;
+    // Whether the text that scope covers runs to the end of the document.
+    bool scopeEndsDocument(TransformScope scope) const;
     void replaceRange(int start, int end, const QString &text, bool selectResult);
     // Replace All: find gets the whole text and the scope [from, to) and
     // returns the matches inside it (UTF-16 offsets into the whole text);

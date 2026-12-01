@@ -155,7 +155,8 @@ QPair<int, int> Editor::scopeRange(TransformScope scope) const
     const bool any = sel.first != sel.second;
     if (scope == TransformScope::Selection)
         return sel;
-    if (scope == TransformScope::Document || (!any && scope == TransformScope::LinesOrDocument))
+    const bool orDocument = scope == TransformScope::LinesOrDocument || scope == TransformScope::WholeLinesOrDocument;
+    if (scope == TransformScope::Document || (!any && orDocument))
         return {0, textLength()};
     const int first = lineFromPosition(sel.first);
     int last = lineFromPosition(sel.second);
@@ -163,7 +164,14 @@ QPair<int, int> Editor::scopeRange(TransformScope scope) const
     // as in Notepad++.
     if (any && last != first && sel.second == positionFromLine(last))
         --last;
+    if (scope == TransformScope::WholeLinesOrDocument && last < lineCount())
+        return {positionFromLine(first), positionFromLine(last + 1)};
     return {positionFromLine(first), positionFromLine(last) + lineLength(last)};
+}
+
+bool Editor::scopeEndsDocument(TransformScope scope) const
+{
+    return scopeRange(scope).second == textLength();
 }
 
 // Notepad++ Insert Blank Line Above/Below Current: an empty line with no

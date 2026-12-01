@@ -43,14 +43,22 @@ Editor *MainWindow::writableEditor()
     return editor;
 }
 
+// Whole selected lines, or the document; the transform is told whether that
+// text runs to the end, where Notepad++ also drops the final empty line.
 void MainWindow::removeEmptyLines()
 {
-    transformCurrent(TransformScope::LinesOrDocument, TextTransforms::removeEmptyLines);
+    const TransformScope scope = TransformScope::WholeLinesOrDocument;
+    Editor *editor = currentEditor();
+    const bool atEnd = editor && editor->scopeEndsDocument(scope);
+    transformCurrent(scope, [atEnd](const QString &t) { return TextTransforms::removeEmptyLinesInRange(t, atEnd); });
 }
 
 void MainWindow::removeEmptyLinesWithBlanks()
 {
-    transformCurrent(TransformScope::LinesOrDocument, TextTransforms::removeBlankLines);
+    const TransformScope scope = TransformScope::WholeLinesOrDocument;
+    Editor *editor = currentEditor();
+    const bool atEnd = editor && editor->scopeEndsDocument(scope);
+    transformCurrent(scope, [atEnd](const QString &t) { return TextTransforms::removeBlankLinesInRange(t, atEnd); });
 }
 
 void MainWindow::removeConsecutiveDuplicateLines()

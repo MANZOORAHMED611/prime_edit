@@ -124,7 +124,7 @@ private slots:
         QTest::newRow("empty") << "" << "";
         QTest::newRow("blanks") << "a\n\n \t\nb" << "a\nb";
         QTest::newRow("no trailing eol") << "a\n  " << "a";
-        QTest::newRow("mixed eol") << "a\r\n \nb\rc" << "a\r\nb\r\nc";
+        QTest::newRow("mixed eol kept per line (Npp)") << "a\r\n \nb\rc" << "a\r\nb\rc";
     }
     void removeBlankLines()
     {
