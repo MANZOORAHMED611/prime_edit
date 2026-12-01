@@ -1,5 +1,6 @@
-// LSPBridge, Rename Symbol: applying a server's WorkspaceEdit to the open
-// documents. Split from lspbridge.cpp to keep each file under 500 lines.
+// LSPBridge, Rename Symbol and workspace/applyEdit: applying a server's
+// WorkspaceEdit to the open documents. Split from lspbridge.cpp to keep each
+// file under 500 lines.
 //
 // Order: every check runs before anything changes (plan), then files that are
 // not open are opened (open), then each document's edits are converted and
@@ -146,7 +147,7 @@ bool LSPBridge::addRenameTarget(const LspDocumentEdit &edit, RenameRequest *requ
     const int version = request->client->versionForPath(path);
     if (changedSinceRequest(request->snapshot, path)
         || (edit.version >= 0 && version >= 0 && edit.version != version)) {
-        *error = tr("'%1' changed after the rename was requested.").arg(fileName(path));
+        *error = tr("'%1' changed after the server computed the edit.").arg(fileName(path));
         return false;
     }
     targets->append(RenameTarget{path, editorForPath(path), edit.edits});
@@ -214,6 +215,19 @@ int LSPBridge::applyRenameTargets(const QVector<RenameTarget> &targets, QString 
     return applied;
 }
 
+int LSPBridge::applyWorkspaceEdit(const QJsonObject &workspaceEdit, RenameRequest *request, QString *error)
+{
+    Editor *current = m_mainWindow->currentEditor();
+    const QString currentPath = current && current->document() ? current->document()->filePath() : QString();
+    QVector<LspDocumentEdit> edits;
+    const bool ok = LSPClient::parseWorkspaceEdit(workspaceEdit, &edits, error)
+                    && planRename(edits, request, error) && openRenameTargets(&request->targets, error);
+    const int applied = ok ? applyRenameTargets(request->targets, error) : -1;
+    if (!currentPath.isEmpty() && m_mainWindow->currentEditor() != current)
+        m_mainWindow->openFile(currentPath);
+    return applied;
+}
+
 // An answer with no recorded request (sent before this bridge listened) is
 // refused: nothing says what changed since.
 void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit, int requestId)
@@ -224,24 +238,50 @@ void LSPBridge::onRenameResult(const QJsonObject &workspaceEdit, int requestId)
     const auto key = qMakePair(static_cast<const QObject *>(sender()), requestId);
     const bool recorded = m_renameSnapshots.contains(key);
     request.snapshot = m_renameSnapshots.take(key);
-    QVector<LspDocumentEdit> edits;
     QString error = tr("the request it answers was not recorded.");
-    Editor *current = m_mainWindow->currentEditor();
-    const QString currentPath = current && current->document() ? current->document()->filePath() : QString();
-    const bool ok = request.client && recorded && LSPClient::parseWorkspaceEdit(workspaceEdit, &edits, &error)
-                    && planRename(edits, &request, &error) && openRenameTargets(&request.targets, &error);
-    const QVector<RenameTarget> &targets = request.targets;
-    const int applied = ok ? applyRenameTargets(targets, &error) : -1;
-    if (!currentPath.isEmpty() && m_mainWindow->currentEditor() != current)
-        m_mainWindow->openFile(currentPath);  // back to the tab the rename started in
+    const int applied = request.client && recorded ? applyWorkspaceEdit(workspaceEdit, &request, &error) : -1;
     if (applied < 0) {
         m_mainWindow->showNotification(tr("Rename Symbol was not applied: %1").arg(error));
         return;
     }
-    m_mainWindow->showNotification(targets.isEmpty() ? tr("Rename Symbol: the server made no changes.")
-                                                     : tr("Rename Symbol: %n change(s) in %1 file(s); "
-                                                          "nothing was saved.", nullptr, applied)
-                                                           .arg(targets.size()));
+    const int files = int(request.targets.size());
+    m_mainWindow->showNotification(files == 0 ? tr("Rename Symbol: the server made no changes.")
+                                              : tr("Rename Symbol: %n change(s) in %1 file(s); "
+                                                   "nothing was saved.", nullptr, applied)
+                                                    .arg(files));
+}
+
+// What the server's applyEdit was computed against: the documents it tracks
+// as last sent, any other open document as on disk. A tracked document with
+// edits not yet sent, or another one modified, counts as changed.
+LSPBridge::RenameSnapshot LSPBridge::applyEditSnapshot(const LSPClient *client) const
+{
+    RenameSnapshot snapshot;
+    for (Editor *editor : m_mainWindow->allEditors()) {
+        Document *doc = editor->document();
+        if (!doc || doc->filePath().isEmpty() || !doc->buffer()) continue;
+        const LspChangeTracker *tracker = client->trackerFor(doc);
+        const bool seen = tracker ? !tracker->hasPending() : !doc->isModified();
+        snapshot.insert(doc->filePath(), seen ? DocumentGeneration{doc->buffer(), doc->buffer()->changeCount()}
+                                              : DocumentGeneration{});
+    }
+    return snapshot;
+}
+
+// workspace/applyEdit (code actions, refactorings): the Rename Symbol path,
+// with the same checks, all or nothing, and the reply the server waits for.
+void LSPBridge::onApplyEditRequested(const QJsonValue &id, const QJsonObject &workspaceEdit)
+{
+    auto *client = qobject_cast<LSPClient *>(sender());
+    if (!client) return;
+    RenameRequest request;
+    request.client = client;
+    request.snapshot = applyEditSnapshot(client);
+    QString error;
+    const int applied = applyWorkspaceEdit(workspaceEdit, &request, &error);
+    client->replyToApplyEdit(id, applied >= 0, error);
+    if (applied < 0)
+        m_mainWindow->showNotification(tr("A language server's edit was not applied: %1").arg(error));
 }
 
 void LSPBridge::onRenameFailed(const QString &message, int requestId)

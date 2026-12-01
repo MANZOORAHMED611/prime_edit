@@ -155,12 +155,7 @@ void LSPBridge::onEditorOpened(Editor *editor)
 
     LSPClient *client = LSPManager::instance().clientForLanguage(lang);
     if (!client) return;
-    // Slots, not lambdas, so UniqueConnection holds: one per client.
-    connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
-    connect(client, &LSPClient::renameFailed, this, &LSPBridge::onRenameFailed, Qt::UniqueConnection);
-    connect(client, &LSPClient::renameRequested, this, &LSPBridge::onRenameRequested, Qt::UniqueConnection);
-    connect(client, &LSPClient::disconnected, this, &LSPBridge::onClientDisconnected, Qt::UniqueConnection);
-    connect(client, &QObject::destroyed, this, &LSPBridge::onClientDestroyed, Qt::UniqueConnection);
+    listenTo(client);
 
     auto connectWhenReady = [this, editor, client]() { attachEditor(editor, client); };
 
@@ -174,6 +169,18 @@ void LSPBridge::onEditorOpened(Editor *editor)
     }
 
     m_activeEditor = editor;
+}
+
+// The client's rename, applyEdit and lifetime signals. Slots, not lambdas,
+// so UniqueConnection holds: one connection per client.
+void LSPBridge::listenTo(LSPClient *client)
+{
+    connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
+    connect(client, &LSPClient::renameFailed, this, &LSPBridge::onRenameFailed, Qt::UniqueConnection);
+    connect(client, &LSPClient::renameRequested, this, &LSPBridge::onRenameRequested, Qt::UniqueConnection);
+    connect(client, &LSPClient::applyEditRequested, this, &LSPBridge::onApplyEditRequested, Qt::UniqueConnection);
+    connect(client, &LSPClient::disconnected, this, &LSPBridge::onClientDisconnected, Qt::UniqueConnection);
+    connect(client, &QObject::destroyed, this, &LSPBridge::onClientDestroyed, Qt::UniqueConnection);
 }
 
 // Opens the editor's document on the client and routes its results there,

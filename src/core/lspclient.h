@@ -113,6 +113,9 @@ public:
     // The version last sent for an open document (-1 if not open here),
     // looked up by local path, never by a server's spelling of the URI.
     int versionForPath(const QString &path) const;
+    // The answer to a workspace/applyEdit request (applyEditRequested): sent
+    // exactly once per request, with failureReason when not applied.
+    void replyToApplyEdit(const QJsonValue &id, bool applied, const QString &failureReason);
     static QJsonObject didChangeParams(const QString &uri, int version,
                                        const QVector<LspContentChange> &changes);
 
@@ -164,6 +167,9 @@ signals:
     void renameResult(const QJsonObject &workspaceEdit, int requestId);
     // The server answered textDocument/rename with an error; its message.
     void renameFailed(const QString &message, int requestId);
+    // The server asked for this WorkspaceEdit to be applied. A receiver must
+    // answer with replyToApplyEdit(id, ...); with none, the client refuses it.
+    void applyEditRequested(const QJsonValue &id, const QJsonObject &workspaceEdit);
     void errorOccurred(const QString &error);
     // The server stopped reading and was killed; message is for the user.
     void disconnected(const QString &message);

@@ -37,6 +37,7 @@ private slots:
     void onRenameRequested(int requestId);
     void onRenameResult(const QJsonObject &workspaceEdit, int requestId);
     void onRenameFailed(const QString &message, int requestId);
+    void onApplyEditRequested(const QJsonValue &id, const QJsonObject &workspaceEdit);
     void onClientDisconnected();
     void onClientDestroyed(QObject *client);
     void onServerStarted(const QString &language);
@@ -53,6 +54,7 @@ private:
     // open document's buffer and change count are recorded by path,
     // whichever server tracks it, so a target edited while the server works
     // is refused. Kept per request: several renames can be in flight.
+    // A default one (no buffer) never matches: its document counts as changed.
     struct DocumentGeneration {
         QPointer<TextBuffer> buffer;
         quint64 changes = 0;
@@ -73,6 +75,12 @@ private:
     bool planRename(const QVector<LspDocumentEdit> &edits, RenameRequest *request, QString *error);
     bool openRenameTargets(QVector<RenameTarget> *targets, QString *error);
     int applyRenameTargets(const QVector<RenameTarget> &targets, QString *error);
+    // Rename Symbol's and workspace/applyEdit's core: parse, check, open,
+    // apply, all or nothing, then back to the tab it started in. Returns the
+    // edit count, or -1 with *error set and nothing changed.
+    int applyWorkspaceEdit(const QJsonObject &workspaceEdit, RenameRequest *request, QString *error);
+    RenameSnapshot applyEditSnapshot(const LSPClient *client) const;
+    void listenTo(LSPClient *client);
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;

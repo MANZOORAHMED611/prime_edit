@@ -114,6 +114,14 @@ const LSPClient::OpenDocument *LSPClient::openDocumentForPath(const QString &pat
     return nullptr;
 }
 
+void LSPClient::replyToApplyEdit(const QJsonValue &id, bool applied, const QString &failureReason)
+{
+    QJsonObject result{{"applied", applied}};
+    if (!applied)
+        result["failureReason"] = failureReason;
+    writeMessage(QJsonObject{{"jsonrpc", "2.0"}, {"id", id}, {"result", result}});
+}
+
 int LSPClient::versionForPath(const QString &path) const
 {
     const OpenDocument *open = openDocumentForPath(path);

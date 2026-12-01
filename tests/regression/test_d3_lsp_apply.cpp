@@ -4,6 +4,8 @@
 
 #include <QSignalSpy>
 
+#include <functional>
+
 using namespace d3;
 
 namespace {
@@ -22,7 +24,9 @@ QJsonObject applyEditReply(const QString &log)
 
 // Opens a in a C++ project whose fake answers hover with this applyEdit, and
 // asks for a hover; returns the client's reply to the applyEdit.
-QJsonObject runApplyEdit(Project &p, const QString &a, const QJsonObject &edit)
+// afterRequest runs once the hover is sent, before the applyEdit can arrive.
+QJsonObject runApplyEdit(Project &p, const QString &a, const QJsonObject &edit,
+                         const std::function<void()> &afterRequest = {})
 {
     const QString editFile = p.dir.filePath(QStringLiteral("apply.json"));
     const QString cpp = QStringLiteral("c++");
@@ -34,6 +38,8 @@ QJsonObject runApplyEdit(Project &p, const QString &a, const QJsonObject &edit)
         || !QTest::qWaitFor([&] { return p.count(cpp, QStringLiteral("textDocument/didOpen"), a) > 0; }, 5000))
         return QJsonObject();
     p.client(cpp)->hover(uriOf(a), 0, 0);
+    if (afterRequest)
+        afterRequest();
     (void)QTest::qWaitFor([&] { return !applyEditReply(p.log(cpp)).isEmpty(); }, 5000);
     return applyEditReply(p.log(cpp));
 }
@@ -71,6 +77,7 @@ void TestD3LspRemote::serverApplyEditIsRefusedAllOrNothing_data()
     QTest::newRow("stale version") << QStringLiteral("stale");
     QTest::newRow("overlapping edits") << QStringLiteral("overlap");
     QTest::newRow("file operation") << QStringLiteral("create");
+    QTest::newRow("typed before it arrived") << QStringLiteral("typed");
 }
 
 // Item 4: the rename path's checks hold for applyEdit, and a refusal changes
@@ -90,15 +97,25 @@ void TestD3LspRemote::serverApplyEditIsRefusedAllOrNothing()
         edit = QJsonObject{{"documentChanges", QJsonArray{doc}}};
     } else if (kind == QLatin1String("overlap")) {
         edit = QJsonObject{{"changes", QJsonObject{{uriOf(a), QJsonArray{textEdit(0, 4, 7, "x"), textEdit(0, 5, 9, "y")}}}}};
-    } else {
+    } else if (kind == QLatin1String("create")) {
         const QJsonObject create{{"kind", "create"}, {"uri", uriOf(p.root + QStringLiteral("/new.cpp"))}};
         edit = QJsonObject{{"documentChanges", QJsonArray{QJsonObject{{"textDocument", QJsonObject{{"uri", uriOf(a)}, {"version", QJsonValue::Null}}}, {"edits", editA}}, create}}};
     }
-    const QJsonObject reply = runApplyEdit(p, a, edit);
+    // Typed after the server computed the edit: not yet sent, so stale.
+    QString expectedA = QString::fromUtf8(kA);
+    std::function<void()> afterRequest;
+    if (kind == QLatin1String("typed")) {
+        expectedA.prepend(QStringLiteral("//"));
+        afterRequest = [&] {
+            p.editorFor(a)->setCursorPosition(0);
+            p.editorFor(a)->insertText(QStringLiteral("//"));
+        };
+    }
+    const QJsonObject reply = runApplyEdit(p, a, edit, afterRequest);
     QVERIFY2(reply.contains(QStringLiteral("result")), QJsonDocument(reply).toJson().constData());
     QCOMPARE(reply["result"]["applied"].toBool(), false);
     QVERIFY2(!reply["result"]["failureReason"].toString().isEmpty(), "a refusal must give its reason");
-    QCOMPARE(p.editorFor(a)->rawText(), QString::fromUtf8(kA));
+    QCOMPARE(p.editorFor(a)->rawText(), expectedA);
     QVERIFY2(!p.editorFor(b), "a refused edit must open no tab");
     QFile::setPermissions(b, QFileDevice::ReadOwner | QFileDevice::WriteOwner);
 }

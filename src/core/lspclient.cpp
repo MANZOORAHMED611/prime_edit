@@ -5,6 +5,7 @@
 #include <QFileInfo>
 #include <QUrl>
 #include <QCoreApplication>
+#include <QMetaMethod>
 
 namespace {
 
@@ -90,6 +91,7 @@ void LSPClient::initialize(const QString &rootPath)
     textDocument["definition"] = QJsonObject{{"dynamicRegistration", false}};
     textDocument["references"] = QJsonObject{{"dynamicRegistration", false}};
     capabilities["textDocument"] = textDocument;
+    capabilities["workspace"] = QJsonObject{{"applyEdit", true}};
     params["capabilities"] = capabilities;
 
     sendRequest("initialize", params);
@@ -361,14 +363,22 @@ void LSPClient::processMessage(const QJsonObject &message)
     }
 }
 
-// Every server request gets exactly one reply. Settings are not configurable
-// yet, so workspace/configuration answers null for each item asked, which the
-// spec defines as "no setting"; a registration or progress token is accepted
+// Every server request gets exactly one reply. workspace/applyEdit goes to
+// the bridge, which replies. Settings are not configurable yet, so
+// workspace/configuration answers null for each item asked, which the spec
+// defines as "no setting"; a registration or progress token is accepted
 // (null result); anything else is MethodNotFound.
 void LSPClient::handleServerRequest(const QJsonValue &id, const QString &method, const QJsonValue &params)
 {
     QJsonObject reply{{"jsonrpc", "2.0"}, {"id", id}};
-    if (method == QLatin1String("workspace/configuration")) {
+    if (method == QLatin1String("workspace/applyEdit")
+        && isSignalConnected(QMetaMethod::fromSignal(&LSPClient::applyEditRequested))) {
+        emit applyEditRequested(id, params.toObject()["edit"].toObject());  // the receiver replies
+        return;
+    }
+    if (method == QLatin1String("workspace/applyEdit")) {
+        reply["result"] = QJsonObject{{"applied", false}, {"failureReason", "no editor is attached"}};
+    } else if (method == QLatin1String("workspace/configuration")) {
         QJsonArray nulls;
         for (int i = 0; i < params.toObject()["items"].toArray().size(); ++i)
             nulls.append(QJsonValue::Null);
