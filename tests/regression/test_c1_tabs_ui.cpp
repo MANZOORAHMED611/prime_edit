@@ -9,6 +9,8 @@
 //    inside pane 2, Ctrl+Shift+M set the mode but nothing was shown.
 // 4. Opening a file left the empty "Untitled 1" tab open. Notepad++ replaces
 //    an untouched new tab; never one with text, undo history or a draft.
+// 5. The Column Editor ignored virtual space: a rectangle at column 4 across
+//    the 2-character line "ab" gave "abX", not "ab  X" (Notepad++ pads).
 #include "support.h"
 
 #include "core/document.h"
@@ -273,6 +275,11 @@ private slots:
     void openingFileKeepsUntitledWithUndoHistory();
     void openingFileKeepsUntitledAmongOtherTabs();
     void restoredDraftTakesPristineTabAndIsKept();
+
+    // Bug 5
+    void columnTextPadsShortLines();
+    void columnNumbersPadShortLines();
+    void columnTextPadsAfterTab();
 };
 
 // Bug 1: New gave "Untitled 2"; one typed character made it "Untitled *" and
@@ -643,6 +650,62 @@ void TestC1TabsUi::restoredDraftTakesPristineTabAndIsKept()
     QVERIFY(openFixture(mw, dir, "a.txt", false));
     QCOMPARE(mw.tabWidget()->count(), 2);
     QVERIFY(isOpen(mw, draft));
+}
+
+namespace {
+
+// An empty rectangle at column `column` of line 0, down `rows` lines, made
+// with Alt+Shift+Down as a user would.
+Editor *columnFixture(MainWindow &mw, const QString &text, int column, int rows)
+{
+    Editor *editor = mw.currentEditor();
+    if (!editor)
+        return nullptr;
+    editor->setTabWidth(4);
+    setEditorText(editor, text);
+    moveTo(editor, 0);
+    for (int i = 0; i < column; ++i)  // keys, so Scintilla remembers the column
+        keyChord(editor, Qt::Key_Right);
+    for (int i = 0; i < rows; ++i)
+        keyChord(editor, Qt::Key_Down, Qt::AltModifier | Qt::ShiftModifier);
+    return editor->isColumnSelectionActive() ? editor : nullptr;
+}
+
+} // namespace
+
+// Bug 5: the insertion went in at the end of the short line, not at the
+// rectangle's column.
+void TestC1TabsUi::columnTextPadsShortLines()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = columnFixture(mw, "abcdef\nab\nabcdef", 4, 2);
+    QVERIFY(editor);
+    editor->insertTextAtColumn(QStringLiteral("X"));
+    QCOMPARE(editor->toPlainText(), QStringLiteral("abcdXef\nab  X\nabcdXef"));
+    undo(editor);  // padding and insertion are one undo step
+    QCOMPARE(editor->toPlainText(), QStringLiteral("abcdef\nab\nabcdef"));
+}
+
+void TestC1TabsUi::columnNumbersPadShortLines()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = columnFixture(mw, "abcdef\n\nabcdef", 3, 2);
+    QVERIFY(editor);
+    editor->insertNumbersAtColumn(1, 1, false);
+    QCOMPARE(editor->toPlainText(), QStringLiteral("abc1def\n   2\nabc3def"));
+}
+
+// "\tb" ends at visual column 5 with tab width 4: column 7 needs two spaces.
+void TestC1TabsUi::columnTextPadsAfterTab()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = columnFixture(mw, "abcdefgh\n\tb\nabcdefgh", 7, 2);
+    QVERIFY(editor);
+    editor->insertTextAtColumn(QStringLiteral("X"));
+    QCOMPARE(editor->toPlainText(), QStringLiteral("abcdefgXh\n\tb  X\nabcdefgXh"));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC1TabsUi)
