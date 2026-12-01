@@ -8,8 +8,10 @@
 #include <QProcess>
 #include <QSettings>
 
+#include <functional>
+
 /**
- * Remote file operations using SSH/SCP command-line tools.
+ * Remote file operations using the ssh command-line tool.
  *
  * All async file operations run via QProcess and emit signals on completion.
  * Supports key-based and password-less SSH authentication (relies on
@@ -50,13 +52,13 @@ public:
     void listDirectory(const QString &remotePath);
 
     /**
-     * Download a remote file via scp.
+     * Download a remote file (streamed with `ssh host cat`).
      * Emits fileDownloaded() on success or connectionError() on failure.
      */
     void downloadFile(const QString &remotePath, const QString &localPath);
 
     /**
-     * Upload a local file to a remote path via scp.
+     * Upload a local file to a remote path (streamed with `ssh host 'cat > path'`).
      * Emits fileUploaded() on success or connectionError() on failure.
      */
     void uploadFile(const QString &localPath, const QString &remotePath);
@@ -79,8 +81,9 @@ private:
     /** Build base ssh argument list: -p PORT -i KEY -o opts USER@HOST */
     QStringList sshArgs() const;
 
-    /** Build base scp argument list: -P PORT -i KEY -o opts */
-    QStringList scpArgs() const;
+    /** Run `ssh ... remoteCommand` with proc; done(ok, error) is called once. */
+    void runSsh(QProcess *proc, const QString &remoteCommand,
+                const std::function<void(bool, const QString &)> &done);
 };
 
 #endif // REMOTECONNECTION_H

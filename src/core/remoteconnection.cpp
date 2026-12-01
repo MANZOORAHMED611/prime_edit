@@ -2,6 +2,7 @@
 #include <QRegularExpression>
 #include <QFileInfo>
 #include <QDir>
+#include <QFile>
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
@@ -45,6 +46,7 @@ QStringList RemoteConnection::sshArgs() const
     args << "-o" << "StrictHostKeyChecking=yes"
          << "-o" << "BatchMode=yes"
          << "-o" << "ConnectTimeout=10"
+         << "-T" << "-e" << "none"  // no tty and no escape character: stdin is file data
          << "-p" << QString::number(m_info.port);
 
     if (m_info.authMethod == "key" && !m_info.keyPath.isEmpty()) {
@@ -52,21 +54,6 @@ QStringList RemoteConnection::sshArgs() const
     }
 
     args << QStringLiteral("%1@%2").arg(m_info.username, m_info.host);
-    return args;
-}
-
-QStringList RemoteConnection::scpArgs() const
-{
-    QStringList args;
-    args << "-o" << "StrictHostKeyChecking=yes"
-         << "-o" << "BatchMode=yes"
-         << "-o" << "ConnectTimeout=10"
-         << "-P" << QString::number(m_info.port);
-
-    if (m_info.authMethod == "key" && !m_info.keyPath.isEmpty()) {
-        args << "-i" << m_info.keyPath;
-    }
-
     return args;
 }
 
@@ -181,7 +168,39 @@ void RemoteConnection::listDirectory(const QString &remotePath)
     proc->start("ssh", args);
 }
 
-// --- downloadFile (async) ------------------------------------------------
+// --- transfers (async) ----------------------------------------------------
+//
+// Transfers stream the file through `ssh host cat`, not scp. scp's
+// host:path argument is parsed differently by its two protocols: the legacy
+// protocol hands the path to the remote shell (so it must be shell-quoted),
+// while SFTP mode, the default from OpenSSH 9.0, takes it literally (so
+// quoting breaks it). Which one runs depends on the local OpenSSH version and
+// its configuration. With ssh the remote command is one argv element that
+// sshd always gives to the login shell, so each path is quoted exactly once,
+// for that shell, on every OpenSSH version.
+
+void RemoteConnection::runSsh(QProcess *proc, const QString &remoteCommand,
+                              const std::function<void(bool, const QString &)> &done)
+{
+    auto finish = [proc, done](bool ok, const QString &error) {
+        done(ok, error);
+        proc->deleteLater();
+    };
+    connect(proc, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished), this,
+            [proc, finish](int exitCode, QProcess::ExitStatus status) {
+        const bool ok = status == QProcess::NormalExit && exitCode == 0;
+        QString error = QString::fromUtf8(proc->readAllStandardError()).trimmed();
+        if (!ok && error.isEmpty())
+            error = QStringLiteral("ssh exited with code %1").arg(exitCode);
+        finish(ok, error);
+    });
+    // A process that never starts emits no finished(); report it here instead.
+    connect(proc, &QProcess::errorOccurred, this, [proc, finish](QProcess::ProcessError error) {
+        if (error == QProcess::FailedToStart)
+            finish(false, QStringLiteral("could not run ssh: %1").arg(proc->errorString()));
+    });
+    proc->start(QStringLiteral("ssh"), sshArgs() << remoteCommand);
+}
 
 void RemoteConnection::downloadFile(const QString &remotePath,
                                     const QString &localPath)
@@ -189,33 +208,22 @@ void RemoteConnection::downloadFile(const QString &remotePath,
     if (!validHostInfo(m_info.host, m_info.username))
         return;
 
-    // Ensure the local directory exists
     QDir().mkpath(QFileInfo(localPath).absolutePath());
-
     auto *proc = new QProcess(this);
-    QStringList args = scpArgs();
-    args << QStringLiteral("%1@%2:%3")
-                .arg(m_info.username, m_info.host, shellQuote(remotePath))
-         << localPath;
-
-    connect(proc,
-            QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc, remotePath, localPath](int exitCode, QProcess::ExitStatus) {
-        if (exitCode == 0) {
+    proc->setStandardOutputFile(localPath, QIODevice::Truncate);
+    runSsh(proc, QStringLiteral("cat -- ") + shellQuote(remotePath),
+           [this, remotePath, localPath](bool ok, const QString &error) {
+        if (ok) {
             emit fileDownloaded(localPath, remotePath);
-        } else {
-            QString err = QString::fromUtf8(proc->readAllStandardError()).trimmed();
-            emit connectionError(
-                QStringLiteral("Download failed for %1: %2").arg(remotePath, err));
+            return;
         }
-        proc->deleteLater();
+        QFile::remove(localPath);  // never leave a partial copy behind
+        emit connectionError(
+            QStringLiteral("Download failed for %1: %2").arg(remotePath, error));
     });
-
-    proc->start("scp", args);
 }
 
-// --- uploadFile (async) --------------------------------------------------
-
+// Writes in place, as scp does, so the remote file keeps its owner and mode.
 void RemoteConnection::uploadFile(const QString &localPath,
                                   const QString &remotePath)
 {
@@ -223,25 +231,16 @@ void RemoteConnection::uploadFile(const QString &localPath,
         return;
 
     auto *proc = new QProcess(this);
-    QStringList args = scpArgs();
-    args << localPath
-         << QStringLiteral("%1@%2:%3")
-                .arg(m_info.username, m_info.host, shellQuote(remotePath));
-
-    connect(proc,
-            QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, [this, proc, remotePath](int exitCode, QProcess::ExitStatus) {
-        if (exitCode == 0) {
+    proc->setStandardInputFile(localPath);
+    runSsh(proc, QStringLiteral("cat > ") + shellQuote(remotePath),
+           [this, remotePath](bool ok, const QString &error) {
+        if (ok) {
             emit fileUploaded(remotePath);
-        } else {
-            QString err = QString::fromUtf8(proc->readAllStandardError()).trimmed();
-            emit connectionError(
-                QStringLiteral("Upload failed for %1: %2").arg(remotePath, err));
+            return;
         }
-        proc->deleteLater();
+        emit connectionError(
+            QStringLiteral("Upload failed for %1: %2").arg(remotePath, error));
     });
-
-    proc->start("scp", args);
 }
 
 // --- Saved-connection persistence via QSettings --------------------------
