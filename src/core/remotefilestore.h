@@ -15,8 +15,9 @@
  * marker "<n>.unsynced" beside its subdirectory <n> names the upload target. Unsynced copies
  * are never deleted. preserveUnsynced() moves them to keptRoot(), a lasting
  * 0700 directory under the app data dir, and the destructor does the same
- * before the session directory is removed. The directory records its owner
- * pid in ".owner", so a later session can tell a crashed one from a live one.
+ * before the session directory is removed. The store holds an flock on the
+ * directory's ".owner" for its lifetime, so a later session can tell a
+ * crashed one (lock free) from a live one.
  */
 class RemoteFileStore
 {
@@ -55,8 +56,8 @@ public:
 
     /**
      * Startup sweep of session directories left in $TMPDIR by a crashed
-     * PrimeEdit: only real 0700 directories of this user whose recorded owner
-     * process is gone. Their unsynced copies are kept as by preserveUnsynced();
+     * PrimeEdit: only real 0700 directories of this user whose .owner lock
+     * nobody holds. Their unsynced copies are kept as by preserveUnsynced();
      * the directory is then deleted unless something could not be moved.
      */
     static KeepResult recoverLeftovers();
@@ -66,6 +67,7 @@ private:
 
     QTemporaryDir m_dir;
     int m_next = 0;
+    int m_ownerFd = -1;  // holds the .owner lock while this session lives
 };
 
 #endif // REMOTEFILESTORE_H

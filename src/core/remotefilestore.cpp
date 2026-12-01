@@ -7,7 +7,8 @@
 #include <QStandardPaths>
 
 #include <cerrno>
-#include <csignal>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -98,22 +99,41 @@ bool hasUnsyncedCopy(const QString &root)
     return !unsyncedMarkersIn(root).isEmpty();
 }
 
-// A directory another, dead PrimeEdit session left: not a symlink, this
-// user's, mode 0700, with an owner pid that no longer runs.
+// A directory a dead PrimeEdit session left: not a symlink, this user's, mode
+// 0700, and nobody holds the flock on its .owner. A live editor holds that
+// lock for its whole life; a pid would read as dead for an editor in another
+// PID namespace (flatpak, snap, a container) that shares /tmp.
 bool isAbandonedSessionDir(const QString &dir)
 {
     struct stat st {};
     if (::lstat(QFile::encodeName(dir).constData(), &st) != 0 || !S_ISDIR(st.st_mode)
         || st.st_uid != ::getuid() || (st.st_mode & 07777) != 0700)
         return false;
-    QFile owner(dir + QLatin1Char('/') + kOwnerFile);
-    if (!owner.open(QIODevice::ReadOnly))
+    const QByteArray owner = QFile::encodeName(dir + QLatin1Char('/') + kOwnerFile);
+    const int fd = ::open(owner.constData(), O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+    if (fd < 0)
         return false;  // not written by this version: leave it alone
-    bool ok = false;
-    const qint64 pid = owner.readAll().trimmed().toLongLong(&ok);
-    if (!ok || pid <= 0 || pid == ::getpid())
-        return false;
-    return ::kill(pid_t(pid), 0) != 0 && errno == ESRCH;
+    const bool unlocked = ::flock(fd, LOCK_EX | LOCK_NB) == 0;
+    ::close(fd);
+    return unlocked;
+}
+
+// Creates <dir>/.owner already locked (written under another name, locked,
+// then renamed), so no sweep can ever see it unlocked. Returns the fd to keep
+// open, or -1.
+int createLockedOwnerFile(const QString &dir)
+{
+    const QByteArray temp = QFile::encodeName(dir + QStringLiteral("/.owner.new"));
+    const int fd = ::open(temp.constData(), O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
+    if (fd < 0)
+        return -1;
+    const QByteArray pid = QByteArray::number(qint64(::getpid())) + '\n';  // for people
+    if (::flock(fd, LOCK_EX | LOCK_NB) != 0 || ::write(fd, pid.constData(), size_t(pid.size())) < 0
+        || ::rename(temp.constData(), QFile::encodeName(dir + QLatin1Char('/') + kOwnerFile)) != 0) {
+        ::close(fd);
+        return -1;
+    }
+    return fd;
 }
 
 } // namespace
@@ -123,9 +143,8 @@ bool isAbandonedSessionDir(const QString &dir)
 RemoteFileStore::RemoteFileStore()
     : m_dir(QDir::tempPath() + QStringLiteral("/prime-edit-remote-XXXXXX"))
 {
-    QFile owner(m_dir.filePath(kOwnerFile));
-    if (m_dir.isValid() && owner.open(QIODevice::WriteOnly))
-        owner.write(QByteArray::number(qint64(::getpid())));
+    if (m_dir.isValid())
+        m_ownerFd = createLockedOwnerFile(m_dir.path());
 }
 
 RemoteFileStore::~RemoteFileStore()
@@ -134,6 +153,8 @@ RemoteFileStore::~RemoteFileStore()
     // A copy that could not be moved must not be deleted with the directory.
     if (m_dir.isValid() && hasUnsyncedCopy(m_dir.path()))
         m_dir.setAutoRemove(false);
+    if (m_ownerFd >= 0)
+        ::close(m_ownerFd);  // a directory left behind is now recoverable
 }
 
 bool RemoteFileStore::isValid() const
