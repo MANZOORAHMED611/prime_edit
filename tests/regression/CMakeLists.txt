@@ -48,6 +48,7 @@ set(REGRESSION_SUITES
     test_a2_leading_feff
     test_a4_backtab_utf8
     test_b2_replace_find_all
+    test_b2_gate
     test_b1_find_replace
     test_b1_find_gate
 )
