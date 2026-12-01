@@ -46,14 +46,15 @@ bool Editor::findNext(const QString &text, QTextDocument::FindFlags flags)
     return findLiteral(text, opts, -1);
 }
 
-// Regular expressions go through SearchEngine, as Count, Mark and Replace All
-// do, so every search action agrees on what matches; Normal and Extended text
-// is searched by Scintilla.
+// Regular expressions and whole word go through SearchEngine, as Count, Mark
+// and Replace All do, so every search action agrees on what matches and on
+// what a word is; other Normal and Extended text is searched by Scintilla,
+// which needs no copy of a large document.
 bool Editor::findWithOptions(const QString &pattern, const SearchEngine::Options &opts, int from)
 {
     if (pattern.isEmpty())
         return false;
-    if (opts.mode == SearchEngine::Regex)
+    if (opts.mode == SearchEngine::Regex || opts.wholeWord)
         return findRegex(pattern, opts, from);
     const QString text = opts.mode == SearchEngine::Extended ? SearchEngine::expandEscapes(pattern) : pattern;
     return !text.isEmpty() && findLiteral(text, opts, from);

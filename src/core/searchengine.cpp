@@ -59,14 +59,20 @@ QRegularExpression SearchEngine::buildRegex(
         break;
     }
 
+    // Whole word: no word character (letter, digit, combining mark or '_',
+    // in any script) right before or after the match. Lookarounds rather
+    // than \b, because PCRE2's \w leaves out combining marks, so \b would cut
+    // an Arabic word before its harakat.
     if (opts.wholeWord) {
-        regexPattern = "\\b(?:" + regexPattern + ")\\b";
+        static const QString word = QStringLiteral("[\\p{L}\\p{N}\\p{M}_]");
+        regexPattern = "(?<!" + word + ")(?:" + regexPattern + ")(?!" + word + ")";
     }
 
     // Notepad++: ^ and $ match at every line, and a line ends at \r\n, \r
     // or \n (PCRE2's ANYCRLF newline convention, which must lead the pattern).
+    // \w, \d and \b in a user's regex are Unicode-aware.
     QRegularExpression::PatternOptions regexOpts =
-        QRegularExpression::NoPatternOption;
+        QRegularExpression::UseUnicodePropertiesOption;
     if (opts.mode == Regex) {
         regexPattern.prepend(QStringLiteral("(*ANYCRLF)"));
         regexOpts |= QRegularExpression::MultilineOption;
