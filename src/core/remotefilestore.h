@@ -11,8 +11,8 @@
  * in its own numbered 0700 subdirectory so the copy keeps the remote basename
  * (tab title, syntax by extension) without two copies ever colliding.
  *
- * A copy saved locally but not yet confirmed on the host is "unsynced": its
- * subdirectory holds a marker file naming the upload target. Unsynced copies
+ * A copy saved locally but not yet confirmed on the host is "unsynced": a
+ * marker "<n>.unsynced" beside its subdirectory <n> names the upload target. Unsynced copies
  * are never deleted. preserveUnsynced() moves them to keptRoot(), a lasting
  * 0700 directory under the app data dir, and the destructor does the same
  * before the session directory is removed. The directory records its owner
@@ -21,6 +21,12 @@
 class RemoteFileStore
 {
 public:
+    /** Unsynced copies: moved to keptRoot(), or still at their old path. */
+    struct KeepResult {
+        QStringList kept;
+        QStringList notMoved;
+    };
+
     RemoteFileStore();
     ~RemoteFileStore();
 
@@ -41,8 +47,8 @@ public:
     /** Clears the mark once the host has the copy's content. */
     void setSynced(const QString &localPath);
 
-    /** Moves every unsynced copy to keptRoot(); returns the new paths. */
-    QStringList preserveUnsynced();
+    /** Moves every unsynced copy to keptRoot(). */
+    KeepResult preserveUnsynced();
 
     /** Where unsynced copies are kept: <app data>/unsynced-remote-copies. */
     static QString keptRoot();
@@ -52,9 +58,8 @@ public:
      * PrimeEdit: only real 0700 directories of this user whose recorded owner
      * process is gone. Their unsynced copies are kept as by preserveUnsynced();
      * the directory is then deleted unless something could not be moved.
-     * Returns the kept copies' paths.
      */
-    static QStringList recoverLeftovers();
+    static KeepResult recoverLeftovers();
 
 private:
     bool owns(const QString &localPath) const;

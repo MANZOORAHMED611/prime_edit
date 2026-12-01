@@ -308,24 +308,38 @@ MainWindow::RemoteQuitChoice MainWindow::askAboutUnsyncedRemoteFiles(const QStri
     return box.clickedButton() == keep ? RemoteQuitChoice::Keep : RemoteQuitChoice::Cancel;
 }
 
+// One message for everything that was not uploaded: where each copy now is,
+// whether it was moved to the kept directory or could not be.
+static QString keptCopiesReport(const RemoteFileStore::KeepResult &result)
+{
+    QString text;
+    if (!result.kept.isEmpty())
+        text += MainWindow::tr("Their local copies were kept:\n\n%1\n\n"
+                               "Next to each, a .remote-target.txt file names the host and "
+                               "path it belongs to.").arg(result.kept.join(QLatin1Char('\n')));
+    if (!result.notMoved.isEmpty())
+        text += MainWindow::tr("%1These copies could not be moved and are still here; save them "
+                               "elsewhere before the temporary directory is cleared:\n\n%2")
+                    .arg(text.isEmpty() ? QString() : QStringLiteral("\n\n"),
+                         result.notMoved.join(QLatin1Char('\n')));
+    return text;
+}
+
 void MainWindow::keepUnsyncedRemoteCopies()
 {
-    const QStringList kept = m_remoteStore ? m_remoteStore->preserveUnsynced() : QStringList();
-    if (kept.isEmpty())
+    const RemoteFileStore::KeepResult result =
+        m_remoteStore ? m_remoteStore->preserveUnsynced() : RemoteFileStore::KeepResult();
+    if (result.kept.isEmpty() && result.notMoved.isEmpty())
         return;
-    QMessageBox::information(
-        this, tr("Local Copies Kept"),
-        tr("These files were not uploaded. Their local copies were kept:\n\n%1\n\n"
-           "Next to each, a .remote-target.txt file names the host and path it belongs to.")
-            .arg(kept.join(QLatin1Char('\n'))));
+    QMessageBox::information(this, tr("Local Copies Kept"),
+                             tr("These files were not uploaded. %1").arg(keptCopiesReport(result)));
 }
 
 void MainWindow::recoverRemoteLeftovers()
 {
-    const QStringList kept = RemoteFileStore::recoverLeftovers();
-    if (kept.isEmpty())
+    const RemoteFileStore::KeepResult result = RemoteFileStore::recoverLeftovers();
+    if (result.kept.isEmpty() && result.notMoved.isEmpty())
         return;
-    showNotification(tr("A previous session ended before %n remote file(s) were uploaded. "
-                        "Their local copies were kept: %1", nullptr, int(kept.size()))
-                         .arg(kept.join(QStringLiteral(", "))));
+    showNotification(tr("A previous session ended before some remote files were uploaded. %1")
+                         .arg(keptCopiesReport(result)));
 }

@@ -13,12 +13,15 @@
 
 namespace {
 
-// In a copy's subdirectory: present while the host lacks the copy's content.
-const QLatin1String kUnsyncedMarker(".unsynced");
+// "<n>.unsynced" beside a copy's numbered subdirectory <n>, holding the upload
+// target, while the host lacks the copy's content. It sits outside the
+// subdirectory so no remote file name can collide with it, and the
+// subdirectory holds nothing but the copy.
+const QLatin1String kUnsyncedSuffix(".unsynced");
 
 QString markerFor(const QString &localPath)
 {
-    return QFileInfo(localPath).absolutePath() + QLatin1Char('/') + kUnsyncedMarker;
+    return QFileInfo(localPath).absolutePath() + kUnsyncedSuffix;
 }
 
 // Creates a new 0700 directory under parent named <stamp>-<n>; empty on failure.
@@ -35,12 +38,14 @@ QString makeKeptDirectory(const QString &parent)
     return QString();
 }
 
-// Moves the copy in one unsynced subdirectory into a new kept directory, with
-// a "<name>.remote-target.txt" naming where it was to be uploaded. Returns the
-// kept copy's path, or empty when nothing was moved (the copy stays put).
-QString keepCopy(const QString &sub, const QString &keptRoot)
+// Moves the copy of one unsynced marker into a new kept directory, with a
+// "<name>.remote-target.txt" naming where it was to be uploaded. Returns the
+// kept copy's path, or empty when it was not moved (it stays where it is).
+QString keepCopy(const QString &marker, const QString &keptRoot)
 {
-    const QStringList names = QDir(sub).entryList(QDir::Files | QDir::NoDotAndDotDot);
+    const QString sub = marker.chopped(kUnsyncedSuffix.size());
+    // Hidden too: .env and .bashrc are copies like any other.
+    const QStringList names = QDir(sub).entryList(QDir::Files | QDir::Hidden | QDir::System);
     if (names.size() != 1 || !QDir().mkpath(keptRoot))
         return QString();
     QFile::setPermissions(keptRoot, QFileDevice::ReadOwner | QFileDevice::WriteOwner
@@ -49,40 +54,48 @@ QString keepCopy(const QString &sub, const QString &keptRoot)
     if (dest.isEmpty())
         return QString();
     const QString kept = dest + QLatin1Char('/') + names.first();
-    if (!QFile::rename(sub + QLatin1Char('/') + names.first(), kept))
+    if (!QFile::rename(sub + QLatin1Char('/') + names.first(), kept)) {
+        QDir().rmdir(dest);
         return QString();
-    QFile::rename(sub + QLatin1Char('/') + kUnsyncedMarker,
-                  kept + QStringLiteral(".remote-target.txt"));
+    }
+    QFile::rename(marker, kept + QStringLiteral(".remote-target.txt"));
     QDir().rmdir(sub);
     return kept;
 }
 
-// Keeps every unsynced copy under root (a store directory).
-QStringList preserveCopiesIn(const QString &root)
+QStringList unsyncedMarkersIn(const QString &root)
 {
-    QStringList kept;
-    const QStringList subs = QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    for (const QString &name : subs) {
-        const QString sub = root + QLatin1Char('/') + name;
-        if (!QFile::exists(sub + QLatin1Char('/') + kUnsyncedMarker))
+    QStringList markers;
+    const QStringList names = QDir(root).entryList({QLatin1Char('*') + kUnsyncedSuffix},
+                                                   QDir::Files | QDir::Hidden);
+    for (const QString &name : names)
+        markers << root + QLatin1Char('/') + name;
+    return markers;
+}
+
+// Keeps every unsynced copy under root (a store directory). A copy that could
+// not be moved is reported with the path where it still is.
+RemoteFileStore::KeepResult preserveCopiesIn(const QString &root)
+{
+    RemoteFileStore::KeepResult result;
+    for (const QString &marker : unsyncedMarkersIn(root)) {
+        const QString path = keepCopy(marker, RemoteFileStore::keptRoot());
+        if (!path.isEmpty()) {
+            result.kept << path;
             continue;
-        const QString path = keepCopy(sub, RemoteFileStore::keptRoot());
-        if (!path.isEmpty())
-            kept << path;
+        }
+        const QString sub = marker.chopped(kUnsyncedSuffix.size());
+        const QStringList left = QDir(sub).entryList(QDir::Files | QDir::Hidden | QDir::System);
+        result.notMoved << (left.isEmpty() ? sub : sub + QLatin1Char('/') + left.first());
     }
-    return kept;
+    return result;
 }
 
 const QLatin1String kOwnerFile(".owner");
 
 bool hasUnsyncedCopy(const QString &root)
 {
-    const QStringList subs = QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
-    for (const QString &name : subs) {
-        if (QFile::exists(root + QLatin1Char('/') + name + QLatin1Char('/') + kUnsyncedMarker))
-            return true;
-    }
-    return false;
+    return !unsyncedMarkersIn(root).isEmpty();
 }
 
 // A directory another, dead PrimeEdit session left: not a symlink, this
@@ -181,9 +194,9 @@ void RemoteFileStore::setSynced(const QString &localPath)
         QFile::remove(markerFor(localPath));
 }
 
-QStringList RemoteFileStore::preserveUnsynced()
+RemoteFileStore::KeepResult RemoteFileStore::preserveUnsynced()
 {
-    return m_dir.isValid() ? preserveCopiesIn(m_dir.path()) : QStringList();
+    return m_dir.isValid() ? preserveCopiesIn(m_dir.path()) : KeepResult();
 }
 
 QString RemoteFileStore::keptRoot()
@@ -192,9 +205,9 @@ QString RemoteFileStore::keptRoot()
            + QStringLiteral("/unsynced-remote-copies");
 }
 
-QStringList RemoteFileStore::recoverLeftovers()
+RemoteFileStore::KeepResult RemoteFileStore::recoverLeftovers()
 {
-    QStringList kept;
+    KeepResult result;
     const QDir tmp(QDir::tempPath());
     const QStringList dirs = tmp.entryList({QStringLiteral("prime-edit-remote-*")},
                                            QDir::Dirs | QDir::Hidden | QDir::NoSymLinks);
@@ -202,9 +215,11 @@ QStringList RemoteFileStore::recoverLeftovers()
         const QString dir = tmp.filePath(name);
         if (!isAbandonedSessionDir(dir))
             continue;
-        kept << preserveCopiesIn(dir);
+        const KeepResult kept = preserveCopiesIn(dir);
+        result.kept << kept.kept;
+        result.notMoved << kept.notMoved;
         if (!hasUnsyncedCopy(dir))
             QDir(dir).removeRecursively();  // only synced copies are left
     }
-    return kept;
+    return result;
 }
