@@ -930,8 +930,8 @@ void MainWindow::finishEditorSave(Editor *editor)
     Document *doc = editor->document();
     editor->runSyncedEdit(SyncTarget::Clean, {});
     if (doc->lastSaveWasDirect()) {
-        showNotification(tr("'%1' was written in place to keep its hard link or owner, "
-                            "not atomically.").arg(doc->displayName()));
+        showNotification(tr("'%1' was written in place, not atomically, to keep its hard link, "
+                            "owner, group or permissions.").arg(doc->displayName()));
     }
     PluginManager::instance().broadcastFileSaved(doc->filePath());
     updateWindowTitle();

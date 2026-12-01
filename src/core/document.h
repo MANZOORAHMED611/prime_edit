@@ -21,7 +21,11 @@ enum class SaveResult { Ok, PartialView, EncodeLossy, ReadOnly, IoError };
 
 // Atomic is the default. AllowDirect is passed only after the user confirms a
 // non-atomic write: a direct write restores the original when it fails, but a
-// crash in the middle of one can still leave the file mixed.
+// crash in the middle of one can still leave the file mixed. Even under
+// Atomic, a save writes in place without asking when a replace would change
+// the file to others: it has hard links, another owner, a group the user is
+// not in (a new file cannot get it), or its group, ACL or user.* xattrs could
+// not be copied onto the temp file. lastSaveWasDirect() reports it.
 enum class WriteMode { Atomic, AllowDirect };
 
 // How much of the file the buffer holds (spec 3.5.2). Editable covers Small and
@@ -77,8 +81,9 @@ public:
     // True after IoError only when the atomic temp file could not be created
     // and the target itself is writable: only then is "Save directly" safe.
     bool directWriteAvailable() const;
-    // True when the last successful save wrote in place (hard link or foreign
-    // owner), because an atomic replace would have broken the link or owner.
+    // True when the last successful save wrote in place (hard link, foreign
+    // owner, foreign group or a failed metadata copy; see WriteMode), because
+    // an atomic replace would have broken the link or changed the metadata.
     bool lastSaveWasDirect() const;
     // Meaningful after a save that did not return Ok.
     DiskState lastSaveDiskState() const;

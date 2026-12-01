@@ -148,16 +148,21 @@ bool Document::openRegularFile(QFile &file, const QString &filePath)
         m_lastError = qt_error_string(errno);
         return false;
     }
-    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+    // Blocking reads again: O_NONBLOCK was only for open(2).
+    const int flags = ::fstat(fd, &st) == 0 ? ::fcntl(fd, F_GETFL) : -1;
+    if (flags < 0 || (S_ISREG(st.st_mode) && ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK) != 0)) {
+        m_lastError = qt_error_string(errno);
+        ::close(fd);
+        return false;
+    }
+    if (!S_ISREG(st.st_mode)) {
         m_lastError = notRegularFileError(filePath, st.st_mode);
         ::close(fd);
         return false;
     }
-    // Blocking reads again: O_NONBLOCK was only for open(2).
-    const int flags = ::fcntl(fd, F_GETFL);
-    if (flags < 0 || ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK) != 0
-        || !file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
-        m_lastError = qt_error_string(errno);
+    // QFile sets its own error string, not errno.
+    if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+        m_lastError = file.errorString();
         ::close(fd);
         return false;
     }
