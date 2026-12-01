@@ -156,9 +156,10 @@ public:
     bool applyTextTransform(TransformScope scope, const TextTransform &fn);
     QString textInRange(int start, int end) const;
     void replaceRange(int start, int end, const QString &text, bool selectResult);
-    // Replace All: find gets the scope's text and returns its matches; each
-    // is replaced in place as one undo action. Returns the match count.
-    using MatchFinder = std::function<QVector<SearchEngine::Replacement>(const QString &)>;
+    // Replace All: find gets the whole text and the scope [from, to) and
+    // returns the matches inside it (UTF-16 offsets into the whole text);
+    // each is replaced in place as one undo action. Returns the match count.
+    using MatchFinder = std::function<QVector<SearchEngine::Replacement>(const QString &, int, int)>;
     int replaceMatches(TransformScope scope, const MatchFinder &find);
     // The listed lines (0-based; a trailing EOL starts no line, as in
     // TextTransforms::splitLines) are deleted in place as one undo action, so

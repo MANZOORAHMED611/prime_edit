@@ -28,7 +28,8 @@ void Editor::replaceRange(int start, int end, const QString &text, bool selectRe
 // Each match is replaced where it is, back to front so earlier byte positions
 // stay valid, inside one undo action. Only the matched text changes, so
 // markers (bookmarks), folds, the caret and the scroll position on untouched
-// text stay put, as in Notepad++. Positions are UTF-16 within the scope.
+// text stay put, as in Notepad++. Matches are found in the whole text, so ^
+// and lookbehind at a selection's edge see what surrounds it (as #39).
 int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
 {
     if (isReadOnly() || !find)
@@ -36,12 +37,12 @@ int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
     const QPair<int, int> range = scopeRange(scope);
     if (scope == TransformScope::Selection && range.first == range.second)
         return 0;
-    const QString text = textInRange(range.first, range.second);
-    const QVector<SearchEngine::Replacement> matches = find(text);
+    const QString text = rawText();
+    const QVector<SearchEngine::Replacement> matches = find(text, range.first, range.second);
     QVector<QPair<sptr_t, sptr_t>> spans;  // byte ranges, taken before any edit
     spans.reserve(matches.size());
     for (const SearchEngine::Replacement &m : matches)
-        spans.append({bytePos(range.first + m.start), bytePos(range.first + m.start + m.length)});
+        spans.append({bytePos(m.start), bytePos(m.start + m.length)});
     const sptr_t scopeStart = bytePos(range.first);
     const sptr_t scopeEnd = bytePos(range.second);
     const sptr_t lengthBefore = send(SCI_GETLENGTH);

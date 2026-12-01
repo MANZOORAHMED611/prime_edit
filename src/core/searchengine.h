@@ -62,15 +62,15 @@ public:
     std::optional<QString> replacementAt(const QString &text, int start, int end, const QString &pattern,
                                          const QString &replacement, const Options &opts) const;
 
-    // Replace All, match by match (searchengine_replace.cpp): each match's
-    // UTF-16 range in text and the text that replaces it, in order. Applying
-    // them gives exactly what replaceInText returns.
+    // Replace All, match by match: the matches replaceInRange replaces, each
+    // as its UTF-16 range in text and the text that replaces it, in order.
+    // Applying them gives exactly what replaceInRange returns.
     struct Replacement {
         int start = 0;
         int length = 0;
         QString text;
     };
-    QVector<Replacement> replacements(const QString &text, const QString &pattern,
+    QVector<Replacement> replacements(const QString &text, int from, int to, const QString &pattern,
                                       const QString &replacement, const Options &opts) const;
 
     // Find in files
