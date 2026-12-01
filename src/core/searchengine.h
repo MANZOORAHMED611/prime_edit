@@ -60,6 +60,13 @@ public:
 
     // Utility
     static QString expandEscapes(const QString &text);
+    // Notepad++'s regex replacement syntax: $N, ${N}, $& and \N insert a
+    // group ($0 and \0 the whole match); \n, \r and \t are control
+    // characters; $$ is '$' and any other \c is c.
+    static QString expandReplacement(const QRegularExpressionMatch &match, const QString &replacement);
+    // What one match is replaced with: expanded in Regex mode, escapes
+    // expanded in Extended mode, literal in Normal mode.
+    static QString replacementFor(const QRegularExpressionMatch &match, const QString &replacement, Mode mode);
 
 signals:
     void fileSearchResult(const SearchResult &result);

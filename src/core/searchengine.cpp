@@ -223,15 +223,89 @@ QString SearchEngine::replaceInText(
     const QString &text, const QString &pattern,
     const QString &replacement, const Options &opts)
 {
-    QRegularExpression regex = buildRegex(pattern, opts);
-    if (!regex.isValid()) return text;
-
-    QString rep = replacement;
-    if (opts.mode == Extended) {
-        rep = expandEscapes(rep);
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    if (pattern.isEmpty() || !regex.isValid())
+        return text;
+    QString result;
+    qsizetype copied = 0;
+    QRegularExpressionMatchIterator it = regex.globalMatch(text);
+    while (it.hasNext()) {
+        const QRegularExpressionMatch match = it.next();
+        result += QStringView(text).mid(copied, match.capturedStart() - copied);
+        result += replacementFor(match, replacement, opts.mode);
+        copied = match.capturedEnd();
     }
+    result += QStringView(text).mid(copied);
+    return result;
+}
 
-    return QString(text).replace(regex, rep);
+QString SearchEngine::replacementFor(const QRegularExpressionMatch &match, const QString &replacement, Mode mode)
+{
+    switch (mode) {
+    case Regex:
+        return expandReplacement(match, replacement);
+    case Extended:
+        return expandEscapes(replacement);
+    case Normal:
+        break;
+    }
+    return replacement;
+}
+
+namespace {
+
+// The group whose digits start at `at`: two digits when that group exists,
+// otherwise one. `at` is left on the last digit used.
+int groupNumber(const QRegularExpressionMatch &match, const QString &s, int &at)
+{
+    const int one = s.at(at).digitValue();
+    if (at + 1 < s.size() && s.at(at + 1).isDigit()) {
+        const int two = one * 10 + s.at(at + 1).digitValue();
+        if (two <= match.lastCapturedIndex()) {
+            ++at;
+            return two;
+        }
+    }
+    return one;
+}
+
+QChar escapedChar(QChar c)
+{
+    if (c == 'n') return '\n';
+    if (c == 'r') return '\r';
+    if (c == 't') return '\t';
+    return c;
+}
+
+} // namespace
+
+QString SearchEngine::expandReplacement(const QRegularExpressionMatch &match, const QString &replacement)
+{
+    const QString &s = replacement;
+    QString out;
+    for (int i = 0; i < s.size(); ++i) {
+        const QChar c = s.at(i);
+        const QChar next = i + 1 < s.size() ? s.at(i + 1) : QChar();
+        const int close = (c == '$' && next == '{') ? int(s.indexOf('}', i + 2)) : -1;
+        bool braced = false;
+        const int group = close > 0 ? s.mid(i + 2, close - i - 2).toInt(&braced) : -1;
+        if (braced && group >= 0) {
+            out += match.captured(group);
+            i = close;
+        } else if ((c == '$' || c == '\\') && next.isDigit()) {
+            ++i;
+            out += match.captured(groupNumber(match, s, i));
+        } else if (c == '$' && (next == '&' || next == '$')) {
+            out += next == '&' ? match.captured(0) : QStringLiteral("$");
+            ++i;
+        } else if (c == '\\' && i + 1 < s.size()) {
+            out += escapedChar(next);
+            ++i;
+        } else {
+            out += c;
+        }
+    }
+    return out;
 }
 
 void SearchEngine::findInFiles(
