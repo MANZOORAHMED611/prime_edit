@@ -85,6 +85,9 @@ private slots:
     void westernTextIsNotShiftJis();
     void corpusDetectsOrDecodesLosslessly_data();
     void corpusDetectsOrDecodesLosslessly();
+    void noLossyPickWhenLosslessExists_data();
+    void noLossyPickWhenLosslessExists();
+    void unassignedWindows1252BytesAreNotWindows1252();
     // Bug 2
     void oddNulsInShortFileAreNotUtf16();
     void plausibleBomlessUtf16StillDetected();
@@ -163,6 +166,78 @@ void TestB4Detection::corpusDetectsOrDecodesLosslessly_data()
     row("windows-1256", ar, "windows-1256", {"windows-1256"});
     row("ISO-8859-6", ar, "ISO-8859-6", {"ISO-8859-6"});
     row("windows-1253", el, "windows-1253", {"windows-1253", "ISO-8859-7"});
+    // Gate round 1 (m2, m4): Hebrew, and real Russian prose, which ICU scores
+    // 28-31, at 20, 40 and 80 words.
+    const QString he = QString::fromUtf8("עברית היא שפה שמית ממשפחת השפות האפרו-אסיאתיות. העברית היא השפה\n");
+    row("windows-1255", he, "windows-1255", {"windows-1255", "ISO-8859-8"});
+    const QString prose = QString::fromUtf8(
+        "В начале было Слово, и Слово было у Бога. Однажды весною, в час небывало жаркого заката, в Москве, "
+        "на Патриарших прудах, появились два гражданина. Первый из них, одетый в летнюю серенькую пару, был "
+        "маленького роста, упитан, лыс, свою приличную шляпу");
+    const QString ru20 = prose.section(QLatin1Char(' '), 0, 19) + QLatin1Char('\n');
+    const QString ru40 = prose + QLatin1Char('\n');
+    const QString ru80 = prose + QLatin1Char(' ') + prose + QLatin1Char('\n');
+    row("prose 20w windows-1251", ru20, "windows-1251", {"windows-1251"});
+    row("prose 40w windows-1251", ru40, "windows-1251", {"windows-1251"});
+    row("prose 80w windows-1251", ru80, "windows-1251", {"windows-1251"});
+    row("prose 40w KOI8-R", ru40, "KOI8-R", {"KOI8-R"});
+}
+
+// Gate round 1, M1: a CJK file holding a many-to-one code (it decodes, but
+// re-encodes to other bytes) has a lossless alternative, ISO-8859-1, so it
+// must open lossless and editable, never read-only in the CJK charset.
+// m3: when ICU's top guess fails, a lower-ranked one in another script must
+// not be taken instead.
+void TestB4Detection::noLossyPickWhenLosslessExists_data()
+{
+    QTest::addColumn<QByteArray>("bytes");
+    QTest::addColumn<QStringList>("forbidden");
+    const QByteArray ja = "93fa967b8cea82cc8365834c8358836782c582b7814282b182ea82cd83658358836782c582b781420a"
+                          "938c8b9e937382c98f5a82f182c582a282dc82b781420a8abf8e9a82c682d082e782aa82c882c6834a"
+                          "835e834a836982f08e6782a282dc82b781420a";
+    auto row = [](const char *name, const QByteArray &hex, const QStringList &forbidden) {
+        QTest::newRow(name) << QByteArray::fromHex(hex) << forbidden;
+    };
+    row("cp932 hashigo-daka EEE0", ja + "eee00a", {"Shift_JIS"});
+    row("Shift_JIS + ED40", ja + "ed400a", {"Shift_JIS"});
+    row("Big5 + F9F9", "b36fac4fa440add3c163c5e9a4a4a4e5aabaa8d2a46ca143a7daadcca5bfa662b4fab8d5bd73bd58c0cb"
+                       "b4faa1430aa578a55fac4fa578c657aabaabb0a5aba1430af9f9a2cca440a2cea4470a", {"Big5"});
+    row("EUC-JP + 8FA2B7", "c6fccbdcb8eca4cea5c6a5ada5b9a5c8a4c7a4b9a1a3a4b3a4eca4cfa5c6a5b9a5c8a4c7a4b9a1a30a"
+                           "c5ecb5fec5d4a4cbbdbba4f3a4c7a4a4a4dea4b9a1a30a8fa2b7a1c10a", {"EUC-JP"});
+    row("GBK + 80", "d5e2cac7d2bbb8f6d6d0cec4cec4b1beb5c4c0fdd7d3a1a3ced2c3c7d5fdd4dab2e2cad4b1e0c2ebbcecb2e2"
+                    "a1a30ab1b1bea9cac7d6d0b9fab5c4cad7b6bca1a30a800a", {"EUC-JP", "Shift_JIS", "Big5", "EUC-KR"});
+    row("EUC-KR + A2E6", "bec8b3e7c7cfbcbcbfe42e20c0ccb0cdc0ba20c7d1b1b9beee20c5d8bdbac6aec0d4b4cfb4d92e0abcadbfef"
+                         "c0ba20b4ebc7d1b9ceb1b9c0c720bcf6b5b5c0d4b4cfb4d92e0aa2e6a2e70a",
+        {"GB18030", "EUC-JP", "Shift_JIS", "Big5"});
+    row("Greek 1 word", "a2ede4f1e10a", {"windows-1256", "ISO-8859-6"});
+    row("Russian 2 words", "c220ede0f7e0ebe50a", {"ISO-8859-5", "ISO-8859-7"});
+}
+
+void TestB4Detection::noLossyPickWhenLosslessExists()
+{
+    QFETCH(QByteArray, bytes);
+    QFETCH(QStringList, forbidden);
+    regression::TempDir dir;
+    const QString path = dir.filePath("dup.txt");
+    QVERIFY(regression::writeBytes(path, bytes));
+    Document doc;
+    QVERIFY(doc.load(path));
+    QVERIFY2(!forbidden.contains(doc.encoding()), qPrintable(doc.encoding()));
+    QVERIFY2(!doc.wasDecodedLossily(), qPrintable(doc.encoding()));
+    QVERIFY(!doc.isReadOnly());
+    QVERIFY(TextCodec::decode(bytes, doc.encoding()).lossless);
+}
+
+// Gate round 1, m1: windows-1252 leaves 0x81, 0x8D, 0x8F, 0x90 and 0x9D
+// unassigned (ICU passes them through as C1 controls), so a file holding one
+// is not windows-1252.
+void TestB4Detection::unassignedWindows1252BytesAreNotWindows1252()
+{
+    QCOMPARE(CharsetDetector::detectCharset(QByteArray("\x93quoted\x94 \x80 5\n")).name, QString("windows-1252"));
+    for (const char *b : {"\x81", "\x8D", "\x8F", "\x90", "\x9D"}) {
+        const QByteArray bytes = QByteArray("\x93quoted\x94 ") + b + "\n";
+        QCOMPARE(CharsetDetector::detectCharset(bytes).name, QString("ISO-8859-1"));
+    }
 }
 
 // Each sample is detected as its charset (or an equivalent that decodes the
@@ -250,6 +325,9 @@ void TestB4Detection::openDetectsLanguageByNameExtensionShebang_data()
     row("chip.v", "module m; endmodule\n", "Verilog");
     row("view.m", "@interface V\n@end\n", "Objective-C");
     row("query.sql", "SELECT 1;\n", "SQL");
+    // Gate round 1, M2: a dot-leading name with no name match keeps its suffix.
+    row(".vimrc", "set number\n", "Vim");
+    row("_vimrc", "set number\n", "Vim");
     row("notes.txt", "hello\n", "Plain Text");
 }
 

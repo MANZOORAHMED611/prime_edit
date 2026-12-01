@@ -201,6 +201,13 @@ void TestT13Encoding::cp932ManyToOneOpensReadOnly()
     QVERIFY(regression::writeBytes(path, bytes));
     Document doc;
     QVERIFY(doc.load(path));
+    // B4 gate round 1 (M1): detection never picks a lossy charset while a
+    // lossless one exists, so these bytes open as ISO-8859-1, editable. The
+    // many-to-one protection is checked by choosing Shift_JIS explicitly.
+    QCOMPARE(doc.encoding(), QString("ISO-8859-1"));
+    QVERIFY(!doc.wasDecodedLossily());
+    QVERIFY(!doc.isReadOnly());
+    QVERIFY(doc.reloadWithEncoding("Shift_JIS"));
 
     QCOMPARE(doc.encoding(), QString("Shift_JIS"));
     QVERIFY(doc.wasDecodedLossily());
