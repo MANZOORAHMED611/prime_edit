@@ -2,6 +2,9 @@
 // 1. Remote paths were shell-quoted into scp's user@host:'path' argument:
 //    download failed ("filename does not match request" with the legacy
 //    protocol, "No such file" in SFTP mode) and SFTP-mode upload failed.
+// 4. The directory listing parsed `ls -laF`: a symlink was listed as a file
+//    named "link -> target", runs of spaces collapsed, a trailing '*' or '@'
+//    was cut from real names, and another date format shifted the name column.
 // 5. Only a leading '-' was rejected in host and user: host "h:/etc/" built
 //    "bob@h:/etc/" and pointed the transfer at another path.
 //
@@ -65,6 +68,11 @@ private slots:
     void uploadKeepsPathBytesExact_data();
     void uploadKeepsPathBytesExact();
     void failedDownloadLeavesNoLocalFile();
+
+    // Bug 4
+    void listingKeepsNamesAndShowsLinks_data();
+    void listingKeepsNamesAndShowsLinks();
+    void listingOfMissingDirectoryFails();
 
     // Bug 5
     void invalidHostUserOrPortIsRejected_data();
@@ -213,6 +221,73 @@ void TestC2Remote::failedDownloadLeavesNoLocalFile()
     QCOMPARE(done.count(), 0);
     QCOMPARE(failed.count(), 1);
     QVERIFY(!QFile::exists(local));
+}
+
+void TestC2Remote::listingKeepsNamesAndShowsLinks_data()
+{
+    QTest::addColumn<QByteArray>("timeStyle");
+    QTest::newRow("default-ls-dates") << QByteArray();
+    QTest::newRow("long-iso-dates") << QByteArray("long-iso");
+}
+
+// Entries are "d:" directory, "f:" file, "l:" symlink to a non-directory (or
+// dangling), "L:" symlink to a directory; the name follows byte for byte.
+void TestC2Remote::listingKeepsNamesAndShowsLinks()
+{
+    QFETCH(QByteArray, timeStyle);
+    regression::TempDir target;
+    const QString dir = m_remoteRoot + QStringLiteral("/listing");
+    QDir(dir).removeRecursively();
+    QVERIFY(QDir().mkpath(dir + QStringLiteral("/sub")));
+    QVERIFY(QDir().mkpath(dir + QStringLiteral("/sub dir")));
+    const QStringList files = {
+        QStringLiteral("plain.txt"), QStringLiteral("two  spaces"),
+        QStringLiteral("trailing space "), QStringLiteral(" leading space"),
+        QStringLiteral("name -> fake arrow"), QStringLiteral(".hidden"),
+        QStringLiteral("star*"), QStringLiteral("at@"), QStringLiteral("new\nline"),
+        QStringLiteral("ünïcode ✓")};
+    for (const QString &f : files)
+        QVERIFY(regression::writeBytes(dir + QLatin1Char('/') + f, "x"));
+    QVERIFY(regression::writeBytes(target.filePath(QStringLiteral("secret")), "s"));
+    QVERIFY(QFile::link(target.filePath(QStringLiteral("secret")), dir + QStringLiteral("/link")));
+    QVERIFY(QFile::link(QStringLiteral("sub"), dir + QStringLiteral("/dirlink")));
+    QVERIFY(QFile::link(QStringLiteral("nowhere"), dir + QStringLiteral("/dangling")));
+
+    QStringList expected = {QStringLiteral("d:sub"), QStringLiteral("d:sub dir"),
+                            QStringLiteral("l:link"), QStringLiteral("L:dirlink"),
+                            QStringLiteral("l:dangling")};
+    for (const QString &f : files)
+        expected << QStringLiteral("f:") + f;
+    expected.sort();
+
+    if (timeStyle.isEmpty())
+        qunsetenv("TIME_STYLE");
+    else
+        qputenv("TIME_STYLE", timeStyle);
+    RemoteConnection conn;
+    conn.setConnectionInfo(info());
+    QSignalSpy listed(&conn, &RemoteConnection::directoryListed);
+    QSignalSpy failed(&conn, &RemoteConnection::connectionError);
+    conn.listDirectory(dir);
+    QTRY_VERIFY_WITH_TIMEOUT(listed.count() + failed.count() > 0, 10000);
+    qunsetenv("TIME_STYLE");
+    QVERIFY2(failed.isEmpty(), qPrintable(failed.value(0).value(0).toString()));
+    QStringList actual = listed.at(0).value(0).toStringList();
+    actual.sort();
+    // Joined, so a failure prints both whole listings.
+    QCOMPARE(actual.join(QStringLiteral(" | ")), expected.join(QStringLiteral(" | ")));
+}
+
+void TestC2Remote::listingOfMissingDirectoryFails()
+{
+    RemoteConnection conn;
+    conn.setConnectionInfo(info());
+    QSignalSpy listed(&conn, &RemoteConnection::directoryListed);
+    QSignalSpy failed(&conn, &RemoteConnection::connectionError);
+    conn.listDirectory(m_remoteRoot + QStringLiteral("/no such dir"));
+    QTRY_VERIFY_WITH_TIMEOUT(listed.count() + failed.count() > 0, 10000);
+    QCOMPARE(listed.count(), 0);
+    QCOMPARE(failed.count(), 1);
 }
 
 void TestC2Remote::invalidHostUserOrPortIsRejected_data()
