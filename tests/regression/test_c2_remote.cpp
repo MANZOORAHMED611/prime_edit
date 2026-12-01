@@ -28,6 +28,7 @@
 #include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
+#include "ui/notificationbar.h"
 #include "ui/tabwidget.h"
 
 #include <QDirIterator>
@@ -36,11 +37,14 @@
 #include <QTimer>
 #include <QAbstractButton>
 #include <QFileInfo>
+#include <QLabel>
+#include <QProcess>
 #include <QMessageBox>
 #include <QSet>
 #include <QSignalSpy>
 
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 
@@ -231,6 +235,7 @@ private slots:
     void quitAfterFailedUploadKeepsTheCopy();
     void quitDuringUploadWaitsForIt();
     void destroyedWindowKeepsUnsyncedCopy();
+    void startupRecoversLeftoversOfACrashedSession();
 
     // Bug 3
     void remoteCopyLivesInPrivateDirectory();
@@ -574,6 +579,73 @@ void TestC2Remote::destroyedWindowKeepsUnsyncedCopy()
     const QStringList kept = keptCopies(QStringLiteral("gone.txt"));
     QCOMPARE(kept.size(), 1);
     QCOMPARE(regression::readBytes(kept.first()), QByteArray("Yhost\n"));
+}
+
+// A pid that was just used by a process that has exited.
+qint64 deadPid()
+{
+    QProcess p;
+    p.start(QStringLiteral("/bin/true"), {});
+    if (!p.waitForStarted())
+        return -1;
+    const qint64 pid = p.processId();
+    p.waitForFinished();
+    return pid;
+}
+
+// Writes a session directory as a crashed (or live) PrimeEdit leaves it.
+bool makeSessionDir(const QString &root, qint64 ownerPid,
+                    const QList<QPair<QString, QByteArray>> &copies, const QStringList &unsynced)
+{
+    if (::mkdir(QFile::encodeName(root).constData(), 0700) != 0
+        || !regression::writeBytes(root + QStringLiteral("/.owner"), QByteArray::number(ownerPid)))
+        return false;
+    for (int i = 0; i < copies.size(); ++i) {
+        const QString sub = root + QLatin1Char('/') + QString::number(i + 1);
+        if (::mkdir(QFile::encodeName(sub).constData(), 0700) != 0
+            || !regression::writeBytes(sub + QLatin1Char('/') + copies[i].first, copies[i].second))
+            return false;
+        if (unsynced.contains(copies[i].first)
+            && !regression::writeBytes(sub + QStringLiteral("/.unsynced"), "bob@h port 22: /x\n"))
+            return false;
+    }
+    return true;
+}
+
+// Gate F7: a crash leaves the 0700 session dir behind. At startup, a dead
+// session's unsynced copies are kept (and the user told), its synced copies
+// and empty dirs deleted; a live session's dir is left alone.
+void TestC2Remote::startupRecoversLeftoversOfACrashedSession()
+{
+    const qint64 dead = deadPid();
+    QVERIFY(dead > 0);
+    const QString deadA = tmpRoot() + QStringLiteral("/prime-edit-remote-deadA1");
+    const QString deadB = tmpRoot() + QStringLiteral("/prime-edit-remote-deadB2");
+    const QString live = tmpRoot() + QStringLiteral("/prime-edit-remote-liveC3");
+    for (const QString &d : {deadA, deadB, live})
+        QDir(d).removeRecursively();
+    QVERIFY(makeSessionDir(deadA, dead, {{QStringLiteral("a.txt"), "unsynced edit\n"},
+                                         {QStringLiteral("b.txt"), "synced\n"}},
+                           {QStringLiteral("a.txt")}));
+    QVERIFY(makeSessionDir(deadB, dead, {{QStringLiteral("c.txt"), "synced\n"}}, {}));
+    QVERIFY(makeSessionDir(live, ::getpid(), {{QStringLiteral("d.txt"), "in use\n"}},
+                           {QStringLiteral("d.txt")}));
+
+    MainWindow mw;
+    QVERIFY(QMetaObject::invokeMethod(&mw, "recoverRemoteLeftovers", Qt::DirectConnection));
+
+    const QStringList kept = keptCopies(QStringLiteral("a.txt"));
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(regression::readBytes(kept.first()), QByteArray("unsynced edit\n"));
+    QVERIFY(!QFileInfo::exists(deadA));
+    QVERIFY(!QFileInfo::exists(deadB));
+    QCOMPARE(regression::readBytes(live + QStringLiteral("/1/d.txt")), QByteArray("in use\n"));
+    QVERIFY(QFile::exists(live + QStringLiteral("/1/.unsynced")));
+    QString shown;
+    for (QLabel *label : mw.findChild<NotificationBar*>()->findChildren<QLabel*>())
+        shown += label->text();
+    QVERIFY2(shown.contains(QFileInfo(kept.first()).absolutePath()), qPrintable(shown));
+    QDir(live).removeRecursively();
 }
 
 // The copy is not at the old predictable name (where a planted symlink would
