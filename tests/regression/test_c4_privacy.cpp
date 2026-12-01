@@ -170,6 +170,7 @@ private slots:
     void unsafePluginDirectoryIsSkipped();
     void unnamedPluginCanBeReenabled();
     void evaluationTimesOut();
+    void localModelsGetLongerTimeout();
     void evaluationAsksOncePerEndpoint();
 };
 
@@ -466,6 +467,22 @@ void TestC4Privacy::evaluationTimesOut()
     QVERIFY2(errors.wait(5000), "no error from an endpoint that never answers");
     const QString message = errors.first().first().toString();
     QVERIFY2(message.contains(QStringLiteral("did not answer")), qPrintable(message));
+}
+
+// Gate round 1, m4: a local model (Ollama, stream:false) can take minutes
+// to answer, so loopback endpoints wait 5 minutes; remote ones 60 seconds.
+void TestC4Privacy::localModelsGetLongerTimeout()
+{
+    LLMEvaluator evaluator;
+    const auto timeoutFor = [&evaluator](const char *url) {
+        int ms = -1;
+        QMetaObject::invokeMethod(&evaluator, "requestTimeoutFor", Q_RETURN_ARG(int, ms),
+                                  Q_ARG(QString, QString::fromLatin1(url)));
+        return ms;
+    };
+    QCOMPARE(timeoutFor("http://localhost:11434/api/generate"), 300000);
+    QCOMPARE(timeoutFor("http://127.0.0.1:11434/api/generate"), 300000);
+    QCOMPARE(timeoutFor("https://api.openai.com/v1/chat/completions"), 60000);
 }
 
 // Bug 5: the first evaluation for an endpoint asks first and names the host;
