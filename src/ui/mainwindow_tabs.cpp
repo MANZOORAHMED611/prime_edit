@@ -6,6 +6,7 @@
 #include "core/document.h"
 #include "core/documentmanager.h"
 
+#include <QPointer>
 #include <QRegularExpression>
 #include <QSet>
 
@@ -69,4 +70,44 @@ Editor *MainWindow::newUntitledFile(const QString &preferredName)
 
     updateWindowTitle();
     return editor;
+}
+
+// Closes the tabs of one pane that scope selects around anchor, in tab order.
+// The first Cancel (or failed save) stops the whole operation and leaves the
+// rest open, as Notepad++ does; Discard goes on to the next tab.
+bool MainWindow::closeTabsInPane(TabWidget *tw, int anchor, CloseScope scope)
+{
+    if (!tw)
+        return false;
+    QList<QPointer<Editor>> targets;
+    for (int i = 0; i < tw->count(); ++i) {
+        const bool selected = scope == CloseScope::All
+            || (scope == CloseScope::Others && i != anchor)
+            || (scope == CloseScope::Left && i < anchor)
+            || (scope == CloseScope::Right && i > anchor);
+        if (auto *editor = qobject_cast<Editor *>(tw->widget(i)); selected && editor)
+            targets.append(editor);
+    }
+    const QPointer<TabWidget> pane(tw);
+    for (const QPointer<Editor> &editor : targets) {
+        if (!pane || !editor)
+            continue;
+        const int index = pane->indexOf(editor);
+        if (index >= 0 && !closeTab(pane, index))
+            return false;
+    }
+    return true;
+}
+
+// The tab menu of either pane acts on that pane, whichever has focus.
+void MainWindow::connectBulkClose(TabWidget *tw)
+{
+    connect(tw, &TabWidget::closeOthersRequested, this,
+            [this, tw](int index) { closeTabsInPane(tw, index, CloseScope::Others); });
+    connect(tw, &TabWidget::closeToLeftRequested, this,
+            [this, tw](int index) { closeTabsInPane(tw, index, CloseScope::Left); });
+    connect(tw, &TabWidget::closeToRightRequested, this,
+            [this, tw](int index) { closeTabsInPane(tw, index, CloseScope::Right); });
+    connect(tw, &TabWidget::closeAllRequested, this,
+            [this, tw]() { closeTabsInPane(tw, 0, CloseScope::All); });
 }

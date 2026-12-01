@@ -131,6 +131,7 @@ void MainWindow::setupUi()
 
     connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
     connect(m_tabWidget, &QTabWidget::tabCloseRequested, this, &MainWindow::onTabCloseRequested);
+    connectBulkClose(m_tabWidget);
 
     // Track last-focused tab widget so activeTabWidget() works during menus/dialogs
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget*, QWidget *now) {
@@ -2102,6 +2103,7 @@ void MainWindow::connectTabWidget(TabWidget *tw)
                 this, &MainWindow::onTab2Changed);
         connect(tw, &QTabWidget::tabCloseRequested,
                 this, &MainWindow::onTabCloseRequested);
+        connectBulkClose(tw);
     }
 }
 

@@ -156,40 +156,10 @@ TabWidget::TabWidget(QWidget *parent)
     connect(m_tabBar, &QTabBar::tabCloseRequested, this, &QTabWidget::tabCloseRequested);
 
     connect(m_tabBar, &TabBar::newTabRequested, this, &TabWidget::newTabRequested);
-    connect(m_tabBar, &TabBar::closeOthersRequested, this, &TabWidget::onCloseOthersRequested);
-    connect(m_tabBar, &TabBar::closeToRightRequested, this, &TabWidget::onCloseToRightRequested);
-    connect(m_tabBar, &TabBar::closeToLeftRequested, this, &TabWidget::onCloseToLeftRequested);
-    connect(m_tabBar, &TabBar::closeAllRequested, this, &TabWidget::onCloseAllRequested);
-}
-
-void TabWidget::onCloseOthersRequested(int index)
-{
-    for (int i = count() - 1; i >= 0; --i) {
-        if (i != index) {
-            emit tabCloseRequested(i);
-        }
-    }
-}
-
-void TabWidget::onCloseToRightRequested(int index)
-{
-    for (int i = count() - 1; i > index; --i) {
-        emit tabCloseRequested(i);
-    }
-}
-
-void TabWidget::onCloseToLeftRequested(int index)
-{
-    for (int i = index - 1; i >= 0; --i) {
-        emit tabCloseRequested(i);
-    }
-}
-
-void TabWidget::onCloseAllRequested()
-{
-    for (int i = count() - 1; i >= 0; --i) {
-        emit tabCloseRequested(i);
-    }
+    connect(m_tabBar, &TabBar::closeOthersRequested, this, &TabWidget::closeOthersRequested);
+    connect(m_tabBar, &TabBar::closeToRightRequested, this, &TabWidget::closeToRightRequested);
+    connect(m_tabBar, &TabBar::closeToLeftRequested, this, &TabWidget::closeToLeftRequested);
+    connect(m_tabBar, &TabBar::closeAllRequested, this, &TabWidget::closeAllRequested);
 }
 
 // ---- Flat tab look (owner's direction, 2026-11-28/29) ----

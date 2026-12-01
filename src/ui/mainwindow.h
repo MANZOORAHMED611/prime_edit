@@ -401,6 +401,9 @@ private:
     void checkUnsplitNeeded();
     void focusCurrentEditorIn(TabWidget *tw);                // mainwindow_views.cpp
     QString nextUntitledName() const;                        // mainwindow_tabs.cpp
+    enum class CloseScope { Others, Left, Right, All };
+    bool closeTabsInPane(TabWidget *tw, int anchor, CloseScope scope);  // mainwindow_tabs.cpp
+    void connectBulkClose(TabWidget *tw);                    // mainwindow_tabs.cpp
     bool isUntitledNameFree(const QString &name) const;      // mainwindow_tabs.cpp
 
     // Save path: every function takes the editor, never the focused one

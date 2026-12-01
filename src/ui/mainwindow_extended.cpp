@@ -585,42 +585,23 @@ void MainWindow::unfoldCurrentLevel()
     if (e) e->unfoldAt(e->currentLine() - 1);
 }
 
-// Document/Tab operations
+// Document/Tab operations: each stops at the first Cancel (Notepad++).
 void MainWindow::closeOtherTabs()
 {
     TabWidget *tw = activeTabWidget();
-    int current = tw->currentIndex();
-
-    // Close tabs after current
-    for (int i = tw->count() - 1; i > current; --i) {
-        closeFile(i);
-    }
-
-    // Close tabs before current
-    for (int i = current - 1; i >= 0; --i) {
-        closeFile(i);
-    }
+    closeTabsInPane(tw, tw->currentIndex(), CloseScope::Others);
 }
 
 void MainWindow::closeTabsToRight()
 {
     TabWidget *tw = activeTabWidget();
-    int current = tw->currentIndex();
-
-    for (int i = tw->count() - 1; i > current; --i) {
-        closeFile(i);
-    }
+    closeTabsInPane(tw, tw->currentIndex(), CloseScope::Right);
 }
 
 void MainWindow::closeTabsToLeft()
 {
     TabWidget *tw = activeTabWidget();
-    int current = tw->currentIndex();
-
-    // Close tabs at index 0 repeatedly (each close shifts remaining tabs left)
-    for (int i = 0; i < current; ++i) {
-        closeFile(0);
-    }
+    closeTabsInPane(tw, tw->currentIndex(), CloseScope::Left);
 }
 
 // The same Editor widget moves to the other pane: its Document, buffer and
