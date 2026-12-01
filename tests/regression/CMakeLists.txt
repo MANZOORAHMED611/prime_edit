@@ -85,6 +85,10 @@ endforeach()
 if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=[^ ]*undefined")
     set_property(TEST test_b4_detection APPEND PROPERTY ENVIRONMENT
         "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
+    # C3: the LSP bridge's destroyed() handler once downcast a QObject that
+    # was already in ~QObject (UB only UBSan reports), so this suite halts too.
+    set_property(TEST test_c3_lsp APPEND PROPERTY ENVIRONMENT
+        "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
 endif()
 
 # test_s2_editor is split in two halves sharing one header (500-line limit).
