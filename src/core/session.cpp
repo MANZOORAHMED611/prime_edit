@@ -378,6 +378,17 @@ void Session::restoreDrafts(MainWindow *window)
     m_unplacedDrafts.clear();
     QSet<Editor *> placed;
     for (const QJsonObject &draft : readCacheEntries({})) {
+        // No text to restore: never present empty text as the draft. The
+        // file opens from disk and the entry is kept as it is.
+        if (!draft["text"].isString()) {
+            m_unplacedDrafts.append(draft);
+            QString error;
+            const QString original = draft["originalFilePath"].toString();
+            if (!original.isEmpty() && QFileInfo(original).isReadable()) {
+                window->openFileQuietly(original, &error);
+            }
+            continue;
+        }
         if (!placeDraft(window, draft, &placed)) {
             m_unplacedDrafts.append(draft);
         }
