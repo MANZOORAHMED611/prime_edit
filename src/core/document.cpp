@@ -156,7 +156,7 @@ SaveResult Document::saveAs(const QString &filePath, WriteMode mode)
         return result;
     finishSave(filePath, sha1, size);
     if (m_onlyWriteProtected && QFileInfo(m_filePath).isWritable())
-        setReadOnly(false);  // bound to a writable copy now
+        applyReadOnly(false);  // bound to a writable copy now
     return SaveResult::Ok;
 }
 

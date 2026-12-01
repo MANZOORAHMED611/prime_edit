@@ -156,7 +156,8 @@ QByteArray Document::readPreview(QFile &file)
 
 // Spec 3.5.1 steps 3-4. Valid UTF-8 is used in place; anything else, including
 // bytes that fail strict validation (B1, R1-2), is decoded and re-encoded. A
-// decode that cannot reproduce the bytes opens the document read-only.
+// decode that cannot reproduce the bytes sets m_decodedLossily, which
+// adoptLoaded turns into read-only once the buffer exists.
 QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length, Utf8Scan::Validation known)
 {
     if (takeUtf8Bytes(data, utf16Length, known))
@@ -164,7 +165,6 @@ QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length, Utf8Scan
     DecodeResult decoded = TextCodec::decode(data, m_encoding);
     data = QByteArray();
     m_decodedLossily = !decoded.lossless;
-    setReadOnly(m_decodedLossily);
     const QString text = adoptLineEndings(decoded.text);
     decoded.text = QString();
     *utf16Length = text.size();
@@ -189,12 +189,10 @@ bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length, Utf8Scan::Va
         data.remove(0, kUtf8Bom.size());
     *utf16Length = valid.utf16Length - (bom ? 1 : 0);
     m_decodedLossily = false;
-    setReadOnly(false);
     if (Utf8Scan::hasNulBesideLineBreak(data.constData(), data.size())) {
         m_lineEnding = defaultLineEnding();
         m_mixedLineEndings = false;
         m_decodedLossily = true;
-        setReadOnly(true);
         return true;
     }
     const Utf8Scan::EolCounts counts = Utf8Scan::normaliseEols(data);
@@ -207,16 +205,18 @@ bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length, Utf8Scan::Va
 // conversion and draft flags go with the old text. A file without write
 // permission opens read-only (D12): its edits could never be saved. An
 // unwritable directory alone does not count; D7 offers "Save directly" for it.
+// The user's read-only lock (-ro, setReadOnly) survives a reload; without it
+// the flag follows these rules alone, so a file that now decodes losslessly
+// and is writable becomes editable again.
 void Document::adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> buffer,
                            FileMode mode, ViewKind kind)
 {
     m_fileMode = mode;
     m_viewKind = kind;
     m_isMinified = kind == ViewKind::LongLineView;
-    const bool otherCause = kind != ViewKind::Editable || m_readOnly;  // m_readOnly: the decode's verdict
+    const bool otherCause = kind != ViewKind::Editable || m_decodedLossily || m_userReadOnly;
     const bool writeProtected = !QFileInfo(filePath).isWritable();
-    if (otherCause || writeProtected)
-        setReadOnly(true);
+    applyReadOnly(otherCause || writeProtected);
     m_onlyWriteProtected = writeProtected && !otherCause;
     attachBuffer(std::move(buffer));
     m_filePath = filePath;
@@ -297,7 +297,6 @@ QString Document::adoptLineEndings(const QString &text)
         m_lineEnding = defaultLineEnding();
         m_mixedLineEndings = false;
         m_decodedLossily = true;
-        setReadOnly(true);
         return text;
     }
     m_lineEnding = detectLineEnding(text, &m_mixedLineEndings);

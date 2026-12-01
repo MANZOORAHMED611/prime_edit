@@ -138,7 +138,10 @@ public:
     QString language() const { return m_language; }
     void setLanguage(const QString &language);
 
-    // Read-only mode
+    // Read-only mode. setReadOnly is the user's (or -ro's) choice: true locks
+    // the document across reloads; false lifts the lock, and a reload then
+    // applies only the automatic rules (unwritable file, lossy decode, partial
+    // view).
     bool isReadOnly() const { return m_readOnly; }
     void setReadOnly(bool readOnly);
 
@@ -189,6 +192,7 @@ private:
     bool m_reportedModified = false;  // what modifiedChanged last said
     int m_signalHold = 0;             // > 0 while an operation batches modifiedChanged
     bool m_readOnly = false;
+    bool m_userReadOnly = false;  // the last setReadOnly; kept across reloads
     // Read-only only because the file has no write permission (D12, B4): Save
     // As to another path is allowed and re-checks it. Any setReadOnly clears it.
     bool m_onlyWriteProtected = false;
@@ -201,7 +205,7 @@ private:
     bool m_lastSaveWasDirect = false;
     bool m_formatDirty = false;
     bool m_mixedLineEndings = false;
-    bool m_decodedLossily = false;
+    bool m_decodedLossily = false;  // also the decode's read-only verdict
     QString m_forcedEncoding;  // set only while reloadWithEncoding runs load()
     DiskState m_lastDiskState = DiskState::Unchanged;
     QString m_recoveryCopyPath;
@@ -214,6 +218,7 @@ private:
     static bool s_reserveSpace;
 
     friend class ModifiedSignalHold;
+    void applyReadOnly(bool readOnly);
     void attachBuffer(std::unique_ptr<TextBuffer> buffer);
     void refreshModified();
     QByteArray readWholeFile(QFile &file, FileMode mode, ViewKind *kind);
