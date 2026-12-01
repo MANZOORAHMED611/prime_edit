@@ -51,6 +51,12 @@ QByteArray badHeaderFor(const QByteArray &name)
         return "Content-Length: 0\r\n\r\n";
     if (name == "oversized-header")
         return "X-Junk: " + QByteArray(70 * 1024, 'x') + "\r\n\r\n";
+    if (name == "drop-with-body")  // a dropped header whose body still arrives
+        return "Content-Length: -5\r\n\r\n{\"x\":1}";
+    if (name == "stray-log-no-newline" || name == "stray-log-same-read")
+        return "server starting";
+    if (name == "junk-70k-same-read")
+        return QByteArray(70 * 1024, 'j');
     if (name == "all")
         return badHeaderFor("negative") + badHeaderFor("int-max") + badHeaderFor("over-cap")
              + badHeaderFor("non-numeric") + badHeaderFor("beyond-int64");
@@ -63,13 +69,23 @@ void writeAll(const QByteArray &bytes)
     std::fflush(stdout);
 }
 
-// Fake server: bad header, a pause so it arrives as its own read, the valid
-// reply to the client's first request (id 1, initialize), then wait for exit.
+// Fake server: bad bytes, a pause so they arrive as their own read (except
+// the *-same-read cases), the valid reply to the client's first request (id 1,
+// initialize), a diagnostics notification proving later messages still frame
+// correctly, then wait for exit.
 int runFakeServer(const QByteArray &caseName)
 {
-    writeAll(badHeaderFor(caseName));
+    const QByteArray init = frame(R"({"jsonrpc":"2.0","id":1,"result":{"capabilities":{}}})");
+    if (caseName.endsWith("same-read")) {
+        writeAll(badHeaderFor(caseName) + init);
+    } else {
+        writeAll(badHeaderFor(caseName));
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        writeAll(init);
+    }
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    writeAll(frame(R"({"jsonrpc":"2.0","id":1,"result":{"capabilities":{}}})"));
+    writeAll(frame(R"({"jsonrpc":"2.0","method":"textDocument/publishDiagnostics",)"
+                   R"("params":{"uri":"file:///x","diagnostics":[]}})"));
     std::string input;
     char chunk[4096];
     ssize_t n;
@@ -119,7 +135,8 @@ void TestA1LspFraming::malformedLengthIsSkipped_data()
 {
     QTest::addColumn<QByteArray>("caseName");
     for (const char *name : {"negative", "int-max", "beyond-int64", "over-cap", "non-numeric", "zero",
-                             "oversized-header", "all"})
+                             "oversized-header", "drop-with-body", "stray-log-no-newline",
+                             "stray-log-same-read", "junk-70k-same-read", "all"})
         QTest::newRow(name) << QByteArray(name);
 }
 
@@ -130,6 +147,7 @@ void TestA1LspFraming::malformedLengthIsSkipped()
     auto client = std::make_unique<LSPClient>(QCoreApplication::applicationFilePath(),
                                               QStringList{kFakeServerFlag, QString::fromLatin1(caseName)});
     QSignalSpy ready(client.get(), &LSPClient::initialized);
+    QSignalSpy diagnostics(client.get(), &LSPClient::diagnosticsPublished);
     int ticks = 0;
     QTimer ticker;
     connect(&ticker, &QTimer::timeout, [&ticks] { ++ticks; });
@@ -138,6 +156,7 @@ void TestA1LspFraming::malformedLengthIsSkipped()
     client->initialize(QDir::tempPath());
     QVERIFY2(ready.count() > 0 || ready.wait(5000), "valid message after the bad header was not handled");
     QVERIFY(client->isInitialized());
+    QVERIFY2(diagnostics.count() > 0 || diagnostics.wait(5000), "the message after the reply was lost");
     QTest::qWait(100);
     QVERIFY2(ticks > 5, qPrintable(QStringLiteral("event loop ran only %1 ticks").arg(ticks)));
     client->shutdown();
