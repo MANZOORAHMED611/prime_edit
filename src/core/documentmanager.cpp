@@ -1,4 +1,5 @@
 #include "documentmanager.h"
+#include "utf8scan.h"
 #include "utils/settings.h"
 #include <QDir>
 #include <QFile>
@@ -159,7 +160,7 @@ void DocumentManager::recoverDocuments(const QStringList &paths)
             continue;
         }
 
-        QString recoveredText = QString::fromUtf8(file.readAll());
+        QString recoveredText = Utf8Scan::toQString(file.readAll());
         file.close();
 
         Document *doc = createDocument();

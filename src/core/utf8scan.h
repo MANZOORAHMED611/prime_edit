@@ -2,6 +2,7 @@
 #define UTF8SCAN_H
 
 #include <QByteArray>
+#include <QString>
 
 // Byte-level passes over loaded text (spec 3.5). Every pass but reflow and
 // convertEols works in place or reads only, so the load path holds one array.
@@ -51,6 +52,13 @@ QByteArray convertEols(const char *data, qint64 size, const QByteArray &ending,
 // between a high and a low surrogate; UTF-32 a multiple of 4. Any other
 // encoding keeps size.
 qint64 previewCut(const char *data, qint64 size, const QByteArray &encodingBase);
+
+// Buffer text as a QString. Exactly QString::fromUtf8, except that leading
+// EF BB BF stays U+FEFF: in the buffer it is a character of the text (a file
+// BOM is stripped at load and written back at save), and fromUtf8 would drop
+// it silently (A2). Use for every buffer-to-QString conversion of content.
+QString toQString(const char *data, qint64 size);
+inline QString toQString(const QByteArray &bytes) { return toQString(bytes.constData(), bytes.size()); }
 
 } // namespace Utf8Scan
 

@@ -4,11 +4,12 @@
 // are the only replacement point; positions are UTF-16.
 #include "editor.h"
 #include "core/document.h"
+#include "core/utf8scan.h"
 #include "syntax/lexercatalog.h"
 
 QString Editor::textInRange(int start, int end) const
 {
-    return QString::fromUtf8(bytesInRange(bytePos(start), bytePos(end)));
+    return Utf8Scan::toQString(bytesInRange(bytePos(start), bytePos(end)));
 }
 
 // One undo action. A user edit, not a synced one: the save point moves.

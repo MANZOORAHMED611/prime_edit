@@ -93,26 +93,30 @@ void TestA2LeadingFeff::utf16And32KeepLeadingFeffOnSave_data()
 {
     QTest::addColumn<QByteArray>("file");
     QTest::addColumn<QString>("encoding");
+    QTest::addColumn<int>("leading");  // U+FEFF characters the text starts with
     // File BOM + U+FEFF + "A\n".
-    QTest::newRow("utf16le-bom") << bytes("\xFF\xFE\xFF\xFE" "A\0\n\0", 8) << "UTF-16LE-BOM";
-    QTest::newRow("utf16be-bom") << bytes("\xFE\xFF\xFE\xFF" "\0A\0\n", 8) << "UTF-16BE-BOM";
-    QTest::newRow("utf32le-bom") << bytes("\xFF\xFE\0\0\xFF\xFE\0\0" "A\0\0\0\n\0\0\0", 16) << "UTF-32LE-BOM";
-    QTest::newRow("utf32be-bom") << bytes("\0\0\xFE\xFF\0\0\xFE\xFF" "\0\0\0A\0\0\0\n", 16) << "UTF-32BE-BOM";
+    QTest::newRow("utf16le-bom") << bytes("\xFF\xFE\xFF\xFE" "A\0\n\0", 8) << "UTF-16LE-BOM" << 1;
+    QTest::newRow("utf16be-bom") << bytes("\xFE\xFF\xFE\xFF" "\0A\0\n", 8) << "UTF-16BE-BOM" << 1;
+    QTest::newRow("utf32le-bom") << bytes("\xFF\xFE\0\0\xFF\xFE\0\0" "A\0\0\0\n\0\0\0", 16) << "UTF-32LE-BOM" << 1;
+    QTest::newRow("utf32be-bom") << bytes("\0\0\xFE\xFF\0\0\xFE\xFF" "\0\0\0A\0\0\0\n", 16) << "UTF-32BE-BOM" << 1;
+    // Two leading U+FEFF: fromUtf8 on the rest after one peeled BOM drops the second.
+    QTest::newRow("utf16le-bom-two") << bytes("\xFF\xFE\xFF\xFE\xFF\xFE" "A\0\n\0", 10) << "UTF-16LE-BOM" << 2;
     // No file BOM: the text itself starts with U+FEFF (opened with that encoding).
-    QTest::newRow("utf16le") << bytes("\xFF\xFE" "A\0\n\0", 6) << "UTF-16LE";
-    QTest::newRow("utf16be") << bytes("\xFE\xFF" "\0A\0\n", 6) << "UTF-16BE";
-    QTest::newRow("utf32le") << bytes("\xFF\xFE\0\0" "A\0\0\0\n\0\0\0", 12) << "UTF-32LE";
-    QTest::newRow("utf32be") << bytes("\0\0\xFE\xFF" "\0\0\0A\0\0\0\n", 12) << "UTF-32BE";
+    QTest::newRow("utf16le") << bytes("\xFF\xFE" "A\0\n\0", 6) << "UTF-16LE" << 1;
+    QTest::newRow("utf16be") << bytes("\xFE\xFF" "\0A\0\n", 6) << "UTF-16BE" << 1;
+    QTest::newRow("utf32le") << bytes("\xFF\xFE\0\0" "A\0\0\0\n\0\0\0", 12) << "UTF-32LE" << 1;
+    QTest::newRow("utf32be") << bytes("\0\0\xFE\xFF" "\0\0\0A\0\0\0\n", 12) << "UTF-32BE" << 1;
 }
 
 void TestA2LeadingFeff::utf16And32KeepLeadingFeffOnSave()
 {
     QFETCH(QByteArray, file);
     QFETCH(QString, encoding);
+    QFETCH(int, leading);
     regression::TempDir dir;
     QString text;
     QCOMPARE(resaved(dir, file, encoding, &text), file);
-    QCOMPARE(text, QString(kFeff) + QStringLiteral("A\n"));
+    QCOMPARE(text, QString(leading, kFeff) + QStringLiteral("A\n"));
 }
 
 void TestA2LeadingFeff::utf8BomFileWithLeadingFeffRoundTrips()

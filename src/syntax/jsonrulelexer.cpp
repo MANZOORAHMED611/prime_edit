@@ -5,6 +5,7 @@
 #include "syntax/jsonrulelexer.h"
 
 #include "syntax/jsonrules.h"
+#include "core/utf8scan.h"
 #include "ui/editorids.h"
 
 #include <ILexer.h>
@@ -151,7 +152,7 @@ void RuleLexer::Lex(Sci_PositionU startPos, Sci_Position length, int, Scintilla:
 bool RuleLexer::lexLine(Scintilla::IDocument *doc, Sci_Position line, bool inComment)
 {
     const std::string bytes = lineBytes(doc, line);
-    const QString text = QString::fromUtf8(bytes.data(), int(bytes.size()));
+    const QString text = Utf8Scan::toQString(bytes.data(), qint64(bytes.size()));
     bool endsInComment = false;
     const QByteArray units = m_rules.styleLine(text, inComment, &endsInComment);
     if (!toByteStyles(text, units, bytes.size(), m_styles))
