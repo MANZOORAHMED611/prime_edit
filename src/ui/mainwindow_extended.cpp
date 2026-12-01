@@ -25,6 +25,7 @@
 #include <QProcess>
 #include <QDesktopServices>
 #include <QUrl>
+#include <QPointer>
 #include <QDir>
 #include <QFileInfo>
 #include <QActionGroup>
@@ -719,15 +720,28 @@ void MainWindow::openContainingFolder()
     }
 }
 
+// Every open document, pane 1's then (after a separator) pane 2's. Choosing
+// one brings it to the front of its own pane and focuses it there. The
+// current document of the active pane is checked.
 void MainWindow::updateWindowMenu()
 {
     m_windowMenu->clear();
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        QString title = m_tabWidget->tabText(i);
-        QAction *action = m_windowMenu->addAction(title);
-        action->setCheckable(true);
-        action->setChecked(i == m_tabWidget->currentIndex());
-        connect(action, &QAction::triggered, this, [this, i]() { m_tabWidget->setCurrentIndex(i); });
+    TabWidget *active = activeTabWidget();
+    for (TabWidget *tw : {m_tabWidget, m_tabWidget2}) {
+        if (!tw || tw->count() == 0) continue;
+        if (tw == m_tabWidget2 && !m_windowMenu->isEmpty()) m_windowMenu->addSeparator();
+        for (int i = 0; i < tw->count(); ++i) {
+            QAction *action = m_windowMenu->addAction(tw->tabText(i));
+            action->setCheckable(true);
+            action->setChecked(tw == active && i == tw->currentIndex());
+            QPointer<QWidget> page = tw->widget(i);
+            QPointer<TabWidget> pane = tw;
+            connect(action, &QAction::triggered, this, [this, page, pane]() {
+                if (!page || !pane || pane->indexOf(page) < 0) return;
+                pane->setCurrentWidget(page);
+                focusCurrentEditorIn(pane);
+            });
+        }
     }
 }
 
