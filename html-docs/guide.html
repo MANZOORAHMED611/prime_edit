@@ -449,7 +449,9 @@ make -j$(nproc)
             <p>PrimeEdit provides smart editing features through its built-in LSP client, auto-completion engine, and snippet system.</p>
 
             <h3>LSP Setup</h3>
-            <p>Install the language server for your language. PrimeEdit connects automatically when you open a file. For C and C++ the language server starts only inside a project: a <code>compile_commands.json</code> (or <code>build/compile_commands.json</code>) or a <code>compile_flags.txt</code> in the file's folder or a folder above it, so a loose file is edited without false errors.</p>
+            <p>Install the language server for your language. PrimeEdit connects automatically when you open a file. For C and C++ the language server starts only inside a project: a <code>compile_commands.json</code> (or <code>build/compile_commands.json</code>) or a <code>compile_flags.txt</code> in the file's folder or a folder above it, so a loose file is edited without false errors. Headers (<code>.h</code>, <code>.hh</code>, <code>.hpp</code>, <code>.hxx</code>) open as C++, as in Notepad++, so they reach the C++ server.</p>
+            <p>The other servers can run code from the project they analyse: rust-analyzer runs build scripts and macros, gopls runs the <code>go</code> command, pylsp runs the project's own Python environment, and typescript-language-server loads TypeScript from the project's <code>node_modules</code>. So the first time you open such a file in a project, PrimeEdit asks <em>Start Language Server?</em> and names the project folder: the nearest folder above the file with a <code>Cargo.toml</code>, <code>go.mod</code>, <code>go.work</code>, <code>pyproject.toml</code>, <code>setup.py</code>, <code>setup.cfg</code>, <code>package.json</code>, <code>tsconfig.json</code> or <code>jsconfig.json</code>, or else the file's own folder. <strong>Start Server</strong> is remembered for that folder; <strong>Not Now</strong> lasts until PrimeEdit restarts. Either way the file can be edited at once. A server for any other language set in <code>lsp-servers.json</code> asks the same way. Nothing is asked when the server is not installed.</p>
+            <p>Choosing another language from the <strong>Language</strong> menu moves the file to that language's server, or to none.</p>
             <table>
                 <thead><tr><th>Language</th><th>Server</th><th>Install Command</th></tr></thead>
                 <tbody>
@@ -539,6 +541,7 @@ make -j$(nproc)
 
             <h3>Editing Remote Files</h3>
             <p>Remote files open like any local file. When you save (<kbd>Ctrl</kbd>+<kbd>S</kbd>), changes are automatically uploaded to the remote server. The tab title shows the remote path with a network icon to distinguish remote files from local ones.</p>
+            <p>An upload first goes to a temporary file on the server, beside the remote file (or in the server's temporary folder when that folder is read-only). Only when every byte has arrived is the remote file rewritten, in place, so it keeps its owner, permissions and links. If the connection drops during an upload, the remote file is left as it was, the tab stays modified and the error offers Retry.</p>
 
             <div class="info-box note">
                 <strong>SSH keys:</strong> PrimeEdit uses your SSH key for authentication. Make sure your key is added to <code>ssh-agent</code> or specify the key file path in the connection settings.
@@ -728,7 +731,7 @@ make -j$(nproc)
             </ul>
 
             <h3>Opening files while PrimeEdit is running</h3>
-            <p>Only one PrimeEdit runs per user profile. Launching it again, for example from a file manager, opens the files in the running window and brings it to the front. If the running window does not answer, the second launch reports <em>PrimeEdit is running but not responding</em> and exits without touching your unsaved work.</p>
+            <p>Only one PrimeEdit runs per user profile. Launching it again, for example from a file manager, opens the files in the running window and brings it to the front. If the running window is busy and does not confirm within 5 seconds, the second launch says so and that the files may still open there once it responds; if it cannot reach the running window at all, it says the files were not opened. Either way it exits without touching your unsaved work. When the usual socket path would be too long for the system (a very long home folder and no <code>XDG_RUNTIME_DIR</code>), PrimeEdit uses a private folder, <code>/tmp/prime-edit-&lt;user id&gt;</code>, instead.</p>
 
             <h3>Damaged settings and session files</h3>
             <p>Settings, sessions and macros are written atomically, so an interrupted write leaves the previous file intact. If <code>settings.json</code>, <code>session.json</code>, a named session or <code>macros.json</code> cannot be read, PrimeEdit copies it to <code>&lt;name&gt;.corrupt-&lt;yyyyMMdd-hhmmss&gt;</code>, leaves the original as it is, and uses defaults in memory. Nothing is written to that file until you change something; for <code>session.json</code>, until you open or close a file, or change a bookmark, a fold or the active tab. Moving or resizing the window alone does not count.</p>
