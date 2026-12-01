@@ -153,7 +153,7 @@ QString appDataDir()
 QStringList keptCopies(const QString &name)
 {
     QStringList found;
-    QDirIterator it(appDataDir(), {name}, QDir::Files, QDirIterator::Subdirectories);
+    QDirIterator it(appDataDir(), {name}, QDir::Files | QDir::Hidden, QDirIterator::Subdirectories);
     while (it.hasNext())
         found << it.next();
     return found;
@@ -236,6 +236,9 @@ private slots:
     void quitDuringUploadWaitsForIt();
     void destroyedWindowKeepsUnsyncedCopy();
     void startupRecoversLeftoversOfACrashedSession();
+    void quitKeepsDotNamedCopies_data();
+    void quitKeepsDotNamedCopies();
+    void destroyedWindowKeepsDotNamedCopy();
     void launchedBinarySweepsOnlyTheSuiteTmpdir();
 
     // Bug 3
@@ -608,8 +611,10 @@ bool makeSessionDir(const QString &root, qint64 ownerPid,
         if (::mkdir(QFile::encodeName(sub).constData(), 0700) != 0
             || !regression::writeBytes(sub + QLatin1Char('/') + copies[i].first, copies[i].second))
             return false;
+        // <n>.unsynced beside the numbered dir: the copy's name, then its target
         if (unsynced.contains(copies[i].first)
-            && !regression::writeBytes(sub + QStringLiteral("/.unsynced"), "bob@h port 22: /x\n"))
+            && !regression::writeBytes(sub + QStringLiteral(".unsynced"),
+                                       copies[i].first.toUtf8() + "\nbob@h port 22: /x\n"))
             return false;
     }
     return true;
@@ -628,8 +633,9 @@ void TestC2Remote::startupRecoversLeftoversOfACrashedSession()
     for (const QString &d : {deadA, deadB, live})
         QDir(d).removeRecursively();
     QVERIFY(makeSessionDir(deadA, dead, {{QStringLiteral("a.txt"), "unsynced edit\n"},
-                                         {QStringLiteral("b.txt"), "synced\n"}},
-                           {QStringLiteral("a.txt")}));
+                                         {QStringLiteral("b.txt"), "synced\n"},
+                                         {QStringLiteral(".env"), "SECRET=1\n"}},
+                           {QStringLiteral("a.txt"), QStringLiteral(".env")}));
     QVERIFY(makeSessionDir(deadB, dead, {{QStringLiteral("c.txt"), "synced\n"}}, {}));
     QVERIFY(makeSessionDir(live, ::getpid(), {{QStringLiteral("d.txt"), "in use\n"}},
                            {QStringLiteral("d.txt")}));
@@ -640,15 +646,71 @@ void TestC2Remote::startupRecoversLeftoversOfACrashedSession()
     const QStringList kept = keptCopies(QStringLiteral("a.txt"));
     QCOMPARE(kept.size(), 1);
     QCOMPARE(regression::readBytes(kept.first()), QByteArray("unsynced edit\n"));
+    const QStringList keptEnv = keptCopies(QStringLiteral(".env"));  // R2-1: hidden names too
+    QCOMPARE(keptEnv.size(), 1);
+    QCOMPARE(regression::readBytes(keptEnv.first()), QByteArray("SECRET=1\n"));
     QVERIFY(!QFileInfo::exists(deadA));
     QVERIFY(!QFileInfo::exists(deadB));
     QCOMPARE(regression::readBytes(live + QStringLiteral("/1/d.txt")), QByteArray("in use\n"));
-    QVERIFY(QFile::exists(live + QStringLiteral("/1/.unsynced")));
+    QVERIFY(QFile::exists(live + QStringLiteral("/1.unsynced")));
     QString shown;
     for (QLabel *label : mw.findChild<NotificationBar*>()->findChildren<QLabel*>())
         shown += label->text();
     QVERIFY2(shown.contains(QFileInfo(kept.first()).absolutePath()), qPrintable(shown));
     QDir(live).removeRecursively();
+}
+
+// Gate R2-1: a copy of a hidden remote file (.env, .bashrc) was not found by
+// the keep step, so it was neither kept nor reported. Names equal to the
+// store's own bookkeeping files must not collide with them either.
+void TestC2Remote::quitKeepsDotNamedCopies_data()
+{
+    QTest::addColumn<QString>("name");
+    QTest::newRow("env") << QStringLiteral(".env");
+    QTest::newRow("named-like-marker") << QStringLiteral(".unsynced");
+    QTest::newRow("named-like-owner") << QStringLiteral(".owner");
+}
+
+void TestC2Remote::quitKeepsDotNamedCopies()
+{
+    QFETCH(QString, name);
+    QVERIFY(regression::writeBytes(remote(name), "KEY=old\n"));
+    QStringList texts;
+    {
+        MainWindow mw;
+        Editor *e = openRemote(mw, remote(name));
+        QVERIFY(e);
+        typeText(e, QStringLiteral("X"));
+        QVERIFY(regression::writeBytes(m_failFlag, ""));
+        mw.saveFile();
+        QTRY_VERIFY_WITH_TIMEOUT(visibleBoxButton(QStringLiteral("Retry")) != nullptr, 10000);
+        visibleBoxButton(QStringLiteral("Close"))->click();
+        BoxAnswerer quit({QStringLiteral("Keep"), QStringLiteral("OK")});
+        mw.close();
+        texts = quit.texts();
+    }
+    const QStringList kept = keptCopies(name);
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(regression::readBytes(kept.first()), QByteArray("XKEY=old\n"));
+    QVERIFY2(texts.join(QLatin1Char('\n')).contains(kept.first()),
+             qPrintable(texts.join(QLatin1Char('\n'))));
+}
+
+void TestC2Remote::destroyedWindowKeepsDotNamedCopy()
+{
+    QVERIFY(regression::writeBytes(remote(QStringLiteral(".bashrc")), "alias a=b\n"));
+    {
+        MainWindow mw;
+        Editor *e = openRemote(mw, remote(QStringLiteral(".bashrc")));
+        QVERIFY(e);
+        typeText(e, QStringLiteral("#"));
+        QVERIFY(regression::writeBytes(m_failFlag, ""));
+        mw.saveFile();
+        QTRY_VERIFY_WITH_TIMEOUT(visibleBoxButton(QStringLiteral("Retry")) != nullptr, 10000);
+    }
+    const QStringList kept = keptCopies(QStringLiteral(".bashrc"));
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(regression::readBytes(kept.first()), QByteArray("#alias a=b\n"));
 }
 
 // Gate R2-2: suites that launch the real binary must give it a private
