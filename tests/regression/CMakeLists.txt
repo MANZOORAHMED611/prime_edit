@@ -47,6 +47,7 @@ set(REGRESSION_SUITES
     test_a1_git_vectors
     test_a2_leading_feff
     test_a4_backtab_utf8
+    test_b3_file_safety
     test_b1_find_replace
     test_b1_find_gate
 )

@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QUuid>
 #include <memory>
+#include <sys/types.h>
 
 #include "utf8scan.h"
 
@@ -20,7 +21,11 @@ enum class SaveResult { Ok, PartialView, EncodeLossy, ReadOnly, IoError };
 
 // Atomic is the default. AllowDirect is passed only after the user confirms a
 // non-atomic write: a direct write restores the original when it fails, but a
-// crash in the middle of one can still leave the file mixed.
+// crash in the middle of one can still leave the file mixed. Even under
+// Atomic, a save writes in place without asking when a replace would change
+// the file to others: it has hard links, another owner, a group the user is
+// not in (a new file cannot get it), or its group, ACL or user.* xattrs could
+// not be copied onto the temp file. lastSaveWasDirect() reports it.
 enum class WriteMode { Atomic, AllowDirect };
 
 // How much of the file the buffer holds (spec 3.5.2). Editable covers Small and
@@ -76,8 +81,9 @@ public:
     // True after IoError only when the atomic temp file could not be created
     // and the target itself is writable: only then is "Save directly" safe.
     bool directWriteAvailable() const;
-    // True when the last successful save wrote in place (hard link or foreign
-    // owner), because an atomic replace would have broken the link or owner.
+    // True when the last successful save wrote in place (hard link, foreign
+    // owner, foreign group or a failed metadata copy; see WriteMode), because
+    // an atomic replace would have broken the link or changed the metadata.
     bool lastSaveWasDirect() const;
     // Meaningful after a save that did not return Ok.
     DiskState lastSaveDiskState() const;
@@ -138,7 +144,10 @@ public:
     QString language() const { return m_language; }
     void setLanguage(const QString &language);
 
-    // Read-only mode
+    // Read-only mode. setReadOnly is the user's (or -ro's) choice: true locks
+    // the document across reloads; false lifts the lock, and a reload then
+    // applies only the automatic rules (unwritable file, lossy decode, partial
+    // view).
     bool isReadOnly() const { return m_readOnly; }
     void setReadOnly(bool readOnly);
 
@@ -152,6 +161,9 @@ public:
     static void setMemoryBudgetForTest(qint64 bytes);
     static void setLongLineThresholdForTest(qint64 bytes);
     static void setUtf16CapForTest(qint64 units);
+    // Tests only: true makes every load fail as if its buffer could not be
+    // allocated (TextBuffer::fromUtf8 returning null).
+    static void setBufferFailureForTest(bool fail);
 
     // Recovery
     bool hasRecoveryFile() const;
@@ -186,6 +198,7 @@ private:
     bool m_reportedModified = false;  // what modifiedChanged last said
     int m_signalHold = 0;             // > 0 while an operation batches modifiedChanged
     bool m_readOnly = false;
+    bool m_userReadOnly = false;  // the last setReadOnly; kept across reloads
     // Read-only only because the file has no write permission (D12, B4): Save
     // As to another path is allowed and re-checks it. Any setReadOnly clears it.
     bool m_onlyWriteProtected = false;
@@ -198,7 +211,7 @@ private:
     bool m_lastSaveWasDirect = false;
     bool m_formatDirty = false;
     bool m_mixedLineEndings = false;
-    bool m_decodedLossily = false;
+    bool m_decodedLossily = false;  // also the decode's read-only verdict
     QString m_forcedEncoding;  // set only while reloadWithEncoding runs load()
     DiskState m_lastDiskState = DiskState::Unchanged;
     QString m_recoveryCopyPath;
@@ -207,9 +220,22 @@ private:
     static qint64 s_memoryBudget;
     static qint64 s_longLineThreshold;
     static qint64 s_utf16Cap;
+    static bool s_failBuffer;
     static bool s_reserveSpace;
 
     friend class ModifiedSignalHold;
+    // What a load decides before its buffer exists; put back when it fails.
+    struct FormatState {
+        QString encoding;
+        LineEnding lineEnding;
+        bool mixedLineEndings;
+        bool decodedLossily;
+    };
+    FormatState formatState() const;
+    void restoreFormatState(const FormatState &state);
+    void applyReadOnly(bool readOnly);
+    bool openRegularFile(QFile &file, const QString &filePath);
+    static QString notRegularFileError(const QString &filePath, mode_t mode);
     void attachBuffer(std::unique_ptr<TextBuffer> buffer);
     void refreshModified();
     QByteArray readWholeFile(QFile &file, FileMode mode, ViewKind *kind);

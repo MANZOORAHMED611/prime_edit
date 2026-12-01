@@ -45,6 +45,7 @@ set(CORE_SOURCES
     src/core/document.cpp
     src/core/document_edit.cpp
     src/core/document_load.cpp
+    src/core/filemetadata.cpp
     src/core/textbuffer.cpp
     src/core/utf8scan.cpp
     src/core/documentmanager.cpp
@@ -145,6 +146,7 @@ set(UTILS_SOURCES
 
 set(HEADERS
     src/core/document.h
+    src/core/filemetadata.h
     src/core/textbuffer.h
     src/core/utf8scan.h
     src/core/documentmanager.h
