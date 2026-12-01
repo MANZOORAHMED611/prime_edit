@@ -106,6 +106,7 @@ private slots:
 private:
     void sendRequest(const QString &method, const QJsonObject &params);
     void sendNotification(const QString &method, const QJsonObject &params);
+    bool takeMessage();
     void processMessage(const QJsonObject &message);
     void handleResponse(const QJsonObject &response);
     void handleNotification(const QString &method, const QJsonObject &params);

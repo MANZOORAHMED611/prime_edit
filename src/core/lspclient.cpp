@@ -5,6 +5,38 @@
 #include <QFileInfo>
 #include <QCoreApplication>
 
+namespace {
+
+// Largest message body accepted. The biggest real replies (workspace symbols,
+// semantic tokens of a very large file) are a few MiB; 64 MiB leaves an order
+// of magnitude of headroom while bounding what a broken server can make the
+// editor buffer, and keeps every frame offset well inside int.
+constexpr qint64 kMaxLspContentLength = 64 * 1024 * 1024;
+// A header block is one or two short lines; anything longer is not LSP.
+constexpr int kMaxLspHeaderBlock = 64 * 1024;
+// Bytes kept from unterminated junk: enough to hold the start of a header
+// that the next read completes.
+constexpr int kLspJunkTail = 256;
+
+// Content-Length of an LSP header block, or -1 when it is missing or not a
+// positive integer no larger than kMaxLspContentLength. Parsed as 64-bit so
+// values past INT_MAX are rejected rather than wrapped.
+qint64 lspContentLength(const QByteArray &headers)
+{
+    for (const QByteArray &rawLine : headers.split('\n')) {
+        const QByteArray line = rawLine.trimmed();
+        const int colon = line.indexOf(':');
+        if (colon < 0 || line.left(colon).trimmed().toLower() != "content-length")
+            continue;
+        bool ok = false;
+        const qint64 length = line.mid(colon + 1).trimmed().toLongLong(&ok);
+        return ok && length > 0 && length <= kMaxLspContentLength ? length : -1;
+    }
+    return -1;
+}
+
+} // namespace
+
 LSPClient::LSPClient(const QString &serverCommand, const QStringList &args, QObject *parent)
     : QObject(parent)
     , m_process(nullptr)
@@ -317,39 +349,54 @@ void LSPClient::writeMessage(const QJsonObject &message)
 void LSPClient::onReadyRead()
 {
     m_buffer.append(m_process->readAllStandardOutput());
-
-    while (true) {
-        // Parse Content-Length header
-        int headerEnd = m_buffer.indexOf("\r\n\r\n");
-        if (headerEnd == -1) break;
-
-        QString headers = QString::fromUtf8(m_buffer.left(headerEnd));
-        QStringList headerLines = headers.split("\r\n");
-
-        int contentLength = 0;
-        for (const QString &line : headerLines) {
-            if (line.startsWith("Content-Length:")) {
-                contentLength = line.mid(15).trimmed().toInt();
-                break;
-            }
-        }
-
-        if (contentLength == 0) {
-            m_buffer.remove(0, headerEnd + 4);
-            continue;
-        }
-
-        int messageStart = headerEnd + 4;
-        if (m_buffer.size() < messageStart + contentLength) break;
-
-        QByteArray messageData = m_buffer.mid(messageStart, contentLength);
-        m_buffer.remove(0, messageStart + contentLength);
-
-        QJsonObject message = parseMessage(messageData);
-        if (!message.isEmpty()) {
-            processMessage(message);
-        }
+    while (takeMessage()) {
     }
+}
+
+// Removes one frame from the front of m_buffer and handles it if it is valid.
+// Returns false when no complete frame is buffered; every true return has
+// shrunk m_buffer, so onReadyRead's loop always ends.
+//
+// Recovery: bytes before the last "Content-Length:" of a header block are
+// junk (the body of a dropped frame, a log line with no newline) and are
+// dropped, so the header behind them still parses. A block with no valid
+// Content-Length (missing, not a number, <= 0, over kMaxLspContentLength) is
+// dropped whole and reading continues; keeping the connection keeps the
+// user's language features when a server emits one bad frame. After this
+// returns false m_buffer holds at most kMaxLspHeaderBlock bytes of
+// unterminated input, or one header block (<= kMaxLspHeaderBlock) plus one
+// body (<= kMaxLspContentLength).
+bool LSPClient::takeMessage()
+{
+    const int headerEnd = m_buffer.indexOf("\r\n\r\n");
+    if (headerEnd < 0) {
+        if (m_buffer.size() > kMaxLspHeaderBlock)
+            m_buffer = m_buffer.right(kLspJunkTail);
+        return false;
+    }
+    const int key = m_buffer.left(headerEnd).toLower().lastIndexOf("content-length:");
+    if (key > 0) {
+        m_buffer.remove(0, key);
+        return true;
+    }
+    const int messageStart = headerEnd + 4;
+    const qint64 length = key < 0 || headerEnd > kMaxLspHeaderBlock ? -1 : lspContentLength(m_buffer.left(headerEnd));
+    if (length < 0) {
+        qWarning() << "LSP: dropping a header block without a valid Content-Length";
+        m_buffer.remove(0, messageStart);
+        return true;
+    }
+    // Both terms are bounded, so the sum cannot overflow an int.
+    const int frameEnd = messageStart + int(length);
+    if (m_buffer.size() < frameEnd)
+        return false;
+    const QByteArray messageData = m_buffer.mid(messageStart, int(length));
+    m_buffer.remove(0, frameEnd);
+
+    const QJsonObject message = parseMessage(messageData);
+    if (!message.isEmpty())
+        processMessage(message);
+    return true;
 }
 
 void LSPClient::onProcessError(QProcess::ProcessError error)
