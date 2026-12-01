@@ -60,12 +60,17 @@ void LSPManager::startServer(const QString &language, const QString &rootPath)
 {
     QString lang = language.toLower();
 
-    // Don't start if already running
-    if (m_clients.contains(lang)) {
-        LSPClient *existing = m_clients[lang];
-        if (existing && existing->isRunning()) {
+    // Don't start if already running. A client whose server exited, crashed
+    // or never started is replaced, and freed: deleteLater, because this can
+    // run from one of its own signals.
+    if (LSPClient *existing = m_clients.value(lang)) {
+        if (existing->isRunning()) {
             return;
         }
+        m_clients.remove(lang);
+        disconnect(existing, nullptr, this, nullptr);
+        existing->shutdown();
+        existing->deleteLater();
     }
 
     ServerConfig config = getServerConfig(lang);
