@@ -2,6 +2,8 @@
 // 1. Remote paths were shell-quoted into scp's user@host:'path' argument:
 //    download failed ("filename does not match request" with the legacy
 //    protocol, "No such file" in SFTP mode) and SFTP-mode upload failed.
+// 5. Only a leading '-' was rejected in host and user: host "h:/etc/" built
+//    "bob@h:/etc/" and pointed the transfer at another path.
 //
 // No real host is ever contacted. A fake `ssh` placed first on PATH logs its
 // argv and runs the remote command locally with `sh -c`, the way sshd hands a
@@ -63,6 +65,12 @@ private slots:
     void uploadKeepsPathBytesExact_data();
     void uploadKeepsPathBytesExact();
     void failedDownloadLeavesNoLocalFile();
+
+    // Bug 5
+    void invalidHostUserOrPortIsRejected_data();
+    void invalidHostUserOrPortIsRejected();
+    void validHostsAreAccepted_data();
+    void validHostsAreAccepted();
 
 private:
     RemoteConnection::ConnectionInfo info() const;
@@ -205,6 +213,109 @@ void TestC2Remote::failedDownloadLeavesNoLocalFile()
     QCOMPARE(done.count(), 0);
     QCOMPARE(failed.count(), 1);
     QVERIFY(!QFile::exists(local));
+}
+
+void TestC2Remote::invalidHostUserOrPortIsRejected_data()
+{
+    QTest::addColumn<QString>("host");
+    QTest::addColumn<QString>("user");
+    QTest::addColumn<int>("port");
+    QTest::addColumn<QString>("field");
+    const QString bob = QStringLiteral("bob");
+    const QString okHost = QStringLiteral("example.com");
+    QTest::newRow("host-colon-path") << QStringLiteral("h:/etc/") << bob << 22 << "host";
+    QTest::newRow("host-option") << QStringLiteral("-oProxyCommand=touch PWNED") << bob << 22 << "host";
+    QTest::newRow("host-space") << QStringLiteral("a b") << bob << 22 << "host";
+    QTest::newRow("host-slash") << QStringLiteral("host/x") << bob << 22 << "host";
+    QTest::newRow("host-at") << QStringLiteral("eve@host") << bob << 22 << "host";
+    QTest::newRow("host-empty") << QString() << bob << 22 << "host";
+    QTest::newRow("host-bad-ipv6") << QStringLiteral("[nothex]") << bob << 22 << "host";
+    QTest::newRow("host-empty-label") << QStringLiteral("bad..dots") << bob << 22 << "host";
+    QTest::newRow("host-control") << QStringLiteral("ho\x01st") << bob << 22 << "host";
+    QTest::newRow("user-at") << okHost << QStringLiteral("bob@evil") << 22 << "user";
+    QTest::newRow("user-colon") << okHost << QStringLiteral("a:b") << 22 << "user";
+    QTest::newRow("user-space") << okHost << QStringLiteral("a b") << 22 << "user";
+    QTest::newRow("user-tab") << okHost << QStringLiteral("a\tb") << 22 << "user";
+    QTest::newRow("user-slash") << okHost << QStringLiteral("a/b") << 22 << "user";
+    QTest::newRow("user-dash") << okHost << QStringLiteral("-oProxyCommand=x") << 22 << "user";
+    QTest::newRow("user-control") << okHost << QStringLiteral("a\x1b" "b") << 22 << "user";
+    QTest::newRow("user-empty") << okHost << QString() << 22 << "user";
+    QTest::newRow("port-zero") << okHost << bob << 0 << "port";
+    QTest::newRow("port-too-big") << okHost << bob << 70000 << "port";
+}
+
+// Every operation refuses with a message naming the bad field, and no ssh runs.
+void TestC2Remote::invalidHostUserOrPortIsRejected()
+{
+    QFETCH(QString, host);
+    QFETCH(QString, user);
+    QFETCH(int, port);
+    QFETCH(QString, field);
+    RemoteConnection::ConnectionInfo ci = info();
+    ci.host = host;
+    ci.username = user;
+    ci.port = port;
+    const QString local = m_localRoot + QStringLiteral("/upload.bin");
+    QVERIFY(regression::writeBytes(local, "x"));
+
+    RemoteConnection conn;
+    conn.setConnectionInfo(ci);
+    QSignalSpy errors(&conn, &RemoteConnection::connectionError);
+    QSignalSpy tested(&conn, &RemoteConnection::connectionTestResult);
+    conn.downloadFile(remote(QStringLiteral("r.txt")), m_localRoot + QStringLiteral("/d.bin"));
+    conn.uploadFile(local, remote(QStringLiteral("r.txt")));
+    conn.listDirectory(m_remoteRoot);
+    QVERIFY(!conn.testConnection());
+    QTest::qWait(300);  // an ssh that was started anyway would log by now
+
+    QCOMPARE(errors.count(), 3);
+    for (const QList<QVariant> &e : errors)
+        QVERIFY2(e.value(0).toString().contains(field, Qt::CaseInsensitive),
+                 qPrintable(e.value(0).toString()));
+    QCOMPARE(tested.count(), 1);
+    QCOMPARE(tested.at(0).value(0).toBool(), false);
+    QVERIFY(tested.at(0).value(1).toString().contains(field, Qt::CaseInsensitive));
+    QCOMPARE(sshLog(), QByteArray());
+    QVERIFY(!QFile::exists(m_pwnedMarker));
+}
+
+void TestC2Remote::validHostsAreAccepted_data()
+{
+    QTest::addColumn<QString>("host");
+    QTest::addColumn<QString>("user");
+    QTest::newRow("dns") << QStringLiteral("files.example.com") << QStringLiteral("bob");
+    QTest::newRow("alias") << QStringLiteral("my_server") << QStringLiteral("deploy-user");
+    QTest::newRow("ipv4") << QStringLiteral("192.168.1.20") << QStringLiteral("root");
+    QTest::newRow("ipv6-bracketed") << QStringLiteral("[2001:db8::1]") << QStringLiteral("bob");
+    QTest::newRow("ipv6-bare") << QStringLiteral("::1") << QStringLiteral("bob");
+    QTest::newRow("ipv6-scoped") << QStringLiteral("[fe80::1%eth0]") << QStringLiteral("bob");
+    QTest::newRow("user-dot-dollar") << QStringLiteral("example.com") << QStringLiteral("svc.web$");
+}
+
+// A valid host reaches ssh as one plain argument: IPv6 without brackets, and
+// never glued to the user with '@' where a ':' could be read as a path.
+void TestC2Remote::validHostsAreAccepted()
+{
+    QFETCH(QString, host);
+    QFETCH(QString, user);
+    QVERIFY(regression::writeBytes(remote(QStringLiteral("ok.txt")), "ok"));
+    RemoteConnection::ConnectionInfo ci = info();
+    ci.host = host;
+    ci.username = user;
+
+    RemoteConnection conn;
+    conn.setConnectionInfo(ci);
+    QSignalSpy done(&conn, &RemoteConnection::fileDownloaded);
+    QSignalSpy failed(&conn, &RemoteConnection::connectionError);
+    conn.downloadFile(remote(QStringLiteral("ok.txt")), m_localRoot + QStringLiteral("/ok.bin"));
+    QTRY_VERIFY_WITH_TIMEOUT(done.count() + failed.count() > 0, 10000);
+    QVERIFY2(failed.isEmpty(), qPrintable(failed.value(0).value(0).toString()));
+    QString bare = host;
+    if (bare.startsWith(QLatin1Char('[')))
+        bare = bare.mid(1, bare.size() - 2);
+    const QByteArray log = sshLog();
+    QVERIFY2(log.contains(" [" + bare.toUtf8() + "] "), log.constData());
+    QVERIFY2(!log.contains('@'), log.constData());
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC2Remote)
