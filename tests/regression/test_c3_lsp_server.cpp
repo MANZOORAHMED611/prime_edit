@@ -123,7 +123,11 @@ bool serve(const FakeServer &server, const QJsonObject &message)
         if (server.has("server-requests"))
             sendServerRequests(id);
         reply(id, QJsonObject{{"contents", server.has("server-requests") ? "REAL HOVER" : "hover"}});
+    } else if (method == QLatin1String("textDocument/rename") && server.has("rename-error")) {
+        send(QJsonObject{{"id", id}, {"error", QJsonObject{{"code", -32803}, {"message", "Cannot rename here"}}}});
     } else if (method == QLatin1String("textDocument/rename")) {
+        if (server.has("rename-slow"))  // time for the user to type
+            std::this_thread::sleep_for(std::chrono::milliseconds(800));
         reply(id, renameReply(server));
     } else if (method == QLatin1String("textDocument/definition")) {
         reply(id, definitionReply(params));

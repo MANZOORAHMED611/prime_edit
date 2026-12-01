@@ -10,13 +10,17 @@
 //   save-plain       textDocumentSync.save = {includeText: false}
 //                    (neither: the save member is absent)
 //   rename=<file>    answer textDocument/rename with the JSON in <file>
+//   rename-slow      wait 800 ms before that answer
+//   rename-error     answer rename with error -32803 "Cannot rename here"
 //   diagnose         on didOpen, publish one error at 0:0-0:3 for the URI it got
 //   exit-after-init  exit right after answering initialize
 //   deaf             answer initialize without reading it, then never read
 // Every message received is logged, one JSON object per line.
 //
 // Split across test_c3_lsp.cpp (client and manager), test_c3_lsp_window.cpp
-// (through MainWindow) and test_c3_lsp_server.cpp to keep each under 500 lines.
+// and test_c3_lsp_gate.cpp (through MainWindow, fixture in
+// test_c3_lsp_project.h) and test_c3_lsp_server.cpp to keep each under 500
+// lines.
 
 #include <QJsonObject>
 #include <QList>
@@ -53,4 +57,12 @@ private slots:
     void didSaveAndDidCloseAreSent();
     void saveAsReopensUnderTheNewUri();
     void fileUrisArePercentEncoded();
+    // test_c3_lsp_gate.cpp: output gate round 1
+    void renameRefusesTextTypedDuringTheRequest();
+    void renameMergesOneFileSpelledTwice_data();
+    void renameMergesOneFileSpelledTwice();
+    void staleCheckMatchesAnotherEncodingOfThePath();
+    void renameErrorIsShown();
+    void refusedRenameOpensNoTab();
+    void restartedServerGetsTheOpenDocuments();
 };
