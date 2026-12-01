@@ -58,6 +58,7 @@ set(CORE_SOURCES
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
     src/core/remoteconnection.cpp
+    src/core/remotefilestore.cpp
     src/core/largefile.cpp
     src/core/searchengine.cpp
     src/core/charsetdetector.cpp
@@ -81,6 +82,7 @@ set(CORE_SOURCES
 set(UI_SOURCES
     src/ui/mainwindow.cpp
     src/ui/mainwindow_extended.cpp
+    src/ui/mainwindow_remote.cpp
     src/ui/mainwindow_views.cpp
     src/ui/mainwindow_npp.cpp
     src/ui/mainwindow_npp_format.cpp
@@ -160,6 +162,7 @@ set(HEADERS
     src/core/plugininterface.h
     src/core/pluginmanager.h
     src/core/remoteconnection.h
+    src/core/remotefilestore.h
     src/core/largefile.h
     src/core/searchengine.h
     src/core/charsetdetector.h

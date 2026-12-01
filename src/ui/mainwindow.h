@@ -14,6 +14,7 @@
 #include <QSet>
 #include <QPointer>
 #include "../core/remoteconnection.h"
+#include "../core/remotefilestore.h"
 
 #include <memory>
 #include "../core/document.h"
