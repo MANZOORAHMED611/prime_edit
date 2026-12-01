@@ -6,6 +6,7 @@
 
 #include <QApplication>
 #include <QClipboard>
+#include <QHash>
 #include <algorithm>
 
 namespace {
@@ -270,6 +271,47 @@ void Editor::pasteAtColumn()
 // their bookmarks, and Undo re-inserts the removed lines in front of them
 // without taking those bookmarks away. The text result is the one
 // TextTransforms::keepLines gives.
+namespace {
+
+// Bookmarks before and after a line removal, by container undo token.
+// Shared by every view: any view of the document may perform the Undo.
+struct BookmarkSnapshot {
+    QSet<int> before;
+    QSet<int> after;
+};
+QHash<int, BookmarkSnapshot> &bookmarkSnapshots()
+{
+    static QHash<int, BookmarkSnapshot> snapshots;
+    return snapshots;
+}
+
+// 1-based bookmarks renumbered for the removal of `removed` (0-based,
+// sorted); those on removed lines are dropped.
+QSet<int> bookmarksAfterRemoving(const QSet<int> &before, const QList<int> &removed)
+{
+    QSet<int> after;
+    for (int line : before) {
+        const auto below = std::lower_bound(removed.begin(), removed.end(), line - 1);
+        if (below != removed.end() && *below == line - 1)
+            continue;
+        after.insert(line - int(below - removed.begin()));
+    }
+    return after;
+}
+
+} // namespace
+
+// Undo or Redo of a removeLines group: its bookmarks are set as they were
+// before or after it. Scintilla does not record markers in its undo history,
+// and an Undo that re-inserts lines at a line start (or refills a buffer that
+// was emptied) would otherwise move or drop them (gate M1).
+void Editor::restoreBookmarkSnapshot(int token, bool undone)
+{
+    const auto it = bookmarkSnapshots().constFind(token);
+    if (it != bookmarkSnapshots().constEnd())
+        setBookmarks(undone ? it->before : it->after);
+}
+
 bool Editor::removeLines(const QSet<int> &lines)
 {
     const int count = int(send(SCI_GETLINECOUNT));
@@ -283,7 +325,14 @@ bool Editor::removeLines(const QSet<int> &lines)
     if (order.isEmpty() || isReadOnly())
         return false;
     std::sort(order.begin(), order.end());
+    static int nextToken = 0;
+    const int token = ++nextToken;
+    const QSet<int> before = bookmarks();
+    bookmarkSnapshots().insert(token, {before, bookmarksAfterRemoving(before, order)});
     send(SCI_BEGINUNDOACTION);
+    // A container action at each end: whichever way the group is undone or
+    // redone, the last one restores the bookmarks once the text is back.
+    send(SCI_ADDUNDOACTION, token, UNDO_NONE);
     for (int end = int(order.size()) - 1; end >= 0;) {
         int begin = end;
         while (begin > 0 && order.at(begin - 1) == order.at(begin) - 1)
@@ -291,7 +340,9 @@ bool Editor::removeLines(const QSet<int> &lines)
         deleteLineRun(order.at(begin), order.at(end), real, trailingEol);
         end = begin - 1;
     }
+    send(SCI_ADDUNDOACTION, token, UNDO_NONE);
     send(SCI_ENDUNDOACTION);
+    restoreBookmarkSnapshot(token, false);  // emptying the buffer drops every marker
     return true;
 }
 

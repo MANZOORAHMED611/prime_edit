@@ -114,7 +114,8 @@ void Editor::setupView()
     send(SCI_SETSCROLLWIDTH, 1);
     send(SCI_SETCARETWIDTH, 2);
     send(SCI_SETENDATLASTLINE, 0);
-    send(SCI_SETMODEVENTMASK, SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT | SC_PERFORMED_UNDO | SC_PERFORMED_REDO);
+    send(SCI_SETMODEVENTMASK, SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT | SC_MOD_CONTAINER | SC_PERFORMED_UNDO
+                                  | SC_PERFORMED_REDO);
     for (int ind = IND_DIAG_ERROR; ind <= IND_DIAG_HINT; ++ind)
         send(SCI_INDICSETSTYLE, ind, INDIC_SQUIGGLE);
     send(SCI_INDICSETFORE, IND_DIAG_ERROR, 0x0000FF);    // BGR: red
@@ -255,10 +256,13 @@ void Editor::onNotify(Scintilla::NotificationData *scn)
 }
 
 // Synchronous, inside the edit: only reads state and emits. A Replace All
-// batch (m_batchEdit) emits once when it ends instead.
+// batch (m_batchEdit) emits once when it ends instead. A container action is
+// a removeLines group being undone or redone (its bookmarks).
 void Editor::onModified(const Scintilla::NotificationData *scn)
 {
     const int type = static_cast<int>(scn->modificationType);
+    if (type & SC_MOD_CONTAINER)
+        restoreBookmarkSnapshot(scn->token, type & SC_PERFORMED_UNDO);
     if (!(type & (SC_MOD_INSERTTEXT | SC_MOD_DELETETEXT)) || m_batchEdit)
         return;
     if (scn->linesAdded != 0)

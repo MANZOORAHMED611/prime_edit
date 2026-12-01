@@ -314,6 +314,7 @@ private:
     QVector<QPair<sptr_t, sptr_t>> selectionSpans() const;
     void insertAtSpans(const QStringList &texts);
     void deleteLineRun(int first, int last, int lines, bool trailingEol);
+    void restoreBookmarkSnapshot(int token, bool undone);
 
     // editor_completion.cpp
     void triggerCompletion();
