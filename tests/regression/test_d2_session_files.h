@@ -123,4 +123,6 @@ private slots:
     // test_d2_files_git.cpp
     void reloadKeepsReopenWithEncodingChoice();
     void reloadAfterConversionDetectsAgain();
+    void macroPlaybackStopsWhenTargetIsDestroyed();
+    void macroPlaybackSurvivesItsTabClosing();
 };
