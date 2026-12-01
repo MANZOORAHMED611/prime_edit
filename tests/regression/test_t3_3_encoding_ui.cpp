@@ -270,9 +270,12 @@ void TestT33EncodingUi::convertReplaceIsOneUndoableEditThatSaves()
 void TestT33EncodingUi::lossyDecodedDocumentRefusesKeystrokesAndOffersReopen()
 {
     regression::TempDir tmp;
-    const QString file = path(tmp, "cp932.txt");
-    // 0xED 0x40 is a CP932 duplicate: it decodes, but re-encodes differently.
-    const QByteArray bytes("abc \xED\x40 def\n");
+    const QString file = path(tmp, "lone-surrogate.txt");
+    // UTF-16LE with a BOM and a lone high surrogate (U+D800): the BOM fixes the
+    // encoding and the decode cannot be lossless. (Before B4 gate round 1 this
+    // was "abc \xED\x40 def\n" detected as Shift_JIS; detection now opens such
+    // bytes losslessly as ISO-8859-1, so they no longer reach this path.)
+    const QByteArray bytes("\xFF\xFE" "a\0b\0c\0 \0\x00\xD8\n\0", 14);
     QVERIFY(regression::writeBytes(file, bytes));
     MainWindow mw;
     QVERIFY(showActive(mw));
