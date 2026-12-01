@@ -669,7 +669,7 @@ void MainWindow::columnMode()
 
 void MainWindow::columnEditor()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();  // refused before the dialog opens
     if (!editor) return;
 
     ColumnEditor dialog(this);

@@ -1386,7 +1386,7 @@ void MainWindow::printDocument(QPrinter *printer, Editor *editor)
 
 void MainWindow::duplicateLine()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->duplicateLine();
     }
@@ -1394,7 +1394,7 @@ void MainWindow::duplicateLine()
 
 void MainWindow::deleteLine()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->deleteLine();
     }
@@ -1402,7 +1402,7 @@ void MainWindow::deleteLine()
 
 void MainWindow::moveLineUp()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->moveLineUp();
     }
@@ -1410,7 +1410,7 @@ void MainWindow::moveLineUp()
 
 void MainWindow::moveLineDown()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->moveLineDown();
     }
@@ -1418,7 +1418,7 @@ void MainWindow::moveLineDown()
 
 void MainWindow::toggleComment()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->toggleComment();
     }
@@ -1426,7 +1426,7 @@ void MainWindow::toggleComment()
 
 void MainWindow::removeDuplicateLines()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->removeDuplicateLines();
     }
@@ -1434,7 +1434,7 @@ void MainWindow::removeDuplicateLines()
 
 void MainWindow::joinLines()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->joinLines();
     }
@@ -1442,7 +1442,7 @@ void MainWindow::joinLines()
 
 void MainWindow::toUpperCase()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->toUpperCase();
     }
@@ -1450,7 +1450,7 @@ void MainWindow::toUpperCase()
 
 void MainWindow::toLowerCase()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->toLowerCase();
     }
