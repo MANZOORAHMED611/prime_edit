@@ -136,6 +136,10 @@ public slots:
     // Navigation
     void goToLine(int line);
 
+    // Startup: keeps the unsynced remote copies a crashed session left in
+    // $TMPDIR and tells the user where they are (main.cpp calls it).
+    void recoverRemoteLeftovers();
+
     // Encoding: decode the current file's bytes again with a chosen encoding
     void reopenWithEncoding();
 

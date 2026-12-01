@@ -7,7 +7,9 @@
 #include <QStandardPaths>
 
 #include <cerrno>
+#include <csignal>
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 
@@ -71,6 +73,36 @@ QStringList preserveCopiesIn(const QString &root)
     return kept;
 }
 
+const QLatin1String kOwnerFile(".owner");
+
+bool hasUnsyncedCopy(const QString &root)
+{
+    const QStringList subs = QDir(root).entryList(QDir::Dirs | QDir::NoDotAndDotDot);
+    for (const QString &name : subs) {
+        if (QFile::exists(root + QLatin1Char('/') + name + QLatin1Char('/') + kUnsyncedMarker))
+            return true;
+    }
+    return false;
+}
+
+// A directory another, dead PrimeEdit session left: not a symlink, this
+// user's, mode 0700, with an owner pid that no longer runs.
+bool isAbandonedSessionDir(const QString &dir)
+{
+    struct stat st {};
+    if (::lstat(QFile::encodeName(dir).constData(), &st) != 0 || !S_ISDIR(st.st_mode)
+        || st.st_uid != ::getuid() || (st.st_mode & 07777) != 0700)
+        return false;
+    QFile owner(dir + QLatin1Char('/') + kOwnerFile);
+    if (!owner.open(QIODevice::ReadOnly))
+        return false;  // not written by this version: leave it alone
+    bool ok = false;
+    const qint64 pid = owner.readAll().trimmed().toLongLong(&ok);
+    if (!ok || pid <= 0 || pid == ::getpid())
+        return false;
+    return ::kill(pid_t(pid), 0) != 0 && errno == ESRCH;
+}
+
 } // namespace
 
 // ── RemoteFileStore ─────────────────────────────────────────────────
@@ -78,16 +110,17 @@ QStringList preserveCopiesIn(const QString &root)
 RemoteFileStore::RemoteFileStore()
     : m_dir(QDir::tempPath() + QStringLiteral("/prime-edit-remote-XXXXXX"))
 {
+    QFile owner(m_dir.filePath(kOwnerFile));
+    if (m_dir.isValid() && owner.open(QIODevice::WriteOnly))
+        owner.write(QByteArray::number(qint64(::getpid())));
 }
 
 RemoteFileStore::~RemoteFileStore()
 {
     preserveUnsynced();
     // A copy that could not be moved must not be deleted with the directory.
-    for (const QString &sub : QDir(m_dir.path()).entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
-        if (QFile::exists(m_dir.filePath(sub) + QLatin1Char('/') + kUnsyncedMarker))
-            m_dir.setAutoRemove(false);
-    }
+    if (m_dir.isValid() && hasUnsyncedCopy(m_dir.path()))
+        m_dir.setAutoRemove(false);
 }
 
 bool RemoteFileStore::isValid() const
@@ -157,4 +190,21 @@ QString RemoteFileStore::keptRoot()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
            + QStringLiteral("/unsynced-remote-copies");
+}
+
+QStringList RemoteFileStore::recoverLeftovers()
+{
+    QStringList kept;
+    const QDir tmp(QDir::tempPath());
+    const QStringList dirs = tmp.entryList({QStringLiteral("prime-edit-remote-*")},
+                                           QDir::Dirs | QDir::Hidden | QDir::NoSymLinks);
+    for (const QString &name : dirs) {
+        const QString dir = tmp.filePath(name);
+        if (!isAbandonedSessionDir(dir))
+            continue;
+        kept << preserveCopiesIn(dir);
+        if (!hasUnsyncedCopy(dir))
+            QDir(dir).removeRecursively();  // only synced copies are left
+    }
+    return kept;
 }

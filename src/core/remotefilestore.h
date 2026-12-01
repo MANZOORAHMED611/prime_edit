@@ -15,7 +15,8 @@
  * subdirectory holds a marker file naming the upload target. Unsynced copies
  * are never deleted. preserveUnsynced() moves them to keptRoot(), a lasting
  * 0700 directory under the app data dir, and the destructor does the same
- * before the session directory is removed.
+ * before the session directory is removed. The directory records its owner
+ * pid in ".owner", so a later session can tell a crashed one from a live one.
  */
 class RemoteFileStore
 {
@@ -45,6 +46,15 @@ public:
 
     /** Where unsynced copies are kept: <app data>/unsynced-remote-copies. */
     static QString keptRoot();
+
+    /**
+     * Startup sweep of session directories left in $TMPDIR by a crashed
+     * PrimeEdit: only real 0700 directories of this user whose recorded owner
+     * process is gone. Their unsynced copies are kept as by preserveUnsynced();
+     * the directory is then deleted unless something could not be moved.
+     * Returns the kept copies' paths.
+     */
+    static QStringList recoverLeftovers();
 
 private:
     bool owns(const QString &localPath) const;

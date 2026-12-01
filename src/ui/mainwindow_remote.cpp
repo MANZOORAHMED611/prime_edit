@@ -319,3 +319,13 @@ void MainWindow::keepUnsyncedRemoteCopies()
            "Next to each, a .remote-target.txt file names the host and path it belongs to.")
             .arg(kept.join(QLatin1Char('\n'))));
 }
+
+void MainWindow::recoverRemoteLeftovers()
+{
+    const QStringList kept = RemoteFileStore::recoverLeftovers();
+    if (kept.isEmpty())
+        return;
+    showNotification(tr("A previous session ended before %n remote file(s) were uploaded. "
+                        "Their local copies were kept: %1", nullptr, int(kept.size()))
+                         .arg(kept.join(QStringLiteral(", "))));
+}
