@@ -156,20 +156,34 @@ QString joinLines(const SplitText &split)
     return text;
 }
 
+namespace {
+
+// Notepad++'s Remove Empty Lines (Notepad_plus::removeEmptyLine) also
+// deletes the empty last line a final EOL leaves, so here that EOL starts a
+// line like any other and the result keeps no trailing EOL: "\n\n\n" -> ""
+// and "a\n\nb\n" -> "a\nb". In a line-scope selection the text ends at its
+// last line's end, so only an empty last selected line goes with it.
+QString keepLinesWhere(const QString &text, const std::function<bool(const QString &)> &keep)
+{
+    SplitText split = splitLines(text);
+    if (split.trailingEol) {
+        split.lines.append(QString());
+        split.trailingEol = false;
+    }
+    split.lines = filterLines(split.lines, keep);
+    return joinLines(split);
+}
+
+} // namespace
+
 QString removeEmptyLines(const QString &text)
 {
-    return mapLines(text, [](const QStringList &lines) {
-        return filterLines(lines, [](const QString &line) { return !line.isEmpty(); });
-    });
+    return keepLinesWhere(text, [](const QString &line) { return !line.isEmpty(); });
 }
 
 QString removeBlankLines(const QString &text)
 {
-    return mapLines(text, [](const QStringList &lines) {
-        return filterLines(lines, [](const QString &line) {
-            return leadingBlanks(line) < line.size();
-        });
-    });
+    return keepLinesWhere(text, [](const QString &line) { return leadingBlanks(line) < line.size(); });
 }
 
 QString removeConsecutiveDuplicateLines(const QString &text)
