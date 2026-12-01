@@ -788,7 +788,16 @@ Editor *MainWindow::openFile(const QString &filePath)
     if (path.isEmpty()) {
         return nullptr;
     }
+    QString error;
+    Editor *editor = openFileQuietly(path, &error);
+    if (!editor) {
+        QMessageBox::warning(this, tr("Error"), error);
+    }
+    return editor;
+}
 
+Editor *MainWindow::openFileQuietly(const QString &path, QString *error)
+{
     if (Editor *existing = activateOpenEditor(path)) {
         return existing;
     }
@@ -798,9 +807,8 @@ Editor *MainWindow::openFile(const QString &filePath)
     QApplication::restoreOverrideCursor();
     if (!doc) {
         const QString reason = DocumentManager::instance().lastOpenError();
-        QMessageBox::warning(this, tr("Error"), reason.isEmpty()
-                                 ? tr("Could not open file: %1").arg(path)
-                                 : tr("Could not open file: %1\n%2").arg(path, reason));
+        *error = reason.isEmpty() ? tr("Could not open file: %1").arg(path)
+                                  : tr("Could not open file: %1\n%2").arg(path, reason);
         return nullptr;
     }
 

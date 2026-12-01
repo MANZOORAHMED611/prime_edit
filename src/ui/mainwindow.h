@@ -127,6 +127,9 @@ public slots:
     // Returns the editor showing the file (an existing one if it is already
     // open), or null on failure or a cancelled dialog.
     Editor *openFile(const QString &filePath = QString());
+    // openFile without the dialog or the error box: a failure returns null
+    // and puts the reason in *error. Session restore reports all at once.
+    Editor *openFileQuietly(const QString &path, QString *error);
     void saveFile();
     void saveFileAs();
     void saveAllFiles();

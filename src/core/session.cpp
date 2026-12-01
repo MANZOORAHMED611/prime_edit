@@ -204,40 +204,53 @@ void Session::jsonToWindow(const QJsonObject &json, MainWindow *window)
         }
     }
 
-    // Restore files
-    if (json.contains("files")) {
-        QJsonArray files = json["files"].toArray();
-        for (const QJsonValue &value : files) {
-            QJsonObject docObj = value.toObject();
-            QString path = docObj["path"].toString();
-            if (path.isEmpty()) {
-                continue;
-            }
-            window->openFile(path);
-
-            // Get the editor that was just opened (it will be the current tab)
-            Editor *editor = window->currentEditor();
-            if (!editor) {
-                continue;
-            }
-
-            // Restore bookmarks
-            QJsonArray bookmarksArray = docObj["bookmarks"].toArray();
-            for (const QJsonValue &v : bookmarksArray) {
-                editor->toggleBookmark(v.toInt());
-            }
-
-            // Restore fold state
-            QJsonArray foldsArray = docObj["foldedRegions"].toArray();
-            for (const QJsonValue &v : foldsArray) {
-                editor->foldAt(v.toInt());
-            }
-        }
-    }
+    restoreSessionFiles(json["files"].toArray(), window);
 
     // Restore active tab
     if (json.contains("activeTab")) {
         window->setCurrentTabIndex(json["activeTab"].toInt());
+    }
+}
+
+// State goes only to the editor openFileQuietly returned for this entry: a
+// file that fails to open gets nothing, and the failures are reported once,
+// without a modal box (Notepad++ skips missing session files silently).
+void Session::restoreSessionFiles(const QJsonArray &files, MainWindow *window)
+{
+    QStringList failed;
+    for (const QJsonValue &value : files) {
+        const QJsonObject docObj = value.toObject();
+        const QString path = docObj["path"].toString();
+        if (path.isEmpty()) {
+            continue;
+        }
+        QString error;
+        Editor *editor = window->openFileQuietly(path, &error);
+        if (!editor) {
+            failed << path;
+            continue;
+        }
+        applyEditorState(editor, docObj);
+    }
+    if (!failed.isEmpty()) {
+        window->showNotification(
+            QObject::tr("%n file(s) from the session could not be reopened: %1", nullptr,
+                        int(failed.size()))
+                .arg(failed.join(QStringLiteral(", "))));
+    }
+}
+
+// Adds, never toggles: an editor that already holds a bookmark (the file was
+// open already, or is listed twice) keeps it. foldAt is already idempotent.
+void Session::applyEditorState(Editor *editor, const QJsonObject &docObj)
+{
+    QSet<int> bookmarks = editor->bookmarks();
+    for (const QJsonValue &v : docObj["bookmarks"].toArray()) {
+        bookmarks.insert(v.toInt());
+    }
+    editor->setBookmarks(bookmarks);
+    for (const QJsonValue &v : docObj["foldedRegions"].toArray()) {
+        editor->foldAt(v.toInt());
     }
 }
 

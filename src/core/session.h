@@ -2,6 +2,7 @@
 #define SESSION_H
 
 #include <QString>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QStringList>
 #include <QList>
@@ -53,6 +54,8 @@ private:
     QString unsavedCacheDir() const;
     QJsonObject windowToJson(MainWindow *window) const;
     void jsonToWindow(const QJsonObject &json, MainWindow *window);
+    void restoreSessionFiles(const QJsonArray &files, MainWindow *window);
+    static void applyEditorState(Editor *editor, const QJsonObject &docObj);
     QJsonObject readSessionFile(const QString &path, bool *corrupt) const;
 
     // Set when restore() found session.json unparsable (spec D10). The held
