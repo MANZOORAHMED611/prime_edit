@@ -509,6 +509,7 @@ void TestC2Remote::invalidHostUserOrPortIsRejected_data()
     QTest::newRow("host-bad-ipv6") << QStringLiteral("[nothex]") << bob << 22 << "host";
     QTest::newRow("host-empty-label") << QStringLiteral("bad..dots") << bob << 22 << "host";
     QTest::newRow("host-control") << QStringLiteral("ho\x01st") << bob << 22 << "host";
+    QTest::newRow("host-trailing-newline") << QStringLiteral("example.com\n") << bob << 22 << "host";
     QTest::newRow("user-at") << okHost << QStringLiteral("bob@evil") << 22 << "user";
     QTest::newRow("user-colon") << okHost << QStringLiteral("a:b") << 22 << "user";
     QTest::newRow("user-space") << okHost << QStringLiteral("a b") << 22 << "user";
