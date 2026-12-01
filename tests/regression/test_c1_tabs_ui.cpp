@@ -485,14 +485,16 @@ void TestC1TabsUi::pane2TabMenuCloseOthersStopsAtCancel()
     regression::TempDir dir;
     MainWindow mw;
     QVERIFY(showActive(mw));
+    QVERIFY(openFixture(mw, dir, "stays.txt", false));  // pane 1 keeps a tab
     Editor *a = openFixture(mw, dir, "a.txt", true);
-    QVERIFY(moveCurrentToOtherView(mw));
-    mw.tabWidget()->setCurrentIndex(mw.tabWidget()->count() - 1);
     Editor *b = openFixture(mw, dir, "b.txt", false);
-    QVERIFY(moveCurrentToOtherView(mw));
-    mw.tabWidget()->widget(0)->setFocus();
     Editor *c = openFixture(mw, dir, "c.txt", true);
-    QVERIFY(moveCurrentToOtherView(mw));
+    QVERIFY(a && b && c);
+    for (Editor *e : {a, b, c}) {
+        mw.tabWidget()->setCurrentWidget(e);
+        e->setFocus();
+        QVERIFY(moveCurrentToOtherView(mw));
+    }
     TabWidget *pane2 = secondPane(mw);
     QVERIFY(pane2);
     QCOMPARE(pane2->count(), 3);
