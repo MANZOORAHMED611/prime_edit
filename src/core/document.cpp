@@ -1,5 +1,6 @@
 #include "document.h"
 #include "charsetdetector.h"
+#include "filemetadata.h"
 #include "textbuffer.h"
 #include "utils/fileutils.h"
 #include "utils/settings.h"
@@ -180,15 +181,17 @@ SaveResult Document::writeBuffer(const QString &filePath, WriteMode mode, QByteA
         m_lastError = tr("File is read-only.");
         return SaveResult::IoError;
     }
-    // An atomic replace would split a hard link or hand the file to us; the
-    // user asked to save this file, so write it in place instead.
-    const bool direct = exists && (st.st_nlink > 1 || st.st_uid != ::geteuid());
+    // An atomic replace would split a hard link, hand the file to us, or give
+    // it our group; the user asked to save this file, so write it in place
+    // instead. writeAtomic copies the group, ACL and xattrs onto the temp file.
+    const bool direct = exists && (st.st_nlink > 1 || st.st_uid != ::geteuid()
+                                   || !FileMetadata::canSetGroup(st.st_gid));
     const SaveResult result = direct ? writeDirect(filePath, data)
                                      : writeAtomic(filePath, data, mode);
     if (result != SaveResult::Ok)
         return result;
 
-    m_lastSaveWasDirect = direct;
+    m_lastSaveWasDirect = direct || m_lastSaveWasDirect;  // writeAtomic may fall back
     *sha1 = QCryptographicHash::hash(data, QCryptographicHash::Sha1);
     *size = data.size();
     Q_ASSERT_X(m_buffer->changeCount() == changesBefore, "Document::saveAs",
@@ -223,7 +226,8 @@ SaveResult Document::writeAtomic(const QString &path, const QByteArray &data, Wr
     // Unbuffered: QSaveFile's 16 KiB buffer hides a failed write(2) and commits
     // the truncated temp file (spec P1.12). Qt's commit() calls fdatasync but
     // does not check the result (Qt 6.2.4, verified with an LD_PRELOAD shim),
-    // so this helper syncs and checks itself before the rename.
+    // so this helper syncs and checks itself before the rename: fsync, so the
+    // copied group, ACL and xattrs are on disk with the data.
     QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly | QIODevice::Unbuffered)) {
         m_lastError = file.errorString();
@@ -238,10 +242,18 @@ SaveResult Document::writeAtomic(const QString &path, const QByteArray &data, Wr
         m_directWriteAvailable = exists && !targetWritable(dir);
         return SaveResult::IoError;
     }
+    // The replacement must keep what the rename would drop. When it cannot
+    // (an xattr the filesystem refuses, a group chown denied by NFS), write in
+    // place, which keeps the inode and so all of it.
+    if (QFileInfo::exists(path) && !FileMetadata::copyOnto(path, file.handle())) {
+        file.cancelWriting();
+        m_lastSaveWasDirect = true;
+        return writeDirect(path, data);
+    }
     // Qt sets no error after a short write ("Unknown error"), so the message
     // comes from errno, captured before anything else can change it.
     errno = 0;
-    if (file.write(data) != data.size() || ::fdatasync(file.handle()) != 0) {
+    if (file.write(data) != data.size() || ::fsync(file.handle()) != 0) {
         const int error = errno;
         m_lastError = error != 0 ? qt_error_string(error) : file.errorString();
         file.cancelWriting();
