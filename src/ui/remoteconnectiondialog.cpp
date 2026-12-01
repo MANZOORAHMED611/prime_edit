@@ -306,24 +306,7 @@ void RemoteConnectionDialog::onConnect()
 
     // Wire up directory listing signal
     connect(m_connection, &RemoteConnection::directoryListed,
-            this, [this](const QStringList &entries) {
-        m_fileTree->clear();
-        for (const QString &entry : entries) {
-            // Prefixes: d: directory, f: file, L: link to a directory, l: other link
-            const QChar kind = entry.at(0);
-            const bool isDir = kind == QLatin1Char('d') || kind == QLatin1Char('L');
-            const bool isLink = kind == QLatin1Char('l') || kind == QLatin1Char('L');
-            auto *item = new QTreeWidgetItem(m_fileTree);
-            item->setText(0, entry.mid(2));
-            item->setText(1, isLink ? (isDir ? tr("Link to Directory") : tr("Link"))
-                                    : (isDir ? tr("Directory") : tr("File")));
-            item->setData(0, Qt::UserRole, isDir);
-            const QStyle::StandardPixmap icon =
-                isDir ? (isLink ? QStyle::SP_DirLinkIcon : QStyle::SP_DirIcon)
-                      : (isLink ? QStyle::SP_FileLinkIcon : QStyle::SP_FileIcon);
-            item->setIcon(0, style()->standardIcon(icon));
-        }
-    });
+            this, &RemoteConnectionDialog::showListing);
 
     connect(m_connection, &RemoteConnection::connectionError,
             this, [this](const QString &err) {
@@ -336,6 +319,26 @@ void RemoteConnectionDialog::onConnect()
 }
 
 // ── remote file browser ─────────────────────────────────────────────
+
+void RemoteConnectionDialog::showListing(const QStringList &entries)
+{
+    m_fileTree->clear();
+    for (const QString &entry : entries) {
+        // Prefixes: d: directory, f: file, L: link to a directory, l: other link
+        const QChar kind = entry.at(0);
+        const bool isDir = kind == QLatin1Char('d') || kind == QLatin1Char('L');
+        const bool isLink = kind == QLatin1Char('l') || kind == QLatin1Char('L');
+        auto *item = new QTreeWidgetItem(m_fileTree);
+        item->setText(0, entry.mid(2));
+        item->setText(1, isLink ? (isDir ? tr("Link to Directory") : tr("Link"))
+                                : (isDir ? tr("Directory") : tr("File")));
+        item->setData(0, Qt::UserRole, isDir);
+        const QStyle::StandardPixmap icon =
+            isDir ? (isLink ? QStyle::SP_DirLinkIcon : QStyle::SP_DirIcon)
+                  : (isLink ? QStyle::SP_FileLinkIcon : QStyle::SP_FileIcon);
+        item->setIcon(0, style()->standardIcon(icon));
+    }
+}
 
 void RemoteConnectionDialog::navigateTo(const QString &path)
 {

@@ -55,6 +55,7 @@ private:
     void populateForm(const RemoteConnection::ConnectionInfo &info);
     RemoteConnection::ConnectionInfo formToInfo() const;
     void navigateTo(const QString &path);
+    void showListing(const QStringList &entries);
     void setBrowserEnabled(bool enabled);
 
     // Left panel
