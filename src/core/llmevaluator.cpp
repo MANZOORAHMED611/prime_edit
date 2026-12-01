@@ -53,13 +53,17 @@ void LLMEvaluator::evaluate(const QString &text, const EvalEndpoint &endpoint)
     connect(m_currentReply, &QNetworkReply::readyRead, this, &LLMEvaluator::onReadyRead);
 }
 
+// abort() emits finished() synchronously. Detach the reply first, so a
+// cancelled request is not reported as an error and onReplyFinished cannot
+// clear the pointer this function still uses.
 void LLMEvaluator::cancel()
 {
-    if (m_currentReply) {
-        m_currentReply->abort();
-        m_currentReply->deleteLater();
-        m_currentReply = nullptr;
-    }
+    QNetworkReply *reply = m_currentReply;
+    if (!reply) return;
+    m_currentReply = nullptr;
+    reply->disconnect(this);
+    reply->abort();
+    reply->deleteLater();
 }
 
 void LLMEvaluator::onReadyRead()

@@ -845,6 +845,14 @@ void MainWindow::evaluateSelection()
     }
 
     m_evalOriginalText = selectedText;
+    // QWidget emits destroyed() before QPointer clears, so the handler
+    // must not read m_evalEditor; one connection, to the current target.
+    m_evalEditor = e;
+    disconnect(m_evalEditorClosed);
+    m_evalEditorClosed = connect(e, &QObject::destroyed, this, [this]() {
+        m_evalEditor = nullptr;
+        m_evaluator->cancel();
+    });
 
     if (!m_evalResult) {
         m_evalResult = new EvalResultWidget(e);
@@ -868,22 +876,23 @@ void MainWindow::evaluateSelection()
 
 void MainWindow::onEvalResult(const QString &result)
 {
-    if (m_evalResult) {
-        m_evalResult->showResult(m_evalOriginalText, result);
-    }
+    // The evaluated editor closed: the result belongs to no open tab.
+    if (!m_evalEditor || !m_evalResult) return;
+    m_evalResult->showResult(m_evalOriginalText, result);
 }
 
+// The result replaces the selection it was made from, in the evaluated
+// editor, whichever tab is current by now.
 void MainWindow::onEvalAccepted(const QString &result)
 {
-    Editor *e = currentEditor();
-    if (e) {
-        e->insertText(result);
-    }
+    if (m_evalEditor) m_evalEditor->insertText(result);
+    m_evalEditor = nullptr;
     if (m_evalResult) m_evalResult->hide();
 }
 
 void MainWindow::onEvalRejected()
 {
+    m_evalEditor = nullptr;
     if (m_evalResult) m_evalResult->hide();
     m_evaluator->cancel();
 }

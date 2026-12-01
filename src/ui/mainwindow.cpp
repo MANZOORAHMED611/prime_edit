@@ -97,6 +97,9 @@ MainWindow::~MainWindow()
     DocumentManager::instance().stopRecoveryTimer();
     delete m_editorAPI;
     m_editorAPI = nullptr;
+    // The editors die in ~QWidget, after this object is no longer a
+    // MainWindow: their destroyed() must not reach the evaluation handler.
+    disconnect(m_evalEditorClosed);
 }
 
 void MainWindow::setupUi()

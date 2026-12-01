@@ -207,7 +207,11 @@ void TestA3CompletionEval::evalResultAfterTabClosed()
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QVERIFY(w.a.isNull());
 
-    QTest::qWait(500);  // the closed port's refusal, if the request still runs
+    // Closing the evaluated tab cancels its request: the closed port's
+    // refusal is never reported.
+    QSignalSpy errors(w.evaluator, &LLMEvaluator::errorOccurred);
+    QTest::qWait(500);
+    QCOMPARE(errors.count(), 0);
     emit w.evaluator->resultReady(QStringLiteral("STALE"));
     emit w.evaluator->errorOccurred(QStringLiteral("late"));
     QCOMPARE(w.b->toPlainText(), QStringLiteral("other text"));
