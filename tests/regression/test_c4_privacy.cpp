@@ -10,6 +10,8 @@
 //    library and built its root object before the enabled check. Plugins were
 //    also loaded twice (MainWindow and main.cpp), and from any directory,
 //    including a world-writable one.
+// 5. Evaluate Selection sent the selection at once, with no confirmation and
+//    no request timeout: an endpoint that never answered hung it for good.
 // The permission cases run with umask 0002 set explicitly (initTestCase), the
 // umask under which QA saw group-readable files.
 #include "support.h"
@@ -24,7 +26,14 @@
 #include "utils/fileutils.h"
 #include "utils/settings.h"
 
+#include <QAbstractButton>
 #include <QCryptographicHash>
+#include <QMessageBox>
+#include <QPointer>
+#include <QSettings>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTimer>
 #include <QDir>
 #include <QFileInfo>
 #include <QSignalSpy>
@@ -86,6 +95,52 @@ struct ProbePlugin {
     QByteArray runs() const { return regression::readBytes(marker); }
 };
 
+// Answers every message box that opens with `answer`, keeping its text.
+struct MessageBoxAnswerer {
+    QMessageBox::StandardButton answer;
+    QStringList seen;
+    QTimer timer;
+
+    explicit MessageBoxAnswerer(QMessageBox::StandardButton button) : answer(button)
+    {
+        timer.setInterval(20);
+        QObject::connect(&timer, &QTimer::timeout, [this]() {
+            auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget());
+            if (!box || !box->button(answer))
+                return;
+            seen.append(box->text());
+            box->button(answer)->click();
+        });
+        timer.start();
+    }
+};
+
+// A local "model" that accepts connections and never answers.
+struct SilentServer {
+    QTcpServer server;
+    QList<QPointer<QTcpSocket>> clients;
+
+    SilentServer()
+    {
+        server.listen(QHostAddress::LocalHost, 0);
+        QObject::connect(&server, &QTcpServer::newConnection, [this]() {
+            while (QTcpSocket *socket = server.nextPendingConnection())
+                clients.append(socket);
+        });
+    }
+    QString url() const
+    {
+        return QStringLiteral("http://127.0.0.1:%1/api/generate").arg(server.serverPort());
+    }
+    // True if a request arrived within `ms`.
+    bool requested(int ms)
+    {
+        const int before = clients.size();
+        QTRY_LOOP_IMPL(clients.size() > before, ms, 20);
+        return clients.size() > before;
+    }
+};
+
 QString endpointPath() { return configDir() + QStringLiteral("/eval-endpoint.json"); }
 
 #define COMPARE_MODE(path, expected) \
@@ -112,6 +167,8 @@ private slots:
     void disabledPluginCodeNeverRuns();
     void pluginsLoadOnce();
     void unsafePluginDirectoryIsSkipped();
+    void evaluationTimesOut();
+    void evaluationAsksOncePerEndpoint();
 };
 
 void TestC4Privacy::initTestCase()
@@ -334,6 +391,64 @@ void TestC4Privacy::unsafePluginDirectoryIsSkipped()
     manager.unloadAllPlugins();
     QVERIFY2(runs.isNull(), runs.constData());
     QVERIFY(!loaded);
+}
+
+// Bug 5: a request with no answer ends in a clear error after the timeout
+// (60 s in the app; shortened here through setRequestTimeout).
+void TestC4Privacy::evaluationTimesOut()
+{
+    SilentServer server;
+    QVERIFY(server.server.isListening());
+    LLMEvaluator evaluator;
+    QVERIFY2(QMetaObject::invokeMethod(&evaluator, "setRequestTimeout", Q_ARG(int, 300)),
+             "LLMEvaluator has no request timeout");
+    QSignalSpy errors(&evaluator, &LLMEvaluator::errorOccurred);
+    EvalEndpoint endpoint;
+    endpoint.url = server.url();
+    evaluator.evaluate(QStringLiteral("text"), endpoint);
+    QVERIFY2(errors.wait(5000), "no error from an endpoint that never answers");
+    const QString message = errors.first().first().toString();
+    QVERIFY2(message.contains(QStringLiteral("did not answer")), qPrintable(message));
+}
+
+// Bug 5: the first evaluation for an endpoint asks first and names the host;
+// No sends nothing, Yes sends and is remembered for that endpoint.
+void TestC4Privacy::evaluationAsksOncePerEndpoint()
+{
+    QSettings().remove(QStringLiteral("Evaluation"));
+    SilentServer server;
+    QVERIFY(server.server.isListening());
+    EvalEndpoint endpoint;
+    endpoint.url = server.url();
+    LLMEvaluator::saveEndpoint(endpoint);
+    regression::TempDir tmp;
+    QVERIFY(regression::writeBytes(tmp.filePath(QStringLiteral("a.txt")), "alpha beta"));
+    MainWindow window;
+    Editor *editor = window.openFile(tmp.filePath(QStringLiteral("a.txt")));
+    QVERIFY(editor);
+    selectRange(editor, 0, 5);
+
+    {
+        MessageBoxAnswerer no(QMessageBox::No);
+        QVERIFY(QMetaObject::invokeMethod(&window, "evaluateSelection", Qt::DirectConnection));
+        QCOMPARE(no.seen.size(), 1);
+        QVERIFY2(no.seen.first().contains(QStringLiteral("127.0.0.1")), qPrintable(no.seen.first()));
+    }
+    QVERIFY2(!server.requested(500), "the selection was sent although the user said No");
+    {
+        MessageBoxAnswerer yes(QMessageBox::Yes);
+        QVERIFY(QMetaObject::invokeMethod(&window, "evaluateSelection", Qt::DirectConnection));
+        QCOMPARE(yes.seen.size(), 1);
+    }
+    QVERIFY(server.requested(3000));
+    {
+        MessageBoxAnswerer watcher(QMessageBox::No);
+        QVERIFY(QMetaObject::invokeMethod(&window, "evaluateSelection", Qt::DirectConnection));
+        QCOMPARE(watcher.seen.size(), 0);
+    }
+    QVERIFY(server.requested(3000));
+    QFile::remove(endpointPath());
+    QSettings().remove(QStringLiteral("Evaluation"));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC4Privacy)
