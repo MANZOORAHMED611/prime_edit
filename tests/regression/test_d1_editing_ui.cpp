@@ -116,11 +116,6 @@ void selectRectangle(Editor *e, int anchorLine, int anchorCol, int caretLine, in
     e->send(SCI_SETRECTANGULARSELECTIONCARET, e->send(SCI_POSITIONFROMLINE, caretLine) + caretCol);
 }
 
-void setPlainClipboard(const QString &text)
-{
-    QApplication::clipboard()->setText(text);
-}
-
 // The paths a user pastes through.
 enum class PastePath { CtrlV, EditMenu };
 
@@ -150,12 +145,8 @@ private slots:
     // Bug 3
     void readOnlyViewRefusesEveryTransformWithNotice();
     // Bug 4
-    void columnPasteSingleLineFillsEveryRow_data();
-    void columnPasteSingleLineFillsEveryRow();
-    void columnPasteRectangularIsABlock_data();
-    void columnPasteRectangularIsABlock();
-    void columnPasteMultiLineGoesWholeIntoEveryRow_data();
-    void columnPasteMultiLineGoesWholeIntoEveryRow();
+    void columnPasteMatchesNotepadPlusPlus_data();
+    void columnPasteMatchesNotepadPlusPlus();
     // Bug 5
     void windowMenuListsBothPanes();
     // Bug 6
@@ -320,79 +311,44 @@ void TestD1EditingUi::readOnlyViewRefusesEveryTransformWithNotice()
 }
 
 // Bug 4. "abc\ndef\nghi" with b, e, h selected as a rectangle. Notepad++
-// pastes with SCI_PASTE and SC_MULTIPASTE_EACH: a single-line clipboard
-// replaces the selection on every row.
-void TestD1EditingUi::columnPasteSingleLineFillsEveryRow_data()
+// pastes a column selection with SCI_PASTE (its pasteToMultiSelection is for
+// stream multi-selections only) and SC_MULTIPASTE_EACH: a clipboard copied
+// from a column selection is a block at the rectangle's top-left corner,
+// any other clipboard replaces the selection on every row, whole.
+void TestD1EditingUi::columnPasteMatchesNotepadPlusPlus_data()
 {
     QTest::addColumn<int>("path");
-    QTest::newRow("Ctrl+V") << int(PastePath::CtrlV);
-    QTest::newRow("Edit > Paste") << int(PastePath::EditMenu);
+    QTest::addColumn<QString>("clip");  // empty: copy a, d, g as a rectangle
+    QTest::addColumn<QString>("out");
+    for (const auto &[path, name] : {std::pair{PastePath::CtrlV, "Ctrl+V"}, {PastePath::EditMenu, "Edit > Paste"}}) {
+        QTest::addRow("%s, one line", name) << int(path) << "X" << "aXc\ndXf\ngXi";
+        QTest::addRow("%s, rectangle", name) << int(path) << "" << "aac\nddf\nggi";
+        QTest::addRow("%s, two lines", name) << int(path) << "1\n2" << "a1\n2c\nd1\n2f\ng1\n2i";
+    }
 }
 
-void TestD1EditingUi::columnPasteSingleLineFillsEveryRow()
+void TestD1EditingUi::columnPasteMatchesNotepadPlusPlus()
 {
     QFETCH(int, path);
+    QFETCH(QString, clip);
+    QFETCH(QString, out);
     regression::TempDir dir;
     MainWindow mw;
     QVERIFY(showActive(mw));
     Editor *e = openWith(mw, dir, QStringLiteral("col.txt"), "abc\ndef\nghi");
     QVERIFY(e);
     e->setFocus();
+    if (clip.isEmpty()) {
+        selectRectangle(e, 0, 0, 2, 1);
+        e->copy();
+        QVERIFY(QApplication::clipboard()->mimeData()->hasFormat(QStringLiteral("text/x-rectangular-marker")));
+    } else {
+        QApplication::clipboard()->setText(clip);
+    }
     selectRectangle(e, 0, 1, 2, 2);
     QVERIFY(e->isColumnSelectionActive());
-    setPlainClipboard(QStringLiteral("X"));
     pasteThrough(mw, e, PastePath(path));
-    QCOMPARE(e->toPlainText(), QStringLiteral("aXc\ndXf\ngXi"));
-    undo(e);
-    QCOMPARE(e->toPlainText(), QStringLiteral("abc\ndef\nghi"));
-}
-
-// A clipboard copied from a column selection pastes as a block at the
-// rectangle's top-left corner, replacing the selection (Scintilla's
-// rectangular paste, as in Notepad++).
-void TestD1EditingUi::columnPasteRectangularIsABlock_data()
-{
-    columnPasteSingleLineFillsEveryRow_data();
-}
-
-void TestD1EditingUi::columnPasteRectangularIsABlock()
-{
-    QFETCH(int, path);
-    regression::TempDir dir;
-    MainWindow mw;
-    QVERIFY(showActive(mw));
-    Editor *e = openWith(mw, dir, QStringLiteral("col.txt"), "abc\ndef\nghi");
-    QVERIFY(e);
-    e->setFocus();
-    selectRectangle(e, 0, 0, 2, 1);  // a, d, g
-    e->copy();
-    QVERIFY(QApplication::clipboard()->mimeData()->hasFormat(QStringLiteral("text/x-rectangular-marker")));
-    selectRectangle(e, 0, 1, 2, 2);  // b, e, h
-    pasteThrough(mw, e, PastePath(path));
-    QCOMPARE(e->toPlainText(), QStringLiteral("aac\nddf\nggi"));
-}
-
-// A multi-line clipboard that is not a rectangle goes whole into every row:
-// Notepad++ pastes a column selection with SCI_PASTE (pasteToMultiSelection
-// is for stream multi-selections only) and SC_MULTIPASTE_EACH.
-void TestD1EditingUi::columnPasteMultiLineGoesWholeIntoEveryRow_data()
-{
-    columnPasteSingleLineFillsEveryRow_data();
-}
-
-void TestD1EditingUi::columnPasteMultiLineGoesWholeIntoEveryRow()
-{
-    QFETCH(int, path);
-    regression::TempDir dir;
-    MainWindow mw;
-    QVERIFY(showActive(mw));
-    Editor *e = openWith(mw, dir, QStringLiteral("col.txt"), "abc\ndef\nghi");
-    QVERIFY(e);
-    e->setFocus();
-    selectRectangle(e, 0, 1, 2, 2);  // b, e, h
-    setPlainClipboard(QStringLiteral("1\n2"));
-    pasteThrough(mw, e, PastePath(path));
-    QCOMPARE(e->toPlainText(), QStringLiteral("a1\n2c\nd1\n2f\ng1\n2i"));
+    QCOMPARE(e->toPlainText(), out);
     undo(e);
     QCOMPARE(e->toPlainText(), QStringLiteral("abc\ndef\nghi"));
 }
