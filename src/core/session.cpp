@@ -377,7 +377,7 @@ Editor *Session::untitledEditorFor(MainWindow *window, const QJsonObject &draft,
                                    const QString &notice)
 {
     const QString original = draft["originalFilePath"].toString();
-    Editor *editor = window->newUntitledFile(
+    Editor *editor = window->untitledTabForDraft(
         original.isEmpty() ? draft["title"].toString() : QString());
     if (!editor || !editor->document()) {
         return nullptr;

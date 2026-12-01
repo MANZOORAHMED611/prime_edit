@@ -118,6 +118,9 @@ public slots:
     // A new untitled tab named preferredName when that is a free "Untitled N",
     // otherwise the lowest free "Untitled N" (mainwindow_tabs.cpp).
     Editor *newUntitledFile(const QString &preferredName = QString());
+    // For a restored draft: the window's only tab when that is a pristine
+    // untitled one (renamed to preferredName when free), else newUntitledFile.
+    Editor *untitledTabForDraft(const QString &preferredName);
     // Returns the editor showing the file (an existing one if it is already
     // open), or null on failure or a cancelled dialog.
     Editor *openFile(const QString &filePath = QString());
@@ -404,6 +407,8 @@ private:
     enum class CloseScope { Others, Left, Right, All };
     bool closeTabsInPane(TabWidget *tw, int anchor, CloseScope scope);  // mainwindow_tabs.cpp
     void connectBulkClose(TabWidget *tw);                    // mainwindow_tabs.cpp
+    bool isPristineUntitled(const Editor *editor) const;     // mainwindow_tabs.cpp
+    Editor *solePristineUntitled() const;                    // mainwindow_tabs.cpp
     bool isUntitledNameFree(const QString &name) const;      // mainwindow_tabs.cpp
 
     // Save path: every function takes the editor, never the focused one

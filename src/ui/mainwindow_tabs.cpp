@@ -111,3 +111,35 @@ void MainWindow::connectBulkClose(TabWidget *tw)
     connect(tw, &TabWidget::closeAllRequested, this,
             [this, tw]() { closeTabsInPane(tw, 0, CloseScope::All); });
 }
+
+// Untouched since New: untitled, unmodified, empty, with no undo or redo
+// history and no draft or original path attached.
+bool MainWindow::isPristineUntitled(const Editor *editor) const
+{
+    const Document *doc = editor ? editor->document() : nullptr;
+    return doc && doc->isUntitled() && !doc->isModified() && editor->isEmpty()
+        && !editor->canUndo() && !editor->canRedo()
+        && doc->property("originalFilePath").toString().isEmpty();
+}
+
+// The window's only tab when it is pristine (Notepad++ replaces such a "new 1"
+// when a file is opened); null when there are other tabs or a second view.
+Editor *MainWindow::solePristineUntitled() const
+{
+    if (m_tabWidget2 || m_tabWidget->count() != 1)
+        return nullptr;
+    auto *editor = qobject_cast<Editor *>(m_tabWidget->widget(0));
+    return isPristineUntitled(editor) ? editor : nullptr;
+}
+
+Editor *MainWindow::untitledTabForDraft(const QString &preferredName)
+{
+    Editor *editor = solePristineUntitled();
+    if (!editor)
+        return newUntitledFile(preferredName);
+    if (untitledNumber(preferredName) > 0)
+        editor->document()->setUntitledName(preferredName);  // the only document
+    updateTabTextForDocument(editor->document());
+    updateWindowTitle();
+    return editor;
+}

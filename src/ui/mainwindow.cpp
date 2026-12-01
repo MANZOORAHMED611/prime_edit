@@ -813,11 +813,15 @@ Editor *MainWindow::openFile(const QString &filePath)
 
     doc->setLanguage(detectedLanguage(doc, path));
 
+    // Taken before the new tab exists; closed once the file's tab is current.
+    QPointer<Editor> pristine = solePristineUntitled();
     Editor *editor = createEditor(doc);
     int index = m_tabWidget->addTab(editor, doc->displayName());
     m_tabWidget->setTabIcon(index, TabBar::iconForFile(path));
     m_tabWidget->setCurrentIndex(index);
     focusCurrentEditorIn(m_tabWidget);
+    if (pristine && isPristineUntitled(pristine))
+        closeTab(m_tabWidget, m_tabWidget->indexOf(pristine));
     showOpenNotices(doc);
 
     if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
