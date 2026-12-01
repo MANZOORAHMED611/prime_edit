@@ -34,6 +34,20 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
   - Hex viewer Export Selection (`hexviewer.cpp:435`): reports success unconditionally. Left out of P1.12 because it is an explicit export to a path the user chose, in a rare flow — not because it cannot overwrite (it can).
   - `Document::saveRecovery` (`document.cpp:663`; the spec cites 542, before P1.11 moved it): live writer with no reader: removal candidate. `DocumentManager::saveRecoveryData` calls it on `m_recoveryTimer`; `recoverableDocuments`, `recoverDocuments`, `loadRecovery` and `hasRecoveryFile` have no callers, so a truncated `.recovery` file loses nothing. See also gate f under Phase 3.
 
+- **Found during Batch C reviews (1.1.4):**
+  - Ctrl+V / Edit > Paste on a column selection pastes the whole clipboard into every row instead of routing to `pasteAtColumn()`.
+  - The Window menu lists pane 1 only.
+  - Moving the only pane-1 tab to pane 2 leaves pane 1 empty.
+  - Restored drafts come back in a different order.
+  - `.h` is detected as C, so header edits made before a rename are not seen by the C++ server.
+  - Changing the language from the Language menu leaves the document on the old LSP server.
+  - `workspace/applyEdit` is unsupported.
+  - Remote: F4 in-place upload can truncate the remote file if the connection drops mid-write; F5 non-UTF-8 remote names; F6 non-POSIX remote login shells.
+  - Cursor movement is slow on very long single lines.
+  - A lone CR leaves the UTF-16 position index stale.
+  - Function List gaps.
+  - About a million replacements in Replace All take several seconds.
+
 ## Phase 3: performance, features and cleanup
 - **Length rule.** About 78 legacy functions are over 50 lines; split them. The Phase 1 grandfathering ruling lapses here. (gate a)
 - **The Auto-save / recovery timer always runs** (`mainwindow.cpp:85`) and writes `recovery/*.recovery` files that hold user text and are never read. Remove the timer and the hidden preference. (gate f)

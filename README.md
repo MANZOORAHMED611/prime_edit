@@ -6,7 +6,7 @@ PrimeEdit is a C++ editor built on Qt 6, with the Scintilla editing engine and L
 
 ![PrimeEdit 1.1.0 editing a C++ file in the Notepad++ theme](docs/images/screenshot.png)
 
-**Latest release: [1.1.3](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.3)** — see the [release notes](RELEASE_NOTES.md).
+**Latest release: [1.1.4](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.4)** — see the [release notes](RELEASE_NOTES.md).
 
 ---
 
@@ -20,10 +20,10 @@ Linux has no native equivalent of Notepad++. VS Code is an Electron IDE, gedit i
 
 ### .deb (Ubuntu 22.04, x86_64)
 
-Download `prime-edit_1.1.3_amd64.deb` from the [1.1.3 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.3), then:
+Download `prime-edit_1.1.4_amd64.deb` from the [1.1.4 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.4), then:
 
 ```bash
-sudo apt install ./prime-edit_1.1.3_amd64.deb
+sudo apt install ./prime-edit_1.1.4_amd64.deb
 ```
 
 The package is built for Ubuntu 22.04 (it depends on `libicu70`). On other distributions, build from source.
