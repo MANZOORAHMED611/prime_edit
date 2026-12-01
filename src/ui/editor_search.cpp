@@ -74,6 +74,24 @@ bool Editor::findLiteral(const QString &text, const SearchEngine::Options &opts,
     return found;
 }
 
+namespace {
+
+// The next match after the empty one at `at`. A \r\n and a surrogate pair
+// are each one step: between their halves PCRE2 would find the same empty
+// match ($) again. At the end of the text the search wraps to the start,
+// or finds nothing without Wrap around.
+SearchEngine::Match matchAfterEmpty(const SearchEngine &engine, const QString &text, int at,
+                                    const QString &pattern, const SearchEngine::Options &opts)
+{
+    if (at >= text.size())
+        return opts.wrapAround ? engine.findMatch(text, 0, pattern, opts) : SearchEngine::Match{};
+    const QStringView next = QStringView(text).mid(at, 2);
+    const bool pair = next == u"\r\n" || (next.size() == 2 && next.at(0).isHighSurrogate());
+    return engine.findMatch(text, at + (pair ? 2 : 1), pattern, opts);
+}
+
+} // namespace
+
 bool Editor::findRegex(const QString &pattern, const SearchEngine::Options &opts, int from)
 {
     const QString text = rawText();
@@ -84,13 +102,8 @@ bool Editor::findRegex(const QString &pattern, const SearchEngine::Options &opts
     // An empty match at the caret is the one found last time (^$ on an empty
     // line): continue past it instead of finding it again.
     const bool again = match.start == start && match.length == 0 && sel.first == sel.second;
-    if (again && from < 0 && !opts.searchBackward && start < text.size()) {
-        // A \r\n and a surrogate pair are each one step: between their halves
-        // PCRE2 would find the same empty match ($) again.
-        const QStringView next = QStringView(text).mid(start, 2);
-        const bool pair = next == u"\r\n" || (next.size() == 2 && next.at(0).isHighSurrogate());
-        match = engine.findMatch(text, qMin(start + (pair ? 2 : 1), int(text.size())), pattern, opts);
-    }
+    if (again && from < 0 && !opts.searchBackward)
+        match = matchAfterEmpty(engine, text, start, pattern, opts);
     if (match.start < 0)
         return false;
     send(SCI_SETTARGETRANGE, bytePos(match.start), bytePos(match.start + match.length));
