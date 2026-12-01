@@ -118,4 +118,6 @@ private slots:
     void missingSessionFileKeepsBookmarksOnTheirOwnTab();
     void missingSessionFilesReportedOnceWithoutModal();
     void draftWithoutTextOpensFileFromDiskAndKeepsEntry();
+    void draftsRestoreInSavedTabOrder();
+    void sessionFilesKeepTheirPlaceAmongDrafts();
 };

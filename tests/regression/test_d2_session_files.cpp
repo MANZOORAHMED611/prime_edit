@@ -96,4 +96,68 @@ void TestD2SessionFiles::draftWithoutTextOpensFileFromDiskAndKeepsEntry()
     QVERIFY2(kept, "the entry without text was dropped from the draft cache");
 }
 
+namespace {
+
+QStringList editorTexts(MainWindow &window)
+{
+    QStringList texts;
+    for (Editor *editor : window.allEditors()) texts << editor->toPlainText();
+    return texts;
+}
+
+void typeInto(Editor *editor, const QString &text)
+{
+    QVERIFY(editor);
+    editor->setFocus();
+    typeText(editor, text);
+    QVERIFY(editor->document()->isModified());
+}
+
+} // namespace
+
+// Item 3: drafts came back in cache-file-name (random UUID) order, not in the
+// order of the tabs at quit. One tab sits in the second view: the cache is
+// written pane by pane, and restore keeps that order.
+void TestD2SessionFiles::draftsRestoreInSavedTabOrder()
+{
+    QStringList expected;
+    {
+        MainWindow before;
+        before.show();
+        typeInto(before.currentEditor(), "draft 1");
+        for (int i = 2; i <= 7; ++i) typeInto(before.newUntitledFile(), QString("draft %1").arg(i));
+        before.setCurrentTabIndex(2);
+        QVERIFY(QMetaObject::invokeMethod(&before, "moveToOtherView"));
+        QVERIFY(before.isSplit());
+        expected = editorTexts(before);
+        QVERIFY(Session::instance().saveUnsavedDocuments(&before));
+    }
+    MainWindow after;
+    after.show();
+    Session::instance().restoreDrafts(&after);
+    QCOMPARE(editorTexts(after).join(" | "), expected.join(" | "));
+}
+
+// With "restore previous session" on, files without a draft are reopened after
+// the drafts; each goes back to its place among them, not after them.
+void TestD2SessionFiles::sessionFilesKeepTheirPlaceAmongDrafts()
+{
+    regression::TempDir dir;
+    QStringList paths;
+    for (const char *name : {"a.txt", "b.txt", "c.txt"}) {
+        paths << dir.filePath(name);
+        QVERIFY(regression::writeBytes(paths.last(), QByteArray(name) + "\n"));
+    }
+    QVERIFY(writeSession({sessionEntry(paths[0], {}), sessionEntry(paths[1], {}),
+                          sessionEntry(paths[2], {})}));
+    QVERIFY(writeJson(draftCacheDir() + "/b.json",
+                      QJsonObject{{"text", "b draft\n"}, {"originalFilePath", paths[1]},
+                                  {"encoding", "UTF-8"}, {"title", "b.txt"}}));
+    MainWindow window;
+    window.show();
+    Session::instance().restoreDrafts(&window);
+    Session::instance().restoreFiles(&window);
+    QCOMPARE(editorTexts(window).join(" | "), QStringLiteral("a.txt\n | b draft\n | c.txt\n"));
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestD2SessionFiles)
