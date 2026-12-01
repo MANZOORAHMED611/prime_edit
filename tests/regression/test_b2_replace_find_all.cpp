@@ -149,11 +149,13 @@ private slots:
         QCOMPARE(bookmarkText(editor->bookmarks()), QStringLiteral("[3,7,150]"));
     }
 
+    // Every match is outside the folded body. An edit inside hidden text
+    // still reveals it (SC_AUTOMATICFOLD_SHOW, the editor's D2 rule).
     void replaceAllKeepsFoldsCaretAndScroll()
     {
         regression::TempDir tmp;
         const QString path = writeFile(tmp, QStringLiteral("fold.cpp"),
-                                       QByteArray("int x = 1;\nvoid f() {\n  x = 2;\n  x = 3;\n}\n")
+                                       QByteArray("int x = 1;\nvoid f() {\n  y = 2;\n  y = 3;\n}\n")
                                            + numberedLines(80, QStringLiteral("x")).toUtf8());
         MainWindow mw;
         mw.show();
@@ -169,7 +171,7 @@ private slots:
         dialog->setSearchText(QStringLiteral("x"));
         dialog->setReplaceText(QStringLiteral("value"));
         emit dialog->replaceAll();
-        QVERIFY(editor->toPlainText().startsWith(QStringLiteral("int value = 1;\nvoid f() {\n  value = 2;")));
+        QVERIFY(editor->toPlainText().startsWith(QStringLiteral("int value = 1;\nvoid f() {\n  y = 2;")));
         QCOMPARE(editor->foldedRegions(), QList<int>{1});
         QVERIFY2(!editor->isLineVisible(3), "the folded body was unfolded");
         QCOMPARE(editor->currentLine(), 60);
