@@ -329,7 +329,7 @@
             <div class="faq-item">
                 <div class="faq-question">How does encoding detection work?</div>
                 <div class="faq-answer">
-                    <p>PrimeEdit reads the whole file and checks, in order: (1) a byte order mark for UTF-8, UTF-16 or UTF-32; (2) UTF-16 without a byte order mark; (3) valid UTF-8; (4) a guess between windows-1252, Shift_JIS and ISO-8859-1. ISO-8859-6 and windows-1256 are not recognised, so such a file opens as something else. Use <strong>Encoding &gt; Reopen with Encoding...</strong> to decode it again with the right encoding. If the bytes do not decode exactly in the detected encoding, the file opens read-only and the notification bar offers the same command.</p>
+                    <p>PrimeEdit reads the whole file and checks, in order: (1) a byte order mark for UTF-8, UTF-16 or UTF-32; (2) UTF-16 without a byte order mark; (3) valid UTF-8; (4) for other text, a statistical guess among common legacy encodings (Shift_JIS, EUC-JP, GB18030, Big5, EUC-KR, windows-1251, KOI8-R, windows-1256, ISO-8859-6, Greek and Hebrew), taken only when it decodes losslessly, and otherwise windows-1252, Shift_JIS or ISO-8859-1. Detection never picks an encoding that would lose bytes; a file with a code that does not survive a round trip opens as ISO-8859-1, and Reopen with Encoding can still show it in the right encoding (read-only). Short text is ambiguous: a few accented letters open as ISO-8859-1, and a guess can still be wrong. Use <strong>Encoding &gt; Reopen with Encoding...</strong> to decode it again with the right encoding. If the bytes do not decode exactly in the detected encoding, the file opens read-only and the notification bar offers the same command.</p>
                 </div>
             </div>
 
@@ -387,7 +387,7 @@
 
             <div class="faq-item">
                 <div class="faq-question">How many languages does PrimeEdit support?</div>
-                <div class="faq-answer"><p>96 languages have syntax highlighting. 77 use Lexilla lexers (the lexers Notepad++ uses); 19 use PrimeEdit's own JSON rule files. Highlighting works on files up to 20 MB. Language is auto-detected from file extension, filename, shebang line, or content analysis.</p></div>
+                <div class="faq-answer"><p>96 languages have syntax highlighting. 77 use Lexilla lexers (the lexers Notepad++ uses); 19 use PrimeEdit's own JSON rule files. Highlighting works on files up to 20 MB. A file opens in the language its name, extension or shebang line selects; <strong>Language &gt; Auto-detect</strong> also looks at the content. Every language is listed in the Language menu.</p></div>
             </div>
 
             <div class="faq-item">
@@ -572,7 +572,7 @@
             <div class="faq-item">
                 <div class="faq-question">Syntax highlighting doesn't work for my file</div>
                 <div class="faq-answer">
-                    <p>PrimeEdit detects language from the file extension. If your file has an unusual extension, set the language manually via the <strong>Language</strong> menu. If the language isn't supported, you can create a JSON definition (see the Technical Documentation).</p>
+                    <p>PrimeEdit detects language from the file name (Makefile, CMakeLists.txt, .gitignore, Dockerfile), then the file extension, then a shebang line (<code>#!/usr/bin/env python3</code>). If your file has an unusual name, set the language manually via the <strong>Language</strong> menu. If the language isn't supported, you can create a JSON definition (see the Technical Documentation).</p>
                 </div>
             </div>
 

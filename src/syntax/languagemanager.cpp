@@ -1,5 +1,8 @@
 #include "languagemanager.h"
+#include <QFileInfo>
 #include <QRegularExpression>
+
+#include <utility>
 
 LanguageManager &LanguageManager::instance()
 {
@@ -10,6 +13,40 @@ LanguageManager &LanguageManager::instance()
 LanguageManager::LanguageManager()
 {
     initMappings();
+    initConfigFileMappings();
+}
+
+// B4: build, version-control and server configuration files, and the
+// definitions no file name selects. Without these, apache, cmake,
+// editorconfig, git, makefile, matlab, meson, mysql and v were missing from
+// the Language menu, which lists availableLanguages().
+void LanguageManager::initConfigFileMappings()
+{
+    const std::pair<const char *, const char *> extensions[] = {
+        {"cmake", "CMake"}, {"mk", "Makefile"}, {"mak", "Makefile"},
+        // .v stays Verilog (as in Notepad++); .vsh is V's script extension.
+        {"vsh", "V"},
+    };
+    for (const auto &[ext, language] : extensions) {
+        m_extensionToLanguage[ext] = language;
+        m_languageToExtensions[language].append(ext);
+    }
+    const std::pair<const char *, const char *> names[] = {
+        {"Makefile.am", "Makefile"}, {"Makefile.in", "Makefile"},
+        {"Containerfile", "Dockerfile"}, {"meson.options", "Meson"},
+        {".htaccess", "Apache"}, {"httpd.conf", "Apache"}, {"apache2.conf", "Apache"},
+        // Git's definition is the rebase todo list and commit message;
+        // .gitconfig is INI syntax ([section], key = value).
+        {"git-rebase-todo", "Git"}, {"COMMIT_EDITMSG", "Git"}, {"MERGE_MSG", "Git"},
+        {"TAG_EDITMSG", "Git"}, {".gitconfig", "INI"},
+        {".vimrc", "Vim"}, {"_vimrc", "Vim"}, {".gvimrc", "Vim"}, {"_gvimrc", "Vim"},
+    };
+    for (const auto &[name, language] : names)
+        m_filenameToLanguage[name] = language;
+    m_shebangToLanguage["make"] = "Makefile";  // debian/rules: #!/usr/bin/make -f
+    // .m stays Objective-C and .sql generic SQL: MATLAB and MySQL are chosen
+    // from the Language menu only.
+    m_menuOnlyLanguages = {QStringLiteral("MATLAB"), QStringLiteral("MySQL")};
 }
 
 void LanguageManager::initMappings()
@@ -308,21 +345,33 @@ QString LanguageManager::languageForExtension(const QString &extension) const
     return m_extensionToLanguage.value(ext, "Plain Text");
 }
 
+// Takes a bare file name or a full path; only the last component counts, so
+// "/src/Makefile" is a Makefile and a dotted directory lends no extension.
 QString LanguageManager::languageForFilename(const QString &filename) const
 {
+    const QString name = QFileInfo(filename).fileName();
     // Check exact filename match first
-    if (m_filenameToLanguage.contains(filename)) {
-        return m_filenameToLanguage.value(filename);
+    if (m_filenameToLanguage.contains(name)) {
+        return m_filenameToLanguage.value(name);
     }
 
-    // Try extension
-    int dotIndex = filename.lastIndexOf('.');
-    if (dotIndex > 0) {
-        QString ext = filename.mid(dotIndex + 1);
-        return languageForExtension(ext);
+    // Try extension. A dot-leading name with no name match keeps its suffix,
+    // as 1.1.2's extension lookup did (".vimrc" -> "vimrc" -> Vim).
+    const int dotIndex = name.lastIndexOf('.');
+    if (dotIndex >= 0) {
+        return languageForExtension(name.mid(dotIndex + 1));
     }
 
     return "Plain Text";
+}
+
+QString LanguageManager::languageForFile(const QString &path, const QString &firstLine) const
+{
+    const QString byName = languageForFilename(path);
+    if (byName != QLatin1String("Plain Text"))
+        return byName;
+    const QString byShebang = languageForShebang(firstLine);
+    return byShebang.isEmpty() ? byName : byShebang;
 }
 
 QString LanguageManager::languageForShebang(const QString &shebang) const
@@ -359,7 +408,13 @@ QString LanguageManager::languageForShebang(const QString &shebang) const
 
 QStringList LanguageManager::availableLanguages() const
 {
-    return m_languageToExtensions.keys();
+    QStringList languages = m_languageToExtensions.keys();
+    for (const QString &language : m_filenameToLanguage)
+        languages << language;
+    languages << m_menuOnlyLanguages;
+    languages.removeDuplicates();
+    languages.sort();
+    return languages;
 }
 
 QStringList LanguageManager::extensionsForLanguage(const QString &language) const
@@ -369,20 +424,13 @@ QStringList LanguageManager::extensionsForLanguage(const QString &language) cons
 
 QString LanguageManager::detectLanguage(const QString &filename, const QString &content) const
 {
-    // First try filename
-    QString lang = languageForFilename(filename);
+    // File name, extension, then shebang: what a file gets on open
+    const QString lang = languageForFile(filename, content.section('\n', 0, 0));
     if (lang != "Plain Text") {
         return lang;
     }
 
-    // Try shebang
     if (!content.isEmpty()) {
-        QString firstLine = content.section('\n', 0, 0);
-        lang = languageForShebang(firstLine);
-        if (!lang.isEmpty()) {
-            return lang;
-        }
-
         // Content heuristics
         if (content.contains("<!DOCTYPE html>") || content.contains("<html")) {
             return "HTML";

@@ -75,3 +75,10 @@ LEXILLA_SHA256=fa4093ad5c48acf49a6f3eca1b75143a5c824ef1a6f5b0ee59e8c3d6a970f229
 #               input-method text lost a U+FEFF that starts the selection; decode
 #               with QStringDecoder Stateless | ConvertInitialBom (Qt 6)
 #     upstream: not yet reported (filing needs the owner)
+#
+#   0006-tcl-negative-fold-level.patch (bug B4, lexer fuzzing UBSan report)
+#     touches:  lexilla/lexers/LexTCL.cxx: FoldTCLDoc (the SetLevel call)
+#     reason:   unbalanced closing braces make the brace depth negative and
+#               (currentLevel << 17) shifted a negative int (undefined before
+#               C++20); multiply by (1 << 17) instead, same stored value
+#     upstream: not yet reported (filing needs the owner)

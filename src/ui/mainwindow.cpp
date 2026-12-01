@@ -25,6 +25,7 @@
 #include "gitcommitdialog.h"
 #include "plugindialog.h"
 #include "core/document.h"
+#include "core/textbuffer.h"
 #include "core/documentmanager.h"
 #include "core/session.h"
 #include "core/macrorecorder.h"
@@ -779,6 +780,18 @@ Editor *MainWindow::activateOpenEditor(const QString &path)
     return nullptr;
 }
 
+// B4: file name, extension, then shebang, as Language > Auto-detect does
+// (without its content guesses). Reads only the first line's bytes.
+static QString detectedLanguage(Document *doc, const QString &path)
+{
+    QString firstLine;
+    if (TextBuffer *buffer = doc->buffer()) {
+        const qint64 length = qMin<qint64>(buffer->length(), 256);
+        firstLine = QString::fromUtf8(buffer->rangePointer(0, length), int(length)).section('\n', 0, 0);
+    }
+    return LanguageManager::instance().languageForFile(path, firstLine);
+}
+
 Editor *MainWindow::openFile(const QString &filePath)
 {
     QString path = filePath;
@@ -806,10 +819,7 @@ Editor *MainWindow::openFile(const QString &filePath)
         return nullptr;
     }
 
-    // Detect language
-    QString ext = FileUtils::fileExtension(path);
-    QString language = LanguageManager::instance().languageForExtension(ext);
-    doc->setLanguage(language);
+    doc->setLanguage(detectedLanguage(doc, path));
 
     Editor *editor = createEditor(doc);
     int index = m_tabWidget->addTab(editor, doc->displayName());
@@ -893,9 +903,8 @@ bool MainWindow::saveEditorAs(Editor *editor)
     if (!writeDocument(editor, path)) {
         return false;
     }
-    // The extension may have changed, so detect the language again
-    const QString ext = FileUtils::fileExtension(path);
-    doc->setLanguage(LanguageManager::instance().languageForExtension(ext));
+    // The name may have changed, so detect the language again
+    doc->setLanguage(detectedLanguage(doc, path));
     finishEditorSave(editor);
     return true;
 }

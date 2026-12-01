@@ -25,6 +25,9 @@ public:
 private:
     static QString detectWithoutBom(const unsigned char *bytes, qsizetype len);
     static QString detectUtf16(const unsigned char *bytes, qsizetype len);
+    static QString detectNonWestern(const unsigned char *bytes, qsizetype len);
+    static QString detectWestern(const unsigned char *bytes, qsizetype len);
+    static bool looksLikeShiftJis(const unsigned char *bytes, qsizetype len);
     static bool isValidUtf8(const unsigned char *data, qsizetype length);
     static qsizetype countHighBytes(
         const unsigned char *data, qsizetype length,
