@@ -7,6 +7,8 @@
 //    menu's bulk closes: the same file was asked about again, or the next one.
 // 3. The Markdown preview and outline followed only pane 1: after a tab change
 //    inside pane 2, Ctrl+Shift+M set the mode but nothing was shown.
+// 4. Opening a file left the empty "Untitled 1" tab open. Notepad++ replaces
+//    an untouched new tab; never one with text, undo history or a draft.
 #include "support.h"
 
 #include "core/document.h"
@@ -264,6 +266,13 @@ private slots:
     // Bug 3
     void markdownPreviewFollowsPane2TabChange();
     void markdownPanelsFollowFocusBetweenPanes();
+
+    // Bug 4
+    void openingFileReplacesPristineUntitled();
+    void openingFileKeepsUntitledWithText();
+    void openingFileKeepsUntitledWithUndoHistory();
+    void openingFileKeepsUntitledAmongOtherTabs();
+    void restoredDraftTakesPristineTabAndIsKept();
 };
 
 // Bug 1: New gave "Untitled 2"; one typed character made it "Untitled *" and
@@ -560,6 +569,78 @@ void TestC1TabsUi::markdownPanelsFollowFocusBetweenPanes()
     QTRY_VERIFY(beta->hasFocus());
     QTRY_VERIFY2(sidePreviewText(mw).contains(QStringLiteral("Beta")), qPrintable(sidePreviewText(mw)));
     QTRY_COMPARE(outlineFirstHeading(mw), QStringLiteral("Beta"));
+}
+
+// Bug 4: the launch's empty "Untitled 1" stayed beside the file opened from
+// the command line, a forwarded launch or File > Open.
+void TestC1TabsUi::openingFileReplacesPristineUntitled()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QCOMPARE(mw.tabWidget()->count(), 1);
+    Editor *file = openFixture(mw, dir, "a.txt", false);
+    QVERIFY(file);
+    QCOMPARE(mw.tabWidget()->count(), 1);
+    QCOMPARE(mw.tabWidget()->tabText(0), QStringLiteral("a.txt"));
+    QCOMPARE(mw.currentEditor(), file);
+}
+
+void TestC1TabsUi::openingFileKeepsUntitledWithText()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *untitled = mw.currentEditor();
+    typeText(untitled, QStringLiteral("keep me"));
+    QVERIFY(openFixture(mw, dir, "a.txt", false));
+    QCOMPARE(mw.tabWidget()->count(), 2);
+    QVERIFY(isOpen(mw, untitled));
+}
+
+// Empty and unmodified again after undo, but redo would bring text back.
+void TestC1TabsUi::openingFileKeepsUntitledWithUndoHistory()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *untitled = mw.currentEditor();
+    typeText(untitled, QStringLiteral("x"));
+    undo(untitled);
+    QVERIFY(untitled->isEmpty() && !untitled->document()->isModified());
+    QVERIFY(openFixture(mw, dir, "a.txt", false));
+    QCOMPARE(mw.tabWidget()->count(), 2);
+    QVERIFY(isOpen(mw, untitled));
+}
+
+// Only a window whose one tab is the untouched new document is replaced; an
+// empty tab among others was made on purpose and stays.
+void TestC1TabsUi::openingFileKeepsUntitledAmongOtherTabs()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    mw.newFile();
+    QVERIFY(openFixture(mw, dir, "a.txt", false));
+    QCOMPARE(mw.tabWidget()->count(), 3);
+}
+
+// A restored untitled draft takes the launch's empty tab, and opening a file
+// afterwards never replaces the draft.
+void TestC1TabsUi::restoredDraftTakesPristineTabAndIsKept()
+{
+    QVERIFY(writeUntitledDraft("a.json", "draft text", "Untitled 4"));
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Session::instance().restoreDrafts(&mw);
+    Editor *draft = editorWithText(mw, "draft text");
+    QVERIFY(draft);
+    QCOMPARE(mw.tabWidget()->count(), 1);
+    QCOMPARE(draft->document()->displayName(), QStringLiteral("Untitled 4"));
+    QVERIFY(openFixture(mw, dir, "a.txt", false));
+    QCOMPARE(mw.tabWidget()->count(), 2);
+    QVERIFY(isOpen(mw, draft));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC1TabsUi)
