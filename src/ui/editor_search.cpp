@@ -85,8 +85,11 @@ bool Editor::findRegex(const QString &pattern, const SearchEngine::Options &opts
     // line): continue past it instead of finding it again.
     const bool again = match.start == start && match.length == 0 && sel.first == sel.second;
     if (again && from < 0 && !opts.searchBackward && start < text.size()) {
-        const int step = text.at(start).isHighSurrogate() ? 2 : 1;
-        match = engine.findMatch(text, qMin(start + step, int(text.size())), pattern, opts);
+        // A \r\n and a surrogate pair are each one step: between their halves
+        // PCRE2 would find the same empty match ($) again.
+        const QStringView next = QStringView(text).mid(start, 2);
+        const bool pair = next == u"\r\n" || (next.size() == 2 && next.at(0).isHighSurrogate());
+        match = engine.findMatch(text, qMin(start + (pair ? 2 : 1), int(text.size())), pattern, opts);
     }
     if (match.start < 0)
         return false;
