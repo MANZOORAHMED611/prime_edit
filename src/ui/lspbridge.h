@@ -41,6 +41,7 @@ private slots:
     void onClientDisconnected();
     void onClientDestroyed(QObject *client);
     void onServerStarted(const QString &language);
+    void onDocumentLanguageChanged();
 
 private:
     QString fileUri(Editor *editor) const;
