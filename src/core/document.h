@@ -6,6 +6,7 @@
 #include <QFileInfo>
 #include <QUuid>
 #include <memory>
+#include <sys/types.h>
 
 #include "utf8scan.h"
 
@@ -228,6 +229,8 @@ private:
     FormatState formatState() const;
     void restoreFormatState(const FormatState &state);
     void applyReadOnly(bool readOnly);
+    bool openRegularFile(QFile &file, const QString &filePath);
+    static QString notRegularFileError(const QString &filePath, mode_t mode);
     void attachBuffer(std::unique_ptr<TextBuffer> buffer);
     void refreshModified();
     QByteArray readWholeFile(QFile &file, FileMode mode, ViewKind *kind);

@@ -11,8 +11,12 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <cerrno>
 #include <cstring>
+#include <fcntl.h>
 #include <limits>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 
@@ -86,8 +90,8 @@ QString wholeFileEncoding(const QByteArray &data, Utf8Scan::Validation *valid)
 // they were.
 bool Document::load(const QString &filePath)
 {
-    QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly))
+    QFile file;
+    if (!openRegularFile(file, filePath))
         return false;
     const FormatState before = formatState();
     FileMode mode = file.size() > s_largeThreshold ? LargeFile
@@ -113,6 +117,50 @@ bool Document::load(const QString &filePath)
         return false;
     }
     adoptLoaded(filePath, std::move(buffer), mode, kind);
+    return true;
+}
+
+QString Document::notRegularFileError(const QString &filePath, mode_t mode)
+{
+    const QString name = QFileInfo(filePath).fileName();
+    if (S_ISDIR(mode))
+        return tr("'%1' is a folder, not a file.").arg(name);
+    return tr("'%1' is not a regular file (a pipe, device or socket), so it cannot be opened as text.")
+        .arg(name);
+}
+
+// Opens path for reading only if it is a regular file, without blocking. A
+// FIFO would block open(2) until a writer appears and a device would be read
+// without end, so both are refused; so is a folder. stat() first gives a
+// socket (which open(2) cannot open) the same message; fstat() on the opened
+// descriptor closes the race with a file swapped in between. /proc files are
+// regular files reporting size 0 and still open.
+bool Document::openRegularFile(QFile &file, const QString &filePath)
+{
+    const QByteArray path = QFile::encodeName(filePath);
+    struct stat st {};
+    if (::stat(path.constData(), &st) == 0 && !S_ISREG(st.st_mode)) {
+        m_lastError = notRegularFileError(filePath, st.st_mode);
+        return false;
+    }
+    const int fd = ::open(path.constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) {
+        m_lastError = qt_error_string(errno);
+        return false;
+    }
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode)) {
+        m_lastError = notRegularFileError(filePath, st.st_mode);
+        ::close(fd);
+        return false;
+    }
+    // Blocking reads again: O_NONBLOCK was only for open(2).
+    const int flags = ::fcntl(fd, F_GETFL);
+    if (flags < 0 || ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK) != 0
+        || !file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+        m_lastError = qt_error_string(errno);
+        ::close(fd);
+        return false;
+    }
     return true;
 }
 

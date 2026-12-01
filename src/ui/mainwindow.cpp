@@ -799,7 +799,10 @@ Editor *MainWindow::openFile(const QString &filePath)
     Document *doc = DocumentManager::instance().openDocument(path);
     QApplication::restoreOverrideCursor();
     if (!doc) {
-        QMessageBox::warning(this, tr("Error"), tr("Could not open file: %1").arg(path));
+        const QString reason = DocumentManager::instance().lastOpenError();
+        QMessageBox::warning(this, tr("Error"), reason.isEmpty()
+                                 ? tr("Could not open file: %1").arg(path)
+                                 : tr("Could not open file: %1\n%2").arg(path, reason));
         return nullptr;
     }
 

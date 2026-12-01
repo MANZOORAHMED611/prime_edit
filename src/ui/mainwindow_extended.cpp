@@ -197,7 +197,8 @@ bool MainWindow::reloadEditor(Editor *editor)
 {
     Document *doc = editor->document();
     if (!doc->load(doc->filePath())) {
-        QMessageBox::warning(this, tr("Reload"), tr("Could not reload '%1'.").arg(doc->displayName()));
+        QMessageBox::warning(this, tr("Reload"), tr("Could not reload '%1'.\n%2")
+                                                     .arg(doc->displayName(), doc->lastError()));
         return false;
     }
     editor->runSyncedEdit(SyncTarget::Clean, [editor]() { editor->syncFromDocument(); });

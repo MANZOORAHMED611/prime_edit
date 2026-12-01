@@ -18,6 +18,8 @@ public:
 
     Document *createDocument();
     Document *openDocument(const QString &filePath);
+    // Why the last openDocument returned nullptr (Document::lastError).
+    QString lastOpenError() const { return m_lastOpenError; }
     bool closeDocument(Document *document, bool force = false);
     void closeAllDocuments();
 
@@ -53,6 +55,7 @@ private:
     QTimer m_recoveryTimer;
     QFileSystemWatcher *m_fileWatcher;
     int m_untitledCount = 0;
+    QString m_lastOpenError;
 
     // What our own last save wrote to each path. A watcher event whose current
     // file still matches is the echo of that save, not an external change.

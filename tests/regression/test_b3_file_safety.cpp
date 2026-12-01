@@ -232,7 +232,8 @@ private slots:
         QVERIFY2(doc.lastError().contains(QStringLiteral("not a regular file")), qPrintable(doc.lastError()));
     }
 
-    // Bug 3: device files and sockets are refused; directories stay refused.
+    // Bug 3: device files (/dev/zero would be read without end) and sockets are
+    // refused; directories stay refused.
     void openRefusesNonRegularFiles()
     {
         regression::TempDir dir;
@@ -243,7 +244,7 @@ private slots:
         addr.sun_family = AF_UNIX;
         qstrncpy(addr.sun_path, nativePath(socketPath).constData(), sizeof addr.sun_path);
         QVERIFY(::bind(fd, reinterpret_cast<sockaddr *>(&addr), sizeof addr) == 0);
-        const QStringList paths{QStringLiteral("/dev/null"), socketPath};
+        const QStringList paths{QStringLiteral("/dev/null"), QStringLiteral("/dev/zero"), socketPath};
         for (const QString &path : paths) {
             Document doc;
             QVERIFY2(!doc.load(path), qPrintable(path));
