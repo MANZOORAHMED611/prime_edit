@@ -129,9 +129,7 @@ void MainWindow::setupUi()
     centralLayout->addWidget(m_splitter);
     setCentralWidget(centralContainer);
 
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::onTabChanged);
-    connect(m_tabWidget, &QTabWidget::tabCloseRequested, this, &MainWindow::onTabCloseRequested);
-    connectBulkClose(m_tabWidget);
+    connectTabWidget(m_tabWidget);
 
     // Track last-focused tab widget so activeTabWidget() works during menus/dialogs
     connect(qApp, &QApplication::focusChanged, this, [this](QWidget*, QWidget *now) {
@@ -650,12 +648,7 @@ void MainWindow::setupMenus()
     // ============================================================
     // Window menu (dynamically populated)
     // ============================================================
-    m_windowMenu = menuBar()->addMenu(tr("&Window"));
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::updateWindowMenu);
-    // Tab names change without a tab change (an edit adds "*"), so the list is
-    // rebuilt each time the menu opens.
-    connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowMenu);
-    updateWindowMenu();
+    setupWindowMenu();
 
     // ============================================================
     // ? (Help) menu
@@ -2097,6 +2090,7 @@ TabWidget *MainWindow::inactiveTabWidget() const
 
 void MainWindow::connectTabWidget(TabWidget *tw)
 {
+    connectBulkClose(tw);
     if (tw == m_tabWidget) {
         connect(tw, &QTabWidget::currentChanged,
                 this, &MainWindow::onTabChanged);
@@ -2107,7 +2101,6 @@ void MainWindow::connectTabWidget(TabWidget *tw)
                 this, &MainWindow::onTab2Changed);
         connect(tw, &QTabWidget::tabCloseRequested,
                 this, &MainWindow::onTabCloseRequested);
-        connectBulkClose(tw);
     }
 }
 

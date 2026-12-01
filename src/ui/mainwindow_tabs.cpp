@@ -6,6 +6,8 @@
 #include "core/document.h"
 #include "core/documentmanager.h"
 
+#include <QMenu>
+#include <QMenuBar>
 #include <QPointer>
 #include <QRegularExpression>
 #include <QSet>
@@ -142,4 +144,14 @@ Editor *MainWindow::untitledTabForDraft(const QString &preferredName)
     updateTabTextForDocument(editor->document());
     updateWindowTitle();
     return editor;
+}
+
+void MainWindow::setupWindowMenu()
+{
+    m_windowMenu = menuBar()->addMenu(tr("&Window"));
+    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::updateWindowMenu);
+    // Tab names change without a tab change (an edit adds "*"), so the list is
+    // rebuilt each time the menu opens.
+    connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowMenu);
+    updateWindowMenu();
 }

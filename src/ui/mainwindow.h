@@ -407,6 +407,7 @@ private:
     enum class CloseScope { Others, Left, Right, All };
     bool closeTabsInPane(TabWidget *tw, int anchor, CloseScope scope);  // mainwindow_tabs.cpp
     void connectBulkClose(TabWidget *tw);                    // mainwindow_tabs.cpp
+    void setupWindowMenu();                                  // mainwindow_tabs.cpp
     bool isPristineUntitled(const Editor *editor) const;     // mainwindow_tabs.cpp
     Editor *solePristineUntitled() const;                    // mainwindow_tabs.cpp
     bool isUntitledNameFree(const QString &name) const;      // mainwindow_tabs.cpp
