@@ -201,18 +201,39 @@ SearchResult SearchEngine::findNext(
 
 namespace {
 
-// The last match that starts before `before`.
-SearchEngine::Match lastMatchBefore(const QRegularExpression &regex, const QString &text, int before)
+// The last match, in the run of matches found from `lo` on, that starts in
+// [lo, hi) and lies before `before`: it starts before it and ends at or
+// before it, so the match never runs across the caret.
+SearchEngine::Match lastMatchIn(const QRegularExpression &regex, const QString &text, int lo, int hi, int before)
 {
-    SearchEngine::Match found;
-    QRegularExpressionMatchIterator it = regex.globalMatch(text);
+    SearchEngine::Match best;
+    QRegularExpressionMatchIterator it = regex.globalMatch(text, lo);
     while (it.hasNext()) {
         const QRegularExpressionMatch m = it.next();
-        if (m.capturedStart() >= before)
+        if (m.capturedStart() >= hi)
             break;
-        found = {int(m.capturedStart()), int(m.capturedLength())};
+        if (m.capturedStart() < before && m.capturedEnd() <= before)
+            best = {int(m.capturedStart()), int(m.capturedLength())};
     }
-    return found;
+    return best;
+}
+
+// Find Previous: windows of doubling size are scanned back from `before`,
+// each from a line start so the run of matches lines up as it does from the
+// top (\w+ finds whole words), and always against the whole text so ^ and
+// lookbehind keep their context. A press costs about the distance to the
+// match instead of a scan from the start of the document.
+SearchEngine::Match lastMatchBefore(const QRegularExpression &regex, const QString &text, int before)
+{
+    for (int hi = before, window = 4096; hi > 0; window *= 2) {
+        const int from = hi - window;
+        const int lo = from <= 0 ? 0 : int(text.lastIndexOf(QLatin1Char('\n'), from - 1)) + 1;
+        const SearchEngine::Match found = lastMatchIn(regex, text, lo, hi, before);
+        if (found.start >= 0)
+            return found;
+        hi = lo;
+    }
+    return {};
 }
 
 } // namespace
