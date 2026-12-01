@@ -254,9 +254,9 @@ RemoteConnectionDialog::formToInfo() const
 void RemoteConnectionDialog::onTestConnection()
 {
     RemoteConnection::ConnectionInfo info = formToInfo();
-    if (info.host.isEmpty() || info.username.isEmpty()) {
-        QMessageBox::warning(this, tr("Incomplete"),
-                             tr("Fill in host and username."));
+    const QString invalid = RemoteConnection::validateConnectionInfo(info);
+    if (!invalid.isEmpty()) {
+        QMessageBox::warning(this, tr("Invalid Connection"), invalid);
         return;
     }
 
@@ -274,9 +274,9 @@ void RemoteConnectionDialog::onTestConnection()
 void RemoteConnectionDialog::onConnect()
 {
     RemoteConnection::ConnectionInfo info = formToInfo();
-    if (info.host.isEmpty() || info.username.isEmpty()) {
-        QMessageBox::warning(this, tr("Incomplete"),
-                             tr("Fill in host and username."));
+    const QString invalid = RemoteConnection::validateConnectionInfo(info);
+    if (!invalid.isEmpty()) {
+        QMessageBox::warning(this, tr("Invalid Connection"), invalid);
         return;
     }
 

@@ -63,6 +63,14 @@ public:
      */
     void uploadFile(const QString &localPath, const QString &remotePath);
 
+    /**
+     * Empty when info can be used, otherwise a message naming the bad field.
+     * Host: a host name, IPv4 address, [IPv6] or bare IPv6 address. User: not
+     * empty, no leading '-', no '@', ':', '/', whitespace or control chars.
+     * Port: 1-65535.
+     */
+    static QString validateConnectionInfo(const ConnectionInfo &info);
+
     // --- Saved connection persistence via QSettings ---
     static QVector<ConnectionInfo> savedConnections();
     static void saveConnection(const ConnectionInfo &info);
@@ -78,8 +86,14 @@ signals:
 private:
     ConnectionInfo m_info;
 
-    /** Build base ssh argument list: -p PORT -i KEY -o opts USER@HOST */
-    QStringList sshArgs() const;
+    /** Build base ssh argument list: -o opts -p PORT -i KEY -l USER -- HOST */
+    QStringList sshArgs(int connectTimeout = 10) const;
+
+    /** The host as ssh takes it: an [IPv6] address loses its brackets. */
+    static QString sshHost(const QString &host);
+
+    /** validateConnectionInfo(m_info); emits connectionError when invalid. */
+    bool checkConnectionInfo();
 
     /** Run `ssh ... remoteCommand` with proc; done(ok, error) is called once. */
     void runSsh(QProcess *proc, const QString &remoteCommand,

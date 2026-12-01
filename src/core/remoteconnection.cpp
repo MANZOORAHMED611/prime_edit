@@ -3,6 +3,7 @@
 #include <QFileInfo>
 #include <QDir>
 #include <QFile>
+#include <QHostAddress>
 
 // ── Helpers ─────────────────────────────────────────────────────────
 
@@ -13,10 +14,40 @@ static QString shellQuote(const QString &s)
     return "'" + quoted + "'";
 }
 
-static bool validHostInfo(const QString &host, const QString &username)
+static bool isIpv6Address(const QString &text)
 {
-    return !host.isEmpty() && !host.startsWith('-') &&
-           !username.isEmpty() && !username.startsWith('-');
+    QHostAddress address;
+    return address.setAddress(text) && address.protocol() == QAbstractSocket::IPv6Protocol;
+}
+
+// A DNS name, an IPv4 address or an ssh_config alias: dot-separated labels of
+// letters, digits, '_' and inner '-'. Nothing else reaches ssh, so a host can
+// never be read as an option, a user@ prefix or a :path suffix.
+static bool isHostName(const QString &host)
+{
+    static const QRegularExpression label(
+        QStringLiteral("^[A-Za-z0-9_]([A-Za-z0-9_-]{0,61}[A-Za-z0-9_])?$"));
+    const QString name = host.endsWith(QLatin1Char('.')) ? host.chopped(1) : host;
+    if (name.isEmpty() || name.size() > 253)
+        return false;
+    const QStringList labels = name.split(QLatin1Char('.'));
+    for (const QString &part : labels) {
+        if (!label.match(part).hasMatch())
+            return false;
+    }
+    return true;
+}
+
+static bool isUserName(const QString &user)
+{
+    if (user.isEmpty() || user.startsWith(QLatin1Char('-')))
+        return false;
+    for (const QChar c : user) {
+        if (c.isSpace() || c.unicode() < 0x20 || c.unicode() == 0x7f
+            || c == QLatin1Char('@') || c == QLatin1Char(':') || c == QLatin1Char('/'))
+            return false;
+    }
+    return true;
 }
 
 // ── RemoteConnection ────────────────────────────────────────────────
@@ -40,12 +71,50 @@ RemoteConnection::ConnectionInfo RemoteConnection::connectionInfo() const
 
 // --- helper: common SSH options ----------------------------------------
 
-QStringList RemoteConnection::sshArgs() const
+QString RemoteConnection::sshHost(const QString &host)
+{
+    if (host.startsWith(QLatin1Char('[')) && host.endsWith(QLatin1Char(']')))
+        return host.mid(1, host.size() - 2);
+    return host;
+}
+
+QString RemoteConnection::validateConnectionInfo(const ConnectionInfo &info)
+{
+    const QString host = sshHost(info.host);
+    const bool bracketed = host != info.host;
+    if (info.host.isEmpty())
+        return QStringLiteral("The host is empty.");
+    if (bracketed ? !isIpv6Address(host) : !(isHostName(host) || isIpv6Address(host))) {
+        return QStringLiteral("Invalid host \"%1\": use a host name, an IPv4 address "
+                              "or an [IPv6] address.").arg(info.host);
+    }
+    if (!isUserName(info.username)) {
+        return QStringLiteral("Invalid user name \"%1\": it must not be empty, start with "
+                              "'-', or contain '@', ':', '/', spaces or control characters.")
+            .arg(info.username);
+    }
+    if (info.port < 1 || info.port > 65535)
+        return QStringLiteral("Invalid port %1: use a port from 1 to 65535.").arg(info.port);
+    return QString();
+}
+
+bool RemoteConnection::checkConnectionInfo()
+{
+    const QString invalid = validateConnectionInfo(m_info);
+    if (invalid.isEmpty())
+        return true;
+    emit connectionError(invalid);
+    return false;
+}
+
+// The user goes in -l and the host is a separate argument after "--", so ssh
+// never splits a user@host string; callers have validated both.
+QStringList RemoteConnection::sshArgs(int connectTimeout) const
 {
     QStringList args;
     args << "-o" << "StrictHostKeyChecking=yes"
          << "-o" << "BatchMode=yes"
-         << "-o" << "ConnectTimeout=10"
+         << "-o" << QStringLiteral("ConnectTimeout=%1").arg(connectTimeout)
          << "-T" << "-e" << "none"  // no tty and no escape character: stdin is file data
          << "-p" << QString::number(m_info.port);
 
@@ -53,7 +122,7 @@ QStringList RemoteConnection::sshArgs() const
         args << "-i" << m_info.keyPath;
     }
 
-    args << QStringLiteral("%1@%2").arg(m_info.username, m_info.host);
+    args << "-l" << m_info.username << "--" << sshHost(m_info.host);
     return args;
 }
 
@@ -61,24 +130,14 @@ QStringList RemoteConnection::sshArgs() const
 
 bool RemoteConnection::testConnection()
 {
-    if (!validHostInfo(m_info.host, m_info.username))
+    const QString invalid = validateConnectionInfo(m_info);
+    if (!invalid.isEmpty()) {
+        emit connectionTestResult(false, invalid);
         return false;
-
-    QProcess proc;
-    QStringList args;
-    args << "-o" << "StrictHostKeyChecking=yes"
-         << "-o" << "BatchMode=yes"
-         << "-o" << "ConnectTimeout=5"
-         << "-p" << QString::number(m_info.port);
-
-    if (m_info.authMethod == "key" && !m_info.keyPath.isEmpty()) {
-        args << "-i" << m_info.keyPath;
     }
 
-    args << QStringLiteral("%1@%2").arg(m_info.username, m_info.host)
-         << "echo" << "ok";
-
-    proc.start("ssh", args);
+    QProcess proc;
+    proc.start("ssh", sshArgs(5) << QStringLiteral("echo ok"));
     proc.waitForFinished(10000);
 
     bool ok = (proc.exitCode() == 0 &&
@@ -101,7 +160,7 @@ bool RemoteConnection::testConnection()
 
 void RemoteConnection::listDirectory(const QString &remotePath)
 {
-    if (!validHostInfo(m_info.host, m_info.username))
+    if (!checkConnectionInfo())
         return;
 
     auto *proc = new QProcess(this);
@@ -205,7 +264,7 @@ void RemoteConnection::runSsh(QProcess *proc, const QString &remoteCommand,
 void RemoteConnection::downloadFile(const QString &remotePath,
                                     const QString &localPath)
 {
-    if (!validHostInfo(m_info.host, m_info.username))
+    if (!checkConnectionInfo())
         return;
 
     QDir().mkpath(QFileInfo(localPath).absolutePath());
@@ -227,7 +286,7 @@ void RemoteConnection::downloadFile(const QString &remotePath,
 void RemoteConnection::uploadFile(const QString &localPath,
                                   const QString &remotePath)
 {
-    if (!validHostInfo(m_info.host, m_info.username))
+    if (!checkConnectionInfo())
         return;
 
     auto *proc = new QProcess(this);
