@@ -11,8 +11,12 @@
 #include <QFile>
 #include <QFileInfo>
 
+#include <cerrno>
 #include <cstring>
+#include <fcntl.h>
 #include <limits>
+#include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 
@@ -82,11 +86,14 @@ QString wholeFileEncoding(const QByteArray &data, Utf8Scan::Validation *valid)
 // Spec 3.5.1: pick a tier by size, read the whole file within the memory
 // budget (else a 2 MiB Preview), detect and convert to UTF-8, pick the view
 // kind, and build a new buffer. Editors re-attach on bufferReplaced.
+// All or nothing: a load that fails leaves the text, format and flags as
+// they were.
 bool Document::load(const QString &filePath)
 {
-    QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly))
+    QFile file;
+    if (!openRegularFile(file, filePath))
         return false;
+    const FormatState before = formatState();
     FileMode mode = file.size() > s_largeThreshold ? LargeFile
                   : file.size() > s_mediumThreshold ? MediumFile : SmallFile;
     ViewKind kind = ViewKind::Editable;
@@ -102,12 +109,77 @@ bool Document::load(const QString &filePath)
     std::unique_ptr<TextBuffer> buffer = TextBuffer::fromUtf8(
         utf8, mode == SmallFile ? BufferOptions::Styled : BufferOptions::StylesNone);
     utf8 = QByteArray();
+    if (s_failBuffer)
+        buffer.reset();
     if (!buffer) {
+        restoreFormatState(before);
         m_lastError = tr("There is not enough memory to open this file.");
         return false;
     }
     adoptLoaded(filePath, std::move(buffer), mode, kind);
     return true;
+}
+
+QString Document::notRegularFileError(const QString &filePath, mode_t mode)
+{
+    const QString name = QFileInfo(filePath).fileName();
+    if (S_ISDIR(mode))
+        return tr("'%1' is a folder, not a file.").arg(name);
+    return tr("'%1' is not a regular file (a pipe, device or socket), so it cannot be opened as text.")
+        .arg(name);
+}
+
+// Opens path for reading only if it is a regular file, without blocking. A
+// FIFO would block open(2) until a writer appears and a device would be read
+// without end, so both are refused; so is a folder. stat() first gives a
+// socket (which open(2) cannot open) the same message; fstat() on the opened
+// descriptor closes the race with a file swapped in between. /proc files are
+// regular files reporting size 0 and still open.
+bool Document::openRegularFile(QFile &file, const QString &filePath)
+{
+    const QByteArray path = QFile::encodeName(filePath);
+    struct stat st {};
+    if (::stat(path.constData(), &st) == 0 && !S_ISREG(st.st_mode)) {
+        m_lastError = notRegularFileError(filePath, st.st_mode);
+        return false;
+    }
+    const int fd = ::open(path.constData(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+    if (fd < 0) {
+        m_lastError = qt_error_string(errno);
+        return false;
+    }
+    // Blocking reads again: O_NONBLOCK was only for open(2).
+    const int flags = ::fstat(fd, &st) == 0 ? ::fcntl(fd, F_GETFL) : -1;
+    if (flags < 0 || (S_ISREG(st.st_mode) && ::fcntl(fd, F_SETFL, flags & ~O_NONBLOCK) != 0)) {
+        m_lastError = qt_error_string(errno);
+        ::close(fd);
+        return false;
+    }
+    if (!S_ISREG(st.st_mode)) {
+        m_lastError = notRegularFileError(filePath, st.st_mode);
+        ::close(fd);
+        return false;
+    }
+    // QFile sets its own error string, not errno.
+    if (!file.open(fd, QIODevice::ReadOnly, QFileDevice::AutoCloseHandle)) {
+        m_lastError = file.errorString();
+        ::close(fd);
+        return false;
+    }
+    return true;
+}
+
+Document::FormatState Document::formatState() const
+{
+    return {m_encoding, m_lineEnding, m_mixedLineEndings, m_decodedLossily};
+}
+
+void Document::restoreFormatState(const FormatState &state)
+{
+    m_encoding = state.encoding;
+    m_lineEnding = state.lineEnding;
+    m_mixedLineEndings = state.mixedLineEndings;
+    m_decodedLossily = state.decodedLossily;
 }
 
 // Returns the buffer text, or sets *kind to Preview when the file does not fit
@@ -154,7 +226,8 @@ QByteArray Document::readPreview(QFile &file)
 
 // Spec 3.5.1 steps 3-4. Valid UTF-8 is used in place; anything else, including
 // bytes that fail strict validation (B1, R1-2), is decoded and re-encoded. A
-// decode that cannot reproduce the bytes opens the document read-only.
+// decode that cannot reproduce the bytes sets m_decodedLossily, which
+// adoptLoaded turns into read-only once the buffer exists.
 QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length, Utf8Scan::Validation known)
 {
     if (takeUtf8Bytes(data, utf16Length, known))
@@ -162,7 +235,6 @@ QByteArray Document::toBufferText(QByteArray data, qint64 *utf16Length, Utf8Scan
     DecodeResult decoded = TextCodec::decode(data, m_encoding);
     data = QByteArray();
     m_decodedLossily = !decoded.lossless;
-    setReadOnly(m_decodedLossily);
     const QString text = adoptLineEndings(decoded.text);
     decoded.text = QString();
     *utf16Length = text.size();
@@ -187,12 +259,10 @@ bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length, Utf8Scan::Va
         data.remove(0, kUtf8Bom.size());
     *utf16Length = valid.utf16Length - (bom ? 1 : 0);
     m_decodedLossily = false;
-    setReadOnly(false);
     if (Utf8Scan::hasNulBesideLineBreak(data.constData(), data.size())) {
         m_lineEnding = defaultLineEnding();
         m_mixedLineEndings = false;
         m_decodedLossily = true;
-        setReadOnly(true);
         return true;
     }
     const Utf8Scan::EolCounts counts = Utf8Scan::normaliseEols(data);
@@ -205,16 +275,18 @@ bool Document::takeUtf8Bytes(QByteArray &data, qint64 *utf16Length, Utf8Scan::Va
 // conversion and draft flags go with the old text. A file without write
 // permission opens read-only (D12): its edits could never be saved. An
 // unwritable directory alone does not count; D7 offers "Save directly" for it.
+// The user's read-only lock (-ro, setReadOnly) survives a reload; without it
+// the flag follows these rules alone, so a file that now decodes losslessly
+// and is writable becomes editable again.
 void Document::adoptLoaded(const QString &filePath, std::unique_ptr<TextBuffer> buffer,
                            FileMode mode, ViewKind kind)
 {
     m_fileMode = mode;
     m_viewKind = kind;
     m_isMinified = kind == ViewKind::LongLineView;
-    const bool otherCause = kind != ViewKind::Editable || m_readOnly;  // m_readOnly: the decode's verdict
+    const bool otherCause = kind != ViewKind::Editable || m_decodedLossily || m_userReadOnly;
     const bool writeProtected = !QFileInfo(filePath).isWritable();
-    if (otherCause || writeProtected)
-        setReadOnly(true);
+    applyReadOnly(otherCause || writeProtected);
     m_onlyWriteProtected = writeProtected && !otherCause;
     attachBuffer(std::move(buffer));
     m_filePath = filePath;
@@ -241,6 +313,11 @@ void Document::setLongLineThresholdForTest(qint64 bytes)
 void Document::setUtf16CapForTest(qint64 units)
 {
     s_utf16Cap = units < 0 ? std::numeric_limits<int>::max() : units;
+}
+
+void Document::setBufferFailureForTest(bool fail)
+{
+    s_failBuffer = fail;
 }
 
 bool Document::isFormatDirty() const
@@ -290,7 +367,6 @@ QString Document::adoptLineEndings(const QString &text)
         m_lineEnding = defaultLineEnding();
         m_mixedLineEndings = false;
         m_decodedLossily = true;
-        setReadOnly(true);
         return text;
     }
     m_lineEnding = detectLineEnding(text, &m_mixedLineEndings);
@@ -315,6 +391,7 @@ qint64 Document::s_largeThreshold = Document::LARGE_FILE_THRESHOLD;
 qint64 Document::s_memoryBudget = -1;  // -1: 60 % of MemAvailable at each open
 qint64 Document::s_longLineThreshold = Document::LONG_LINE_THRESHOLD;
 qint64 Document::s_utf16Cap = std::numeric_limits<int>::max();
+bool Document::s_failBuffer = false;
 
 // Tests force Medium mode on small fixtures. Pass MEDIUM_FILE_THRESHOLD and
 // LARGE_FILE_THRESHOLD to restore the production values.

@@ -25,6 +25,7 @@
 #include "gitcommitdialog.h"
 #include "plugindialog.h"
 #include "core/document.h"
+#include "core/textbuffer.h"
 #include "core/documentmanager.h"
 #include "core/session.h"
 #include "core/macrorecorder.h"
@@ -778,6 +779,18 @@ Editor *MainWindow::activateOpenEditor(const QString &path)
     return nullptr;
 }
 
+// B4: file name, extension, then shebang, as Language > Auto-detect does
+// (without its content guesses). Reads only the first line's bytes.
+static QString detectedLanguage(Document *doc, const QString &path)
+{
+    QString firstLine;
+    if (TextBuffer *buffer = doc->buffer()) {
+        const qint64 length = qMin<qint64>(buffer->length(), 256);
+        firstLine = QString::fromUtf8(buffer->rangePointer(0, length), int(length)).section('\n', 0, 0);
+    }
+    return LanguageManager::instance().languageForFile(path, firstLine);
+}
+
 Editor *MainWindow::openFile(const QString &filePath)
 {
     QString path = filePath;
@@ -798,14 +811,14 @@ Editor *MainWindow::openFile(const QString &filePath)
     Document *doc = DocumentManager::instance().openDocument(path);
     QApplication::restoreOverrideCursor();
     if (!doc) {
-        QMessageBox::warning(this, tr("Error"), tr("Could not open file: %1").arg(path));
+        const QString reason = DocumentManager::instance().lastOpenError();
+        QMessageBox::warning(this, tr("Error"), reason.isEmpty()
+                                 ? tr("Could not open file: %1").arg(path)
+                                 : tr("Could not open file: %1\n%2").arg(path, reason));
         return nullptr;
     }
 
-    // Detect language
-    QString ext = FileUtils::fileExtension(path);
-    QString language = LanguageManager::instance().languageForExtension(ext);
-    doc->setLanguage(language);
+    doc->setLanguage(detectedLanguage(doc, path));
 
     Editor *editor = createEditor(doc);
     int index = m_tabWidget->addTab(editor, doc->displayName());
@@ -889,9 +902,8 @@ bool MainWindow::saveEditorAs(Editor *editor)
     if (!writeDocument(editor, path)) {
         return false;
     }
-    // The extension may have changed, so detect the language again
-    const QString ext = FileUtils::fileExtension(path);
-    doc->setLanguage(LanguageManager::instance().languageForExtension(ext));
+    // The name may have changed, so detect the language again
+    doc->setLanguage(detectedLanguage(doc, path));
     finishEditorSave(editor);
     return true;
 }
@@ -926,8 +938,8 @@ void MainWindow::finishEditorSave(Editor *editor)
     Document *doc = editor->document();
     editor->runSyncedEdit(SyncTarget::Clean, {});
     if (doc->lastSaveWasDirect()) {
-        showNotification(tr("'%1' was written in place to keep its hard link or owner, "
-                            "not atomically.").arg(doc->displayName()));
+        showNotification(tr("'%1' was written in place, not atomically, to keep its hard link, "
+                            "owner, group or permissions.").arg(doc->displayName()));
     }
     PluginManager::instance().broadcastFileSaved(doc->filePath());
     updateWindowTitle();

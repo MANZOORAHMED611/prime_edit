@@ -45,6 +45,7 @@ set(CORE_SOURCES
     src/core/document.cpp
     src/core/document_edit.cpp
     src/core/document_load.cpp
+    src/core/filemetadata.cpp
     src/core/textbuffer.cpp
     src/core/utf8scan.cpp
     src/core/documentmanager.cpp
@@ -145,6 +146,7 @@ set(UTILS_SOURCES
 
 set(HEADERS
     src/core/document.h
+    src/core/filemetadata.h
     src/core/textbuffer.h
     src/core/utf8scan.h
     src/core/documentmanager.h
@@ -264,10 +266,11 @@ if(CMAKE_BUILD_TYPE STREQUAL "Release" AND NOT CMAKE_CXX_FLAGS MATCHES "-fsaniti
     target_compile_definitions(prime-edit-core PUBLIC PRIMEEDIT_TIMING_ASSERTS=1)
 endif()
 
-# ICU is required: TextCodec converts legacy encodings through ucnv (libicuuc).
+# ICU is required: TextCodec converts legacy encodings through ucnv (libicuuc);
+# CharsetDetector uses its statistical charset detector (libicui18n, B4).
 # A silent fallback when ICU is missing is how the encoding corruption shipped.
-find_package(ICU 70 REQUIRED COMPONENTS uc data)
-target_link_libraries(prime-edit-core PUBLIC ICU::uc ICU::data)
+find_package(ICU 70 REQUIRED COMPONENTS uc i18n data)
+target_link_libraries(prime-edit-core PUBLIC ICU::uc ICU::i18n ICU::data)
 
 add_executable(prime-edit src/main.cpp)
 set_target_properties(prime-edit PROPERTIES OUTPUT_NAME "PrimeEdit")

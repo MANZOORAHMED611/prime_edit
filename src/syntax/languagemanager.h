@@ -13,6 +13,9 @@ public:
     QString languageForExtension(const QString &extension) const;
     QString languageForFilename(const QString &filename) const;
     QString languageForShebang(const QString &shebang) const;
+    // The language a file opens in: its file name (Makefile, CMakeLists.txt,
+    // .gitignore), then its extension, then the shebang on its first line.
+    QString languageForFile(const QString &path, const QString &firstLine) const;
 
     QStringList availableLanguages() const;
     QStringList extensionsForLanguage(const QString &language) const;
@@ -27,7 +30,9 @@ public:
 private:
     LanguageManager();
     void initMappings();
+    void initConfigFileMappings();
 
+    QStringList m_menuOnlyLanguages;
     QMap<QString, QString> m_extensionToLanguage;
     QMap<QString, QStringList> m_languageToExtensions;
     QMap<QString, QString> m_filenameToLanguage;

@@ -54,6 +54,7 @@ Document *DocumentManager::openDocument(const QString &filePath)
 
     Document *doc = new Document(this);
     if (!doc->load(filePath)) {
+        m_lastOpenError = doc->lastError();
         delete doc;
         return nullptr;
     }

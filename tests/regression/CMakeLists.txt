@@ -49,6 +49,8 @@ set(REGRESSION_SUITES
     test_a4_backtab_utf8
     test_b2_replace_find_all
     test_b2_gate
+    test_b4_detection
+    test_b3_file_safety
     test_b1_find_replace
     test_b1_find_gate
 )
@@ -74,6 +76,15 @@ foreach(suite IN LISTS REGRESSION_SUITES)
         SKIP_RETURN_CODE 77
         TIMEOUT 300)
 endforeach()
+
+# B4: tclUnbalancedBracesFold guards recorded Lexilla patch 0006, a fix for
+# undefined behaviour that only a -fsanitize=undefined build can see. UBSan
+# recovers and exits 0 by default, so in such a build the suite must halt on
+# the first report or the regression would pass silently.
+if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=[^ ]*undefined")
+    set_property(TEST test_b4_detection APPEND PROPERTY ENVIRONMENT
+        "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
+endif()
 
 # test_s2_editor is split in two halves sharing one header (500-line limit).
 target_sources(test_s2_editor PRIVATE test_s2_editor.h test_s2_editor_rows.cpp)

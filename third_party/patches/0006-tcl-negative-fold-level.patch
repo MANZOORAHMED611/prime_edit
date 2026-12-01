@@ -1,0 +1,31 @@
+PrimeEdit recorded patch 0006: the Tcl folder stores a negative fold depth
+without shifting a negative value.
+
+Spec: docs/superpowers/specs/2026-11-28-scintilla-migration.md, section 3.9,
+spec change SC6 (recorded patches). tools/vendor_scintilla.sh applies it after
+0001 to 0005 with
+  patch -d third_party -p1 --fuzz=0 --no-backup-if-mismatch --forward
+and the vendor_patches CTest checks that it is present. Regression case:
+tests/regression/test_b4_detection.cpp, tclUnbalancedBracesFold (reports
+only in a -fsanitize=undefined build).
+
+FoldTCLDoc keeps the brace depth in the fold level's bits above 17:
+  styler.SetLevel(currentLine, ... + (currentLevel << 17) + ...);
+Closing braces with no opener drive currentLevel below zero, and a left shift
+of a negative int is undefined behaviour before C++20 (UBSan, found by lexer
+fuzzing: "LexTCL.cxx:212: left shift of negative value -4"). Multiplying by
+(1 << 17) gives the same value for every depth the shift handled (two's
+complement, |depth| < 2^14) without the undefined operation; the read back at
+the top of the function (LevelAt(line - 1) >> 17) is unchanged.
+
+--- a/lexilla/lexers/LexTCL.cxx
++++ b/lexilla/lexers/LexTCL.cxx
+@@ -209,7 +209,7 @@
+ 				flag = SC_FOLDLEVELWHITEFLAG;
+ 			if (currentLevel > previousLevel)
+ 				flag = SC_FOLDLEVELHEADERFLAG;
+-			styler.SetLevel(currentLine, flag + previousLevel + SC_FOLDLEVELBASE + (currentLevel << 17) + (commentLevel << 16));
++			styler.SetLevel(currentLine, flag + previousLevel + SC_FOLDLEVELBASE + (currentLevel * (1 << 17)) + (commentLevel << 16));
+ 
+ 			// Update the line state, so it can be seen by next line
+ 			if (sc.state == SCE_TCL_IN_QUOTE) {
