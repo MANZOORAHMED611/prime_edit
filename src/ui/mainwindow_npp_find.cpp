@@ -18,14 +18,7 @@ void MainWindow::ensureSearchDialog()
     m_searchDialog = new SearchDialog(this);
     connect(m_searchDialog, &SearchDialog::findNext, this, &MainWindow::findNext);
     connect(m_searchDialog, &SearchDialog::findPrevious, this, &MainWindow::findPrevious);
-    connect(m_searchDialog, &SearchDialog::replaceOne, this, [this]() {
-        Editor *e = currentEditor();
-        if (!e || !m_searchDialog) return;
-        if (!e->selectedText().isEmpty()) {
-            e->insertText(m_searchDialog->replaceText());
-        }
-        findNext();
-    });
+    connect(m_searchDialog, &SearchDialog::replaceOne, this, &MainWindow::replaceOneFromDialog);
     connect(m_searchDialog, &SearchDialog::replaceAll, this, &MainWindow::replaceAllInCurrent);
     connect(m_searchDialog, &SearchDialog::replaceAllInAllOpen, this, &MainWindow::replaceAllInAllOpen);
     connect(m_searchDialog, &SearchDialog::countRequested, this, &MainWindow::onCountRequested);
@@ -120,6 +113,31 @@ void MainWindow::replaceAllInAllOpen()
                                  .arg(total).arg(documents), 5000);
     if (readOnly)
         showNotification(tr("%n read-only document(s) were not changed.", nullptr, readOnly));
+}
+
+// Notepad++'s Replace: the selection is replaced only when it is itself a
+// match (regex replacements expanded as in Replace All), as one undo step;
+// then the next match is selected.
+void MainWindow::replaceOneFromDialog()
+{
+    Editor *e = currentEditor();
+    if (!e || !m_searchDialog)
+        return;
+    const QString pattern = m_searchDialog->searchText();
+    const SearchEngine::Options options = m_searchDialog->searchOptions();
+    if (pattern.isEmpty())
+        return;
+    const QPair<int, int> selection = e->selectionRange();
+    SearchEngine engine;
+    const std::optional<QString> with = engine.replacementAt(e->rawText(), selection.first, selection.second,
+                                                             pattern, m_searchDialog->replaceText(), options);
+    if (with && e->isReadOnly()) {
+        notifyReadOnly(e);
+        return;
+    }
+    if (with)
+        e->replaceRange(selection.first, selection.second, *with, true);
+    findWithDialog(false);
 }
 
 void MainWindow::markAllFromDialog()

@@ -239,6 +239,19 @@ QString SearchEngine::replaceInText(
     return result;
 }
 
+std::optional<QString> SearchEngine::replacementAt(const QString &text, int start, int end, const QString &pattern,
+                                                   const QString &replacement, const Options &opts) const
+{
+    const QRegularExpression regex = buildRegex(pattern, opts);
+    if (pattern.isEmpty() || !regex.isValid() || start < 0 || end < start || end > text.size())
+        return std::nullopt;
+    const QRegularExpressionMatch match =
+        regex.match(text, start, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
+    if (!match.hasMatch() || match.capturedEnd() != end)
+        return std::nullopt;
+    return replacementFor(match, replacement, opts.mode);
+}
+
 QString SearchEngine::replacementFor(const QRegularExpressionMatch &match, const QString &replacement, Mode mode)
 {
     switch (mode) {

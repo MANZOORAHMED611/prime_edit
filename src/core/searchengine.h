@@ -6,6 +6,8 @@
 #include <QRegularExpression>
 #include <QVector>
 
+#include <optional>
+
 struct SearchResult {
     QString filePath;   // empty for current document
     int line = 0;       // 1-based
@@ -48,6 +50,11 @@ public:
     // Replace
     QString replaceInText(const QString &text, const QString &pattern,
                          const QString &replacement, const Options &opts);
+    // Single Replace: when text[start, end) is exactly a match (searched in
+    // place, so ^ and lookbehind see the text around it), what it is
+    // replaced with; nullopt when it is not a match.
+    std::optional<QString> replacementAt(const QString &text, int start, int end, const QString &pattern,
+                                         const QString &replacement, const Options &opts) const;
 
     // Find in files
     void findInFiles(const QString &directory, const QString &pattern,

@@ -362,6 +362,7 @@ private:
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
     void markAllFromDialog();
+    void replaceOneFromDialog();
     void findWithDialog(bool reverse);
     void incrementalFind(bool backward, int from = -1);
     void reportFind(bool found, const QString &pattern);
