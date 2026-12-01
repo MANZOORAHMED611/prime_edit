@@ -133,6 +133,13 @@ target_link_libraries(p111_direct_write_driver PRIVATE prime-edit-core)
 # The two A1 git suites share their armed-repository fixture.
 target_sources(test_a1_git_gutter PRIVATE test_a1_git.h)
 target_sources(test_a1_git_vectors PRIVATE test_a1_git.h)
+# C4: a test-only plugin that records when its code runs (test_c4_privacy).
+add_library(c4_probe_plugin MODULE c4_probe_plugin/c4_probe_plugin.cpp)
+target_include_directories(c4_probe_plugin PRIVATE ${PROJECT_SOURCE_DIR}/src)
+target_link_libraries(c4_probe_plugin PRIVATE Qt${QT_VERSION_MAJOR}::Core)
+add_dependencies(test_c4_privacy c4_probe_plugin)
+target_compile_definitions(test_c4_privacy PRIVATE
+    C4_PROBE_PLUGIN="$<TARGET_FILE:c4_probe_plugin>")
 # The two B1 find suites share their MainWindow / SearchDialog helpers.
 target_sources(test_b1_find_replace PRIVATE test_b1_find.h)
 target_sources(test_b1_find_gate PRIVATE test_b1_find.h)

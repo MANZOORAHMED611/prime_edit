@@ -6,12 +6,17 @@
 //    file were written 0664 in 0775 directories: wider than the original.
 // 3. "autoSaveInterval": 0 in settings.json started a 0 ms timer that pinned a
 //    core; fontSize -40 and other out-of-range numbers were accepted as is.
+// 4. A disabled plugin's code still ran: QPluginLoader::instance() loaded the
+//    library and built its root object before the enabled check. Plugins were
+//    also loaded twice (MainWindow and main.cpp), and from any directory,
+//    including a world-writable one.
 // The permission cases run with umask 0002 set explicitly (initTestCase), the
 // umask under which QA saw group-readable files.
 #include "support.h"
 
 #include "core/document.h"
 #include "core/llmevaluator.h"
+#include "core/pluginmanager.h"
 #include "core/session.h"
 #include "editor_driver.h"
 #include "ui/editor.h"
@@ -65,6 +70,22 @@ void makeWideFile(const QString &path, const QByteArray &bytes)
     ::chmod(QFile::encodeName(path).constData(), 0664);
 }
 
+// A copy of the probe plugin in `dir`, and a fresh marker file for its runs.
+struct ProbePlugin {
+    QString path;
+    QString marker;
+
+    ProbePlugin(const QString &dir, const QString &markerDir)
+        : path(dir + QStringLiteral("/libc4_probe_plugin.so")),
+          marker(markerDir + QStringLiteral("/runs.txt"))
+    {
+        QFile::remove(marker);
+        QFile::copy(QStringLiteral(C4_PROBE_PLUGIN), path);
+        qputenv("C4_PROBE_MARKER", QFile::encodeName(marker));
+    }
+    QByteArray runs() const { return regression::readBytes(marker); }
+};
+
 QString endpointPath() { return configDir() + QStringLiteral("/eval-endpoint.json"); }
 
 #define COMPARE_MODE(path, expected) \
@@ -88,6 +109,9 @@ private slots:
     void numericSettingsAreClamped_data();
     void numericSettingsAreClamped();
     void numericSettersAreClamped();
+    void disabledPluginCodeNeverRuns();
+    void pluginsLoadOnce();
+    void unsafePluginDirectoryIsSkipped();
 };
 
 void TestC4Privacy::initTestCase()
@@ -260,6 +284,56 @@ void TestC4Privacy::numericSettersAreClamped()
     QCOMPARE(interval, 30000);
     QCOMPARE(fontSize, 10);
     QCOMPARE(tabWidth, 4);
+}
+
+// Bug 4: a disabled plugin is listed, but none of its code runs.
+void TestC4Privacy::disabledPluginCodeNeverRuns()
+{
+    regression::TempDir tmp;
+    const ProbePlugin probe(tmp.path(), tmp.path());
+    PluginManager &manager = PluginManager::instance();
+    manager.setPluginEnabled(QStringLiteral("C4Probe"), false);
+    manager.loadPlugin(probe.path);
+    const QByteArray runs = probe.runs();
+    const bool listed = manager.hasPlugin(QStringLiteral("C4Probe"));
+    manager.unloadAllPlugins();
+    manager.setPluginEnabled(QStringLiteral("C4Probe"), true);
+    QVERIFY2(runs.isNull(), runs.constData());
+    QVERIFY2(listed, "the disabled plugin is still listed for the Plugins dialog");
+}
+
+// Bug 4: a second loadPlugins() pass (main.cpp after MainWindow) loads
+// nothing again and reports no "already loaded" error.
+void TestC4Privacy::pluginsLoadOnce()
+{
+    regression::TempDir tmp;
+    const ProbePlugin probe(tmp.path(), tmp.path());
+    PluginManager &manager = PluginManager::instance();
+    manager.addPluginDirectory(tmp.path());
+    QSignalSpy errors(&manager, &PluginManager::pluginError);
+    manager.loadPlugins();
+    manager.loadPlugins();
+    const QByteArray runs = probe.runs();
+    manager.unloadAllPlugins();
+    QCOMPARE(errors.count(), 0);
+    QCOMPARE(runs, QByteArray("constructed\ninitialized\n"));
+}
+
+// Bug 4: plugins in a world-writable directory are not loaded.
+void TestC4Privacy::unsafePluginDirectoryIsSkipped()
+{
+    regression::TempDir tmp;
+    regression::TempDir markers;
+    const ProbePlugin probe(tmp.path(), markers.path());
+    QVERIFY(::chmod(QFile::encodeName(tmp.path()).constData(), 0777) == 0);
+    PluginManager &manager = PluginManager::instance();
+    manager.addPluginDirectory(tmp.path());
+    manager.loadPlugins();
+    const QByteArray runs = probe.runs();
+    const bool loaded = manager.hasPlugin(QStringLiteral("C4Probe"));
+    manager.unloadAllPlugins();
+    QVERIFY2(runs.isNull(), runs.constData());
+    QVERIFY(!loaded);
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC4Privacy)
