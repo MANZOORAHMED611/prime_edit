@@ -155,6 +155,10 @@ public:
     // is replaced in place as one undo action. Returns the match count.
     using MatchFinder = std::function<QVector<SearchEngine::Replacement>(const QString &)>;
     int replaceMatches(TransformScope scope, const MatchFinder &find);
+    // The listed lines (0-based; a trailing EOL starts no line, as in
+    // TextTransforms::splitLines) are deleted in place as one undo action, so
+    // the other lines keep their bookmarks, through Undo too (B2).
+    bool removeLines(const QSet<int> &lines);
     void insertBlankLine(bool above);
     void setBookmarks(const QSet<int> &lines);  // 1-based line numbers
     QString selectWordIfNoSelection();
@@ -301,6 +305,7 @@ private:
     void transformLines(const std::function<QString(const QString &)> &fn);
     QVector<QPair<sptr_t, sptr_t>> selectionSpans() const;
     void insertAtSpans(const QStringList &texts);
+    void deleteLineRun(int first, int last, int lines, bool trailingEol);
 
     // editor_completion.cpp
     void triggerCompletion();
