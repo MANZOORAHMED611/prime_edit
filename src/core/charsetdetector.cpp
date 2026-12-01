@@ -1,5 +1,41 @@
 #include "charsetdetector.h"
 
+#include <QStringDecoder>
+
+#include <cstring>
+
+namespace {
+
+bool isTextControl(char32_t cp)
+{
+    return cp == '\t' || cp == '\n' || cp == '\v' || cp == '\f' || cp == '\r';
+}
+
+// Decoded UTF-16 reads as text: at most 1 unit in 20 is unassigned, a lone
+// surrogate or a control character, and a file whose bytes hold a line feed
+// decodes to text that holds one.
+bool plausibleUtf16(const unsigned char *bytes, qsizetype len, QStringConverter::Encoding encoding)
+{
+    QStringDecoder decoder(encoding);
+    const QString text = decoder(QByteArrayView(reinterpret_cast<const char *>(bytes), len));
+    if (decoder.hasError())
+        return false;
+    qsizetype odd = 0;
+    for (qsizetype i = 0; i < text.size(); ++i) {
+        char32_t cp = text.at(i).unicode();
+        if (text.at(i).isHighSurrogate() && i + 1 < text.size() && text.at(i + 1).isLowSurrogate())
+            cp = QChar::surrogateToUcs4(text.at(i), text.at(++i));
+        const QChar::Category category = QChar::category(cp);
+        odd += category == QChar::Other_NotAssigned || category == QChar::Other_Surrogate
+            || (category == QChar::Other_Control && !isTextControl(cp));
+    }
+    if (odd * 20 > text.size())
+        return false;
+    return !std::memchr(bytes, '\n', size_t(len)) || text.contains(QLatin1Char('\n'));
+}
+
+} // namespace
+
 QString CharsetDetector::detect(const QByteArray &data)
 {
     const CharsetGuess guess = detectCharset(data);
@@ -44,10 +80,11 @@ CharsetGuess CharsetDetector::detectCharset(const QByteArray &data)
 // BOM-less UTF-16: NUL bytes are valid UTF-8, so this runs first. Text with
 // any Latin content has many code units whose high byte is NUL, all at one
 // parity: odd offsets for little endian, even for big endian. Requires 1 in 4
-// units, and nearly none at the other parity.
+// units and at least two, nearly none at the other parity, and decoded text
+// that reads as text (B4: "a\0b\0c\n" decoded to "ab" U+0A63).
 QString CharsetDetector::detectUtf16(const unsigned char *bytes, qsizetype len)
 {
-    if (len < 2 || len % 2 != 0) {
+    if (len < 4 || len % 2 != 0) {
         return QString();
     }
     qsizetype evenNuls = 0;
@@ -57,10 +94,12 @@ QString CharsetDetector::detectUtf16(const unsigned char *bytes, qsizetype len)
         oddNuls += bytes[i + 1] == 0;
     }
     const qsizetype units = len / 2;
-    if (oddNuls * 4 >= units && evenNuls * 20 <= oddNuls) {
+    if (oddNuls >= 2 && oddNuls * 4 >= units && evenNuls * 20 <= oddNuls
+        && plausibleUtf16(bytes, len, QStringConverter::Utf16LE)) {
         return "UTF-16LE";
     }
-    if (evenNuls * 4 >= units && oddNuls * 20 <= evenNuls) {
+    if (evenNuls >= 2 && evenNuls * 4 >= units && oddNuls * 20 <= evenNuls
+        && plausibleUtf16(bytes, len, QStringConverter::Utf16BE)) {
         return "UTF-16BE";
     }
     return QString();
