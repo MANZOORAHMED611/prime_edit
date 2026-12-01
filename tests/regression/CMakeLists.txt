@@ -47,6 +47,8 @@ set(REGRESSION_SUITES
     test_a1_git_vectors
     test_a2_leading_feff
     test_a4_backtab_utf8
+    test_b1_find_replace
+    test_b1_find_gate
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -117,3 +119,6 @@ target_link_libraries(p111_direct_write_driver PRIVATE prime-edit-core)
 # The two A1 git suites share their armed-repository fixture.
 target_sources(test_a1_git_gutter PRIVATE test_a1_git.h)
 target_sources(test_a1_git_vectors PRIVATE test_a1_git.h)
+# The two B1 find suites share their MainWindow / SearchDialog helpers.
+target_sources(test_b1_find_replace PRIVATE test_b1_find.h)
+target_sources(test_b1_find_gate PRIVATE test_b1_find.h)

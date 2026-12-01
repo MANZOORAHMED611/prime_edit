@@ -375,6 +375,11 @@ QString SearchDialog::searchText() const
     }
 }
 
+void SearchDialog::setStatus(const QString &message)
+{
+    m_statusLabel->setText(message);
+}
+
 QString SearchDialog::replaceText() const
 {
     return m_replaceCombo->currentText();
