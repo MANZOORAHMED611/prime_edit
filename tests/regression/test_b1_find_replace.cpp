@@ -1,0 +1,205 @@
+// B1: Find / Replace regressions found by QA on 1.1.1. Every case drives the
+// real MainWindow and its SearchDialog (or the incremental search bar), the
+// way a user's button press does, and checks the editor's text and selection.
+
+#include "support.h"
+
+#include "core/searchengine.h"
+#include "editor_driver.h"
+#include "ui/editor.h"
+#include "ui/incrementalsearchbar.h"
+#include "ui/mainwindow.h"
+#include "ui/searchdialog.h"
+
+#include <QAbstractButton>
+#include <QLabel>
+#include <QLineEdit>
+#include <QMessageBox>
+#include <QStatusBar>
+#include <QTimer>
+
+#include <functional>
+
+namespace {
+
+using Range = QPair<int, int>;
+
+// The Find dialog, created the way Search > Find creates it.
+SearchDialog *searchDialog(MainWindow &mw)
+{
+    QMetaObject::invokeMethod(&mw, "find", Qt::DirectConnection);
+    return mw.findChild<SearchDialog *>();
+}
+
+// Checks or unchecks the dialog button (check box or radio) with this caption.
+bool setOption(SearchDialog *dialog, const QString &caption, bool on)
+{
+    for (QAbstractButton *button : dialog->findChildren<QAbstractButton *>()) {
+        if (button->text() == caption) {
+            button->setChecked(on);
+            return true;
+        }
+    }
+    return false;
+}
+
+bool useRegex(SearchDialog *dialog) { return setOption(dialog, QStringLiteral("Regular &expression"), true); }
+
+// Runs action; a message box it opens is read and closed. Empty when none opened.
+QString messageBoxFrom(const std::function<void()> &action)
+{
+    QString text;
+    QTimer timer;
+    timer.setInterval(10);
+    QObject::connect(&timer, &QTimer::timeout, [&text]() {
+        if (auto *box = qobject_cast<QMessageBox *>(QApplication::activeModalWidget())) {
+            text = box->text();
+            box->accept();
+        }
+    });
+    timer.start();
+    action();
+    timer.stop();
+    return text;
+}
+
+// The incremental search bar, shown, with its line edit.
+QLineEdit *incrementalEdit(MainWindow &mw)
+{
+    QMetaObject::invokeMethod(&mw, "showIncrementalSearch", Qt::DirectConnection);
+    auto *bar = mw.findChild<IncrementalSearchBar *>();
+    return bar ? bar->findChild<QLineEdit *>() : nullptr;
+}
+
+} // namespace
+
+class TestB1FindReplace : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    // ---- bug 1: Find Next / Previous use the dialog's options -------------
+    void findNextHonoursMatchCase()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("abc ABC"));
+        moveTo(editor, 0);
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(setOption(dialog, QStringLiteral("Match &case"), true));
+        dialog->setSearchText(QStringLiteral("ABC"));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(4, 7));
+        emit dialog->findNext();  // wraps to the same, only, match
+        QCOMPARE(editor->selectionRange(), Range(4, 7));
+    }
+    void findNextHonoursRegex()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("foo123"));
+        moveTo(editor, 0);
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(useRegex(dialog));
+        dialog->setSearchText(QStringLiteral("[0-9]+"));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(3, 6));
+    }
+    void findNextHonoursWrapAround()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("x ab y"));
+        moveTo(editor, 4);  // after the only match
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(setOption(dialog, QStringLiteral("Wrap ar&ound"), false));
+        dialog->setSearchText(QStringLiteral("ab"));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(4, 4));
+        moveTo(editor, 0);
+        emit dialog->findPrevious();  // nothing before the caret either
+        QCOMPARE(editor->selectionRange(), Range(0, 0));
+        QVERIFY(setOption(dialog, QStringLiteral("Wrap ar&ound"), true));
+        moveTo(editor, 4);
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(2, 4));
+    }
+    void findNextHonoursWholeWordAndExtended()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("abc ab\tx"));
+        moveTo(editor, 0);
+        SearchDialog *dialog = searchDialog(mw);
+        QVERIFY(setOption(dialog, QStringLiteral("Match &whole word only"), true));
+        dialog->setSearchText(QStringLiteral("ab"));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(4, 6));
+        QVERIFY(setOption(dialog, QStringLiteral("Match &whole word only"), false));
+        QVERIFY(setOption(dialog, QStringLiteral("&Extended (\\n, \\r, \\t, \\0, \\x...)"), true));
+        dialog->setSearchText(QStringLiteral("\\tx"));
+        moveTo(editor, 0);
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(6, 8));
+    }
+    // Direction Up makes Find Next search backward; Find Previous is the
+    // opposite of Find Next.
+    void findNextHonoursDirection()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("ab ab ab"));
+        moveTo(editor, 4);
+        SearchDialog *dialog = searchDialog(mw);
+        dialog->setSearchText(QStringLiteral("ab"));
+        QVERIFY(setOption(dialog, QStringLiteral("&Up"), true));
+        emit dialog->findNext();
+        QCOMPARE(editor->selectionRange(), Range(0, 2));
+        moveTo(editor, 4);
+        emit dialog->findPrevious();
+        QCOMPARE(editor->selectionRange(), Range(6, 8));
+    }
+    // The bar's Next uses the bar's text, even after the dialog has existed.
+    void incrementalNextUsesTheBarText()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("old new old new"));
+        moveTo(editor, 0);
+        SearchDialog *dialog = searchDialog(mw);
+        dialog->setSearchText(QStringLiteral("old"));
+        dialog->hide();
+        QLineEdit *edit = incrementalEdit(mw);
+        QVERIFY(edit);
+        edit->setText(QStringLiteral("new"));
+        QCOMPARE(editor->selectionRange(), Range(4, 7));
+        emit mw.findChild<IncrementalSearchBar *>()->findNext();
+        QCOMPARE(editor->selectionRange(), Range(12, 15));
+        emit mw.findChild<IncrementalSearchBar *>()->findPrevious();
+        QCOMPARE(editor->selectionRange(), Range(4, 7));
+    }
+    // Typing extends the match under the caret instead of skipping past it.
+    void incrementalSearchExtendsTheCurrentMatch()
+    {
+        MainWindow mw;
+        mw.show();
+        Editor *editor = mw.currentEditor();
+        setEditorText(editor, QStringLiteral("ab xx ab"));
+        moveTo(editor, 0);
+        QLineEdit *edit = incrementalEdit(mw);
+        QVERIFY(edit);
+        edit->setText(QStringLiteral("a"));
+        QCOMPARE(editor->selectionRange(), Range(0, 1));
+        edit->setText(QStringLiteral("ab"));
+        QCOMPARE(editor->selectionRange(), Range(0, 2));
+    }
+};
+
+PRIMEEDIT_REGRESSION_MAIN(TestB1FindReplace)
+#include "test_b1_find_replace.moc"
