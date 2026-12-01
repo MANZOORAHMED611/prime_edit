@@ -39,10 +39,7 @@ int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
         return 0;
     const QString text = rawText();
     const QVector<SearchEngine::Replacement> matches = find(text, range.first, range.second);
-    QVector<QPair<sptr_t, sptr_t>> spans;  // byte ranges, taken before any edit
-    spans.reserve(matches.size());
-    for (const SearchEngine::Replacement &m : matches)
-        spans.append({bytePos(m.start), bytePos(m.start + m.length)});
+    const QVector<QPair<sptr_t, sptr_t>> spans = byteSpans(text, matches);  // before any edit
     const sptr_t scopeStart = bytePos(range.first);
     const sptr_t scopeEnd = bytePos(range.second);
     const sptr_t lengthBefore = send(SCI_GETLENGTH);
@@ -50,6 +47,57 @@ int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
     if (scope == TransformScope::Selection)  // the selection still covers the scope
         setSelectionBytes(scopeStart, scopeEnd + send(SCI_GETLENGTH) - lengthBefore);
     return int(matches.size());
+}
+
+namespace {
+
+// UTF-8 length of text[from, to): 1-3 bytes per BMP unit, 4 per pair.
+sptr_t utf8Length(const QString &text, int from, int to)
+{
+    sptr_t bytes = 0;
+    for (int i = from; i < to; ++i) {
+        const char16_t u = text.at(i).unicode();
+        if (u < 0x80)
+            bytes += 1;
+        else if (u < 0x800)
+            bytes += 2;
+        else if (QChar::isHighSurrogate(u) && i + 1 < to && QChar::isLowSurrogate(text.at(i + 1).unicode())) {
+            bytes += 4;
+            ++i;
+        } else
+            bytes += 3;
+    }
+    return bytes;
+}
+
+} // namespace
+
+// Each match's byte range, in one pass over the text from the first match:
+// bytePos walks from its line's start, so calling it per match was
+// O(matches x line length) - minutes on a long minified line (gate B1). If
+// the count disagrees with Scintilla at the end (bytes the UTF-16 view does
+// not round-trip), every position is asked of Scintilla instead.
+QVector<QPair<sptr_t, sptr_t>> Editor::byteSpans(const QString &text,
+                                                 const QVector<SearchEngine::Replacement> &matches) const
+{
+    QVector<QPair<sptr_t, sptr_t>> spans;
+    if (matches.isEmpty())
+        return spans;
+    spans.reserve(matches.size());
+    int at = matches.first().start;
+    sptr_t byte = bytePos(at);
+    for (const SearchEngine::Replacement &m : matches) {
+        byte += utf8Length(text, at, m.start);
+        const sptr_t end = byte + utf8Length(text, m.start, m.start + m.length);
+        spans.append({byte, end});
+        at = m.start + m.length;
+        byte = end;
+    }
+    if (byte == bytePos(at))
+        return spans;
+    for (int i = 0; i < matches.size(); ++i)
+        spans[i] = {bytePos(matches.at(i).start), bytePos(matches.at(i).start + matches.at(i).length)};
+    return spans;
 }
 
 // Back to front, so the byte ranges taken before the first edit stay valid.
