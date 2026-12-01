@@ -914,11 +914,14 @@ void MainWindow::configureEndpoint()
 {
     EndpointConfigDialog dialog(this);
     dialog.setEndpoint(LLMEvaluator::loadEndpoint());
-    if (dialog.exec() == QDialog::Accepted) {
-        LLMEvaluator::saveEndpoint(dialog.endpoint());
-        statusBar()->showMessage(
-            tr("Endpoint configuration saved"), 3000);
+    if (dialog.exec() != QDialog::Accepted) return;
+    const QString urlError = LLMEvaluator::endpointUrlError(dialog.endpoint().url);
+    if (!urlError.isEmpty()) {
+        QMessageBox::warning(this, tr("Endpoint Not Saved"), urlError);
+        return;
     }
+    LLMEvaluator::saveEndpoint(dialog.endpoint());
+    statusBar()->showMessage(tr("Endpoint configuration saved"), 3000);
 }
 
 // --- Islamic Knowledge Integration ---

@@ -24,7 +24,11 @@ public:
     void cancel();
 
     static EvalEndpoint loadEndpoint();
+    // Written atomically at 0600 in a 0700 directory: the file holds the key.
     static void saveEndpoint(const EvalEndpoint &endpoint);
+    // Empty when the text and key may be sent to `url`; otherwise why not.
+    // https is required, except plain http to localhost, 127.0.0.1 or ::1.
+    static QString endpointUrlError(const QString &url);
 
 signals:
     void resultReady(const QString &result);

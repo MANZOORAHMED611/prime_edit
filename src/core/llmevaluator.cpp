@@ -7,6 +7,25 @@
 #include <QFile>
 #include <QDir>
 #include <QFileInfo>
+#include <QHostAddress>
+#include <QUrl>
+#include "utils/fileutils.h"
+
+namespace {
+
+QString endpointConfigPath()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
+           + QStringLiteral("/eval-endpoint.json");
+}
+
+bool isLoopbackHost(const QString &host)
+{
+    return host.compare(QLatin1String("localhost"), Qt::CaseInsensitive) == 0
+           || QHostAddress(host).isLoopback();
+}
+
+} // namespace
 
 LLMEvaluator::LLMEvaluator(QObject *parent) : QObject(parent)
 {
@@ -18,6 +37,12 @@ void LLMEvaluator::evaluate(const QString &text, const EvalEndpoint &endpoint)
     cancel();
     m_accumulatedResponse.clear();
     m_currentEndpoint = endpoint;
+
+    const QString urlError = endpointUrlError(endpoint.url);
+    if (!urlError.isEmpty()) {
+        emit errorOccurred(urlError);
+        return;
+    }
 
     QNetworkRequest request(QUrl(endpoint.url));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
@@ -110,8 +135,9 @@ void LLMEvaluator::onReplyFinished()
 EvalEndpoint LLMEvaluator::loadEndpoint()
 {
     EvalEndpoint endpoint;
-    QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
-                         + "/eval-endpoint.json";
+    const QString configPath = endpointConfigPath();
+    // A key file an older version left group-readable is tightened here.
+    FileUtils::tightenPrivateFile(configPath);
     QFile file(configPath);
     if (file.open(QIODevice::ReadOnly)) {
         QJsonObject obj = QJsonDocument::fromJson(file.readAll()).object();
@@ -129,18 +155,32 @@ EvalEndpoint LLMEvaluator::loadEndpoint()
 
 void LLMEvaluator::saveEndpoint(const EvalEndpoint &endpoint)
 {
-    QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
-                         + "/eval-endpoint.json";
-    QDir().mkpath(QFileInfo(configPath).absolutePath());
-    QFile file(configPath);
-    if (file.open(QIODevice::WriteOnly)) {
-        QJsonObject obj;
-        obj["name"] = endpoint.name;
-        obj["url"] = endpoint.url;
-        obj["model"] = endpoint.model;
-        obj["apiKey"] = endpoint.apiKey;
-        obj["systemPrompt"] = endpoint.systemPrompt;
-        obj["type"] = (endpoint.type == EvalEndpoint::OpenAICompatible) ? "openai" : "ollama";
-        file.write(QJsonDocument(obj).toJson());
+    const QString configPath = endpointConfigPath();
+    if (!FileUtils::ensurePrivateDir(QFileInfo(configPath).absolutePath())) {
+        return;
     }
+    QJsonObject obj;
+    obj["name"] = endpoint.name;
+    obj["url"] = endpoint.url;
+    obj["model"] = endpoint.model;
+    obj["apiKey"] = endpoint.apiKey;
+    obj["systemPrompt"] = endpoint.systemPrompt;
+    obj["type"] = (endpoint.type == EvalEndpoint::OpenAICompatible) ? "openai" : "ollama";
+    FileUtils::writeFileAtomic(configPath, QJsonDocument(obj).toJson());
+}
+
+QString LLMEvaluator::endpointUrlError(const QString &url)
+{
+    const QUrl parsed(url, QUrl::StrictMode);
+    const QString scheme = parsed.scheme().toLower();
+    if (!parsed.isValid() || parsed.host().isEmpty()
+        || (scheme != QLatin1String("https") && scheme != QLatin1String("http"))) {
+        return tr("The endpoint URL \"%1\" is not a valid http or https URL.").arg(url);
+    }
+    if (scheme == QLatin1String("http") && !isLoopbackHost(parsed.host())) {
+        return tr("Refusing to send to %1 over plain http: the text and API key would "
+                  "travel unencrypted. Use an https URL (plain http is allowed only for "
+                  "localhost, 127.0.0.1 and ::1).").arg(parsed.host());
+    }
+    return QString();
 }

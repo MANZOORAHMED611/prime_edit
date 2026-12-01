@@ -51,6 +51,7 @@ private slots:
     void initTestCase();
     void endpointKeyFileIsPrivate();
     void endpointRefusesPlainHttpToRemoteHost();
+    void endpointUrlRules();
 };
 
 void TestC4Privacy::initTestCase()
@@ -96,6 +97,18 @@ void TestC4Privacy::endpointRefusesPlainHttpToRemoteHost()
     const QString message = errors.first().first().toString();
     QVERIFY2(message.contains(QStringLiteral("https")), qPrintable(message));
     evaluator.cancel();
+}
+
+// Guard for the rule itself: https anywhere, http only to loopback (Ollama).
+void TestC4Privacy::endpointUrlRules()
+{
+    for (const char *ok : {"https://api.openai.com/v1/chat/completions",
+                           "http://localhost:11434/api/generate", "http://LOCALHOST:1/x",
+                           "http://127.0.0.1:11434/api/generate", "http://[::1]:11434/x"})
+        QVERIFY2(LLMEvaluator::endpointUrlError(QString::fromLatin1(ok)).isEmpty(), ok);
+    for (const char *bad : {"http://api.example.com/v1", "http://192.168.1.5:11434/x",
+                            "ftp://localhost/x", "localhost:11434", ""})
+        QVERIFY2(!LLMEvaluator::endpointUrlError(QString::fromLatin1(bad)).isEmpty(), bad);
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestC4Privacy)
