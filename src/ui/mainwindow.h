@@ -560,6 +560,11 @@ private:
     struct RemoteFileEntry {
         RemoteConnection::ConnectionInfo connInfo;
         QString remotePath;
+        int uploadGeneration = 0;     // only the latest upload's result counts
+        bool uploadPending = false;
+        bool uploadFailed = false;    // the local copy holds data not on the host
+        bool tabClosed = false;       // copy kept only for a pending or failed upload
+        QPointer<QWidget> uploadErrorBox;
     };
     QMap<QString, RemoteFileEntry> m_remoteFiles;
     // Private directory of the local copies; created on the first remote open
@@ -568,6 +573,11 @@ private:
     void uploadRemoteFile(const QString &localPath);
     // A closed tab's copy: deleted once nothing still needs it.
     void releaseRemoteFile(const QString &localPath);
+    void onRemoteUploadFinished(const QString &localPath, int generation,
+                                const QString &error);
+    void markRemoteDocumentUnsaved(const QString &localPath);
+    void showRemoteUploadError(const QString &localPath, const QString &error);
+    void retryRemoteUpload(const QString &localPath);
 
     // State
     int m_untitledCounter = 0;

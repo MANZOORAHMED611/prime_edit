@@ -1241,41 +1241,117 @@ void MainWindow::onRemoteFileSelected(
     conn->downloadFile(remotePath, localPath);
 }
 
+// Uploads run after the local save. The document is never reported as
+// uploaded before the host confirms it: a failure marks it modified again and
+// keeps an error with Retry open until the user answers it.
 void MainWindow::uploadRemoteFile(const QString &localPath)
 {
-    if (!m_remoteFiles.contains(localPath)) return;
-
-    const RemoteFileEntry &entry = m_remoteFiles[localPath];
+    auto it = m_remoteFiles.find(localPath);
+    if (it == m_remoteFiles.end())
+        return;
+    const int generation = ++it->uploadGeneration;
+    it->uploadPending = true;
+    if (it->uploadErrorBox)
+        it->uploadErrorBox->close();
+    const RemoteConnection::ConnectionInfo info = it->connInfo;
+    const QString remotePath = it->remotePath;
 
     auto *conn = new RemoteConnection(this);
-    conn->setConnectionInfo(entry.connInfo);
-
+    conn->setConnectionInfo(info);
     connect(conn, &RemoteConnection::fileUploaded,
-            this, [this, conn](const QString &remote) {
-        if (m_notificationBar) {
-            m_notificationBar->showMessage(
-                tr("Uploaded to %1").arg(remote));
-        }
+            this, [this, conn, localPath, generation](const QString &) {
+        onRemoteUploadFinished(localPath, generation, QString());
         conn->deleteLater();
     });
-
     connect(conn, &RemoteConnection::connectionError,
-            this, [this, conn](const QString &err) {
-        if (m_notificationBar) {
-            m_notificationBar->showMessage(
-                tr("Upload failed: %1").arg(err));
-        }
+            this, [this, conn, localPath, generation](const QString &err) {
+        onRemoteUploadFinished(localPath, generation, err);
         conn->deleteLater();
     });
+    if (m_notificationBar)
+        m_notificationBar->showMessage(tr("Uploading to %1...").arg(remotePath));
+    conn->uploadFile(localPath, remotePath);
+}
 
-    conn->uploadFile(localPath, entry.remotePath);
+void MainWindow::onRemoteUploadFinished(const QString &localPath, int generation,
+                                        const QString &error)
+{
+    auto it = m_remoteFiles.find(localPath);
+    if (it == m_remoteFiles.end() || it->uploadGeneration != generation)
+        return;  // a newer upload of this file decides its state
+    it->uploadPending = false;
+    it->uploadFailed = !error.isEmpty();
+    if (it->uploadFailed) {
+        markRemoteDocumentUnsaved(localPath);
+        showRemoteUploadError(localPath, error);
+        return;
+    }
+    if (m_notificationBar)
+        m_notificationBar->showMessage(tr("Uploaded to %1").arg(it->remotePath));
+    if (it->tabClosed)
+        releaseRemoteFile(localPath);
+}
+
+// Sticky until the next successful save: undoing back to the save point does
+// not clear it, since the host still has the old content.
+void MainWindow::markRemoteDocumentUnsaved(const QString &localPath)
+{
+    for (Editor *editor : allEditors()) {
+        Document *doc = editor->document();
+        if (doc && doc->filePath() == localPath) {
+            doc->setModified(true);
+            updateTabTextForDocument(doc);
+            break;
+        }
+    }
+    updateWindowTitle();
+}
+
+void MainWindow::showRemoteUploadError(const QString &localPath, const QString &error)
+{
+    RemoteFileEntry &entry = m_remoteFiles[localPath];
+    if (entry.uploadErrorBox)
+        entry.uploadErrorBox->close();
+    const RemoteConnection::ConnectionInfo &ci = entry.connInfo;
+    auto *box = new QMessageBox(
+        QMessageBox::Critical, tr("Upload Failed"),
+        tr("'%1' was saved locally but NOT uploaded to %2@%3:%4.\n\n%5\n\n"
+           "The document stays marked as modified until an upload succeeds.")
+            .arg(QFileInfo(localPath).fileName(), ci.username, ci.host, entry.remotePath, error),
+        QMessageBox::Close, this);
+    QPushButton *retry = box->addButton(tr("Retry Upload"), QMessageBox::AcceptRole);
+    box->setDefaultButton(retry);
+    box->setAttribute(Qt::WA_DeleteOnClose);
+    connect(retry, &QPushButton::clicked, this, [this, localPath]() {
+        retryRemoteUpload(localPath);
+    });
+    entry.uploadErrorBox = box;
+    box->open();  // window-modal, and it does not block the caller
+}
+
+// With the tab open, Retry is a save (it also writes edits made since); with
+// the tab closed, it uploads the kept local copy.
+void MainWindow::retryRemoteUpload(const QString &localPath)
+{
+    for (Editor *editor : allEditors()) {
+        if (editor->document() && editor->document()->filePath() == localPath) {
+            saveEditor(editor);
+            return;
+        }
+    }
+    uploadRemoteFile(localPath);
 }
 
 void MainWindow::releaseRemoteFile(const QString &localPath)
 {
-    if (!m_remoteFiles.contains(localPath))
+    auto it = m_remoteFiles.find(localPath);
+    if (it == m_remoteFiles.end())
         return;
-    m_remoteFiles.remove(localPath);
+    if (it->uploadPending || it->uploadFailed) {
+        it->tabClosed = true;  // the upload or its Retry still reads the copy
+        return;
+    }
+    m_remoteFiles.erase(it);
     if (m_remoteStore)
         m_remoteStore->removeLocalCopy(localPath);
 }
