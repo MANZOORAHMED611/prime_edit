@@ -244,9 +244,12 @@ qint64 previewCut(const char *data, qint64 size, const QByteArray &encodingBase)
 // with both flags the output equals fromUtf8 on every input that does not
 // start with EF BB BF (200k random byte strings), and keeps all leading
 // U+FEFF characters, where peeling one BOM and calling fromUtf8 on the rest
-// would drop the second.
+// would drop the second. Text not starting with EF BB BF takes fromUtf8
+// itself, which is faster than the decoder.
 QString toQString(const char *data, qint64 size)
 {
+    if (size < 3 || std::memcmp(data, "\xEF\xBB\xBF", 3) != 0)
+        return QString::fromUtf8(data, size);
     QStringDecoder decoder(QStringDecoder::Utf8,
                            QStringDecoder::Flag::Stateless | QStringDecoder::Flag::ConvertInitialBom);
     return decoder(QByteArrayView(data, size));

@@ -183,7 +183,7 @@ QString Editor::lineText(int line) const
     if (line < 1 || line > lineCount())
         return QString();
     return Utf8Scan::toQString(bytesInRange(send(SCI_POSITIONFROMLINE, line - 1),
-                                          send(SCI_GETLINEENDPOSITION, line - 1)));
+                                            send(SCI_GETLINEENDPOSITION, line - 1)));
 }
 
 // Descending, so each replacement leaves the earlier positions valid; one
