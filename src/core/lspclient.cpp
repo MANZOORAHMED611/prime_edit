@@ -3,6 +3,7 @@
 #include <QJsonArray>
 #include <QDebug>
 #include <QFileInfo>
+#include <QUrl>
 #include <QCoreApplication>
 
 namespace {
@@ -78,7 +79,7 @@ void LSPClient::initialize(const QString &rootPath)
     QJsonObject params;
     params["processId"] = QCoreApplication::applicationPid();
     params["rootPath"] = m_rootPath;
-    params["rootUri"] = "file://" + m_rootPath;
+    params["rootUri"] = uriFromPath(m_rootPath);
 
     QJsonObject capabilities;
     QJsonObject textDocument;
@@ -303,6 +304,20 @@ void LSPClient::rename(const QString &uri, int line, int character,
 {
     sendPositionRequest("textDocument/rename", uri, line, character,
                         QJsonObject{{"newName", newName}});
+}
+
+// RFC 8089 file URIs, percent-encoded, as servers expect: "file://" + path
+// is not a URI once the path holds a space, '#', '%' or non-ASCII.
+QString LSPClient::uriFromPath(const QString &path)
+{
+    return QUrl::fromLocalFile(path).toString(QUrl::FullyEncoded);
+}
+
+// Empty for a URI that names no local file.
+QString LSPClient::pathFromUri(const QString &uri)
+{
+    const QUrl url(uri);
+    return url.isLocalFile() ? url.toLocalFile() : QString();
 }
 
 bool LSPClient::isRunning() const

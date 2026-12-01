@@ -19,7 +19,7 @@ QString editorUri(Editor *editor)
     if (!editor || !editor->document()) return QString();
     QString path = editor->document()->filePath();
     if (path.isEmpty()) return QString();
-    return QStringLiteral("file://") + path;
+    return LSPClient::uriFromPath(path);
 }
 
 // The client's results for one editor: diagnostics, hover, definition and
@@ -34,7 +34,9 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
     QObject::connect(client, &LSPClient::diagnosticsPublished,
             editor, [editor](const QString &diagUri,
                              const QVector<Diagnostic> &diagnostics) {
-        if (diagUri == editorUri(editor)) {
+        // Compared as paths: a server may encode the same file differently.
+        if (editor->document() && !editor->document()->filePath().isEmpty()
+            && LSPClient::pathFromUri(diagUri) == editor->document()->filePath()) {
             editor->setDiagnostics(diagnostics);
         }
     });
@@ -50,8 +52,7 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
     QObject::connect(client, &LSPClient::definitionResult,
             editor, [editor, window](const Location &location) {
         if (window->currentEditor() != editor) return;
-        QString path = location.uri;
-        if (path.startsWith("file://")) path = path.mid(7);
+        const QString path = LSPClient::pathFromUri(location.uri);
         if (path.isEmpty()) return;
         window->openFile(path);
         Editor *e = window->currentEditor();

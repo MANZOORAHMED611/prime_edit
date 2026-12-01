@@ -802,7 +802,7 @@ void MainWindow::findReferences()
 
     int line = e->currentLine() - 1;
     int col = e->currentColumn() - 1;
-    QString uri = QStringLiteral("file://") + e->document()->filePath();
+    QString uri = LSPClient::uriFromPath(e->document()->filePath());
     client->references(uri, line, col);
 }
 
@@ -826,7 +826,7 @@ void MainWindow::renameSymbol()
 
     int line = e->currentLine() - 1;
     int col = e->currentColumn() - 1;
-    QString uri = QStringLiteral("file://") + e->document()->filePath();
+    QString uri = LSPClient::uriFromPath(e->document()->filePath());
     client->rename(uri, line, col, newName);
 }
 

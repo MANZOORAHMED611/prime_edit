@@ -215,4 +215,9 @@ void TestC3Lsp::fileUrisArePercentEncoded()
     QVERIFY(QMetaObject::invokeMethod(&p.window, "gotoDefinition"));
     QTRY_COMPARE_WITH_TIMEOUT(p.window.currentEditor()->currentLine(), 2, 3000);
     QCOMPARE(p.window.currentEditor(), ea);
+    for (const QString &path : {a, QStringLiteral("/tmp/café م/x%y#z?.cpp")})
+        QCOMPARE(LSPClient::pathFromUri(LSPClient::uriFromPath(path)), path);
+    QCOMPARE(LSPClient::pathFromUri(QStringLiteral("file:///tmp/my%20dir/a%2bb.cpp")),
+             QStringLiteral("/tmp/my dir/a+b.cpp"));  // another server's encoding
+    QCOMPARE(LSPClient::pathFromUri(QStringLiteral("untitled:Untitled-1")), QString());
 }

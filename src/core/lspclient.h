@@ -84,6 +84,11 @@ public:
     void rename(const QString &uri, int line, int character,
                 const QString &newName);
 
+    // A local path as a percent-encoded file URI, and back (empty when the
+    // URI is not a local file). Every URI sent or received goes through these.
+    static QString uriFromPath(const QString &path);
+    static QString pathFromUri(const QString &uri);
+
     bool isInitialized() const { return m_initialized; }
     bool isRunning() const;
 
