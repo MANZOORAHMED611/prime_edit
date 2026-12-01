@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QHostAddress>
+#include <QSettings>
 #include <QUrl>
 #include "utils/fileutils.h"
 
@@ -17,6 +18,15 @@ QString endpointConfigPath()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation)
            + QStringLiteral("/eval-endpoint.json");
+}
+
+const char kConfirmedEndpointKey[] = "Evaluation/ConfirmedEndpoint";
+
+QString endpointOrigin(const EvalEndpoint &endpoint)
+{
+    return QUrl(endpoint.url).adjusted(QUrl::RemovePath | QUrl::RemoveQuery
+                                       | QUrl::RemoveFragment | QUrl::RemoveUserInfo)
+        .toString();
 }
 
 bool isLoopbackHost(const QString &host)
@@ -46,6 +56,7 @@ void LLMEvaluator::evaluate(const QString &text, const EvalEndpoint &endpoint)
 
     QNetworkRequest request(QUrl(endpoint.url));
     request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
+    request.setTransferTimeout(m_requestTimeoutMs);
 
     if (!endpoint.apiKey.isEmpty()) {
         request.setRawHeader("Authorization", ("Bearer " + endpoint.apiKey).toUtf8());
@@ -103,7 +114,12 @@ void LLMEvaluator::onReplyFinished()
     if (!m_currentReply) return;
 
     if (m_currentReply->error() != QNetworkReply::NoError) {
-        emit errorOccurred(m_currentReply->errorString());
+        // cancel() disconnects before aborting, so a cancel seen here is the
+        // transfer timeout.
+        const bool timedOut = m_currentReply->error() == QNetworkReply::OperationCanceledError;
+        emit errorOccurred(timedOut ? tr("The endpoint did not answer within %1 seconds.")
+                                          .arg(m_requestTimeoutMs / 1000.0)
+                                    : m_currentReply->errorString());
         m_currentReply->deleteLater();
         m_currentReply = nullptr;
         return;
@@ -183,4 +199,18 @@ QString LLMEvaluator::endpointUrlError(const QString &url)
                   "localhost, 127.0.0.1 and ::1).").arg(parsed.host());
     }
     return QString();
+}
+
+bool LLMEvaluator::isEndpointConfirmed(const EvalEndpoint &endpoint)
+{
+    const QString confirmed = QSettings().value(kConfirmedEndpointKey).toString();
+    return !confirmed.isEmpty() && confirmed == endpointOrigin(endpoint);
+}
+
+void LLMEvaluator::setEndpointConfirmed(const EvalEndpoint &endpoint)
+{
+    QSettings settings;
+    settings.setValue(kConfirmedEndpointKey, endpointOrigin(endpoint));
+    settings.sync();
+    FileUtils::tightenPrivateFile(settings.fileName());
 }

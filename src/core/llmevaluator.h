@@ -22,6 +22,8 @@ public:
 
     void evaluate(const QString &text, const EvalEndpoint &endpoint);
     void cancel();
+    // A request with no data for this long fails with a clear error (C4).
+    Q_INVOKABLE void setRequestTimeout(int ms) { m_requestTimeoutMs = ms; }
 
     static EvalEndpoint loadEndpoint();
     // Written atomically at 0600 in a 0700 directory: the file holds the key.
@@ -29,6 +31,11 @@ public:
     // Empty when the text and key may be sent to `url`; otherwise why not.
     // https is required, except plain http to localhost, 127.0.0.1 or ::1.
     static QString endpointUrlError(const QString &url);
+    // The user agreed once to send selections to this endpoint's origin
+    // (scheme, host, port). Stored in QSettings under
+    // Evaluation/ConfirmedEndpoint; absent means not confirmed.
+    static bool isEndpointConfirmed(const EvalEndpoint &endpoint);
+    static void setEndpointConfirmed(const EvalEndpoint &endpoint);
 
 signals:
     void resultReady(const QString &result);
@@ -43,6 +50,7 @@ private:
     QNetworkReply *m_currentReply = nullptr;
     QString m_accumulatedResponse;
     EvalEndpoint m_currentEndpoint;
+    int m_requestTimeoutMs = 60000;
 };
 
 #endif // LLMEVALUATOR_H
