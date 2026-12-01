@@ -30,6 +30,7 @@
 #include <QCryptographicHash>
 #include <QMessageBox>
 #include <QPointer>
+#include <QProcess>
 #include <QSettings>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -162,6 +163,7 @@ private slots:
     void endpointUrlRules();
     void draftsAndRecoveryArePrivate();
     void settingsAndSessionFilesArePrivate();
+    void startupTightensProfile();
     void numericSettingsAreClamped_data();
     void numericSettingsAreClamped();
     void numericSettersAreClamped();
@@ -265,6 +267,7 @@ void TestC4Privacy::draftsAndRecoveryArePrivate()
     for (const QString &name : names)
         COMPARE_MODE(drafts.filePath(name), 0600);
     COMPARE_MODE(drafts.path(), 0700);
+    COMPARE_MODE(QFileInfo(drafts.path()).absolutePath(), 0700);  // sessions/
     COMPARE_MODE(secret, 0600);
     editor->document()->clearRecovery();
     Session::instance().clearUnsavedCache();
@@ -294,6 +297,52 @@ void TestC4Privacy::settingsAndSessionFilesArePrivate()
     COMPARE_MODE(dataDir() + QStringLiteral("/sessions/c4.json"), 0600);
     COMPARE_MODE(dataDir() + QStringLiteral("/sessions"), 0700);
     Session::instance().deleteSession(QStringLiteral("c4"));
+}
+
+// Gate round 1, m2: main.cpp's ensureDirectories() at a real start. A
+// profile 1.1.3 left at 0775 / 0664 is tightened before the window opens.
+// The build-tree binary runs offscreen in a scratch profile, then is killed.
+void TestC4Privacy::startupTightensProfile()
+{
+    const QString bin = qEnvironmentVariable("PRIMEEDIT_BIN");
+    if (bin.isEmpty())
+        QSKIP("PRIMEEDIT_BIN is not set (run through ctest)");
+    regression::TempDir tmp;
+    const QString config = tmp.filePath(QStringLiteral("config"));
+    const QString data = tmp.filePath(QStringLiteral("data"));
+    const QString run = tmp.filePath(QStringLiteral("run"));
+    for (const QString &dir : {config + "/PrimeEdit/PrimeEdit", data + "/PrimeEdit/PrimeEdit/recovery",
+                               data + "/PrimeEdit/PrimeEdit/sessions"})
+        QDir().mkpath(dir);
+    for (const QString &dir : {config + "/PrimeEdit", config + "/PrimeEdit/PrimeEdit", data + "/PrimeEdit",
+                               data + "/PrimeEdit/PrimeEdit", data + "/PrimeEdit/PrimeEdit/recovery",
+                               data + "/PrimeEdit/PrimeEdit/sessions"})
+        ::chmod(QFile::encodeName(dir).constData(), 0775);
+    const QString conf = config + QStringLiteral("/PrimeEdit/PrimeEdit.conf");
+    makeWideFile(conf, "[General]\n");
+    QDir().mkpath(run);
+    ::chmod(QFile::encodeName(run).constData(), 0700);
+
+    QProcess app;
+    QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
+    env.insert(QStringLiteral("HOME"), tmp.path());
+    env.insert(QStringLiteral("XDG_CONFIG_HOME"), config);
+    env.insert(QStringLiteral("XDG_DATA_HOME"), data);
+    env.insert(QStringLiteral("XDG_RUNTIME_DIR"), run);
+    env.insert(QStringLiteral("QT_QPA_PLATFORM"), QStringLiteral("offscreen"));
+    app.setProcessEnvironment(env);
+    app.start(bin, {});
+    QVERIFY(app.waitForStarted(10000));
+    QTRY_VERIFY_WITH_TIMEOUT(modeOf(conf) == 0600, 15000);
+    app.kill();
+    app.waitForFinished(5000);
+
+    COMPARE_MODE(config + "/PrimeEdit", 0700);
+    COMPARE_MODE(config + "/PrimeEdit/PrimeEdit", 0700);
+    COMPARE_MODE(data + "/PrimeEdit", 0700);
+    COMPARE_MODE(data + "/PrimeEdit/PrimeEdit", 0700);
+    COMPARE_MODE(data + "/PrimeEdit/PrimeEdit/recovery", 0700);
+    COMPARE_MODE(data + "/PrimeEdit/PrimeEdit/sessions", 0700);
 }
 
 // Bug 3: ranges are autoSaveInterval 5 s - 1 h, fontSize 6-72, tabWidth 1-16
