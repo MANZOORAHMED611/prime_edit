@@ -311,7 +311,7 @@ private:
 
     // editor_lineops.cpp
     void transformLines(const std::function<QString(const QString &)> &fn);
-    QVector<QPair<sptr_t, sptr_t>> selectionSpans() const;
+    QVector<QPair<sptr_t, sptr_t>> selectionSpans() const;  // (start, virtual space)
     void insertAtSpans(const QStringList &texts);
     void deleteLineRun(int first, int last, int lines, bool trailingEol);
     void restoreBookmarkSnapshot(int token, bool undone);
