@@ -58,6 +58,7 @@ private slots:
     void uploadIntoReadOnlyDirectoryUsesTmpdir();
     // test_d3_instance.cpp
     void longSocketPathFallsBackToShortPrivateDir();
+    void unsafeFallbackDirIsRefused();
     void unansweredForwardSaysFilesMayStillOpen();
     void unreachableHolderSaysFilesWereNotOpened();
 };

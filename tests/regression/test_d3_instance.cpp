@@ -45,6 +45,23 @@ private:
     bool m_had;
 };
 
+// Points the socket fallback at shortDir() for one scope.
+struct FallbackGuard {
+    FallbackGuard() { SingleInstance::setFallbackSocketDirForTest(shortDir().path()); }
+    ~FallbackGuard() { SingleInstance::setFallbackSocketDirForTest(QString()); }
+    QString dir() const { return shortDir().path() + QStringLiteral("/prime-edit-") + QString::number(::geteuid()); }
+};
+
+// A runtime dir whose socket path cannot fit sun_path.
+QString longRuntimeDir()
+{
+    const QString dir = QDir::homePath() + QLatin1Char('/') + QString(70, QLatin1Char('r')) + QLatin1Char('/')
+                        + QString(40, QLatin1Char('u'));
+    QDir().mkpath(dir);
+    ::chmod(QFile::encodeName(dir).constData(), 0700);
+    return dir;
+}
+
 struct Profile {
     QString root;
     QString dataHome() const { return root + QStringLiteral("/data"); }
@@ -101,13 +118,16 @@ QString launchSecond(const Profile &profile, int *exitCode)
 void TestD3LspRemote::longSocketPathFallsBackToShortPrivateDir()
 {
     QVERIFY(shortDir().isValid());
-    const QString longRuntime = QDir::homePath() + QLatin1Char('/') + QString(70, QLatin1Char('r'))
-                                + QLatin1Char('/') + QString(40, QLatin1Char('u'));
-    QVERIFY(QDir().mkpath(longRuntime));
-    QVERIFY(::chmod(QFile::encodeName(longRuntime).constData(), 0700) == 0);
-    EnvGuard runtime("XDG_RUNTIME_DIR", QFile::encodeName(longRuntime));
+    EnvGuard runtime("XDG_RUNTIME_DIR", QFile::encodeName(longRuntimeDir()));
+    FallbackGuard fallback;
     const QString name = SingleInstance::serverName();
     QVERIFY2(QFile::encodeName(name).size() < 108, qPrintable(name));
+    QVERIFY2(name.startsWith(fallback.dir() + QLatin1Char('/')), qPrintable(name));
+    struct stat st {};
+    QVERIFY(::lstat(QFile::encodeName(fallback.dir()).constData(), &st) == 0);
+    QVERIFY(S_ISDIR(st.st_mode));
+    QCOMPARE(st.st_mode & 07777, mode_t(0700));
+    QCOMPARE(st.st_uid, ::geteuid());
 
     SingleInstance holder;
     QVERIFY(holder.acquire());
@@ -121,6 +141,27 @@ void TestD3LspRemote::longSocketPathFallsBackToShortPrivateDir()
     QTRY_VERIFY_WITH_TIMEOUT(done.load(), 10000);
     client.join();
     QVERIFY(acked);
+}
+
+// Item 6: the fallback directory is used only when it is a real directory
+// owned by this user: a planted symlink is refused and nothing is created
+// through it; the long name stays, so listen() fails as it did before.
+void TestD3LspRemote::unsafeFallbackDirIsRefused()
+{
+    QVERIFY(shortDir().isValid());
+    EnvGuard runtime("XDG_RUNTIME_DIR", QFile::encodeName(longRuntimeDir()));
+    FallbackGuard fallback;
+    QDir(fallback.dir()).removeRecursively();
+    const QString elsewhere = shortDir().path() + QStringLiteral("/elsewhere");
+    QVERIFY(QDir().mkpath(elsewhere));
+    QVERIFY(QFile::link(elsewhere, fallback.dir()));
+    const QString name = SingleInstance::serverName();
+    QVERIFY2(!name.startsWith(fallback.dir()), qPrintable(name));
+    SingleInstance holder;
+    QVERIFY(holder.acquire());
+    QVERIFY(!holder.listen());
+    QVERIFY(QDir(elsewhere).isEmpty());
+    QFile::remove(fallback.dir());
 }
 
 // Item 6 (backlog gate g): a holder that accepts but is busy past the 5 s ack

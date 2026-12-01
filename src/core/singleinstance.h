@@ -31,8 +31,12 @@ public:
     ~SingleInstance() override;
 
     // $XDG_RUNTIME_DIR/prime-edit-<first 16 hex of SHA-1(AppDataLocation)>.sock,
-    // or AppDataLocation/instance.sock without XDG_RUNTIME_DIR.
+    // or AppDataLocation/instance.sock without XDG_RUNTIME_DIR. When that
+    // path does not fit a socket address (107 bytes), /tmp/prime-edit-<uid>/
+    // <same 16 hex>.sock, the directory 0700 and owned by this user.
     static QString serverName();
+    // Tests only: the directory holding prime-edit-<uid>; empty restores /tmp.
+    static void setFallbackSocketDirForTest(const QString &base);
     static QString lockPath();
 
     // Takes the profile lock without waiting. False means another instance
@@ -47,6 +51,12 @@ public:
                         int connectMs = 2000, int ackMs = 5000);
     static bool forward(const QStringList &absoluteFiles, int gotoLine,
                         int connectMs = 2000, int ackMs = 5000);
+    // As forward, saying why it failed. Unreachable: nothing was delivered.
+    // NoAck: the request was sent but not acknowledged in time; the holder
+    // may be busy and still open the files later.
+    enum class ForwardResult { Acked, Unreachable, NoAck };
+    static ForwardResult forwardRequest(const QStringList &absoluteFiles, const OpenOptions &options,
+                                        int connectMs = 2000, int ackMs = 5000);
 
 signals:
     // Emitted once per forwarded launch; options.line is 0 when none was given.

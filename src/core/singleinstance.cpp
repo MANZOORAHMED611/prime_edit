@@ -3,6 +3,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,6 +15,10 @@
 
 #include <utility>
 
+#include <sys/stat.h>
+#include <sys/un.h>
+#include <unistd.h>
+
 namespace {
 
 // A request is one short JSON line; anything larger is not ours.
@@ -22,6 +27,43 @@ constexpr qint64 kMaxRequestBytes = 1024 * 1024;
 QString appDataDir()
 {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+}
+
+// Where the short private socket directory is made; tests point it elsewhere.
+QString &fallbackBase()
+{
+    static QString base = QStringLiteral("/tmp");
+    return base;
+}
+
+// First 16 hex digits of SHA-1(AppDataLocation): one name per profile.
+QString profileHash()
+{
+    const QByteArray hash = QCryptographicHash::hash(appDataDir().toUtf8(), QCryptographicHash::Sha1).toHex();
+    return QString::fromLatin1(hash.left(16));
+}
+
+// A Unix socket path must fit sun_path with its terminating NUL.
+bool fitsSunPath(const QString &path)
+{
+    return size_t(QFile::encodeName(path).size()) < sizeof(sockaddr_un::sun_path);
+}
+
+// <base>/prime-edit-<uid>, made 0700 if missing. Used only when it is a real
+// directory (not a symlink) owned by this user; a group or other bit, on a
+// directory we own, is cleared. Empty when it cannot be made safe: a shared
+// /tmp is sticky, so no one else can swap a directory we own.
+QString privateShortDir()
+{
+    const QString dir = fallbackBase() + QStringLiteral("/prime-edit-") + QString::number(::geteuid());
+    const QByteArray path = QFile::encodeName(dir);
+    ::mkdir(path.constData(), 0700);
+    struct stat st {};
+    if (::lstat(path.constData(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != ::geteuid())
+        return QString();
+    if ((st.st_mode & 077) != 0 && ::chmod(path.constData(), 0700) != 0)
+        return QString();
+    return dir;
 }
 
 QByteArray requestLine(const QStringList &files, const OpenOptions &options)
@@ -77,13 +119,20 @@ QString SingleInstance::serverName()
     // Per user and per profile: a scratch HOME can never reach the live
     // editor, and another user cannot claim the name first.
     const QString runtimeDir = qEnvironmentVariable("XDG_RUNTIME_DIR");
-    if (runtimeDir.isEmpty()) {
-        return appDataDir() + QStringLiteral("/instance.sock");
-    }
-    const QByteArray hash =
-        QCryptographicHash::hash(appDataDir().toUtf8(), QCryptographicHash::Sha1).toHex();
-    return runtimeDir + QStringLiteral("/prime-edit-") + QString::fromLatin1(hash.left(16))
-           + QStringLiteral(".sock");
+    const QString preferred = runtimeDir.isEmpty()
+        ? appDataDir() + QStringLiteral("/instance.sock")
+        : runtimeDir + QStringLiteral("/prime-edit-") + profileHash() + QStringLiteral(".sock");
+    if (fitsSunPath(preferred))
+        return preferred;
+    // Too long to listen on (a long $HOME or runtime dir): single instance
+    // would be off. A short private directory keeps it on.
+    const QString dir = privateShortDir();
+    return dir.isEmpty() ? preferred : dir + QLatin1Char('/') + profileHash() + QStringLiteral(".sock");
+}
+
+void SingleInstance::setFallbackSocketDirForTest(const QString &base)
+{
+    fallbackBase() = base.isEmpty() ? QStringLiteral("/tmp") : base;
 }
 
 QString SingleInstance::lockPath()
@@ -185,18 +234,26 @@ bool SingleInstance::forward(const QStringList &absoluteFiles, int gotoLine,
 bool SingleInstance::forward(const QStringList &absoluteFiles, const OpenOptions &options,
                              int connectMs, int ackMs)
 {
+    return forwardRequest(absoluteFiles, options, connectMs, ackMs) == ForwardResult::Acked;
+}
+
+SingleInstance::ForwardResult SingleInstance::forwardRequest(const QStringList &absoluteFiles,
+                                                             const OpenOptions &options,
+                                                             int connectMs, int ackMs)
+{
     QLocalSocket socket;
     socket.connectToServer(serverName());
     if (!socket.waitForConnected(connectMs)) {
-        return false;
+        return ForwardResult::Unreachable;
     }
     QElapsedTimer timer;
     timer.start();
     socket.write(requestLine(absoluteFiles, options));
     if (!socket.waitForBytesWritten(ackMs)) {
-        return false;
+        return ForwardResult::Unreachable;
     }
     const int remaining = ackMs - int(timer.elapsed());
     const QJsonObject reply = QJsonDocument::fromJson(readLine(socket, remaining)).object();
-    return reply["ack"].toBool();
+    // Sent but not acknowledged: the holder may be busy and open it later.
+    return reply["ack"].toBool() ? ForwardResult::Acked : ForwardResult::NoAck;
 }
