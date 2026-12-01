@@ -57,3 +57,13 @@ LEXILLA_SHA256=fa4093ad5c48acf49a6f3eca1b75143a5c824ef1a6f5b0ee59e8c3d6a970f229
 #     reason:   the UTF-16 line-character index classified every byte one at a time
 #               (most of a large-file open); count 8 ASCII bytes per step, same result
 #     upstream: not yet reported (draft: docs/superpowers/upstream/scintilla-utf8-width-fast-path.md; filing needs the owner)
+#
+#   0004-backtab-whole-characters.patch
+#     touches:  scintilla/src/Editor.cxx: Editor::Indent (back-tab branch for a
+#               caret past the indentation)
+#     reason:   SCI_BACKTAB stepped back one byte at a time, so after a
+#               multi-byte UTF-8 or DBCS character the caret landed inside it
+#               and the next keystroke wrote invalid UTF-8; step back by whole
+#               characters with MovePositionOutsideChar (regression suite
+#               tests/regression/test_a4_backtab_utf8.cpp)
+#     upstream: not yet reported (draft in the PR description; filing needs the owner)
