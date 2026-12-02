@@ -192,7 +192,14 @@ void TestF3Preview::viewFolderPaneHidesADockInAWindowNotYetShown()
 
 // Umar's F1/theme note (PR #65): the selected row is one colour, the theme's
 // selection colour, from the indentation to the end of the name cell, in
-// both the light and the dark theme.
+// both the light and the dark theme. Fusion paints the item cell up to 3
+// units per channel off the stylesheet colour; the two-tone defect was the
+// default palette highlight (#308cc6) in the indentation.
+static bool near(const QColor &a, const QColor &b)
+{
+    return qAbs(a.red() - b.red()) <= 8 && qAbs(a.green() - b.green()) <= 8 && qAbs(a.blue() - b.blue()) <= 8;
+}
+
 void TestF3Preview::selectedRowIsOneColourInBothThemes()
 {
     regression::TempDir tmp;
@@ -207,13 +214,15 @@ void TestF3Preview::selectedRowIsOneColourInBothThemes()
         QVERIFY(clickRow(mw, file));
         QTreeView *tree = treeOf(mw);
         QTRY_COMPARE(tree->currentIndex(), modelOf(mw)->index(file));
-        QTest::qWait(100);
         const QRect row = tree->visualRect(modelOf(mw)->index(file));
+        QTest::mouseMove(tree->viewport(), QPoint(row.center().x(), tree->viewport()->height() - 2));  // no hover tint
+        QTest::qWait(100);
         const QImage image = tree->viewport()->grab().toImage();
         const QColor indent = image.pixelColor(2, row.center().y());
         const QColor cell = image.pixelColor(row.right() - 2, row.center().y());
-        QVERIFY2(indent == cell, qPrintable(name + ": " + indent.name() + " vs " + cell.name()));
-        QCOMPARE(cell, ThemeManager::instance().currentTheme().selectionBackground);
+        const QColor theme = ThemeManager::instance().currentTheme().selectionBackground;
+        QVERIFY2(near(indent, theme) && near(cell, theme),
+                 qPrintable(name + ": indent " + indent.name() + ", cell " + cell.name() + ", theme " + theme.name()));
     }
     Settings::instance().setTheme(QStringLiteral("Default Light"));
     ThemeManager::instance().applyTheme(QStringLiteral("Default Light"));

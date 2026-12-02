@@ -77,9 +77,9 @@ void TestF3Preview::revealStopsWhenTheUserExpandsAFolder()
     clickArrowOf(tree, folder);
     QVERIFY(tree->isExpanded(folder));
     QCOMPARE(tree->currentIndex(), modelOf(mw)->index(target));  // the arrow selects nothing
-    QTRY_COMPARE(modelOf(mw)->rowCount(folder), 60);
+    QTRY_COMPARE(modelOf(mw)->rowCount(modelOf(mw)->index(root + "/aaa_dir")), 60);
     QTest::qWait(500);  // the listing's delayed sort
-    QVERIFY(rowInView(tree, folder));
+    QVERIFY(rowInView(tree, modelOf(mw)->index(root + "/aaa_dir")));  // by path: the sort moved rows
 }
 
 // M1 (2): after Collapse All, a change in the revealed file's folder (a new
