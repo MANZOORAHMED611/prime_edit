@@ -48,6 +48,9 @@ void MainWindow::setupFolderPane()
     m_folderPaneDock->setAllowedAreas(Qt::LeftDockWidgetArea | Qt::RightDockWidgetArea);
     addDockWidget(Qt::LeftDockWidgetArea, m_folderPaneDock);
     m_folderPaneDock->hide();
+    // Only View > Folder Pane shows the pane: the dock's own toggle (listed by
+    // createPopupMenu on a right-click) would bypass its intent and dialog.
+    m_folderPaneDock->toggleViewAction()->setVisible(false);
     m_folderPaneDock->installEventFilter(new CloseWatcher(m_folderPaneDock, [this]() {
         m_folderPaneAction->setChecked(false);
     }));
@@ -124,9 +127,15 @@ QString MainWindow::askForFolder()
 }
 
 // The user toggled View > Folder Pane. Checking it with no root asks for a
-// folder first; cancelling that unchecks it again.
+// folder first; cancelling that unchecks it again. Checked but hidden (a
+// missing folder restored with the pane wanted) means the click shows it.
 void MainWindow::onFolderPaneTriggered(bool checked)
 {
+    if (!checked && !folderRoot().isEmpty() && !m_folderPaneDock->isVisible()) {
+        m_folderPaneAction->setChecked(true);
+        m_folderPaneDock->show();
+        return;
+    }
     if (checked && folderRoot().isEmpty()) {
         const QString dir = askForFolder();
         if (dir.isEmpty()) {

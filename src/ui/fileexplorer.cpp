@@ -177,6 +177,10 @@ void FileExplorer::onRefresh()
     if (m_rootPath.isEmpty()) {
         return;
     }
+    if (m_treeView->isHidden()) {  // "Folder not found": look for it again
+        setRootPath(m_rootPath);
+        return;
+    }
     // Re-set root path to refresh
     QString path = m_rootPath;
     m_model->setRootPath("");
