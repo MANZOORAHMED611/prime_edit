@@ -14,6 +14,7 @@
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QJsonDocument>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
@@ -133,7 +134,13 @@ inline ModalScript::Handler pickFile(const QString &path)
 {
     return [path](QWidget *w) {
         if (auto *fd = qobject_cast<QFileDialog *>(w)) {
+            // selectFile() goes through the dialog's asynchronous directory
+            // model; on CI a save dialog kept its suggested name and wrote
+            // nothing. The absolute path in the name field is read as is.
+            fd->setDirectory(QFileInfo(path).absolutePath());
             fd->selectFile(path);
+            if (auto *name = fd->findChild<QLineEdit *>(QStringLiteral("fileNameEdit")))
+                name->setText(path);
             static_cast<QDialog *>(fd)->accept();  // QFileDialog::accept is protected
         } else if (auto *d = qobject_cast<QDialog *>(w)) {
             d->reject();
