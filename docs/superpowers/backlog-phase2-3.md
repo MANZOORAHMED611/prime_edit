@@ -59,7 +59,7 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 
 ## Phase 3: performance, features and cleanup
 - **Length rule.** About 78 legacy functions are over 50 lines; split them. The Phase 1 grandfathering ruling lapses here. (gate a)
-- **The Auto-save / recovery timer always runs** (`mainwindow.cpp:85`) and writes `recovery/*.recovery` files that hold user text and are never read. Remove the timer and the hidden preference. (gate f)
+- ~~**The Auto-save / recovery timer always runs** (`mainwindow.cpp:85`) and writes `recovery/*.recovery` files that hold user text and are never read. Remove the timer and the hidden preference. (gate f)~~ Done in 1.1.6 (recovery files retired; existing ones left in place).
 - ~~When the socket path is too long, reword the "not responding" message. (gate g)~~ Done in Batch D3: a too-long path falls back to /tmp/prime-edit-<uid>/, and the message tells an unreachable holder from one that did not answer in time.
 - **Large files.** Wire the memory-mapped `LargeFileReader` viewport (files over 1 GB). Reloading a partial view empties its display. (integ m3)
 - **Memory and speed:**
@@ -71,9 +71,15 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 - Preserve mixed line endings per line, instead of normalising to the majority.
 - Detection for ISO-8859-6 and windows-1256.
 - Make D12's "no write permission" a read-only cause. Today Save refuses it. (integ m2)
-- Remove the dead stub scaffold in `tests/regression/support.h`, and the dead `RecoveryDialog`.
+- ~~Remove the dead stub scaffold in `tests/regression/support.h`, and the dead `RecoveryDialog`.~~ Done in 1.1.6.
 - The spec's contract table is missing `canonicalName`, `detectCharset`, `showAction`/`showChoice` and `originalFilePath`. (integ m7)
-- Unreachable UI: wire up or remove the file explorer, hex viewer, theme editor and git diff viewer.
+- ~~Unreachable UI: wire up or remove the file explorer, hex viewer, theme editor and git diff viewer.~~ Done in 1.1.6: hex viewer and git diff viewer removed, theme editor wired as the Style Configurator; the file explorer is kept for the folder pane.
 - The `.deb` and AppImage are built by hand. Commit the packaging script.
 - **A draft whose text starts with U+FEFF loses it on restore** (found in the 1.1.6 recovery work). `toJson` writes the character raw, and Qt 6.2.4's `QJsonDocument::fromJson` drops a raw U+FEFF at the start of a string. An escaped `\ufeff` survives. The fix changes the draft write path, so it is stored data and needs a small spec. Guard: `test_a2_leading_feff::draftKeepsLeadingFeff`, today `QEXPECT_FAIL`; an XPASS flags the fix.
 - **The Preferences "New Document > Encoding" combo lists no UTF-16 BOM variants** (found in W2, 1.1.6). Since 1.1.6 reads `files.encoding` for new documents, a value the combo does not list is overwritten when Preferences is opened and OK is pressed.
+
+## Found during the 1.1.6 reviews
+- **Test harness:** a suite binary run directly (not through ctest) uses the real `~/.qttest`; `isolateFromUserData` guards only the PrimeEdit profile. Add a harness-wide guard that refuses to run unless HOME is the suite's isolated home (W3 already does this for its own suite).
+- **Themes:** two theme files declaring the same name: the later one hides the other (nothing is lost; the hidden one returns if the winner is deleted). Log or surface it.
+- **Size limits:** `src/ui/theme.cpp` (910 lines) and `src/ui/themeeditor.cpp` (513) are over the 500-line file limit; `MainWindow::setupUi` (141) and `setupMenus` (405) are over 50. For D4.
+- **Deferred by the dead-code spec:** named sessions (File > Save/Load Session; sanitise the name first), Shortcut Mapper, plugin `addMenuItem`/`addToolBarButton` no-ops, unconnected signals and the remaining no-caller methods (D4), per-language style editing, the auto-close-brackets preference, the unreachable `pasteAtColumn` branch.

@@ -6,7 +6,7 @@ PrimeEdit is a C++ editor built on Qt 6, with the Scintilla editing engine and L
 
 ![PrimeEdit 1.1.0 editing a C++ file in the Notepad++ theme](docs/images/screenshot.png)
 
-**Latest release: [1.1.5](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.5)** — see the [release notes](RELEASE_NOTES.md).
+**Latest release: [1.1.6](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.6)** — see the [release notes](RELEASE_NOTES.md).
 
 ---
 
@@ -20,10 +20,10 @@ Linux has no native equivalent of Notepad++. VS Code is an Electron IDE, gedit i
 
 ### .deb (Ubuntu 22.04, x86_64)
 
-Download `prime-edit_1.1.5_amd64.deb` from the [1.1.5 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.5), then:
+Download `prime-edit_1.1.6_amd64.deb` from the [1.1.6 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.6), then:
 
 ```bash
-sudo apt install ./prime-edit_1.1.5_amd64.deb
+sudo apt install ./prime-edit_1.1.6_amd64.deb
 ```
 
 The package is built for Ubuntu 22.04 (it depends on `libicu70`). On other distributions, build from source.
@@ -123,7 +123,7 @@ Run the tests with `cd build && ctest`. More detail, including other distributio
 - Files you have no permission to write to open read-only; Save As to another file still works
 
 ### Interface
-- 9 built-in themes: Notepad++, Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark; a theme editor with JSON import and export
+- 9 built-in themes: Notepad++, Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark; the Style Configurator (Settings menu) to edit theme colours, with JSON import and export
 - Flat tabs with file-type icons, close buttons and a modified marker; 24 px toolbar icons that stay sharp on HiDPI screens
 - Document Map, Function List (15 languages), file explorer, integrated terminal (Ctrl+') and command palette (Ctrl+Shift+P)
 - Printing with line numbers, headers, footers and syntax colours
