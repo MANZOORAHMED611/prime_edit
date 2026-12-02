@@ -699,9 +699,10 @@ void MainWindow::setupShortcuts()
     connect(distractionFreeShortcut, &QShortcut::activated, this, &MainWindow::toggleDistractionFree);
 }
 
+// File > New: in the active view, as Notepad++ does.
 void MainWindow::newFile()
 {
-    newUntitledFile();
+    newUntitledFile(QString(), activeTabWidget());
 }
 
 QList<Editor*> MainWindow::allEditors() const
@@ -777,11 +778,12 @@ Editor *MainWindow::openFile(const QString &filePath)
     return editor;
 }
 
-Editor *MainWindow::openFileQuietly(const QString &path, QString *error)
+Editor *MainWindow::openFileQuietly(const QString &path, QString *error, TabWidget *pane)
 {
     if (Editor *existing = activateOpenEditor(path)) {
         return existing;
     }
+    TabWidget *tw = pane ? pane : activeTabWidget();
 
     QApplication::setOverrideCursor(Qt::WaitCursor);  // spec 3.10: a large view loads for seconds
     Document *doc = DocumentManager::instance().openDocument(path);
@@ -798,11 +800,11 @@ Editor *MainWindow::openFileQuietly(const QString &path, QString *error)
     // Taken before the new tab exists; closed once the file's tab is current.
     QPointer<Editor> pristine = solePristineUntitled();
     Editor *editor = createEditor(doc);
-    int index = m_tabWidget->addTab(editor, doc->displayName());
-    m_tabWidget->setTabIcon(index, TabBar::iconForFile(path));
-    m_tabWidget->setCurrentIndex(index);
-    focusCurrentEditorIn(m_tabWidget);
-    if (pristine && isPristineUntitled(pristine))
+    int index = tw->addTab(editor, doc->displayName());
+    tw->setTabIcon(index, TabBar::iconForFile(path));
+    tw->setCurrentIndex(index);
+    focusCurrentEditorIn(tw);
+    if (pristine && isPristineUntitled(pristine))  // only without a second view: in pane 1
         closeTab(m_tabWidget, m_tabWidget->indexOf(pristine));
     showOpenNotices(doc);
 
@@ -1087,9 +1089,9 @@ bool MainWindow::closeTab(TabWidget *tw, int index)
     if (tw == m_tabWidget2) {
         checkUnsplitNeeded();  // auto-unsplit when pane 2 is now empty
     }
-    // Keep one empty tab, unless every tab is being closed to exit
+    // Keep one empty tab in pane 1, unless every tab is being closed to exit
     if (m_tabWidget->count() == 0 && !m_closingAll) {
-        newFile();
+        newUntitledFile();
     }
     updateWindowTitle();
     return true;
@@ -1117,7 +1119,7 @@ bool MainWindow::closeAllFiles()
         }
     }
     m_closingAll = false;
-    newFile();  // one empty tab, as closing the last tab leaves (B7, Notepad++)
+    newUntitledFile();  // one empty tab, as closing the last tab leaves (B7, Notepad++)
     return true;
 }
 

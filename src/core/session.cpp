@@ -228,7 +228,7 @@ void Session::restoreSessionFiles(const QJsonArray &files, MainWindow *window)
         }
         const QList<Editor *> before = window->allEditors();
         QString error;
-        Editor *editor = window->openFileQuietly(path, &error);
+        Editor *editor = window->openFileQuietly(path, &error, window->tabWidget());
         if (!editor) {
             failed << path;
             continue;
@@ -407,7 +407,7 @@ void Session::restoreDrafts(MainWindow *window)
             QString error;
             const QString original = draft["originalFilePath"].toString();
             if (!original.isEmpty() && QFileInfo(original).isReadable()) {
-                window->openFileQuietly(original, &error);
+                window->openFileQuietly(original, &error, window->tabWidget());
             }
             continue;
         }

@@ -57,8 +57,9 @@ QString MainWindow::nextUntitledName() const
     return tr("Untitled %1").arg(n);
 }
 
-Editor *MainWindow::newUntitledFile(const QString &preferredName)
+Editor *MainWindow::newUntitledFile(const QString &preferredName, TabWidget *pane)
 {
+    TabWidget *tw = pane ? pane : m_tabWidget;
     const QString name = untitledNumber(preferredName) > 0 && isUntitledNameFree(preferredName)
         ? preferredName : nextUntitledName();
     Document *doc = DocumentManager::instance().createDocument();
@@ -69,10 +70,10 @@ Editor *MainWindow::newUntitledFile(const QString &preferredName)
     doc->setInitialEncoding(encoding.isEmpty() ? QStringLiteral("UTF-8") : encoding);
     Editor *editor = createEditor(doc);
 
-    const int index = m_tabWidget->addTab(editor, name);
-    m_tabWidget->setTabIcon(index, TabBar::iconForFile(QString()));
-    m_tabWidget->setCurrentIndex(index);
-    focusCurrentEditorIn(m_tabWidget);
+    const int index = tw->addTab(editor, name);
+    tw->setTabIcon(index, TabBar::iconForFile(QString()));
+    tw->setCurrentIndex(index);
+    focusCurrentEditorIn(tw);
 
     if (m_lspBridge) m_lspBridge->onEditorOpened(editor);
 
