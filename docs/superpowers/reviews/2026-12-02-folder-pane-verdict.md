@@ -50,3 +50,25 @@ Spec: `docs/superpowers/specs/2026-12-02-folder-pane.md`
 | Q1 | Follow the "restore session" preference. | Adopted. |
 | Q2 | Decide in the Stage 2 spec. | Stage 2 spec. |
 | Q3 | Two releases. | Agreed. |
+
+## Round 2, scoped re-check (2026-12-02): **approve**
+
+- **Spec reviewed:** 718ff84, sha256 `527a48fb…11ec1`.
+- **Tier:** T2.
+- **Scope of the re-check:** only the fixes to round 1's blocker and material findings.
+
+**Round 1 findings:** every blocker and material finding is closed. R1-12 is closed here because it moved to the Stage 2 spec. That spec must:
+- refuse a rename onto an existing entry;
+- decide Q2;
+- correct the rollback wording.
+
+**New minor notes, applied without a re-submit:**
+
+| ID | Note | Fix |
+|---|---|---|
+| R2-1 | `--no-optional-locks` is a global git option. Placed after `status`, git 2.34 rejects it, so no marker would ever appear. | Moved before `status`. |
+| R2-2 | The draft gave the filter-check timeout as 1 s; it is a hard-coded 3 s. A killed process can also wait up to 1 s more. | The real values are stated: about 12 s in the worst case at quit, accepted. |
+| R2-3 | The 50 ms timing check would be flaky under ASan. | Gated like the existing timing assertions. |
+| R2-4 | The muted-colour fallback for preview tabs is unverified too, because the stylesheet may override it. | The spike checks whichever mechanism is chosen, with a pixel check. If the fallback is chosen, the hook is renamed `isTabPreviewStyled`. |
+
+**Dispatch header:** `spec_verdict: docs/superpowers/specs/2026-12-02-folder-pane.md — Umar round 2, verdict: approve`

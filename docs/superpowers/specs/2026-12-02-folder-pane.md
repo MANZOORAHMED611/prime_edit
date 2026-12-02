@@ -1,6 +1,6 @@
 # Folder pane, Stage 1: the pane and preview tabs
 
-**Status:** Draft v2. It answers Umar's round 1 (`docs/superpowers/reviews/2026-12-02-folder-pane-verdict.md`) and awaits the scoped re-check.
+**Status:** Approved (Umar round 2, scoped re-check; R2-1 to R2-4 applied as notes)
 **Date:** 2026-12-02 · **Base:** `master` at `753afe7` (1.1.7) · **tier: T2.** It adds one key to `session.json` and deletes nothing. The context menu, including Move to Trash, is **Stage 2**. Stage 2 gets its own T3 spec, gated before it is dispatched (§7).
 **fixes_artifact:** prime-edit 1.1.7 (`prime-edit_1.1.7_amd64.deb`, tag `v1.1.7` on `753afe7`).
 **Release:** 1.2.0.
@@ -101,7 +101,7 @@ This also gives Notepad++ parity: its equivalent feature is "Folder as Workspace
 - is matched in `tabSizeHint`, which measures with the same font;
 - draws the existing close buttons and the language badge unchanged.
 
-**Spike.** Task F3 starts with a throwaway spike that checks `QStyleSheetStyle` honours the painter font. If it does not, the fallback keeps the stylesheet and gives the preview tab a muted text colour (`setTabTextColor`), plus the tooltip. The spike result and the chosen mechanism are reported before F3 continues.
+**Spike.** Task F3 starts with a throwaway spike that checks `QStyleSheetStyle` honours the painter font. If it does not, the fallback keeps the stylesheet and gives the preview tab a muted text colour (`setTabTextColor`), plus the tooltip. The stylesheet's `color` on `QTabBar::tab` may override that too, so the spike verifies **whichever mechanism is chosen** with a `grab()` pixel check (R2-4). If the fallback is chosen, the test hook is renamed `isTabPreviewStyled`. The spike result and the chosen mechanism are reported before F3 continues.
 
 **Test hook:** `TabBar::isTabItalic(int)` comes from the editor flag. Both themes' `grab()` screenshots include a preview tab.
 
@@ -137,7 +137,7 @@ A file outside the root, or one hidden by the filter box, changes nothing. A pro
 - **Reader:** `GitStatusReader::read(const QString &root) -> QHash<QString, GitStatus>`, in `src/core/gitstatusreader.{h,cpp}`. It is pure and synchronous. It is not a QObject and holds no UI types, so it is safe off the UI thread: `GitSafe::run` uses a local `QProcess` and shares no state (gitsafe.cpp:81-86). It runs, in the root:
   1. `rev-parse --show-prefix`. A non-zero exit means "not a repository", and the result is empty.
   2. The existing `GitSafe::filterOverrides` check. If overriding is not possible, the result is empty.
-  3. `status --porcelain=v1 -z --ignored --ignore-submodules=all --no-optional-locks -- .`, with the filter overrides. `--no-optional-locks` means a background status never takes `index.lock`, so it cannot block a commit.
+  3. `git <filter -c overrides> --no-optional-locks status --porcelain=v1 -z --ignored --ignore-submodules=all -- .`. `--no-optional-locks` is a **global** option and goes before `status`; after it, git 2.34 rejects it (R2-1). It means a background status never takes `index.lock`, so it cannot block a commit.
 - **Parsing.** Records are split on NUL.
   - A rename or copy record (`R`/`C`) takes the next field as its source, which is skipped.
   - A trailing `/` is stripped.
@@ -153,8 +153,8 @@ A file outside the root, or one hidden by the filter box, changes nothing. A pro
   The lambda captures values only and never touches `this`, the delegate or the model.
 - **Shutdown and lifetime.**
   - Destroying the `FileExplorer` deletes the watcher, so a late result is never delivered.
-  - The running read is not cancelled. `QApplication`'s destructor waits for the global pool, which can mean the git timeouts, at most about 9 s.
-  - To keep that short, the reader's timeouts are 1 s for `rev-parse`, 1 s for the filter check and 5 s for status. Those are today's values.
+  - The running read is not cancelled. `QApplication`'s destructor waits for the global pool, which can mean the git timeouts.
+  - Those timeouts are today's values, unchanged: 1 s for `rev-parse`, 3 s for the filter check (hard-coded in `GitSafe::filterOverrides`, gitsafe.cpp:100) and 5 s for status. Each timed-out process can wait up to 1 s more after it is killed (gitsafe.cpp:38). The worst case at quit is therefore about 12 s, and only with a repository that hangs git. This is accepted; there is no timeout parameter (R2-2).
 - **Refresh:** when the root is set, when a file under the root is saved (500 ms debounce), and on the Refresh button. There is no polling. No root means no git process (C5).
 - **Styling:** the hard-coded `#2d2d2d`/`#ccc` label is replaced by the current theme's palette, and the pane re-applies on `ThemeManager::themesChanged` and on a theme switch. The emoji buttons are replaced by the toolbar's icon set, leaving Open Folder, Refresh and Collapse All.
 - **Untrusted text:** names are painted by the model and the delegate as plain text. Every label and tooltip that shows a path uses `UntrustedText`.
@@ -216,7 +216,7 @@ Every test is written failing first and run through ctest, offscreen.
   - an untracked folder;
   - a root reached through a symlink.
 
-  **Asynchronous path:** with a PATH shim git that sleeps 3 s on `status`, `setRootPath` returns within 50 ms; a stale result for an old root is dropped; and a standalone `FileExplorer` with no root starts no `status` (the shim counts only `status` calls) (C5).
+  **Asynchronous path:** with a PATH shim git that sleeps 3 s on `status`, `setRootPath` returns within 50 ms (a timing assertion, gated like the existing ones in CMakeLists.txt:254-261 so it runs only in Release builds without sanitizers; the rest of the test also runs under ASan, R2-3); a stale result for an old root is dropped; and a standalone `FileExplorer` with no root starts no `status` (the shim counts only `status` calls) (C5).
 - **A1 security suites:** `test_a1_git_gutter` (lines 87-90) and `test_a1_git_vectors` (lines 62-65) switch to calling `GitStatusReader::read` directly. A new EvilRepo case waits on the asynchronous path and checks both that status ran and that no repository program ran.
 - **For the whole release:**
   - the full ctest suite passes;
