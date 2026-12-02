@@ -75,3 +75,5 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 - The spec's contract table is missing `canonicalName`, `detectCharset`, `showAction`/`showChoice` and `originalFilePath`. (integ m7)
 - Unreachable UI: wire up or remove the file explorer, hex viewer, theme editor and git diff viewer.
 - The `.deb` and AppImage are built by hand. Commit the packaging script.
+- **A draft whose text starts with U+FEFF loses it on restore** (found in the 1.1.6 recovery work). `toJson` writes the character raw, and Qt 6.2.4's `QJsonDocument::fromJson` drops a raw U+FEFF at the start of a string. An escaped `\ufeff` survives. The fix changes the draft write path, so it is stored data and needs a small spec. Guard: `test_a2_leading_feff::draftKeepsLeadingFeff`, today `QEXPECT_FAIL`; an XPASS flags the fix.
+- **The Preferences "New Document > Encoding" combo lists no UTF-16 BOM variants** (found in W2, 1.1.6). Since 1.1.6 reads `files.encoding` for new documents, a value the combo does not list is overwritten when Preferences is opened and OK is pressed.
