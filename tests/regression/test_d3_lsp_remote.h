@@ -61,6 +61,7 @@ private slots:
     // test_d3_instance.cpp
     void longSocketPathFallsBackToShortPrivateDir();
     void unsafeFallbackDirIsRefused();
+    void forwardFindsHolderInLaterRandomisedDir();
     void unansweredForwardSaysFilesMayStillOpen();
     void unreachableHolderSaysFilesWereNotOpened();
 };

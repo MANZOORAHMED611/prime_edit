@@ -186,6 +186,45 @@ void TestD3LspRemote::unsafeFallbackDirIsRefused()
     QDir(dir).removeRecursively();
 }
 
+// E1 m1: two launches racing past a squatted fallback can each mkdtemp a
+// directory. The holder listened in its own, which sorts second; a later
+// launch picks the first by name and found no one there. A forward now
+// tries each of our randomised directories, in name order.
+void TestD3LspRemote::forwardFindsHolderInLaterRandomisedDir()
+{
+    QVERIFY(shortDir().isValid());
+    EnvGuard runtime("XDG_RUNTIME_DIR", QFile::encodeName(longRuntimeDir()));
+    FallbackGuard fallback;
+    QDir(fallback.dir()).removeRecursively();
+    const QString elsewhere = shortDir().path() + QStringLiteral("/elsewhere-m1");
+    QVERIFY(QDir().mkpath(elsewhere));
+    QVERIFY(QFile::link(elsewhere, fallback.dir()));
+    const QString later = fallback.dir() + QStringLiteral("-zzzzzz");
+    const QString earlier = fallback.dir() + QStringLiteral("-aaaaaa");
+    QVERIFY(::mkdir(QFile::encodeName(later).constData(), 0700) == 0);
+    {
+        SingleInstance holder;
+        QVERIFY(holder.acquire());
+        QVERIFY(holder.listen());  // in "later", the only one so far
+        QVERIFY2(SingleInstance::serverName().startsWith(later + QLatin1Char('/')),
+                 qPrintable(SingleInstance::serverName()));
+        QVERIFY(::mkdir(QFile::encodeName(earlier).constData(), 0700) == 0);  // the racing launch's
+        QVERIFY(SingleInstance::serverName().startsWith(earlier + QLatin1Char('/')));
+        std::atomic<bool> done{false};
+        bool acked = false;
+        std::thread client([&] {
+            acked = SingleInstance::forward({QStringLiteral("/tmp/d3-forwarded.txt")}, 0);
+            done = true;
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(done.load(), 10000);
+        client.join();
+        QVERIFY(acked);
+    }
+    QFile::remove(fallback.dir());
+    QDir(earlier).removeRecursively();
+    QDir(later).removeRecursively();
+}
+
 // Item 6 (backlog gate g): a holder that accepts but is busy past the 5 s ack
 // timeout made the second launch say "not responding", though the request was
 // queued and may still open. The message now says so.
