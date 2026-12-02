@@ -289,14 +289,28 @@ QList<DocumentManager::DocumentUnder> DocumentManager::documentsUnder(const QStr
     return found;
 }
 
+// G-1: identity is how documents are found before the call; a document is
+// moved by the call only if the name it was opened by is gone afterwards.
+QList<DocumentManager::DocumentUnder>
+DocumentManager::displacedDocuments(const QList<DocumentUnder> &collected) const
+{
+    QList<DocumentUnder> displaced;
+    for (const DocumentUnder &entry : collected) {
+        Document *doc = entry.document;
+        struct stat st {};
+        if (doc && m_documents.contains(doc)
+            && ::lstat(QFile::encodeName(doc->filePath()).constData(), &st) != 0)
+            displaced.append(entry);
+    }
+    return displaced;
+}
+
 // Spec 3.4 (R1-7): every path-keyed state in the core follows the document.
 void DocumentManager::retargetDocuments(const QList<DocumentUnder> &documents, const QString &newItemPath)
 {
     bool recentChanged = false;
-    for (const DocumentUnder &entry : documents) {
+    for (const DocumentUnder &entry : displacedDocuments(documents)) {
         Document *doc = entry.document;
-        if (!doc || !m_documents.contains(doc))
-            continue;
         const QString oldPath = doc->filePath();
         const QString newPath = entry.suffix.isEmpty() ? newItemPath
                                                        : newItemPath + QLatin1Char('/') + entry.suffix;

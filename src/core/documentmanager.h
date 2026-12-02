@@ -43,9 +43,17 @@ public:
     // follows the first match. Untitled documents, documents marked missing
     // and documents whose file does not exist are skipped.
     QList<DocumentUnder> documentsUnder(const QString &itemPath) const;
-    // After a successful rename to newItemPath: each still-open collected
-    // document takes newItemPath + its suffix (Document::adoptMovedPath), and
-    // its watch, own-save record and recent-files entry (in place) follow.
+    // Gate round 1 (G-1): after a successful rename or trash, the collected
+    // documents that are still open and whose own spelled path no longer
+    // exists (lstat fails). Identity also collects other hard links and
+    // bind-mount spellings of the item; their paths still exist, so they are
+    // left out and must be left completely untouched (no retarget, no close,
+    // no missing mark). S2's trash tab rule acts only on this list.
+    QList<DocumentUnder> displacedDocuments(const QList<DocumentUnder> &collected) const;
+    // After a successful rename to newItemPath: each displaced document (see
+    // displacedDocuments, applied here) takes newItemPath + its suffix
+    // (Document::adoptMovedPath), and its watch, own-save record and
+    // recent-files entry (in place) follow.
     void retargetDocuments(const QList<DocumentUnder> &documents, const QString &newItemPath);
     // Spec 3.6, the focus and tab-activation route (R1-3): when the document's
     // file is gone, rechecks after kMissingRecheckMs and emits fileMissing if
