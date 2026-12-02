@@ -208,6 +208,8 @@ bool MainWindow::reloadEditor(Editor *editor)
         return false;
     }
     editor->runSyncedEdit(SyncTarget::Clean, [editor]() { editor->syncFromDocument(); });
+    if (m_beginSelectEditor && m_beginSelectEditor->document() == doc)
+        resetBeginEndSelect();  // the reload sends no textChanged; its start is stale
     m_pendingReloads.remove(doc->filePath());
     updateTabTextForDocument(doc);
     updateWindowTitle();
