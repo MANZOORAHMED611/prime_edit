@@ -366,4 +366,3 @@ bool TabBar::event(QEvent *event)
     }
     return QTabBar::event(event);
 }
-

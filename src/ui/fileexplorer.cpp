@@ -217,8 +217,10 @@ bool FileExplorer::isListed(const QString &cleanPath) const
 // A listing reaches the model as rows, then directoryLoaded, and only then
 // the model's delayed sort (QFileSystemModel, Qt 6.2.4), which can move the
 // row again. So a pending reveal runs again on the listing of each folder
-// above the file and on each sort. It stops following once the user moves
-// the selection or scrolls, and on the next reveal or root.
+// above the file and on each sort. It stops following for good once the user
+// acts on the tree: moving the selection, scrolling, expanding or collapsing
+// a folder, or Collapse All (which emits no collapsed signal); and on the next
+// reveal or root.
 void FileExplorer::setupReveal()
 {
     connect(m_model, &QFileSystemModel::directoryLoaded, this, [this](const QString &dir) {
@@ -233,6 +235,12 @@ void FileExplorer::setupReveal()
     });
     connect(m_treeView->verticalScrollBar(), &QAbstractSlider::actionTriggered, this,
             [this]() { m_revealPath.clear(); });  // only a user's scroll triggers an action
+    const auto userToggled = [this]() {
+        if (!m_revealing) m_revealPath.clear();
+    };
+    connect(m_treeView, &QTreeView::expanded, this, userToggled);
+    connect(m_treeView, &QTreeView::collapsed, this, userToggled);
+    connect(m_collapseAllBtn, &QToolButton::clicked, this, [this]() { m_revealPath.clear(); });
 }
 
 void FileExplorer::revealPath(const QString &path)
@@ -338,8 +346,9 @@ void FileExplorer::applyTheme()
 {
     const Theme theme = ThemeManager::instance().currentTheme();
     setStyleSheet(QStringLiteral(
-        "QTreeView { background-color: %1; color: %2; border: none; }"
-        "QTreeView::item:selected { background-color: %3; color: %4; }"
+        "QTreeView { background-color: %1; color: %2; border: none;"
+        " selection-background-color: %3; selection-color: %4; }"
+        "QTreeView::item:selected, QTreeView::branch:selected { background-color: %3; color: %4; }"
         "QLineEdit { background-color: %1; color: %2; border: 1px solid %5; padding: 2px; }"
         "QLabel#folderPathLabel { padding: 4px; background-color: %6; color: %7; }")
         .arg(theme.background.name(), theme.foreground.name(), theme.selectionBackground.name(),

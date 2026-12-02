@@ -60,7 +60,7 @@ void MainWindow::openPreviewFromFolderPane(const QString &path)
 void MainWindow::replacePreview(TabWidget *pane, Editor *old, Editor *editor)
 {
     const int oldIndex = pane->indexOf(old);
-    if (oldIndex < 0) return;
+    if (oldIndex < 0 || !old->isPreviewTab()) return;  // pinned while the open ran: it stays
     pane->tabBar()->moveTab(pane->indexOf(editor), oldIndex);
     if (old->document()->isModified()) {
         pinPreviewTab(old);  // defensive: C3 pins on the first edit, so unreachable
