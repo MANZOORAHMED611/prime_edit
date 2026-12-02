@@ -17,7 +17,6 @@ public:
     ~ToolbarManager() override = default;
 
     void createToolbars();
-    void updateToolbarState();
 
     QToolBar* toolbar() const { return m_toolbar; }
 

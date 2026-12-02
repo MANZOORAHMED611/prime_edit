@@ -24,7 +24,6 @@ public:
 
     Document *findDocument(const QString &filePath) const;
     QList<Document*> documents() const { return m_documents; }
-    int documentCount() const { return m_documents.size(); }
 
     // Recent files
     QStringList recentFiles() const { return m_recentFiles; }

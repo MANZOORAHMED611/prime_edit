@@ -175,11 +175,6 @@ QAction* ToolbarManager::createAction(const QString &name, const QString &text,
     return action;
 }
 
-void ToolbarManager::updateToolbarState()
-{
-    // Update action states based on current editor state
-}
-
 QAction* ToolbarManager::action(const QString &name) const
 {
     return m_actions.value(name, nullptr);

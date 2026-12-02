@@ -49,12 +49,6 @@ jobs:
 
   # AddressSanitizer + UndefinedBehaviorSanitizer over every suite (spec
   # 2026-11-26-phase1-data-loss-fixes.md, section 9.3 command 3).
-  #
-  # EXPECTED RED until T1.5 merges: crash_test fails on its one known case
-  # ("Untitled with content, switch theme..."), the D4 cache bug T1.5 fixes.
-  # That failure is deliberately NOT masked: no WILL_FAIL, no test exclusion,
-  # no continue-on-error. The job must be green on the merged Phase 1 branch
-  # before the PR is opened (section 9.5).
   asan:
     runs-on: ubuntu-24.04
     timeout-minutes: 45

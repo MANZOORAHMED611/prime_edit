@@ -18,12 +18,10 @@
 #include <cassert>
 
 // Core includes
-#include "core/piecetable.h"
 #include "core/document.h"
 #include "core/encoding.h"
 #include "core/charsetdetector.h"
 #include "core/searchengine.h"
-#include "core/schemavalidator.h"
 #include "core/largefile.h"
 #include "core/macrorecorder.h"
 #include "syntax/languagemanager.h"
@@ -52,95 +50,6 @@ static int g_total = 0;
 
 void section(const char *name) {
     std::cout << "\n=== " << name << " ===" << std::endl;
-}
-
-// ============================================================
-// 1. PieceTable Buffer
-// ============================================================
-void test_piecetable() {
-    section("1. PieceTable Buffer");
-
-    {
-        TEST("Basic insert and text retrieval");
-        PieceTable pt;
-        pt.insert(0, "Hello World");
-        CHECK(pt.text() == "Hello World", "text mismatch");
-    }
-    {
-        TEST("Insert in middle");
-        PieceTable pt("Hello World");
-        pt.insert(5, " Beautiful");
-        CHECK(pt.text() == "Hello Beautiful World", "text mismatch");
-    }
-    {
-        TEST("Remove text");
-        PieceTable pt("Hello Beautiful World");
-        pt.remove(5, 10);
-        CHECK(pt.text() == "Hello World", "text mismatch");
-    }
-    {
-        TEST("Undo insert");
-        PieceTable pt;
-        pt.insert(0, "Hello");
-        pt.undo();
-        CHECK(pt.text().isEmpty(), "should be empty after undo");
-    }
-    {
-        TEST("Redo after undo");
-        PieceTable pt;
-        pt.insert(0, "Hello");
-        pt.undo();
-        pt.redo();
-        CHECK(pt.text() == "Hello", "should restore after redo");
-    }
-    {
-        TEST("Multiple undo/redo cycles");
-        PieceTable pt;
-        pt.insert(0, "A");
-        pt.insert(1, "B");
-        pt.insert(2, "C");
-        CHECK(pt.text() == "ABC", "setup");
-    }
-    {
-        TEST("Grouped undo (beginEditBlock/endEditBlock)");
-        PieceTable pt("Hello");
-        pt.beginUndoGroup();
-        pt.insert(5, " World");
-        pt.insert(11, "!");
-        pt.endUndoGroup();
-        CHECK(pt.text() == "Hello World!", "grouped insert");
-    }
-    {
-        TEST("Grouped undo reverses entire group");
-        PieceTable pt("Hello");
-        pt.beginUndoGroup();
-        pt.insert(5, " World");
-        pt.insert(11, "!");
-        pt.endUndoGroup();
-        pt.undo();
-        CHECK(pt.text() == "Hello", "should revert entire group");
-    }
-    {
-        TEST("Line count");
-        PieceTable pt("Line 1\nLine 2\nLine 3");
-        CHECK(pt.lineCount() == 3, "should be 3 lines");
-    }
-    {
-        TEST("Get specific line");
-        PieceTable pt("AAA\nBBB\nCCC");
-        CHECK(pt.line(1) == "BBB", "line 1 should be BBB");
-    }
-    {
-        TEST("Length tracking");
-        PieceTable pt("Hello");
-        CHECK(pt.length() == 5, "length should be 5");
-    }
-    {
-        TEST("Clear");
-        PieceTable pt("Hello World");
-        pt.clear();
-        CHECK(pt.text().isEmpty() && pt.length() == 0, "should be empty");
-    }
 }
 
 // ============================================================
@@ -374,106 +283,6 @@ void test_search() {
         SearchEngine::Options opts;
         auto results = engine.findAll("  Hello", "Hello", opts);
         CHECK(results.size() == 1 && results[0].column == 2, "Hello at column 2");
-    }
-}
-
-// ============================================================
-// 5. Schema Validation
-// ============================================================
-void test_schema() {
-    section("5. Schema Validation");
-
-    {
-        TEST("Load hadith schema");
-        SchemaValidator validator;
-        QJsonObject schema = SchemaValidator::hadithSchema();
-        bool loaded = validator.loadSchemaFromJson(schema);
-        CHECK(loaded && validator.hasSchema() && validator.schemaType() == "hadith",
-              "hadith schema should load");
-    }
-    {
-        TEST("Hadith validation — missing grading detected");
-        SchemaValidator validator;
-        validator.loadSchemaFromJson(SchemaValidator::hadithSchema());
-
-        QString text = "The Prophet (peace be upon him) said: 'Seek knowledge.'\n\nSource: Ibn Majah";
-        auto violations = validator.validate(text);
-
-        bool foundGrading = false;
-        for (const auto &v : violations) {
-            if (v.rule == "must_include_grading") foundGrading = true;
-        }
-        CHECK(foundGrading, "should detect missing grading");
-    }
-    {
-        TEST("Hadith validation — with grading in same block passes");
-        SchemaValidator validator;
-        validator.loadSchemaFromJson(SchemaValidator::hadithSchema());
-
-        // Grading must be in the SAME block (paragraph) as the hadith text
-        QString text = "The Prophet said: 'Seek knowledge.' Sahih by Al-Albani. Source: Bukhari.";
-        auto violations = validator.validate(text);
-
-        bool foundGrading = false;
-        for (const auto &v : violations) {
-            if (v.rule == "must_include_grading") foundGrading = true;
-        }
-        CHECK(!foundGrading, "should not flag grading when present in same block");
-    }
-    {
-        TEST("Hadith validation — weak hadith warning");
-        SchemaValidator validator;
-        validator.loadSchemaFromJson(SchemaValidator::hadithSchema());
-
-        QString text = "This hadith is da'if (weak) according to scholars.\n\nSource: Tirmidhi.";
-        auto violations = validator.validate(text);
-
-        bool foundWeak = false;
-        for (const auto &v : violations) {
-            if (v.rule == "no_weak_hadith") foundWeak = true;
-        }
-        CHECK(foundWeak, "should warn about weak hadith");
-    }
-    {
-        TEST("Custom rule — pattern must not exist");
-        SchemaValidator validator;
-        QJsonObject schema;
-        schema["type"] = "custom";
-        QJsonArray rules;
-        QJsonObject rule;
-        rule["name"] = "no_todo";
-        rule["pattern"] = "\\bTODO\\b";
-        rule["mustExist"] = false;
-        rule["message"] = "TODO items found";
-        rule["severity"] = "warning";
-        rule["scope"] = "line";
-        rules.append(rule);
-        schema["rules"] = rules;
-
-        validator.loadSchemaFromJson(schema);
-        auto violations = validator.validate("Line 1\nTODO: fix this\nLine 3");
-        CHECK(violations.size() >= 1 && violations[0].rule == "no_todo",
-              "should detect TODO");
-    }
-    {
-        TEST("Custom rule — pattern must exist (document scope)");
-        SchemaValidator validator;
-        QJsonObject schema;
-        schema["type"] = "custom";
-        QJsonArray rules;
-        QJsonObject rule;
-        rule["name"] = "must_have_header";
-        rule["pattern"] = "^# ";
-        rule["mustExist"] = true;
-        rule["message"] = "Document missing header";
-        rule["severity"] = "error";
-        rule["scope"] = "document";
-        rules.append(rule);
-        schema["rules"] = rules;
-
-        validator.loadSchemaFromJson(schema);
-        auto violations = validator.validate("No header here\nJust text");
-        CHECK(violations.size() >= 1, "should detect missing header");
     }
 }
 
@@ -1008,11 +817,9 @@ int main(int argc, char *argv[])
     std::cout << "  " << QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss").toStdString() << std::endl;
     std::cout << "============================================================" << std::endl;
 
-    test_piecetable();
     test_document();
     test_encoding();
     test_search();
-    test_schema();
     test_syntax();
     test_largefile();
     test_settings();

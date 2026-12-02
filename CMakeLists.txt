@@ -50,7 +50,6 @@ set(CORE_SOURCES
     src/core/utf8scan.cpp
     src/core/documentmanager.cpp
     src/core/encoding.cpp
-    src/core/piecetable.cpp
     src/core/session.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
@@ -66,8 +65,6 @@ set(CORE_SOURCES
     src/core/gitgutter.cpp
     src/core/gitsafe.cpp
     src/core/llmevaluator.cpp
-    src/core/islamicbridge.cpp
-    src/core/schemavalidator.cpp
     src/core/textcodec.cpp
     src/core/singleinstance.cpp
     src/core/texttransforms.cpp
@@ -116,9 +113,7 @@ set(UI_SOURCES
     src/ui/markdownpreview.cpp
     src/ui/markdownmode.cpp
     src/ui/markdownoutline.cpp
-    src/ui/hexviewer.cpp
     src/ui/remoteconnectiondialog.cpp
-    src/ui/gitdiffviewer.cpp
     src/ui/gitcommitdialog.cpp
     src/ui/toolbarmanager.cpp
     src/ui/columneditor.cpp
@@ -131,7 +126,6 @@ set(UI_SOURCES
     src/ui/lspbridge_trust.cpp
     src/ui/evalresultwidget.cpp
     src/ui/endpointconfigdialog.cpp
-    src/ui/validationpanel.cpp
     src/ui/plugindialog.cpp
 )
 
@@ -156,7 +150,6 @@ set(HEADERS
     src/core/utf8scan.h
     src/core/documentmanager.h
     src/core/encoding.h
-    src/core/piecetable.h
     src/core/session.h
     src/core/macrorecorder.h
     src/core/lspclient.h
@@ -172,8 +165,6 @@ set(HEADERS
     src/core/gitgutter.h
     src/core/gitsafe.h
     src/core/llmevaluator.h
-    src/core/islamicbridge.h
-    src/core/schemavalidator.h
     src/core/singleinstance.h
     src/core/texttransforms.h
     src/core/texttransforms_p.h
@@ -201,9 +192,7 @@ set(HEADERS
     src/ui/markdownpreview.h
     src/ui/markdownmode.h
     src/ui/markdownoutline.h
-    src/ui/hexviewer.h
     src/ui/remoteconnectiondialog.h
-    src/ui/gitdiffviewer.h
     src/ui/gitcommitdialog.h
     src/ui/toolbarmanager.h
     src/ui/columneditor.h
@@ -214,7 +203,6 @@ set(HEADERS
     src/ui/lspbridge.h
     src/ui/evalresultwidget.h
     src/ui/endpointconfigdialog.h
-    src/ui/validationpanel.h
     src/ui/plugindialog.h
     src/syntax/jsonrulelexer.h
     src/syntax/jsonrules.h

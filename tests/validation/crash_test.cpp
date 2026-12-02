@@ -31,9 +31,7 @@
 #include "ui/completionpopup.h"
 #include "core/document.h"
 #include "core/documentmanager.h"
-#include "core/piecetable.h"
 #include "core/searchengine.h"
-#include "core/schemavalidator.h"
 #include "core/session.h"
 #include "core/largefile.h"
 #include "core/macrorecorder.h"
@@ -224,66 +222,6 @@ int main(int argc, char *argv[])
         Editor *e = getEditor(mw);
         if (!e) return;
         e->jumpToMatchingBracket();
-    });
-
-    // ================================================================
-    section("4. UNDO/REDO STRESS");
-    // ================================================================
-
-    runTest("1000 insert + undo + redo cycles", []() {
-        PieceTable pt;
-        for (int i = 0; i < 1000; ++i) {
-            pt.insert(pt.length(), QString("Line %1\n").arg(i));
-        }
-        for (int i = 0; i < 1000; ++i) {
-            pt.undo();
-        }
-        for (int i = 0; i < 1000; ++i) {
-            pt.redo();
-        }
-    });
-
-    runTest("Undo on empty PieceTable", []() {
-        PieceTable pt;
-        pt.undo(); // should be no-op
-        pt.redo(); // should be no-op
-    });
-
-    runTest("Undo past beginning", []() {
-        PieceTable pt;
-        pt.insert(0, "Hello");
-        pt.undo();
-        pt.undo(); // already at beginning
-        pt.undo();
-    });
-
-    runTest("Grouped undo — 500 operations in one group", []() {
-        PieceTable pt;
-        pt.beginUndoGroup();
-        for (int i = 0; i < 500; ++i) {
-            pt.insert(pt.length(), "x");
-        }
-        pt.endUndoGroup();
-        // Single undo should revert all 500
-        pt.undo();
-        if (pt.length() != 0) {
-            throw std::runtime_error("grouped undo failed");
-        }
-    });
-
-    runTest("Nested undo groups", []() {
-        PieceTable pt;
-        pt.beginUndoGroup();
-        pt.insert(0, "A");
-        pt.beginUndoGroup();
-        pt.insert(1, "B");
-        pt.endUndoGroup();
-        pt.endUndoGroup();
-    });
-
-    runTest("endUndoGroup without begin", []() {
-        PieceTable pt;
-        pt.endUndoGroup(); // should not crash
     });
 
     // ================================================================
@@ -506,47 +444,6 @@ int main(int argc, char *argv[])
         QByteArray data;
         data.append('\xC3'); // start of 2-byte sequence without continuation
         CharsetDetector::detect(data);
-    });
-
-    // ================================================================
-    section("10. SCHEMA VALIDATION EDGE CASES");
-    // ================================================================
-
-    runTest("Validate empty text", []() {
-        SchemaValidator v;
-        v.loadSchemaFromJson(SchemaValidator::hadithSchema());
-        v.validate("");
-    });
-
-    runTest("Validate with no schema loaded", []() {
-        SchemaValidator v;
-        v.validate("Some text");
-    });
-
-    runTest("Load invalid schema JSON", []() {
-        SchemaValidator v;
-        QJsonObject bad;
-        bad["type"] = "test";
-        // no rules array
-        v.loadSchemaFromJson(bad);
-    });
-
-    runTest("Rule with invalid regex pattern", []() {
-        SchemaValidator v;
-        QJsonObject schema;
-        schema["type"] = "test";
-        QJsonArray rules;
-        QJsonObject rule;
-        rule["name"] = "bad_regex";
-        rule["pattern"] = "[invalid(regex";
-        rule["mustExist"] = true;
-        rule["message"] = "test";
-        rule["severity"] = "error";
-        rule["scope"] = "document";
-        rules.append(rule);
-        schema["rules"] = rules;
-        v.loadSchemaFromJson(schema);
-        v.validate("Some text");
     });
 
     // ================================================================

@@ -19,16 +19,6 @@ QString fileName(const QString &path)
     return QFileInfo(path).fileName();
 }
 
-QString fileExtension(const QString &path)
-{
-    return QFileInfo(path).suffix();
-}
-
-QString fileBaseName(const QString &path)
-{
-    return QFileInfo(path).baseName();
-}
-
 QString directory(const QString &path)
 {
     return QFileInfo(path).absolutePath();
@@ -54,26 +44,9 @@ bool isBinary(const QString &path)
     return data.contains('\0');
 }
 
-bool isTextFile(const QString &path)
-{
-    QString mime = mimeType(path);
-    return mime.startsWith("text/") || !isBinary(path);
-}
-
 QString absolutePath(const QString &path)
 {
     return QFileInfo(path).absoluteFilePath();
-}
-
-QString relativePath(const QString &path, const QString &base)
-{
-    QDir baseDir(base);
-    return baseDir.relativeFilePath(path);
-}
-
-QString joinPath(const QString &base, const QString &relative)
-{
-    return QDir(base).filePath(relative);
 }
 
 bool exists(const QString &path)
@@ -114,34 +87,6 @@ QString sourceFilesFilter()
 QString combinedFilter()
 {
     return allFilesFilter() + ";;" + textFilesFilter() + ";;" + sourceFilesFilter();
-}
-
-QString createBackup(const QString &path)
-{
-    if (!exists(path)) {
-        return QString();
-    }
-
-    QString timestamp = QDateTime::currentDateTime().toString("yyyyMMdd_hhmmss");
-    QString backupPath = path + "." + timestamp + ".bak";
-
-    if (QFile::copy(path, backupPath)) {
-        return backupPath;
-    }
-    return QString();
-}
-
-bool restoreBackup(const QString &backupPath, const QString &originalPath)
-{
-    if (!exists(backupPath)) {
-        return false;
-    }
-
-    if (exists(originalPath)) {
-        QFile::remove(originalPath);
-    }
-
-    return QFile::copy(backupPath, originalPath);
 }
 
 bool writeFileAtomic(const QString &path, const QByteArray &bytes)

@@ -97,12 +97,10 @@ QWidget *PreferencesDialog::createEditorPage()
     m_wordWrapCheck = new QCheckBox(tr("Word wrap"), displayGroup);
     m_lineNumbersCheck = new QCheckBox(tr("Show line numbers"), displayGroup);
     m_highlightLineCheck = new QCheckBox(tr("Highlight current line"), displayGroup);
-    m_minimapCheck = new QCheckBox(tr("Show minimap"), displayGroup);
 
     displayLayout->addWidget(m_wordWrapCheck);
     displayLayout->addWidget(m_lineNumbersCheck);
     displayLayout->addWidget(m_highlightLineCheck);
-    m_minimapCheck->setVisible(false);  // never decided the map at startup (R9)
 
     layout->addWidget(displayGroup);
     layout->addStretch();
@@ -155,18 +153,6 @@ QWidget *PreferencesDialog::createFilesPage()
 
     layout->addWidget(encodingGroup);
 
-    // Save group
-    QGroupBox *saveGroup = new QGroupBox(tr("Saving"), page);
-    new QVBoxLayout(saveGroup);
-
-    m_trimWhitespaceCheck = new QCheckBox(tr("Trim trailing whitespace on save"), saveGroup);
-    m_finalNewlineCheck = new QCheckBox(tr("Insert final newline on save"), saveGroup);
-
-    m_trimWhitespaceCheck->setVisible(false);  // no save path reads these (R10, m2),
-    m_finalNewlineCheck->setVisible(false);    // so the Saving group would be empty
-
-    saveGroup->setVisible(false);
-
     // Session group
     QGroupBox *sessionGroup = new QGroupBox(tr("Session"), page);
     QVBoxLayout *sessionLayout = new QVBoxLayout(sessionGroup);
@@ -193,7 +179,6 @@ void PreferencesDialog::loadSettings()
     m_wordWrapCheck->setChecked(s.wordWrap());
     m_lineNumbersCheck->setChecked(s.showLineNumbers());
     m_highlightLineCheck->setChecked(s.highlightCurrentLine());
-    m_minimapCheck->setChecked(s.showMinimap());
 
     // Appearance
     int themeIndex = m_themeCombo->findText(s.theme());
@@ -212,8 +197,6 @@ void PreferencesDialog::loadSettings()
         m_lineEndingCombo->setCurrentIndex(lineEndingIndex);
     }
 
-    m_trimWhitespaceCheck->setChecked(s.trimTrailingWhitespace());
-    m_finalNewlineCheck->setChecked(s.insertFinalNewline());
     m_restoreSessionCheck->setChecked(s.restoreSession());
 }
 
@@ -229,7 +212,6 @@ void PreferencesDialog::saveSettings()
     s.setWordWrap(m_wordWrapCheck->isChecked());
     s.setShowLineNumbers(m_lineNumbersCheck->isChecked());
     s.setHighlightCurrentLine(m_highlightLineCheck->isChecked());
-    s.setShowMinimap(m_minimapCheck->isChecked());
 
     // Appearance
     s.setTheme(m_themeCombo->currentText());
@@ -237,8 +219,6 @@ void PreferencesDialog::saveSettings()
     // Files
     s.setDefaultEncoding(Encoding::codecName(m_encodingCombo->currentText()));
     s.setDefaultLineEnding(m_lineEndingCombo->currentData().toString());
-    s.setTrimTrailingWhitespace(m_trimWhitespaceCheck->isChecked());
-    s.setInsertFinalNewline(m_finalNewlineCheck->isChecked());
     s.setRestoreSession(m_restoreSessionCheck->isChecked());
 }
 

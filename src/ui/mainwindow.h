@@ -43,11 +43,8 @@ class DocumentMapWidget;
 class FunctionListPanel;
 class LLMEvaluator;
 class EvalResultWidget;
-class IslamicBridge;
-class SchemaValidator;
 class EditorAPI;
 class PluginDialog;
-struct HadithValidation;
 
 
 // Everything the save-failure message depends on, so its wording can be
@@ -83,9 +80,6 @@ public:
     // Editors of both panes. Anything that must reach every open document
     // (session, unsaved cache, settings) iterates this, not one tab widget.
     QList<Editor*> allEditors() const;
-
-    // Session
-    QStringList openFilePaths() const;
 
     // Command-line options for an opened file (-n -c -p -l -ro). Read-only
     // lasts until the file is reloaded and is never saved in the session.
@@ -284,7 +278,6 @@ private slots:
     void focusOtherSplit();
 
     // Column/Selection operations
-    void columnMode();
     void columnEditor();
     void beginEndSelect();
 
@@ -294,7 +287,6 @@ private slots:
 
     // Window menu
     void updateWindowMenu();
-    void switchToTab(int index);
 
     // View
     void toggleAlwaysOnTop();
@@ -311,12 +303,6 @@ private slots:
     void onEvalAccepted(const QString &result);
     void onEvalRejected();
     void configureEndpoint();
-
-    // Islamic knowledge integration
-    void validateHadith();
-    void onHadithValidated(const HadithValidation &result);
-    void loadSchemaForDocument();
-    void validateCurrentDocument();
 
     // Plugin operations
     void showPluginDialog();
@@ -567,10 +553,6 @@ private:
     // an accepted result replaces that range only while it is unchanged.
     QPair<int, int> m_evalRange;
     QString m_evalRangeText;
-
-    // Islamic knowledge integration
-    IslamicBridge *m_islamicBridge = nullptr;
-    SchemaValidator *m_schemaValidator = nullptr;
 
     // Git integration
     QLabel *m_gitBranchLabel = nullptr;

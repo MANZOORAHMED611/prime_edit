@@ -1,8 +1,8 @@
 // Review batch 2 for 1.1.0 (Umar's screenshot review): R2 Function List
 // filled when shown, R3 Cancel by default on prompts that discard edits, R4 no
 // permanently disabled Settings items, R9 Document Map hidden at startup as in
-// 1.0.2 and kept open when tabbed, R10 save-time rewrites off for a fresh
-// profile; no dead Preferences controls.
+// 1.0.2, kept open when tabbed and left alone by Restore Defaults; no dead
+// Preferences controls.
 #include "support.h"
 
 #include "core/document.h"
@@ -21,6 +21,7 @@
 #include <QMenu>
 #include <QMenuBar>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QTreeView>
@@ -149,32 +150,22 @@ private slots:
     void documentMapHiddenAtStartupWhateverIsStored_data();
     void documentMapHiddenAtStartupWhateverIsStored();
     void documentMapSurvivesTabifyAndMinimise();
+    void restoreDefaultsLeavesHiddenDocumentMapHidden();
     void preferencesHasNoDocumentMapControl();
-    void freshProfileHasSaveRewritesOff();
-    void storedSaveRewriteChoicesAreHonoured_data();
-    void storedSaveRewriteChoicesAreHonoured();
     void preferencesHasNoInertSaveRewriteControls();
-
-private:
-    bool m_freshTrim = true;
-    bool m_freshFinalNewline = true;
 };
 
 // A fresh profile: no settings file, and Settings as the app first reads it.
 void TestReviewBatch2::initTestCase()
 {
     QFile::remove(settingsFile());
-    Settings &s = Settings::instance();
-    s.load();
-    m_freshTrim = s.trimTrailingWhitespace();
-    m_freshFinalNewline = s.insertFinalNewline();
+    Settings::instance().load();
 }
 
 void TestReviewBatch2::cleanup()
 {
     DocumentManager::instance().closeAllDocuments();
     QFile::remove(settingsFile());
-    Settings::instance().setShowMinimap(false);
 }
 
 // R2: View > Function List exists, as in Notepad++, and follows the dock.
@@ -339,7 +330,12 @@ void TestReviewBatch2::documentMapHiddenAtStartupWhateverIsStored_data()
 void TestReviewBatch2::documentMapHiddenAtStartupWhateverIsStored()
 {
     QFETCH(bool, stored);
-    Settings::instance().setShowMinimap(stored);
+    QJsonObject editor;
+    editor[QStringLiteral("minimap")] = stored;
+    QJsonObject root;
+    root[QStringLiteral("editor")] = editor;
+    QVERIFY(writeSettings(root));
+    Settings::instance().load();
     MainWindow mw;
     QVERIFY(showActive(mw));
     QDockWidget *d = dock(mw, QStringLiteral("Document Map"));
@@ -379,6 +375,29 @@ void TestReviewBatch2::documentMapSurvivesTabifyAndMinimise()
     QVERIFY(item->isChecked());
 }
 
+// R9 / W1 R6: Restore Defaults used to signal "minimap on" and pop a
+// hidden Document Map open. The key is gone, so the map stays as the user left it.
+void TestReviewBatch2::restoreDefaultsLeavesHiddenDocumentMapHidden()
+{
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    QDockWidget *map = dock(mw, QStringLiteral("Document Map"));
+    QAction *item = findItem(topMenu(mw, QStringLiteral("View")), QStringLiteral("Document Map"));
+    QVERIFY(map && item);
+    QVERIFY(!map->isVisible());
+
+    PreferencesDialog prefs(&mw);
+    QPushButton *restore = nullptr;
+    for (QPushButton *b : prefs.findChildren<QPushButton *>()) {
+        if (b->text().remove(QLatin1Char('&')) == QStringLiteral("Reset to Defaults")) restore = b;
+    }
+    QVERIFY(restore);
+    restore->click();
+    QTest::qWait(50);
+    QVERIFY(!map->isVisible());
+    QVERIFY(!item->isChecked());
+}
+
 // R9 (rework): "Show minimap" never decided the map at startup, so Preferences
 // shows no Document Map control (same rule as R4: no dead controls).
 void TestReviewBatch2::preferencesHasNoDocumentMapControl()
@@ -391,42 +410,6 @@ void TestReviewBatch2::preferencesHasNoDocumentMapControl()
             QVERIFY2(c->isHidden(), qPrintable(text));
         }
     }
-}
-
-// R10: a fresh profile does not trim trailing whitespace or add a final
-// newline on save (Notepad++ defaults); Restore Defaults agrees.
-void TestReviewBatch2::freshProfileHasSaveRewritesOff()
-{
-    QVERIFY(!m_freshTrim);
-    QVERIFY(!m_freshFinalNewline);
-    Settings::instance().reset();
-    QVERIFY(!Settings::instance().trimTrailingWhitespace());
-    QVERIFY(!Settings::instance().insertFinalNewline());
-}
-
-void TestReviewBatch2::storedSaveRewriteChoicesAreHonoured_data()
-{
-    QTest::addColumn<bool>("stored");
-    QTest::newRow("stored on") << true;
-    QTest::newRow("stored off") << false;
-}
-
-// R10: a value the user stored is kept, whatever the new default.
-void TestReviewBatch2::storedSaveRewriteChoicesAreHonoured()
-{
-    QFETCH(bool, stored);
-    QJsonObject files;
-    files[QStringLiteral("trimTrailingWhitespace")] = stored;
-    files[QStringLiteral("insertFinalNewline")] = stored;
-    QJsonObject root;
-    root[QStringLiteral("files")] = files;
-    QVERIFY(writeSettings(root));
-    Settings &s = Settings::instance();
-    s.setTrimTrailingWhitespace(!stored);
-    s.setInsertFinalNewline(!stored);
-    s.load();
-    QCOMPARE(s.trimTrailingWhitespace(), stored);
-    QCOMPARE(s.insertFinalNewline(), stored);
 }
 
 // R10 (gate m2): no save path reads these two preferences, so Preferences
