@@ -86,8 +86,10 @@ private:
     // The theme applied when the dialog was shown; restored if Settings::theme
     // names no known theme.
     Theme m_themeAtOpen;
-    // Apply was pressed and the applied copy has not been saved.
+    // Apply was pressed and the applied copy has not been saved; the name of
+    // the theme it applied (gate m2: only saving that theme activates it).
     bool m_appliedUnsaved = false;
+    QString m_appliedName;
 
     // Metadata widgets
     QLineEdit *m_nameEdit = nullptr;

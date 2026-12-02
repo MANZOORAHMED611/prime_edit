@@ -21,6 +21,10 @@ private slots:
     void reset();
     void accept() override;
 
+protected:
+    // Reloads every control from Settings, theme list included (W3 gate M1).
+    void showEvent(QShowEvent *event) override;
+
 private:
     void setupUi();
     void loadSettings();

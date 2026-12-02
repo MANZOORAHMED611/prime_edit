@@ -575,10 +575,10 @@ make -j$(nproc)
                 <thead><tr><th>Button</th><th>What it does</th></tr></thead>
                 <tbody>
                     <tr><td>Apply</td><td>Shows the edited colors in every open editor and the window at once. Nothing is written, and the theme chosen in Preferences does not change.</td></tr>
-                    <tr><td>Save Theme</td><td>Writes the theme file. A built-in theme cannot be changed: saving one asks for a new name and saves a copy, as Notepad++ does. If you pressed Apply first, the saved theme also becomes the theme in Preferences.</td></tr>
+                    <tr><td>Save Theme</td><td>Writes the theme file. A built-in theme cannot be changed: saving one asks for a new name and saves a copy, as Notepad++ does. If the theme you save is the one you last applied, it also becomes the theme in Preferences.</td></tr>
                     <tr><td>Load Theme</td><td>Starts editing another theme.</td></tr>
                     <tr><td>Export...</td><td>Writes the colors being edited, saved or not, to a JSON file you choose.</td></tr>
-                    <tr><td>Import...</td><td>Adds a theme from a JSON file. If its name is already taken by a built-in or one of your themes, it is added as <em>&lt;name&gt; (imported)</em>, then <em>(imported 2)</em> and so on; the status bar shows the name used. Nothing is overwritten.</td></tr>
+                    <tr><td>Import...</td><td>Adds a theme from a JSON file. If its name is already taken by a built-in or one of your themes, it is added as <em>&lt;name&gt; (imported)</em>, then <em>(imported 2)</em> and so on; the status bar shows the name used. A theme with no name is added as <em>Imported theme</em>. Nothing is overwritten.</td></tr>
                     <tr><td>Reset to Defaults</td><td>Loads the Default Dark colors into the editor.</td></tr>
                     <tr><td>Close</td><td>Closes the window, as do Esc and the title-bar button. Changes you applied but did not save are undone: the theme chosen in Preferences comes back.</td></tr>
                 </tbody>

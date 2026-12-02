@@ -9,6 +9,7 @@
 #include <QGroupBox>
 #include <QLabel>
 #include <QDialogButtonBox>
+#include <QShowEvent>
 
 PreferencesDialog::PreferencesDialog(QWidget *parent)
     : QDialog(parent)
@@ -117,11 +118,7 @@ QWidget *PreferencesDialog::createAppearancePage()
     QGroupBox *themeGroup = new QGroupBox(tr("Theme"), page);
     QFormLayout *themeLayout = new QFormLayout(themeGroup);
 
-    m_themeCombo = new QComboBox(themeGroup);
-    QVector<Theme> themes = ThemeManager::instance().themes();
-    for (const Theme &t : themes) {
-        m_themeCombo->addItem(t.name);
-    }
+    m_themeCombo = new QComboBox(themeGroup);  // filled by loadSettings()
 
     themeLayout->addRow(tr("Color theme:"), m_themeCombo);
 
@@ -180,11 +177,17 @@ void PreferencesDialog::loadSettings()
     m_lineNumbersCheck->setChecked(s.showLineNumbers());
     m_highlightLineCheck->setChecked(s.highlightCurrentLine());
 
-    // Appearance
-    int themeIndex = m_themeCombo->findText(s.theme());
-    if (themeIndex >= 0) {
-        m_themeCombo->setCurrentIndex(themeIndex);
+    // Appearance. Rebuilt on every load: a theme saved or imported in the
+    // Style Configurator since the last show is offered, and the active theme
+    // stays selected, so OK never writes back a stale choice (W3 gate M1).
+    m_themeCombo->clear();
+    for (const Theme &t : ThemeManager::instance().themes()) {
+        m_themeCombo->addItem(t.name);
     }
+    if (m_themeCombo->findText(s.theme()) < 0) {
+        m_themeCombo->addItem(s.theme());
+    }
+    m_themeCombo->setCurrentIndex(m_themeCombo->findText(s.theme()));
 
     // Files
     int encodingIndex = m_encodingCombo->findText(Encoding::displayName(s.defaultEncoding()));
@@ -232,6 +235,16 @@ void PreferencesDialog::reset()
 {
     Settings::instance().reset();
     loadSettings();
+}
+
+void PreferencesDialog::showEvent(QShowEvent *event)
+{
+    // The dialog is kept and reshown (MainWindow::showPreferences): settings
+    // changed elsewhere since the last show must not be overwritten by OK.
+    if (!event->spontaneous()) {
+        loadSettings();
+    }
+    QDialog::showEvent(event);
 }
 
 void PreferencesDialog::accept()

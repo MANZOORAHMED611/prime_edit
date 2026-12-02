@@ -863,6 +863,10 @@ bool ThemeManager::importTheme(const QString &filePath, QString *importedName, Q
         return false;
     }
     Theme theme = Theme::fromJson(doc.object());
+    // A nameless theme could not be found again after a reload (gate m4).
+    if (theme.name.trimmed().isEmpty()) {
+        theme.name = QStringLiteral("Imported theme");
+    }
     theme.name = unusedImportName(theme.name);
     if (!saveTheme(theme, error)) {
         return false;

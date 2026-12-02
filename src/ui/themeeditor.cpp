@@ -400,6 +400,7 @@ void ThemeEditorDialog::applyTheme()
     onMetadataChanged();
     ThemeManager::instance().applyTheme(m_theme);
     m_appliedUnsaved = true;
+    m_appliedName = m_theme.name;
     showStatus(tr("Theme '%1' applied; Save keeps it.").arg(m_theme.name));
 }
 
@@ -428,6 +429,9 @@ void ThemeEditorDialog::saveTheme()
         QMessageBox::warning(this, tr("Invalid Theme"), tr("Please enter a theme name."));
         return;
     }
+    // Captured before a built-in's copy is named: saving the applied theme
+    // as a copy still makes the copy active.
+    const bool savingApplied = m_appliedUnsaved && m_appliedName == m_theme.name;
     if (!chooseWritableName()) {
         return;
     }
@@ -436,8 +440,8 @@ void ThemeEditorDialog::saveTheme()
         QMessageBox::warning(this, tr("Save Failed"), error);
         return;
     }
-    // The saved copy is the one on screen: it becomes the active theme.
-    if (m_appliedUnsaved) {
+    // The saved theme is the one applied: it becomes the active theme.
+    if (savingApplied) {
         ThemeManager::instance().applyTheme(m_theme);
         Settings::instance().setTheme(m_theme.name);
         Settings::instance().save();
