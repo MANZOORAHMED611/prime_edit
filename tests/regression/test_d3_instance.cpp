@@ -145,7 +145,9 @@ void TestD3LspRemote::longSocketPathFallsBackToShortPrivateDir()
 
 // Item 6: the fallback directory is used only when it is a real directory
 // owned by this user: a planted symlink is refused and nothing is created
-// through it; the long name stays, so listen() fails as it did before.
+// through it. E1 item 7: single instance then stays on, in a randomised
+// private directory beside it (prime-edit-<uid>-XXXXXX), which a second
+// launch finds again; before, the long name stayed and listen() failed.
 void TestD3LspRemote::unsafeFallbackDirIsRefused()
 {
     QVERIFY(shortDir().isValid());
@@ -156,12 +158,32 @@ void TestD3LspRemote::unsafeFallbackDirIsRefused()
     QVERIFY(QDir().mkpath(elsewhere));
     QVERIFY(QFile::link(elsewhere, fallback.dir()));
     const QString name = SingleInstance::serverName();
-    QVERIFY2(!name.startsWith(fallback.dir()), qPrintable(name));
-    SingleInstance holder;
-    QVERIFY(holder.acquire());
-    QVERIFY(!holder.listen());
+    QVERIFY2(!name.startsWith(fallback.dir() + QLatin1Char('/')), qPrintable(name));
+    QVERIFY2(name.startsWith(fallback.dir() + QLatin1Char('-')), qPrintable(name));
+    QCOMPARE(SingleInstance::serverName(), name);  // what a second launch computes
+    const QString dir = QFileInfo(name).absolutePath();
+    struct stat st {};
+    QVERIFY(::lstat(QFile::encodeName(dir).constData(), &st) == 0);
+    QVERIFY(S_ISDIR(st.st_mode));
+    QCOMPARE(st.st_mode & 07777, mode_t(0700));
+    QCOMPARE(st.st_uid, ::geteuid());
+    {
+        SingleInstance holder;
+        QVERIFY(holder.acquire());
+        QVERIFY2(holder.listen(), qPrintable(name));
+        std::atomic<bool> done{false};
+        bool acked = false;
+        std::thread client([&] {
+            acked = SingleInstance::forward({QStringLiteral("/tmp/d3-forwarded.txt")}, 0);
+            done = true;
+        });
+        QTRY_VERIFY_WITH_TIMEOUT(done.load(), 10000);
+        client.join();
+        QVERIFY(acked);
+    }
     QVERIFY(QDir(elsewhere).isEmpty());
     QFile::remove(fallback.dir());
+    QDir(dir).removeRecursively();
 }
 
 // Item 6 (backlog gate g): a holder that accepts but is busy past the 5 s ack

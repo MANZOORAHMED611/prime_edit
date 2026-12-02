@@ -64,6 +64,7 @@ set(REGRESSION_SUITES
     test_w1_settings_keys
     test_w2_npp_commands
     test_w3_style_configurator
+    test_e1_security
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -176,3 +177,7 @@ target_compile_definitions(test_c4_privacy PRIVATE
 # The two B1 find suites share their MainWindow / SearchDialog helpers.
 target_sources(test_b1_find_replace PRIVATE test_b1_find.h)
 target_sources(test_b1_find_gate PRIVATE test_b1_find.h)
+# E1: two files sharing one header; the plugin cases reuse the C4 probe plugin.
+target_sources(test_e1_security PRIVATE test_e1_security.h test_e1_security_git.cpp)
+add_dependencies(test_e1_security c4_probe_plugin)
+target_compile_definitions(test_e1_security PRIVATE C4_PROBE_PLUGIN="$<TARGET_FILE:c4_probe_plugin>")
