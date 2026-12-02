@@ -1,3 +1,38 @@
+# PrimeEdit 1.2.0: Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+**New: the Folder pane.** Open a folder and browse its files in a tree on the left. Clicking a file opens it, as in VS Code, and this also gives the Notepad++ "Folder as Workspace" feature. Sessions, unsaved drafts, settings, macros and your themes carry over unchanged.
+
+## Opening a folder
+- **File > Open Folder...** shows the folder in the pane. **File > Close Folder** removes it and leaves your tabs open. **View > Folder Pane** shows or hides the pane.
+- **From the command line:** `prime-edit ~/projects/site` opens the folder. If PrimeEdit is already running, the folder opens in that window. Files named on the same command line open as usual.
+- **Drag and drop:** dragging a folder onto the window opens it in the pane.
+- **Inside the pane:** the folder you opened stays at the top of the tree. A click on a subfolder expands it or collapses it. The buttons are Open Folder, Refresh and Collapse All, and the filter box narrows the tree by name.
+
+## Preview tabs
+- **Single click:** opens the file in a *preview* tab, with its title in italics. The next single click on another file replaces that tab, so browsing a folder does not fill the tab bar.
+- **Making it a normal tab:** double-click the file, press Enter, double-click its tab, edit the file, or save it. A preview tab never holds unsaved changes, so replacing one never loses work.
+- **Open Recent:** files you only preview are not added to it.
+- **Following the active tab:** when you switch tabs, the tree expands to the active tab's file, selects it and scrolls it into view. It never opens anything, and it stops following as soon as you expand, collapse or scroll the tree yourself.
+
+## Git markers
+- **What they show:** files and folders show their git state (modified, added, untracked, ignored, conflicted).
+- **When they update:** git status is read in the background, so a large repository never freezes the window. Markers refresh when the folder opens, half a second after you save a file in it, and when you press Refresh.
+- **Fixed in the markers' code:** names with non-English characters, renamed files and ignored folders now show the right state. A folder opened inside a repository, or through a symlink, also shows them correctly.
+- **Safety:** reading status never runs the repository's own hooks or programs, and it never locks the repository against a commit you are making.
+
+## Remembered folder
+- **Next launch:** the open folder and whether the pane is shown come back on the next launch, like your open files, when Settings > Preferences > Files > "Restore previous session on startup" is on (the default). Named sessions remember their folder too.
+- **Missing folder:** a folder that is missing at startup, for example on a drive that is not mounted yet, is kept. The pane shows "Folder not found" until the folder is back; press Refresh then. Close Folder forgets it.
+- **Older versions:** 1.1.7 ignores the remembered folder and forgets it the next time it saves the session. Nothing else is affected.
+
+## Known limits
+- **While you drag a tab** to reorder it, and for a moment after, a preview tab's title shows upright instead of in italics.
+- **One folder at a time.** Several root folders, and the right-click menu (New, Rename, Move to Trash, Copy Path), come in a later release.
+
+---
+
 # PrimeEdit 1.1.7 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
