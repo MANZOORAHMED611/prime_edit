@@ -238,6 +238,7 @@ private slots:
     // Help
     void showAbout();
     void showPreferences();
+    void showStyleConfigurator();
 
     // Command palette
     void showCommandPalette();

@@ -8,6 +8,8 @@
 #include <QCheckBox>
 #include <QTextEdit>
 #include <QMap>
+#include <QPair>
+#include <QVector>
 #include "theme.h"
 
 class ColorButton : public QPushButton
@@ -30,6 +32,19 @@ private:
     QColor m_color;
 };
 
+// One colour the Style Configurator edits.
+struct ThemeColorField {
+    const char *key;    // Theme member name; its button is named "color_<key>"
+    const char *label;
+    QColor Theme::*member;
+};
+
+// Settings > Style Configurator (spec 2026-12-01 §3.3 T5). Edits a working
+// copy of a theme. Apply shows it live in every editor and the window
+// without writing a file or changing Settings::theme; Save writes it through
+// ThemeManager (T1/T2) and, when the working copy is the one applied, makes
+// it Settings::theme. Close, Esc and the title-bar close restore the theme
+// named by Settings::theme if an applied change was not saved.
 class ThemeEditorDialog : public QDialog
 {
     Q_OBJECT
@@ -41,10 +56,16 @@ public:
     void setTheme(const Theme &theme);
     Theme theme() const { return m_theme; }
 
+    // Every way of closing the dialog ends here (T5).
+    void done(int result) override;
+
+protected:
+    void showEvent(QShowEvent *event) override;
+
 private slots:
-    void onColorChanged();
     void onMetadataChanged();
     void updatePreview();
+    void applyTheme();
     void saveTheme();
     void loadTheme();
     void exportTheme();
@@ -54,67 +75,33 @@ private slots:
 private:
     void setupUI();
     void createMetadataSection(QWidget *container);
-    void createEditorColorsSection(QWidget *container);
-    void createSyntaxColorsSection(QWidget *container);
-    void createUIColorsSection(QWidget *container);
-    void createAccentColorsSection(QWidget *container);
-    void createDiagnosticColorsSection(QWidget *container);
+    void createColorSection(QWidget *container, const char *title, const QVector<ThemeColorField> &fields);
     void createPreviewSection(QWidget *container);
     void createButtonSection(QWidget *container);
-
-    ColorButton* createColorButton(const QString &label, const QColor &color, QWidget *parent);
-    void connectColorButton(ColorButton *button, QColor Theme::*member);
+    bool chooseWritableName();
+    void restoreActiveTheme();
+    void showStatus(const QString &text);
 
     Theme m_theme;
+    // The theme applied when the dialog was shown; restored if Settings::theme
+    // names no known theme.
+    Theme m_themeAtOpen;
+    // Apply was pressed and the applied copy has not been saved; the name of
+    // the theme it applied (gate m2: only saving that theme activates it).
+    bool m_appliedUnsaved = false;
+    QString m_appliedName;
 
     // Metadata widgets
-    QLineEdit *m_nameEdit;
-    QLineEdit *m_authorEdit;
-    QCheckBox *m_isDarkCheckbox;
+    QLineEdit *m_nameEdit = nullptr;
+    QLineEdit *m_authorEdit = nullptr;
+    QCheckBox *m_isDarkCheckbox = nullptr;
 
-    // Color buttons - Editor
-    ColorButton *m_backgroundBtn;
-    ColorButton *m_foregroundBtn;
-    ColorButton *m_selectionBgBtn;
-    ColorButton *m_selectionFgBtn;
-    ColorButton *m_currentLineBgBtn;
-    ColorButton *m_lineNumberFgBtn;
-    ColorButton *m_lineNumberBgBtn;
-
-    // Color buttons - Syntax
-    ColorButton *m_keywordBtn;
-    ColorButton *m_stringBtn;
-    ColorButton *m_commentBtn;
-    ColorButton *m_numberBtn;
-    ColorButton *m_functionBtn;
-    ColorButton *m_typeBtn;
-    ColorButton *m_variableBtn;
-    ColorButton *m_operatorBtn;
-
-    // Color buttons - UI
-    ColorButton *m_menuBgBtn;
-    ColorButton *m_menuFgBtn;
-    ColorButton *m_toolbarBgBtn;
-    ColorButton *m_statusBarBgBtn;
-    ColorButton *m_statusBarFgBtn;
-    ColorButton *m_tabActiveBgBtn;
-    ColorButton *m_tabInactiveBgBtn;
-    ColorButton *m_tabFgBtn;
-
-    // Color buttons - Accents
-    ColorButton *m_accentPrimaryBtn;
-    ColorButton *m_accentSecondaryBtn;
-    ColorButton *m_borderColorBtn;
-
-    // Color buttons - Diagnostics
-    ColorButton *m_errorFgBtn;
-    ColorButton *m_warningFgBtn;
-    ColorButton *m_infoFgBtn;
-    ColorButton *m_hintFgBtn;
+    // One button per editable colour, with the Theme member it edits.
+    QVector<QPair<ColorButton *, QColor Theme::*>> m_colorButtons;
 
     // Preview
-    QTextEdit *m_previewEdit;
-    QWidget *m_previewContainer;
+    QTextEdit *m_previewEdit = nullptr;
+    QWidget *m_previewContainer = nullptr;
 };
 
 #endif // THEMEEDITOR_H

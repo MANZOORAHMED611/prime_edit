@@ -13,6 +13,11 @@
 #include <QSplitter>
 #include <QLabel>
 #include <QJsonDocument>
+#include <QMainWindow>
+#include <QShowEvent>
+#include <QStatusBar>
+
+#include "utils/settings.h"
 
 // ColorButton implementation
 ColorButton::ColorButton(QWidget *parent)
@@ -60,59 +65,119 @@ void ColorButton::mouseReleaseEvent(QMouseEvent *event)
     }
 }
 
+namespace {
+
+#define TR(text) QT_TRANSLATE_NOOP("ThemeEditorDialog", text)
+
+struct ColorSection {
+    const char *title;
+    QVector<ThemeColorField> fields;
+};
+
+// Every colour the dialog edits, grouped as shown. The margin and feature
+// group holds plain Theme fields the dialog did not offer before (spec
+// 2026-12-01 §3.3).
+const ColorSection kColorSections[] = {
+    {TR("Editor Colors"), {
+        {"background", TR("Background"), &Theme::background},
+        {"foreground", TR("Foreground"), &Theme::foreground},
+        {"selectionBackground", TR("Selection Background"), &Theme::selectionBackground},
+        {"selectionForeground", TR("Selection Foreground"), &Theme::selectionForeground},
+        {"currentLineBackground", TR("Current Line"), &Theme::currentLineBackground},
+        {"lineNumberForeground", TR("Line Number Foreground"), &Theme::lineNumberForeground},
+        {"lineNumberBackground", TR("Line Number Background"), &Theme::lineNumberBackground},
+    }},
+    {TR("Syntax Colors"), {
+        {"keyword", TR("Keyword"), &Theme::keyword},
+        {"string", TR("String"), &Theme::string},
+        {"comment", TR("Comment"), &Theme::comment},
+        {"number", TR("Number"), &Theme::number},
+        {"function", TR("Function"), &Theme::function},
+        {"type", TR("Type"), &Theme::type},
+        {"variable", TR("Variable"), &Theme::variable},
+        {"operator", TR("Operator"), &Theme::operator_},
+    }},
+    {TR("Margin and Feature Colors"), {
+        {"foldMarginBackground", TR("Fold Margin"), &Theme::foldMarginBackground},
+        {"bookmarkMarginBackground", TR("Bookmark Margin"), &Theme::bookmarkMarginBackground},
+        {"indentGuideColor", TR("Indent Guide"), &Theme::indentGuideColor},
+        {"whitespaceColor", TR("Whitespace Symbols"), &Theme::whitespaceColor},
+        {"markHighlightColor", TR("Mark Highlight"), &Theme::markHighlightColor},
+        {"bracketMatchBackground", TR("Matching Brace"), &Theme::bracketMatchBackground},
+        {"bracketErrorBackground", TR("Unmatched Brace"), &Theme::bracketErrorBackground},
+    }},
+    {TR("UI Colors"), {
+        {"menuBackground", TR("Menu Background"), &Theme::menuBackground},
+        {"menuForeground", TR("Menu Foreground"), &Theme::menuForeground},
+        {"toolbarBackground", TR("Toolbar Background"), &Theme::toolbarBackground},
+        {"statusBarBackground", TR("Status Bar Background"), &Theme::statusBarBackground},
+        {"statusBarForeground", TR("Status Bar Foreground"), &Theme::statusBarForeground},
+        {"tabActiveBackground", TR("Active Tab Background"), &Theme::tabActiveBackground},
+        {"tabInactiveBackground", TR("Inactive Tab Background"), &Theme::tabInactiveBackground},
+        {"tabForeground", TR("Tab Foreground"), &Theme::tabForeground},
+    }},
+    {TR("Accent Colors"), {
+        {"accentPrimary", TR("Primary Accent"), &Theme::accentPrimary},
+        {"accentSecondary", TR("Secondary Accent"), &Theme::accentSecondary},
+        {"borderColor", TR("Border Color"), &Theme::borderColor},
+    }},
+    {TR("Diagnostic Colors"), {
+        {"errorForeground", TR("Error"), &Theme::errorForeground},
+        {"warningForeground", TR("Warning"), &Theme::warningForeground},
+        {"infoForeground", TR("Info"), &Theme::infoForeground},
+        {"hintForeground", TR("Hint"), &Theme::hintForeground},
+    }},
+};
+
+#undef TR
+
+} // namespace
+
 // ThemeEditorDialog implementation
 ThemeEditorDialog::ThemeEditorDialog(QWidget *parent)
     : QDialog(parent)
     , m_theme(Theme::defaultDark())
+    , m_themeAtOpen(ThemeManager::instance().currentTheme())
 {
-    setWindowTitle(tr("Theme Editor"));
+    setWindowTitle(tr("Style Configurator"));
     resize(1200, 800);
     setupUI();
-    updatePreview();
+    setTheme(m_theme);
 }
 
 void ThemeEditorDialog::setupUI()
 {
     QVBoxLayout *mainLayout = new QVBoxLayout(this);
-
-    // Create splitter for editor and preview
     QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
 
-    // Left side: Editor controls
+    // Left side: editor controls
     QWidget *editorWidget = new QWidget;
     QVBoxLayout *editorLayout = new QVBoxLayout(editorWidget);
-
     QScrollArea *scrollArea = new QScrollArea;
     scrollArea->setWidgetResizable(true);
     scrollArea->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
-
     QWidget *scrollContent = new QWidget;
     QVBoxLayout *scrollLayout = new QVBoxLayout(scrollContent);
 
     createMetadataSection(scrollContent);
-    createEditorColorsSection(scrollContent);
-    createSyntaxColorsSection(scrollContent);
-    createUIColorsSection(scrollContent);
-    createAccentColorsSection(scrollContent);
-    createDiagnosticColorsSection(scrollContent);
+    for (const ColorSection &section : kColorSections) {
+        createColorSection(scrollContent, section.title, section.fields);
+    }
 
     scrollLayout->addStretch();
     scrollArea->setWidget(scrollContent);
     editorLayout->addWidget(scrollArea);
 
-    // Right side: Preview
+    // Right side: preview
     QWidget *previewWidget = new QWidget;
-    QVBoxLayout *previewLayout = new QVBoxLayout(previewWidget);
+    new QVBoxLayout(previewWidget);
     createPreviewSection(previewWidget);
 
     splitter->addWidget(editorWidget);
     splitter->addWidget(previewWidget);
     splitter->setStretchFactor(0, 2);
     splitter->setStretchFactor(1, 3);
-
     mainLayout->addWidget(splitter);
-
-    // Bottom: Buttons
     createButtonSection(this);
 }
 
@@ -137,207 +202,31 @@ void ThemeEditorDialog::createMetadataSection(QWidget *container)
     container->layout()->addWidget(group);
 }
 
-void ThemeEditorDialog::createEditorColorsSection(QWidget *container)
+void ThemeEditorDialog::createColorSection(QWidget *container, const char *title,
+                                           const QVector<ThemeColorField> &fields)
 {
-    QGroupBox *group = new QGroupBox(tr("Editor Colors"), container);
+    QGroupBox *group = new QGroupBox(tr(title), container);
     QGridLayout *layout = new QGridLayout(group);
-
     int row = 0;
-    m_backgroundBtn = createColorButton(tr("Background"), m_theme.background, group);
-    layout->addWidget(new QLabel(tr("Background:")), row, 0);
-    layout->addWidget(m_backgroundBtn, row++, 1);
-    connectColorButton(m_backgroundBtn, &Theme::background);
-
-    m_foregroundBtn = createColorButton(tr("Foreground"), m_theme.foreground, group);
-    layout->addWidget(new QLabel(tr("Foreground:")), row, 0);
-    layout->addWidget(m_foregroundBtn, row++, 1);
-    connectColorButton(m_foregroundBtn, &Theme::foreground);
-
-    m_selectionBgBtn = createColorButton(tr("Selection Background"), m_theme.selectionBackground, group);
-    layout->addWidget(new QLabel(tr("Selection Background:")), row, 0);
-    layout->addWidget(m_selectionBgBtn, row++, 1);
-    connectColorButton(m_selectionBgBtn, &Theme::selectionBackground);
-
-    m_selectionFgBtn = createColorButton(tr("Selection Foreground"), m_theme.selectionForeground, group);
-    layout->addWidget(new QLabel(tr("Selection Foreground:")), row, 0);
-    layout->addWidget(m_selectionFgBtn, row++, 1);
-    connectColorButton(m_selectionFgBtn, &Theme::selectionForeground);
-
-    m_currentLineBgBtn = createColorButton(tr("Current Line"), m_theme.currentLineBackground, group);
-    layout->addWidget(new QLabel(tr("Current Line:")), row, 0);
-    layout->addWidget(m_currentLineBgBtn, row++, 1);
-    connectColorButton(m_currentLineBgBtn, &Theme::currentLineBackground);
-
-    m_lineNumberFgBtn = createColorButton(tr("Line Number Foreground"), m_theme.lineNumberForeground, group);
-    layout->addWidget(new QLabel(tr("Line Number Foreground:")), row, 0);
-    layout->addWidget(m_lineNumberFgBtn, row++, 1);
-    connectColorButton(m_lineNumberFgBtn, &Theme::lineNumberForeground);
-
-    m_lineNumberBgBtn = createColorButton(tr("Line Number Background"), m_theme.lineNumberBackground, group);
-    layout->addWidget(new QLabel(tr("Line Number Background:")), row, 0);
-    layout->addWidget(m_lineNumberBgBtn, row++, 1);
-    connectColorButton(m_lineNumberBgBtn, &Theme::lineNumberBackground);
-
-    container->layout()->addWidget(group);
-}
-
-void ThemeEditorDialog::createSyntaxColorsSection(QWidget *container)
-{
-    QGroupBox *group = new QGroupBox(tr("Syntax Colors"), container);
-    QGridLayout *layout = new QGridLayout(group);
-
-    int row = 0;
-    m_keywordBtn = createColorButton(tr("Keyword"), m_theme.keyword, group);
-    layout->addWidget(new QLabel(tr("Keyword:")), row, 0);
-    layout->addWidget(m_keywordBtn, row++, 1);
-    connectColorButton(m_keywordBtn, &Theme::keyword);
-
-    m_stringBtn = createColorButton(tr("String"), m_theme.string, group);
-    layout->addWidget(new QLabel(tr("String:")), row, 0);
-    layout->addWidget(m_stringBtn, row++, 1);
-    connectColorButton(m_stringBtn, &Theme::string);
-
-    m_commentBtn = createColorButton(tr("Comment"), m_theme.comment, group);
-    layout->addWidget(new QLabel(tr("Comment:")), row, 0);
-    layout->addWidget(m_commentBtn, row++, 1);
-    connectColorButton(m_commentBtn, &Theme::comment);
-
-    m_numberBtn = createColorButton(tr("Number"), m_theme.number, group);
-    layout->addWidget(new QLabel(tr("Number:")), row, 0);
-    layout->addWidget(m_numberBtn, row++, 1);
-    connectColorButton(m_numberBtn, &Theme::number);
-
-    m_functionBtn = createColorButton(tr("Function"), m_theme.function, group);
-    layout->addWidget(new QLabel(tr("Function:")), row, 0);
-    layout->addWidget(m_functionBtn, row++, 1);
-    connectColorButton(m_functionBtn, &Theme::function);
-
-    m_typeBtn = createColorButton(tr("Type"), m_theme.type, group);
-    layout->addWidget(new QLabel(tr("Type:")), row, 0);
-    layout->addWidget(m_typeBtn, row++, 1);
-    connectColorButton(m_typeBtn, &Theme::type);
-
-    m_variableBtn = createColorButton(tr("Variable"), m_theme.variable, group);
-    layout->addWidget(new QLabel(tr("Variable:")), row, 0);
-    layout->addWidget(m_variableBtn, row++, 1);
-    connectColorButton(m_variableBtn, &Theme::variable);
-
-    m_operatorBtn = createColorButton(tr("Operator"), m_theme.operator_, group);
-    layout->addWidget(new QLabel(tr("Operator:")), row, 0);
-    layout->addWidget(m_operatorBtn, row++, 1);
-    connectColorButton(m_operatorBtn, &Theme::operator_);
-
-    container->layout()->addWidget(group);
-}
-
-void ThemeEditorDialog::createUIColorsSection(QWidget *container)
-{
-    QGroupBox *group = new QGroupBox(tr("UI Colors"), container);
-    QGridLayout *layout = new QGridLayout(group);
-
-    int row = 0;
-    m_menuBgBtn = createColorButton(tr("Menu Background"), m_theme.menuBackground, group);
-    layout->addWidget(new QLabel(tr("Menu Background:")), row, 0);
-    layout->addWidget(m_menuBgBtn, row++, 1);
-    connectColorButton(m_menuBgBtn, &Theme::menuBackground);
-
-    m_menuFgBtn = createColorButton(tr("Menu Foreground"), m_theme.menuForeground, group);
-    layout->addWidget(new QLabel(tr("Menu Foreground:")), row, 0);
-    layout->addWidget(m_menuFgBtn, row++, 1);
-    connectColorButton(m_menuFgBtn, &Theme::menuForeground);
-
-    m_toolbarBgBtn = createColorButton(tr("Toolbar Background"), m_theme.toolbarBackground, group);
-    layout->addWidget(new QLabel(tr("Toolbar Background:")), row, 0);
-    layout->addWidget(m_toolbarBgBtn, row++, 1);
-    connectColorButton(m_toolbarBgBtn, &Theme::toolbarBackground);
-
-    m_statusBarBgBtn = createColorButton(tr("Status Bar Background"), m_theme.statusBarBackground, group);
-    layout->addWidget(new QLabel(tr("Status Bar Background:")), row, 0);
-    layout->addWidget(m_statusBarBgBtn, row++, 1);
-    connectColorButton(m_statusBarBgBtn, &Theme::statusBarBackground);
-
-    m_statusBarFgBtn = createColorButton(tr("Status Bar Foreground"), m_theme.statusBarForeground, group);
-    layout->addWidget(new QLabel(tr("Status Bar Foreground:")), row, 0);
-    layout->addWidget(m_statusBarFgBtn, row++, 1);
-    connectColorButton(m_statusBarFgBtn, &Theme::statusBarForeground);
-
-    m_tabActiveBgBtn = createColorButton(tr("Active Tab Background"), m_theme.tabActiveBackground, group);
-    layout->addWidget(new QLabel(tr("Active Tab Background:")), row, 0);
-    layout->addWidget(m_tabActiveBgBtn, row++, 1);
-    connectColorButton(m_tabActiveBgBtn, &Theme::tabActiveBackground);
-
-    m_tabInactiveBgBtn = createColorButton(tr("Inactive Tab Background"), m_theme.tabInactiveBackground, group);
-    layout->addWidget(new QLabel(tr("Inactive Tab Background:")), row, 0);
-    layout->addWidget(m_tabInactiveBgBtn, row++, 1);
-    connectColorButton(m_tabInactiveBgBtn, &Theme::tabInactiveBackground);
-
-    m_tabFgBtn = createColorButton(tr("Tab Foreground"), m_theme.tabForeground, group);
-    layout->addWidget(new QLabel(tr("Tab Foreground:")), row, 0);
-    layout->addWidget(m_tabFgBtn, row++, 1);
-    connectColorButton(m_tabFgBtn, &Theme::tabForeground);
-
-    container->layout()->addWidget(group);
-}
-
-void ThemeEditorDialog::createAccentColorsSection(QWidget *container)
-{
-    QGroupBox *group = new QGroupBox(tr("Accent Colors"), container);
-    QGridLayout *layout = new QGridLayout(group);
-
-    int row = 0;
-    m_accentPrimaryBtn = createColorButton(tr("Primary Accent"), m_theme.accentPrimary, group);
-    layout->addWidget(new QLabel(tr("Primary Accent:")), row, 0);
-    layout->addWidget(m_accentPrimaryBtn, row++, 1);
-    connectColorButton(m_accentPrimaryBtn, &Theme::accentPrimary);
-
-    m_accentSecondaryBtn = createColorButton(tr("Secondary Accent"), m_theme.accentSecondary, group);
-    layout->addWidget(new QLabel(tr("Secondary Accent:")), row, 0);
-    layout->addWidget(m_accentSecondaryBtn, row++, 1);
-    connectColorButton(m_accentSecondaryBtn, &Theme::accentSecondary);
-
-    m_borderColorBtn = createColorButton(tr("Border Color"), m_theme.borderColor, group);
-    layout->addWidget(new QLabel(tr("Border Color:")), row, 0);
-    layout->addWidget(m_borderColorBtn, row++, 1);
-    connectColorButton(m_borderColorBtn, &Theme::borderColor);
-
-    container->layout()->addWidget(group);
-}
-
-void ThemeEditorDialog::createDiagnosticColorsSection(QWidget *container)
-{
-    QGroupBox *group = new QGroupBox(tr("Diagnostic Colors"), container);
-    QGridLayout *layout = new QGridLayout(group);
-
-    int row = 0;
-    m_errorFgBtn = createColorButton(tr("Error"), m_theme.errorForeground, group);
-    layout->addWidget(new QLabel(tr("Error:")), row, 0);
-    layout->addWidget(m_errorFgBtn, row++, 1);
-    connectColorButton(m_errorFgBtn, &Theme::errorForeground);
-
-    m_warningFgBtn = createColorButton(tr("Warning"), m_theme.warningForeground, group);
-    layout->addWidget(new QLabel(tr("Warning:")), row, 0);
-    layout->addWidget(m_warningFgBtn, row++, 1);
-    connectColorButton(m_warningFgBtn, &Theme::warningForeground);
-
-    m_infoFgBtn = createColorButton(tr("Info"), m_theme.infoForeground, group);
-    layout->addWidget(new QLabel(tr("Info:")), row, 0);
-    layout->addWidget(m_infoFgBtn, row++, 1);
-    connectColorButton(m_infoFgBtn, &Theme::infoForeground);
-
-    m_hintFgBtn = createColorButton(tr("Hint"), m_theme.hintForeground, group);
-    layout->addWidget(new QLabel(tr("Hint:")), row, 0);
-    layout->addWidget(m_hintFgBtn, row++, 1);
-    connectColorButton(m_hintFgBtn, &Theme::hintForeground);
-
+    for (const ThemeColorField &field : fields) {
+        ColorButton *button = new ColorButton(group);
+        button->setObjectName(QStringLiteral("color_") + QLatin1String(field.key));
+        button->setColor(m_theme.*(field.member));
+        layout->addWidget(new QLabel(tr(field.label) + QLatin1Char(':')), row, 0);
+        layout->addWidget(button, row++, 1);
+        QColor Theme::*member = field.member;
+        connect(button, &ColorButton::colorChanged, this, [this, member](const QColor &color) {
+            m_theme.*member = color;
+            updatePreview();
+        });
+        m_colorButtons.append({button, member});
+    }
     container->layout()->addWidget(group);
 }
 
 void ThemeEditorDialog::createPreviewSection(QWidget *container)
 {
     QVBoxLayout *layout = qobject_cast<QVBoxLayout*>(container->layout());
-    if (!layout) {
-        layout = new QVBoxLayout(container);
-    }
 
     QLabel *label = new QLabel(tr("Live Preview"), container);
     QFont font = label->font();
@@ -387,17 +276,22 @@ void ThemeEditorDialog::createPreviewSection(QWidget *container)
 void ThemeEditorDialog::createButtonSection(QWidget *container)
 {
     QVBoxLayout *mainLayout = qobject_cast<QVBoxLayout*>(container->layout());
-
     QHBoxLayout *buttonLayout = new QHBoxLayout;
 
     QPushButton *saveBtn = new QPushButton(tr("Save Theme"));
+    QPushButton *applyBtn = new QPushButton(tr("Apply"));
     QPushButton *loadBtn = new QPushButton(tr("Load Theme"));
     QPushButton *exportBtn = new QPushButton(tr("Export..."));
     QPushButton *importBtn = new QPushButton(tr("Import..."));
     QPushButton *resetBtn = new QPushButton(tr("Reset to Defaults"));
     QPushButton *closeBtn = new QPushButton(tr("Close"));
+    // No button is the default: Enter in the name field must not save or close.
+    for (QPushButton *b : {saveBtn, applyBtn, loadBtn, exportBtn, importBtn, resetBtn, closeBtn}) {
+        b->setAutoDefault(false);
+    }
 
     connect(saveBtn, &QPushButton::clicked, this, &ThemeEditorDialog::saveTheme);
+    connect(applyBtn, &QPushButton::clicked, this, &ThemeEditorDialog::applyTheme);
     connect(loadBtn, &QPushButton::clicked, this, &ThemeEditorDialog::loadTheme);
     connect(exportBtn, &QPushButton::clicked, this, &ThemeEditorDialog::exportTheme);
     connect(importBtn, &QPushButton::clicked, this, &ThemeEditorDialog::importTheme);
@@ -405,6 +299,7 @@ void ThemeEditorDialog::createButtonSection(QWidget *container)
     connect(closeBtn, &QPushButton::clicked, this, &QDialog::accept);
 
     buttonLayout->addWidget(saveBtn);
+    buttonLayout->addWidget(applyBtn);
     buttonLayout->addWidget(loadBtn);
     buttonLayout->addWidget(exportBtn);
     buttonLayout->addWidget(importBtn);
@@ -415,76 +310,61 @@ void ThemeEditorDialog::createButtonSection(QWidget *container)
     mainLayout->addLayout(buttonLayout);
 }
 
-ColorButton* ThemeEditorDialog::createColorButton(const QString &label, const QColor &color, QWidget *parent)
-{
-    ColorButton *button = new ColorButton(parent);
-    button->setColor(color);
-    return button;
-}
-
-void ThemeEditorDialog::connectColorButton(ColorButton *button, QColor Theme::*member)
-{
-    connect(button, &ColorButton::colorChanged, this, [this, member](const QColor &color) {
-        m_theme.*member = color;
-        updatePreview();
-    });
-}
-
 void ThemeEditorDialog::setTheme(const Theme &theme)
 {
     m_theme = theme;
 
-    // Update metadata
     m_nameEdit->setText(theme.name);
     m_authorEdit->setText(theme.author);
     m_isDarkCheckbox->setChecked(theme.isDark);
-
-    // Update editor colors
-    m_backgroundBtn->setColor(theme.background);
-    m_foregroundBtn->setColor(theme.foreground);
-    m_selectionBgBtn->setColor(theme.selectionBackground);
-    m_selectionFgBtn->setColor(theme.selectionForeground);
-    m_currentLineBgBtn->setColor(theme.currentLineBackground);
-    m_lineNumberFgBtn->setColor(theme.lineNumberForeground);
-    m_lineNumberBgBtn->setColor(theme.lineNumberBackground);
-
-    // Update syntax colors
-    m_keywordBtn->setColor(theme.keyword);
-    m_stringBtn->setColor(theme.string);
-    m_commentBtn->setColor(theme.comment);
-    m_numberBtn->setColor(theme.number);
-    m_functionBtn->setColor(theme.function);
-    m_typeBtn->setColor(theme.type);
-    m_variableBtn->setColor(theme.variable);
-    m_operatorBtn->setColor(theme.operator_);
-
-    // Update UI colors
-    m_menuBgBtn->setColor(theme.menuBackground);
-    m_menuFgBtn->setColor(theme.menuForeground);
-    m_toolbarBgBtn->setColor(theme.toolbarBackground);
-    m_statusBarBgBtn->setColor(theme.statusBarBackground);
-    m_statusBarFgBtn->setColor(theme.statusBarForeground);
-    m_tabActiveBgBtn->setColor(theme.tabActiveBackground);
-    m_tabInactiveBgBtn->setColor(theme.tabInactiveBackground);
-    m_tabFgBtn->setColor(theme.tabForeground);
-
-    // Update accent colors
-    m_accentPrimaryBtn->setColor(theme.accentPrimary);
-    m_accentSecondaryBtn->setColor(theme.accentSecondary);
-    m_borderColorBtn->setColor(theme.borderColor);
-
-    // Update diagnostic colors
-    m_errorFgBtn->setColor(theme.errorForeground);
-    m_warningFgBtn->setColor(theme.warningForeground);
-    m_infoFgBtn->setColor(theme.infoForeground);
-    m_hintFgBtn->setColor(theme.hintForeground);
+    for (const auto &entry : qAsConst(m_colorButtons)) {
+        entry.first->setColor(theme.*(entry.second));
+    }
 
     updatePreview();
 }
 
-void ThemeEditorDialog::onColorChanged()
+void ThemeEditorDialog::showEvent(QShowEvent *event)
 {
-    updatePreview();
+    if (!event->spontaneous()) {
+        m_themeAtOpen = ThemeManager::instance().currentTheme();
+        m_appliedUnsaved = false;
+    }
+    QDialog::showEvent(event);
+}
+
+void ThemeEditorDialog::done(int result)
+{
+    if (m_appliedUnsaved) {
+        restoreActiveTheme();
+    }
+    QDialog::done(result);
+}
+
+// Re-applies the theme named by Settings::theme (the one active when the
+// dialog opened, unless Save changed it), or the opening theme if that name
+// is unknown.
+void ThemeEditorDialog::restoreActiveTheme()
+{
+    ThemeManager &manager = ThemeManager::instance();
+    const QString active = Settings::instance().theme();
+    bool known = false;
+    for (const Theme &t : manager.themes()) {
+        known = known || t.name == active;
+    }
+    if (known) {
+        manager.applyTheme(active);
+    } else {
+        manager.applyTheme(m_themeAtOpen);
+    }
+    m_appliedUnsaved = false;
+}
+
+void ThemeEditorDialog::showStatus(const QString &text)
+{
+    if (auto *window = qobject_cast<QMainWindow *>(parentWidget())) {
+        window->statusBar()->showMessage(text, 5000);
+    }
 }
 
 void ThemeEditorDialog::onMetadataChanged()
@@ -496,7 +376,6 @@ void ThemeEditorDialog::onMetadataChanged()
 
 void ThemeEditorDialog::updatePreview()
 {
-    // Apply theme colors to preview widget
     QString style = QString(
         "QTextEdit {"
         "    background-color: %1;"
@@ -510,30 +389,65 @@ void ThemeEditorDialog::updatePreview()
      .arg(m_theme.selectionBackground.name())
      .arg(m_theme.selectionForeground.name())
      .arg(m_theme.borderColor.name());
-
     m_previewEdit->setStyleSheet(style);
 
-    // Update container background
-    QString containerStyle = QString(
-        "QWidget {"
-        "    background-color: %1;"
-        "}"
-    ).arg(m_theme.background.name());
+    m_previewContainer->setStyleSheet(
+        QString("QWidget { background-color: %1; }").arg(m_theme.background.name()));
+}
 
-    m_previewContainer->setStyleSheet(containerStyle);
+void ThemeEditorDialog::applyTheme()
+{
+    onMetadataChanged();
+    ThemeManager::instance().applyTheme(m_theme);
+    m_appliedUnsaved = true;
+    m_appliedName = m_theme.name;
+    showStatus(tr("Theme '%1' applied; Save keeps it.").arg(m_theme.name));
+}
+
+// Built-in themes are read-only (T3): asks for another name, as Notepad++
+// copies a theme. False when the user cancels.
+bool ThemeEditorDialog::chooseWritableName()
+{
+    QString name = m_theme.name;
+    while (ThemeManager::isBuiltInTheme(name)) {
+        bool ok = false;
+        const QString prompt = tr("'%1' is a built-in theme and cannot be changed.\nSave a copy as:").arg(name);
+        name = QInputDialog::getText(this, tr("Save Theme"), prompt, QLineEdit::Normal,
+                                     tr("%1 (copy)").arg(name), &ok).trimmed();
+        if (!ok || name.isEmpty()) {
+            return false;
+        }
+    }
+    m_nameEdit->setText(name);
+    return true;
 }
 
 void ThemeEditorDialog::saveTheme()
 {
     onMetadataChanged();
-
-    if (m_theme.name.isEmpty()) {
+    if (m_theme.name.trimmed().isEmpty()) {
         QMessageBox::warning(this, tr("Invalid Theme"), tr("Please enter a theme name."));
         return;
     }
-
-    ThemeManager::instance().saveTheme(m_theme);
-    QMessageBox::information(this, tr("Theme Saved"), tr("Theme '%1' has been saved successfully.").arg(m_theme.name));
+    // Captured before a built-in's copy is named: saving the applied theme
+    // as a copy still makes the copy active.
+    const bool savingApplied = m_appliedUnsaved && m_appliedName == m_theme.name;
+    if (!chooseWritableName()) {
+        return;
+    }
+    QString error;
+    if (!ThemeManager::instance().saveTheme(m_theme, &error)) {
+        QMessageBox::warning(this, tr("Save Failed"), error);
+        return;
+    }
+    // The saved theme is the one applied: it becomes the active theme.
+    if (savingApplied) {
+        ThemeManager::instance().applyTheme(m_theme);
+        Settings::instance().setTheme(m_theme.name);
+        Settings::instance().save();
+        m_appliedUnsaved = false;
+    }
+    showStatus(tr("Theme '%1' saved.").arg(m_theme.name));
 }
 
 void ThemeEditorDialog::loadTheme()
@@ -564,8 +478,9 @@ void ThemeEditorDialog::exportTheme()
         return;
     }
 
-    if (ThemeManager::instance().exportTheme(m_theme.name, filePath)) {
-        QMessageBox::information(this, tr("Export Successful"), tr("Theme exported to %1").arg(filePath));
+    // The working copy, with any unsaved edits (T4).
+    if (ThemeManager::instance().exportTheme(m_theme, filePath)) {
+        showStatus(tr("Theme exported to %1").arg(filePath));
     } else {
         QMessageBox::warning(this, tr("Export Failed"), tr("Failed to export theme to %1").arg(filePath));
     }
@@ -580,13 +495,14 @@ void ThemeEditorDialog::importTheme()
         return;
     }
 
-    if (ThemeManager::instance().importTheme(filePath)) {
-        QMessageBox::information(this, tr("Import Successful"), tr("Theme imported successfully."));
-        // Reload the imported theme
-        loadTheme();
-    } else {
-        QMessageBox::warning(this, tr("Import Failed"), tr("Failed to import theme from %1").arg(filePath));
+    QString name;
+    QString error;
+    if (!ThemeManager::instance().importTheme(filePath, &name, &error)) {
+        QMessageBox::warning(this, tr("Import Failed"), error);
+        return;
     }
+    setTheme(ThemeManager::instance().theme(name));
+    showStatus(tr("Theme imported as '%1'.").arg(name));
 }
 
 void ThemeEditorDialog::resetToDefaults()
