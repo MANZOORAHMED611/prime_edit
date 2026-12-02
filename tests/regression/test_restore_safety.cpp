@@ -5,7 +5,7 @@
 //     first; the restored draft goes to an untitled tab instead.
 // R2: Qt 6.2.4's QJsonDocument::fromJson drops one raw U+FEFF at the start of
 //     a string with no escape in it, so a draft starting with U+FEFF lost it.
-//     The draft writer escapes it as ﻿ and the reader escapes raw ones.
+//     The draft writer escapes it as \ufeff and the reader escapes raw ones.
 //
 // Every remote store here lives in the suite's own TMPDIR (ctest sets it per
 // suite); initTestCase refuses to run anywhere else.
