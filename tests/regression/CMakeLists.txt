@@ -71,6 +71,8 @@ set(REGRESSION_SUITES
     test_e3_window
     test_restore_safety
     test_f1_folderpane
+    test_f2_gitstatus
+    test_f2_recent_files
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
