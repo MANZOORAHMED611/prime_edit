@@ -22,3 +22,12 @@ Spec at 272ae4a (sha256 07dc5894…bcc15). Umar read only the fixes. R1-1 throug
 One new minor finding, R2-1: the §5 intro contradicted the revised test table. Applied as a note, with no re-submit.
 
 `spec_verdict: docs/superpowers/specs/2026-12-02-restore-safety-remote-and-feff.md — Umar round 2, verdict: approve`
+
+## Output gate — Umar, 2026-12-02 — PR #60 at 8637234 — validated (9.6)
+
+No blocker or material findings. Umar re-ran the fail-before checks on 958edde (with the stub shown to match 1.1.6), the full Release ctest (67/67) and ASan/UBSan (19/19, 0 reports). He also checked end to end that drafts written by 1.1.7 restore exactly through 1.1.6's `restoreDrafts`.
+
+| id | severity | finding | outcome |
+|---|---|---|---|
+| m1 | minor | raw U+FEFF in a test comment | fixed in the follow-up commit |
+| m2 | minor | test commit 12f6f59 does not compile alone | disclosed; noted in the merge message |
