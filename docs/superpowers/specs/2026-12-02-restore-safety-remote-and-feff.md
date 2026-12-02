@@ -1,6 +1,6 @@
 # Restore safety: remote leftovers and a leading U+FEFF in drafts
 
-**Status:** Draft, for Umar's spec gate
+**Status:** Draft, round 2 (Umar round 1: revise; R1-1..R1-6 applied)
 **Date:** 2026-12-02 · **Base:** `master` at `958edde` (1.1.6) · **tier: T2.** Both items change how stored user data is read or cleaned up at startup. Neither changes a file format, and neither deletes anything that 1.1.6 keeps.
 **fixes_artifact:** prime-edit 1.1.6 (`prime-edit_1.1.6_amd64.deb`, tag `v1.1.6` on `958edde`); every behaviour below ships in it.
 **Sources:**
@@ -21,10 +21,10 @@
   - Unsynced copies are still moved to the kept folder and reported in the same notice as today.
 
 **R2. Restore a draft whose text starts with U+FEFF with that character.**
-- **The bug today:** Qt 6.2.4's `QJsonDocument::fromJson` drops a raw U+FEFF (UTF-8 `EF BB BF`) at the start of a JSON string. An escaped `﻿` survives. `toJson` writes the character raw.
+- **The bug today (measured on Qt 6.2.4, Umar round 1):** `QJsonDocument::fromJson` drops exactly one raw U+FEFF (UTF-8 `EF BB BF`) at the start of a JSON string, and only when that string contains no escape sequence. A leading U+FEFF in a string with any escape (`\n`, `\"`, `\\`) survives, as does one directly after an escape, mid-text or at the end; two raw leading U+FEFF come back as one; an escaped `\ufeff` always survives. `toJson` writes the character raw. So the loss hits single-line drafts with no quote or backslash, such as `\ufeffdraft`.
 - **The fix, in two parts:**
-  - **Writing:** every draft entry is written with each raw `EF BB BF` in the serialized JSON replaced by the six ASCII bytes `﻿`.
-  - **Reading:** before parsing a draft entry, a leading file BOM is removed, and every other raw `EF BB BF` is replaced with `﻿`.
+  - **Writing:** every draft entry is written with each raw `EF BB BF` in the serialized JSON replaced by the six ASCII bytes `\ufeff`.
+  - **Reading:** before parsing a draft entry, a leading file BOM is removed, and every other raw `EF BB BF` is replaced with `\ufeff`.
 
   This also recovers drafts that 1.1.6 and older already wrote, because their raw bytes are still on disk.
 
@@ -40,9 +40,9 @@
 - **The untitled tab is clearer:** it keeps the text and asks for Save As.
 
 **R2.**
-- **No format change.** `﻿` and a raw `EF BB BF` are the same JSON value (RFC 8259 §7), so every PrimeEdit version reads the new files the same way, and only the Qt bug behaved differently.
+- **No format change.** `\ufeff` and a raw `EF BB BF` are the same JSON value (RFC 8259 §7), so every PrimeEdit version reads the new files the same way, and only the Qt bug behaved differently.
 - **The replacement only touches strings.** In UTF-8, `EF BB BF` can only encode U+FEFF, and JSON whitespace outside strings is limited to space, tab, LF and CR. A raw `EF BB BF` in output that `toJson` produced can therefore only sit inside a string, so the replacement changes no structure.
-- **Reading old files:** on input, the only other place the bytes can appear is a file BOM at offset 0, which Qt never writes, but an editor might. It is removed before the replacement, because `﻿` outside a string would be invalid JSON.
+- **Reading old files:** on input, the only other place the bytes can appear is a file BOM at offset 0, which Qt never writes, but an editor might. Qt 6.2.4 already parses such a file; the BOM is removed before the replacement only because `\ufeff` outside a string would be invalid JSON. Raw U+FEFF between tokens, or invalid UTF-8 next to it, is a parse error with and without the escape, so such a file still goes to `corrupt/` (C4).
 
 ## 3. Scope
 
@@ -50,11 +50,11 @@
 
 | # | Change | Location |
 |---|---|---|
-| S1 | Split the leftover handling into two steps. **Sweep:** `RemoteFileStore::recoverLeftovers()`, unchanged, called from `main.cpp` after `MainWindow` is constructed and before `restoreAndOpen`. **Report:** `MainWindow::reportRemoteLeftovers(const RemoteFileStore::KeepResult &)`, called after `restoreAndOpen`, so the notice stays visible, as today. Remove `MainWindow::recoverRemoteLeftovers()`, or make it a thin wrapper that the tests use. | `src/main.cpp:153-157`, `src/ui/mainwindow_remote.cpp:338-345`, `mainwindow.h` |
-| S2 | Add `QByteArray FileUtils::escapeRawFeff(QByteArray json)`, which replaces every `EF BB BF` with `﻿`, and `QByteArray FileUtils::prepareJsonForParse(QByteArray bytes)`, which removes a leading `EF BB BF` and then calls `escapeRawFeff`. | `src/utils/fileutils.{h,cpp}` |
+| S1 | Move the startup restore into the library so the order is testable. New `RemoteFileStore::KeepResult MainWindow::restoreStartupState()` (in prime-edit-core): runs `RemoteFileStore::recoverLeftovers()` (unchanged), then `Session::restoreDrafts`, then `Session::restoreFiles` when `Settings::restoreSession()`, and returns the sweep result. New `void MainWindow::reportRemoteLeftovers(const RemoteFileStore::KeepResult &)` shows today's notice (empty result: nothing). `main.cpp`'s `restoreAndOpen` becomes: `const auto leftovers = window.restoreStartupState(); openRequested(...); window.reportRemoteLeftovers(leftovers);` and the separate `recoverRemoteLeftovers()` call at `main.cpp:157` is removed. `MainWindow::recoverRemoteLeftovers()` stays as a thin wrapper (sweep + report) because `test_c2_remote.cpp:671, 703, 708` invoke it by name; nothing in `src/` calls it. | `src/main.cpp:115-121, 153-157`, `src/ui/mainwindow_remote.cpp:338-345`, `mainwindow.h` |
+| S2 | Add `QByteArray FileUtils::escapeRawFeff(QByteArray json)`, which replaces every `EF BB BF` with `\ufeff`, and `QByteArray FileUtils::prepareJsonForParse(QByteArray bytes)`, which removes a leading `EF BB BF` and then calls `escapeRawFeff`. | `src/utils/fileutils.{h,cpp}` |
 | S3 | Draft writer: `writeFileAtomic(..., escapeRawFeff(QJsonDocument(obj).toJson()))`. | `session.cpp:553` |
 | S4 | Draft reader: `fromJson(prepareJsonForParse(file.readAll()))`. | `session.cpp:384` |
-| S5 | Remove the `QEXPECT_FAIL` from `draftKeepsLeadingFeff`. | `tests/regression/test_a2_leading_feff.cpp:224-227` |
+| S5 | Remove the `QEXPECT_FAIL` from `draftKeepsLeadingFeff` (line 244) and rewrite its comment (lines 218-226) to say the escape in the draft writer and reader keeps the character, citing this spec. | `tests/regression/test_a2_leading_feff.cpp:218-226, 244` |
 | S6 | Strike the backlog entry (U+FEFF) and add a 1.1.7 release-notes line for both items. | docs |
 
 **Out:**
@@ -76,14 +76,18 @@ Test-first. Each test fails on `958edde`, except T2, T4 and T6, which guard beha
 
 | # | Test | Fails on base? |
 |---|---|---|
-| T1 | **Remote leftover is not under a restored tab.** In the suite's temp `TMPDIR`, build a dead store as in QA `leftover.cpp`: a child process creates a `RemoteFileStore` and a copy, then calls `_exit` without running destructors. Write a draft whose `originalFilePath` is that copy, with text "edited". Run the startup sequence from `main.cpp`, through a test seam or by calling the same functions in the same order. Check: no open tab's `filePath()` is under the dead store directory; an untitled tab holds "edited"; the notice names the path. | Yes |
+| T1 | **Remote leftover is not under a restored tab.** In the suite's temp `TMPDIR`, build a dead store as in QA `leftover.cpp`: a child process creates a `RemoteFileStore` and a copy, then calls `_exit` without running destructors. Write a draft whose `originalFilePath` is that copy, with text "edited". Call `MainWindow::restoreStartupState()` (S1), the same function `main.cpp` calls, then `reportRemoteLeftovers` with its result. Check: no open tab's `filePath()` is under the dead store directory; an untitled tab holds "edited"; the notice names the path. | Yes |
 | T2 | **Live store untouched.** A store created and held by the test (its `.owner` locked), with a copy, exists unchanged after the startup sequence; and a remote open after startup creates the window's store normally. | No (guard) |
-| T3 | **Unsynced leftover is kept and reported.** Same setup as T1, plus an `<n>.unsynced` marker. The copy is in `unsynced-remote-copies/`, the notice lists it, and the draft text is in an untitled tab. | Yes (today the tab points at the moved path) |
-| T4 | **Draft round trip with U+FEFF**, existing `draftKeepsLeadingFeff`: QEXPECT_FAIL is removed. Add cases for two leading U+FEFF and for U+FEFF mid-text and at the end. | Yes |
-| T5 | **Old raw draft recovered.** Write a draft file by hand with a raw `EF BB BF` at the start of `"text"`, as 1.1.6 does, then restore. The text starts with U+FEFF. Also a draft file that starts with a file BOM: restored normally, not moved to `corrupt/`. | Yes |
+| T3 | **Unsynced leftover is kept and reported.** Same setup as T1 (through `restoreStartupState()`), plus an `<n>.unsynced` marker. The copy is in `unsynced-remote-copies/`, the notice lists it, and the draft text is in an untitled tab. | Yes (today the tab points at the moved path) |
+| T4 | **Draft round trip with U+FEFF.** (a) Existing `draftKeepsLeadingFeff`, text `\ufeffdraft` (no escapable character), QEXPECT_FAIL removed: fails on base. (b) Two leading U+FEFF, no escapable character: fails on base (one comes back). (c) U+FEFF mid-text, (d) at the end, (e) leading U+FEFF in a multi-line text: guards, pass on base. | (a), (b) yes; (c)–(e) guards |
+| T5 | **Old raw draft recovered.** (a) Write a draft file by hand, as 1.1.6 does, with a raw `EF BB BF` at the start of a `"text"` that has no escapable character, then restore: the text starts with U+FEFF. (b) A draft file that starts with a file BOM: restored normally, not moved to `corrupt/`. | (a) yes; (b) guard |
 | T6 | **Escaping is lossless and valid.** A property test over random JSON objects of strings containing U+FEFF, U+FFFE, U+0000, U+2028, surrogate pairs and quotes: `fromJson(prepareJsonForParse(escapeRawFeff(toJson(o))))` equals `o`, and parses with no error. Plus a corrupt draft (truncated JSON) is still moved to `corrupt/`. | No (guard) |
 
-Also: the full Release ctest, and an ASan/UBSan run of `test_restore_safety`, `test_a2_leading_feff`, `test_d2*`, `test_c2*` (remote) and the session/draft suites (`t1_*`, `i1`, `s1`), with zero sanitizer reports.
+Also, exact commands (from the build directory):
+
+- Release: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DOPENGL_INCLUDE_DIR=/usr/include && cmake --build build -j8 && cd build && QT_QPA_PLATFORM=offscreen ctest -j8 --output-on-failure` — all suites pass.
+- ASan/UBSan: configure `build-asan` with `-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-g1 -fsanitize=address,undefined -fno-omit-frame-pointer"`, build, then `cd build-asan && UBSAN_OPTIONS=halt_on_error=1 ASAN_OPTIONS=halt_on_error=1:detect_leaks=1 QT_QPA_PLATFORM=offscreen ctest -j4 --output-on-failure -R 'restore_safety|a2_leading_feff|c2_remote|d2|t1_|i1|s1|retire_recovery' 2>&1 | tee asan.log`; then `grep -cE 'ERROR: AddressSanitizer|ERROR: LeakSanitizer|runtime error:' asan.log` prints 0.
+- Tests only through ctest; never execute a test binary directly.
 
 ## 6. Blast radius and rollback
 
@@ -92,7 +96,7 @@ Also: the full Release ctest, and an ASan/UBSan run of `test_restore_safety`, `t
   - draft read and write.
   - If the escape were wrong, drafts could fail to parse and be moved to `corrupt/`. They would not be lost, because `corrupt/` keeps them, but the text would not be restored. T5, T6 and C4 guard this.
   - If the order were wrong for the live store, a live copy could be deleted. C1 and T2 guard this; a live store holds its owner lock from its constructor, and the window's own store is only created later, on the first remote open.
-- **Rollback:** revert the merge. Drafts written by 1.1.7 are read by 1.1.6 with the same values, except that a leading U+FEFF is dropped again, as 1.1.6 does today. Nothing to migrate.
+- **Rollback:** revert the merge. Drafts written by 1.1.7 hold `\ufeff` escaped, which Qt 6.2.4 keeps, so the first read under 1.1.6 restores the character intact. It is lost only after 1.1.6 rewrites the draft (raw) and reads it back, which is today's behaviour. Nothing to migrate.
 
 ## 7. Open questions
 
@@ -100,7 +104,7 @@ Also: the full Release ctest, and an ASan/UBSan run of `test_restore_safety`, `t
 
 ## 8. Tasks and definition of done
 
-One workstream, branch `fix/e4-restore-safety`, stacked after E3 (Batch E → release 1.1.7).
+One workstream, owner **Uthman** (backend and data), branch `fix/e4-restore-safety`, stacked after E3 (Batch E → release 1.1.7).
 
 1. Commit T1–T6 as failing or guard tests (`test(...)`), with the failing output recorded.
 2. S1, the sweep before the restore (`fix(...)`).
