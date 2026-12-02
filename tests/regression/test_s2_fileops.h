@@ -154,6 +154,7 @@ private slots:
     void retargetMovesPathKeyedState();
     void retargetThroughLinkAfterRename();
     void retargetLeavesHardLinkAlone();
+    void displacedExcludesHardLink();
 
     // test_s2_fileops_trash.cpp
     void resolveTrashHomeDevice();

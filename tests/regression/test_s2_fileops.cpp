@@ -388,6 +388,33 @@ void TestS2FileOps::retargetLeavesHardLinkAlone()
     QCOMPARE(manager.recentFiles(), recentBefore);
 }
 
+// G-1 (d): after a removal (the fixture's stand-in for a trash) only the
+// documents whose own spelled path is gone are displaced; another hard link
+// of the removed file is not.
+void TestS2FileOps::displacedExcludesHardLink()
+{
+    regression::TempDir tmp;
+    const QString a = tmp.filePath(QStringLiteral("a.txt"));
+    const QString b = tmp.filePath(QStringLiteral("b.txt"));
+    QVERIFY(regression::writeBytes(a, "shared\n"));
+    QVERIFY(::link(QFile::encodeName(a).constData(), QFile::encodeName(b).constData()) == 0);
+    DocumentManager &manager = DocumentManager::instance();
+    Document *viaA = manager.openDocument(a);
+    Document *viaB = manager.openDocument(b);
+    QVERIFY(viaA && viaB);
+    const auto collected = manager.documentsUnder(a);
+    QCOMPARE(collected.size(), 2);
+    QVERIFY(QFile::remove(a));
+    const auto displaced = manager.displacedDocuments(collected);
+    QCOMPARE(displaced.size(), 1);
+    QCOMPARE(displaced.first().document.data(), viaA);
+    QVERIFY(displaced.first().suffix.isEmpty());
+    // A document closed after the collect is not displaced either.
+    QVERIFY(manager.closeDocument(viaA, true));
+    QTest::qWait(0);
+    QVERIFY(manager.displacedDocuments(collected).isEmpty());
+}
+
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
