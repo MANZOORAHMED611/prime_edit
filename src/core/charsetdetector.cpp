@@ -216,6 +216,14 @@ QString CharsetDetector::detectUtf16(const unsigned char *bytes, qsizetype len)
 
 QString CharsetDetector::detectWithoutBom(const unsigned char *bytes, qsizetype len)
 {
+    // Valid UTF-8 holding a multi-byte sequence is UTF-8, NULs or not (E2):
+    // UTF-16 text puts a NUL beside each Latin-1 byte (e9 00 for e-acute),
+    // which no UTF-8 sequence allows, and other UTF-16 units rarely chain
+    // into valid sequences. Only ASCII-and-NUL bytes stay ambiguous, and
+    // those still go to the UTF-16 test.
+    if (countHighBytes(bytes, len, 0x80, 0xFF) > 0 && isValidUtf8(bytes, len)) {
+        return "UTF-8";
+    }
     const QString utf16 = detectUtf16(bytes, len);
     if (!utf16.isEmpty()) {
         return utf16;
