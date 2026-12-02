@@ -71,14 +71,22 @@ void ensureDirectories()
     FileUtils::tightenPrivateFile(QSettings().fileName());
 }
 
-// Another instance holds the profile: hand it the files. On no answer, report
-// and exit 1; never start a second writer of the same cache.
+// Another instance holds the profile: hand it the files. On failure, report
+// and exit 1; never start a second writer of the same cache. A request that
+// was sent but not acknowledged within 5 s may still be opened by a busy
+// holder, so the message must not say it was lost.
 int forwardToRunningInstance(const LaunchRequest &request)
 {
-    if (SingleInstance::forward(request.files, request.options)) {
+    const auto result = SingleInstance::forwardRequest(request.files, request.options);
+    if (result == SingleInstance::ForwardResult::Acked) {
         return 0;
     }
-    const QString message = QObject::tr("PrimeEdit is running but not responding.");
+    const QString message = result == SingleInstance::ForwardResult::NoAck
+        ? QObject::tr("PrimeEdit is already running but did not confirm this request within "
+                      "5 seconds. The files may still open there once it responds; if they "
+                      "do not, open them again.")
+        : QObject::tr("PrimeEdit is already running, but this launch could not reach it, so the "
+                      "files were not opened. Try again, or close the running PrimeEdit first.");
     qCritical("%s", qPrintable(message));
     const QString platform = QGuiApplication::platformName();
     if (platform != QLatin1String("offscreen") && platform != QLatin1String("minimal")) {

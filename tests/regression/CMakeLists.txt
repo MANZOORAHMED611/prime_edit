@@ -57,6 +57,7 @@ set(REGRESSION_SUITES
     test_c1_tabs_ui
     test_c3_lsp
     test_c4_privacy
+    test_d3_lsp_remote
     test_d2_session_files
     test_d1_editing_ui
 )
@@ -105,6 +106,9 @@ target_sources(test_s3_lsp PRIVATE test_s3_lsp.h test_s3_lsp_server.cpp test_s3_
 # test_c3_lsp is its own fake LSP server (--fake-lsp-c3) and drives MainWindow too.
 target_sources(test_c3_lsp PRIVATE test_c3_lsp.h test_c3_lsp_project.h test_c3_lsp_server.cpp
     test_c3_lsp_window.cpp test_c3_lsp_gate.cpp)
+# test_d3_lsp_remote reuses the C3 fake language server (--fake-lsp-c3).
+target_sources(test_d3_lsp_remote PRIVATE test_d3_lsp_remote.h test_d3_lsp_project.h test_d3_lsp_apply.cpp
+    test_d3_remote.cpp test_d3_instance.cpp test_c3_lsp_server.cpp)
 # test_s4_views is split in two halves sharing one header (SB5).
 target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
 # test_d2_session_files is split in three parts sharing one header (500-line limit).

@@ -1,6 +1,7 @@
 #include "lspmanager.h"
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
@@ -19,6 +20,17 @@ LSPManager& LSPManager::instance()
 {
     static LSPManager instance;
     return instance;
+}
+
+QString LSPManager::clientKey(const QString &language, const QString &filePath) const
+{
+    const QString lang = language.toLower();
+    return serverRunsProjectCode(lang) ? lang + QLatin1Char('\n') + projectRoot(filePath, lang) : lang;
+}
+
+LSPClient* LSPManager::clientForDocument(const QString &language, const QString &filePath)
+{
+    return m_clients.value(clientKey(language, filePath));
 }
 
 LSPClient* LSPManager::clientForLanguage(const QString &language)
@@ -58,16 +70,29 @@ bool LSPManager::hasServerForLanguage(const QString &language) const
 
 void LSPManager::startServer(const QString &language, const QString &rootPath)
 {
+    startServerWithKey(language.toLower(), language, rootPath);
+}
+
+void LSPManager::startServerForDocument(const QString &language, const QString &filePath,
+                                        const QString &fallbackRoot)
+{
+    const bool perProject = serverRunsProjectCode(language);
+    startServerWithKey(clientKey(language, filePath), language,
+                       perProject ? projectRoot(filePath, language) : fallbackRoot);
+}
+
+void LSPManager::startServerWithKey(const QString &key, const QString &language, const QString &rootPath)
+{
     QString lang = language.toLower();
 
     // Don't start if already running. A client whose server exited, crashed
     // or never started is replaced, and freed: deleteLater, because this can
     // run from one of its own signals.
-    if (LSPClient *existing = m_clients.value(lang)) {
+    if (LSPClient *existing = m_clients.value(key)) {
         if (existing->isRunning()) {
             return;
         }
-        m_clients.remove(lang);
+        m_clients.remove(key);
         disconnect(existing, nullptr, this, nullptr);
         existing->shutdown();
         existing->deleteLater();
@@ -80,7 +105,7 @@ void LSPManager::startServer(const QString &language, const QString &rootPath)
     }
 
     LSPClient *client = new LSPClient(config.command, config.args, this);
-    m_clients[lang] = client;
+    m_clients[key] = client;
 
     connect(client, &LSPClient::initialized, this, [this, lang]() {
         emit serverStarted(lang);
@@ -97,23 +122,30 @@ void LSPManager::startServer(const QString &language, const QString &rootPath)
     client->initialize(rootPath);
 }
 
+// Every server of the language: the one per language, or one per project.
 void LSPManager::stopServer(const QString &language)
 {
-    QString lang = language.toLower();
-
-    if (m_clients.contains(lang)) {
-        LSPClient *client = m_clients.take(lang);
-        if (client) {
+    const QString lang = language.toLower();
+    bool stopped = false;
+    for (const QString &key : m_clients.keys()) {
+        if (key != lang && !key.startsWith(lang + QLatin1Char('\n')))
+            continue;
+        if (LSPClient *client = m_clients.take(key)) {
             client->shutdown();
             client->deleteLater();
         }
-        emit serverStopped(lang);
+        stopped = true;
     }
+    if (stopped)
+        emit serverStopped(lang);
 }
 
 void LSPManager::stopAllServers()
 {
-    QStringList languages = m_clients.keys();
+    QStringList languages;
+    for (const QString &key : m_clients.keys())
+        languages << key.section(QLatin1Char('\n'), 0, 0);
+    languages.removeDuplicates();
     for (const QString &lang : languages) {
         stopServer(lang);
     }
@@ -132,6 +164,56 @@ QStringList LSPManager::projectMarkers(const QString &language) const
                            "compile_flags.txt"};
     }
     return QStringList();
+}
+
+// D3 (Batch D): rust-analyzer runs build scripts and proc macros; gopls runs
+// the go command, which can fetch and run a toolchain; pylsp's Jedi runs the
+// project's own virtualenv interpreter and its plugins load project
+// configuration; typescript-language-server loads TypeScript and tsserver
+// plugins from the project's node_modules. A user's lsp-servers.json server
+// for any other language is unknown, so it is asked about too. clangd runs no
+// project code by default (--query-driver is opt-in), so C and C++ are not.
+bool LSPManager::serverRunsProjectCode(const QString &language) const
+{
+    const QString lang = language.toLower();
+    return lang != QLatin1String("c") && lang != QLatin1String("c++") && lang != QLatin1String("cpp");
+}
+
+QStringList LSPManager::projectFiles(const QString &language) const
+{
+    const QString lang = language.toLower();
+    if (lang == "rust") return QStringList{"Cargo.toml"};
+    if (lang == "go") return QStringList{"go.work", "go.mod"};
+    if (lang == "python" || lang == "py")
+        return QStringList{"pyproject.toml", "setup.py", "setup.cfg"};
+    if (lang == "javascript" || lang == "js" || lang == "typescript" || lang == "ts")
+        return QStringList{"package.json", "tsconfig.json", "jsconfig.json"};
+    return QStringList();
+}
+
+// A cap past any real path depth: cdUp stops at the root first.
+constexpr int kMaxRootDepth = 128;
+
+QString LSPManager::projectRoot(const QString &filePath, const QString &language) const
+{
+    const QStringList markers = projectFiles(language);
+    const QDir fileDir = QFileInfo(filePath).absoluteDir();
+    const QString home = QDir::cleanPath(QDir::homePath());
+    QDir dir = fileDir;
+    for (int depth = 0; depth < kMaxRootDepth && !markers.isEmpty(); ++depth) {
+        const QString path = QDir::cleanPath(dir.absolutePath());
+        if (path == home || dir.isRoot())
+            break;  // a stray ~/package.json does not make $HOME a project
+        for (const QString &marker : markers)
+            if (QFileInfo::exists(dir.filePath(marker))) return path;
+        if (!dir.cdUp()) break;
+    }
+    return QDir::cleanPath(fileDir.absolutePath());
+}
+
+QString LSPManager::serverCommand(const QString &language) const
+{
+    return getServerConfig(language).command;
 }
 
 LSPManager::ServerConfig LSPManager::getServerConfig(const QString &language) const

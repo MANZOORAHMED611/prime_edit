@@ -265,7 +265,35 @@ void RemoteConnection::downloadFile(const QString &remotePath,
     });
 }
 
-// Writes in place, as scp does, so the remote file keeps its owner and mode.
+// The upload, run by the remote login shell as `sh -c <script> sh <path>
+// <size>`, so the path is quoted once, for that shell, as in kListScript.
+// 1. The bytes stream into a fresh temp file (mktemp, 0600): beside the
+//    target, so it is on the same filesystem, or in $TMPDIR when that
+//    directory is not writable (a writable file in a read-only directory).
+// 2. Its size must equal what was sent. A dropped connection closes the
+//    command's stdin, so `cat` sees end of file and exits 0 with a short
+//    copy; the byte count is what catches that.
+// 3. Only then is the target rewritten in place from the complete temp file,
+//    as `cat > path` did before, so it keeps its owner, group, mode, ACLs
+//    and hard links, a symlink stays a symlink, and a new file gets the
+//    umask's default mode. The temp file is removed on every exit path.
+// A failure before step 3 leaves the target untouched. Step 3 is a local
+// copy on the remote host: only a remote-side error there (disk full,
+// quota) can still leave the target short, as any in-place write can.
+static const char kUploadScript[] =
+    "t=$1; n=$2; "
+    "case $t in /*) ;; *) t=./$t ;; esac; "  // a leading '-' never reaches mktemp as an option
+    "d=${t%/*}/; b=${t##*/}; "
+    "tmp=$(mktemp \"$d.$b.pe-XXXXXX\" 2>/dev/null) "
+    "|| tmp=$(mktemp \"${TMPDIR:-/tmp}/prime-edit-upload.XXXXXX\") "
+    "|| { echo \"cannot create a temporary file for the upload\" >&2; exit 1; }; "
+    "trap 'rm -f -- \"$tmp\"' EXIT; trap 'exit 1' HUP INT TERM PIPE; "
+    "cat > \"$tmp\" || exit 1; "
+    "s=$(wc -c < \"$tmp\") || exit 1; "
+    "[ $s -eq \"$n\" ] || { echo \"upload incomplete: $s of $n bytes arrived;"
+    " the remote file was not changed\" >&2; exit 1; }; "
+    "cat -- \"$tmp\" > \"$t\" || exit 1; exit 0";
+
 void RemoteConnection::uploadFile(const QString &localPath,
                                   const QString &remotePath)
 {
@@ -274,8 +302,10 @@ void RemoteConnection::uploadFile(const QString &localPath,
 
     auto *proc = new QProcess(this);
     proc->setStandardInputFile(localPath);
-    runSsh(proc, QStringLiteral("cat > ") + shellQuote(remotePath),
-           [this, remotePath](bool ok, const QString &error) {
+    const QString size = QString::number(QFileInfo(localPath).size());
+    const QString command = QStringLiteral("sh -c ") + shellQuote(QLatin1String(kUploadScript))
+                            + QStringLiteral(" sh ") + shellQuote(remotePath) + QLatin1Char(' ') + size;
+    runSsh(proc, command, [this, remotePath](bool ok, const QString &error) {
         if (ok) {
             emit fileUploaded(remotePath);
             return;

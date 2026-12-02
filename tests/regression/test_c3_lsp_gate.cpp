@@ -176,15 +176,17 @@ void TestC3Lsp::restartedServerGetsTheOpenDocuments()
 }
 
 // Output gate round 2 (R2-1): the F1 snapshot held only the documents the
-// requesting client tracked. A header is language "C" with its own server,
-// so text typed into it during a C++ rename was overwritten at stale
-// offsets ("//baz\nextern int foo;\n"). Every open document is now
-// snapshotted when the request is sent, whichever server tracks it.
+// requesting client tracked. A C file has its own server, so text typed
+// into it during a C++ rename was overwritten at stale offsets
+// ("//baz\nextern int foo;\n"). Every open document is now snapshotted
+// when the request is sent, whichever server tracks it. (The case used a
+// header until D3 made ".h" C++, as Notepad++ does; a ".c" file keeps it on
+// the other server.)
 void TestC3Lsp::renameRefusesHeaderTypedDuringTheRequest()
 {
     Project p;
     const QString a = p.write(QStringLiteral("a.cpp"), kFoo);
-    const QString h = p.write(QStringLiteral("foo.h"), "extern int foo;\n");
+    const QString h = p.write(QStringLiteral("foo.c"), "extern int foo;\n");
     const QJsonObject workspaceEdit{{"changes", QJsonObject{{uriOf(a), QJsonArray{textEdit(0, 4, 7, "baz")}},
                                                             {uriOf(h), QJsonArray{textEdit(0, 11, 14, "baz")}}}}};
     QVERIFY(p.configureRename(workspaceEdit, QStringLiteral(",rename-slow")));
@@ -203,7 +205,7 @@ void TestC3Lsp::renameRefusesHeaderTypedDuringTheRequest()
     QTRY_VERIFY_WITH_TIMEOUT(p.notification().contains(QStringLiteral("not applied")), 3000);
     QCOMPARE(eh->rawText(), QStringLiteral("//\nextern int foo;\n"));
     QCOMPARE(ea->rawText(), QString::fromUtf8(kFoo));
-    QVERIFY(p.notification().contains(QStringLiteral("foo.h")));
+    QVERIFY(p.notification().contains(QStringLiteral("foo.c")));
 }
 
 // The other side of R2-1: typing in a document the edit does not touch does

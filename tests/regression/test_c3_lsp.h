@@ -11,6 +11,8 @@
 //                    (neither: the save member is absent)
 //   rename=<file>    answer textDocument/rename with the JSON in <file>
 //   rename-slow      wait 800 ms before that answer
+//   apply-edit=<file>  before answering hover, send workspace/applyEdit (id
+//                    "apply-1") with the WorkspaceEdit in <file> (D3 suite)
 //   rename-error     answer rename with error -32803 "Cannot rename here"
 //   diagnose         on didOpen, publish one error at 0:0-0:3 for the URI it got
 //   exit-after-init  exit right after answering initialize

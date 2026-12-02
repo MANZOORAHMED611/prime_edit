@@ -61,7 +61,8 @@ public:
     void downloadFile(const QString &remotePath, const QString &localPath);
 
     /**
-     * Upload a local file to a remote path (streamed with `ssh host 'cat > path'`).
+     * Upload a local file to a remote path: streamed with ssh into a remote temp
+     * file, its size checked, then copied over the target in place (kUploadScript).
      * Emits fileUploaded() on success or connectionError() on failure.
      */
     void uploadFile(const QString &localPath, const QString &remotePath);

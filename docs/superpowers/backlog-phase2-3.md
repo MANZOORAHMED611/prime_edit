@@ -51,7 +51,7 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 ## Phase 3: performance, features and cleanup
 - **Length rule.** About 78 legacy functions are over 50 lines; split them. The Phase 1 grandfathering ruling lapses here. (gate a)
 - **The Auto-save / recovery timer always runs** (`mainwindow.cpp:85`) and writes `recovery/*.recovery` files that hold user text and are never read. Remove the timer and the hidden preference. (gate f)
-- When the socket path is too long, reword the "not responding" message. (gate g)
+- ~~When the socket path is too long, reword the "not responding" message. (gate g)~~ Done in Batch D3: a too-long path falls back to /tmp/prime-edit-<uid>/, and the message tells an unreachable holder from one that did not answer in time.
 - **Large files.** Wire the memory-mapped `LargeFileReader` viewport (files over 1 GB). Reloading a partial view empties its display. (integ m3)
 - **Memory and speed:**
   - the Document Map's hidden pixmap (420 MB for a 49 MB file);

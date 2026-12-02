@@ -6,6 +6,7 @@
 #include <QPair>
 #include <QObject>
 #include <QPointer>
+#include <QSet>
 #include <QTimer>
 #include <QVector>
 
@@ -37,9 +38,11 @@ private slots:
     void onRenameRequested(int requestId);
     void onRenameResult(const QJsonObject &workspaceEdit, int requestId);
     void onRenameFailed(const QString &message, int requestId);
+    void onApplyEditRequested(const QJsonValue &id, const QJsonObject &workspaceEdit);
     void onClientDisconnected();
     void onClientDestroyed(QObject *client);
     void onServerStarted(const QString &language);
+    void onDocumentLanguageChanged();
 
 private:
     QString fileUri(Editor *editor) const;
@@ -53,6 +56,7 @@ private:
     // open document's buffer and change count are recorded by path,
     // whichever server tracks it, so a target edited while the server works
     // is refused. Kept per request: several renames can be in flight.
+    // A default one (no buffer) never matches: its document counts as changed.
     struct DocumentGeneration {
         QPointer<TextBuffer> buffer;
         quint64 changes = 0;
@@ -73,6 +77,20 @@ private:
     bool planRename(const QVector<LspDocumentEdit> &edits, RenameRequest *request, QString *error);
     bool openRenameTargets(QVector<RenameTarget> *targets, QString *error);
     int applyRenameTargets(const QVector<RenameTarget> &targets, QString *error);
+    // Rename Symbol's and workspace/applyEdit's core: parse, check, open,
+    // apply, all or nothing, then back to the tab it started in. Returns the
+    // edit count, or -1 with *error set and nothing changed.
+    int applyWorkspaceEdit(const QJsonObject &workspaceEdit, RenameRequest *request, QString *error);
+    RenameSnapshot applyEditSnapshot(const LSPClient *client) const;
+    void listenTo(LSPClient *client);
+
+    // Project trust (lspbridge_trust.cpp).
+    bool serverAllowed(const Document *doc) const;
+    bool serverAllowedOrAsk(const Document *doc);
+    void askTrust(const QString &root, const QString &command);
+    void onTrustAnswered(const QString &root, bool trusted);
+    QSet<QString> m_declinedRoots;  // this session only
+    QSet<QString> m_askingTrust;    // a box is open for these
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;

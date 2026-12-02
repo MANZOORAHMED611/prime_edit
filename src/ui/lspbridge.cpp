@@ -133,34 +133,36 @@ QString LSPBridge::rootPath() const
 LSPClient *LSPBridge::clientForEditor(Editor *editor)
 {
     if (!editor || !editor->document()) return nullptr;
-    QString lang = editor->document()->language();
-    return LSPManager::instance().clientForLanguage(lang);
+    return LSPManager::instance().clientForDocument(editor->document()->language(),
+                                                    editor->document()->filePath());
 }
 
 // Spec 3.8.1: the client tracks the document from didOpen on, and a LargeFile
 // document gets no server at all. Any edit restarts the debounce. An untitled
 // document has no path and so no project, and a file outside a project gets no
-// server whose language needs one (owner decision, 2026-11-29).
+// server whose language needs one (owner decision, 2026-11-29). A server that
+// can run project code waits for the user to trust the project (D3).
 void LSPBridge::onEditorOpened(Editor *editor)
 {
     if (!editor || !editor->document() || editor->document()->isPartialView()) return;
     const QString path = editor->document()->filePath();
     if (path.isEmpty()) return;
+    // A slot, so UniqueConnection holds: once per document.
+    connect(editor->document(), &Document::languageChanged, this, &LSPBridge::onDocumentLanguageChanged,
+            Qt::UniqueConnection);
 
     QString lang = editor->document()->language();
     if (!LSPManager::instance().hasServerForLanguage(lang)) return;
     if (!insideProject(path, LSPManager::instance().projectMarkers(lang))) return;
+    if (!serverAllowedOrAsk(editor->document())) return;  // asked; the answer reopens it
 
-    LSPManager::instance().startServer(lang, rootPath());
+    // A server that runs project code is rooted at the document's own trusted
+    // project (gate B1), never at the current tab's folder.
+    LSPManager::instance().startServerForDocument(lang, path, rootPath());
 
-    LSPClient *client = LSPManager::instance().clientForLanguage(lang);
+    LSPClient *client = LSPManager::instance().clientForDocument(lang, path);
     if (!client) return;
-    // Slots, not lambdas, so UniqueConnection holds: one per client.
-    connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
-    connect(client, &LSPClient::renameFailed, this, &LSPBridge::onRenameFailed, Qt::UniqueConnection);
-    connect(client, &LSPClient::renameRequested, this, &LSPBridge::onRenameRequested, Qt::UniqueConnection);
-    connect(client, &LSPClient::disconnected, this, &LSPBridge::onClientDisconnected, Qt::UniqueConnection);
-    connect(client, &QObject::destroyed, this, &LSPBridge::onClientDestroyed, Qt::UniqueConnection);
+    listenTo(client);
 
     auto connectWhenReady = [this, editor, client]() { attachEditor(editor, client); };
 
@@ -176,12 +178,25 @@ void LSPBridge::onEditorOpened(Editor *editor)
     m_activeEditor = editor;
 }
 
-// Opens the editor's document on the client and routes its results there,
-// once: an editor already attached to this client is left alone.
+// The client's rename, applyEdit and lifetime signals. Slots, not lambdas,
+// so UniqueConnection holds: one connection per client.
+void LSPBridge::listenTo(LSPClient *client)
+{
+    connect(client, &LSPClient::renameResult, this, &LSPBridge::onRenameResult, Qt::UniqueConnection);
+    connect(client, &LSPClient::renameFailed, this, &LSPBridge::onRenameFailed, Qt::UniqueConnection);
+    connect(client, &LSPClient::renameRequested, this, &LSPBridge::onRenameRequested, Qt::UniqueConnection);
+    connect(client, &LSPClient::applyEditRequested, this, &LSPBridge::onApplyEditRequested, Qt::UniqueConnection);
+    connect(client, &LSPClient::disconnected, this, &LSPBridge::onClientDisconnected, Qt::UniqueConnection);
+    connect(client, &QObject::destroyed, this, &LSPBridge::onClientDestroyed, Qt::UniqueConnection);
+}
+
+// Opens the editor's document on its language's client and routes its
+// results there, once: an editor already attached to it is left alone.
 void LSPBridge::attachEditor(Editor *editor, LSPClient *client)
 {
     Document *doc = editor->document();
-    if (!doc || m_documentClients.value(doc) == client) return;
+    // A language changed while the server started: that server is not its own.
+    if (!doc || m_documentClients.value(doc) == client || clientForEditor(editor) != client) return;
     const QString uri = fileUri(editor);
     if (uri.isEmpty() || !client->openDocument(doc, uri, languageId(editor))) return;
     trackDocument(doc, client);
@@ -190,18 +205,20 @@ void LSPBridge::attachEditor(Editor *editor, LSPClient *client)
     connectResults(client, editor, m_mainWindow);
 }
 
-// A server for this language is ready: every open editor of the language
-// that qualifies gets it, so a server started again after its predecessor
-// exited or was dropped hears of the documents opened before.
+// A server for this language is ready: every open editor that qualifies and
+// whose own server (per language, or per project) is ready gets it, so a
+// server started again after its predecessor exited or was dropped hears of
+// the documents opened before.
 void LSPBridge::onServerStarted(const QString &language)
 {
-    LSPClient *client = LSPManager::instance().clientForLanguage(language);
-    if (!client) return;
     for (Editor *editor : m_mainWindow->allEditors()) {
         const Document *doc = editor->document();
-        if (!doc || doc->isPartialView() || doc->filePath().isEmpty() || clientForEditor(editor) != client)
+        if (!doc || doc->isPartialView() || doc->filePath().isEmpty() || doc->language().toLower() != language)
             continue;
-        if (insideProject(doc->filePath(), LSPManager::instance().projectMarkers(doc->language())))
+        LSPClient *client = clientForEditor(editor);
+        if (client && client->isInitialized()
+            && insideProject(doc->filePath(), LSPManager::instance().projectMarkers(doc->language()))
+            && serverAllowed(doc))
             attachEditor(editor, client);
     }
 }
@@ -249,6 +266,25 @@ void LSPBridge::onEditorSaved(Editor *editor)
     } else if (LSPClient *starting = clientForEditor(editor);
                starting && starting->isRunning() && !starting->isInitialized()) {
         return;  // its open is queued for initialized and reads the path then
+    }
+    onEditorOpened(editor);
+}
+
+// The Language menu (or auto-detect, -l, Save As) changed a document's
+// language: it leaves the old language's server (didClose) and opens on the
+// new one's, if any, as Save As does. The same server: nothing to do.
+void LSPBridge::onDocumentLanguageChanged()
+{
+    auto *doc = qobject_cast<Document *>(sender());
+    Editor *editor = nullptr;
+    for (Editor *e : m_mainWindow->allEditors())
+        if (e->document() == doc) editor = e;
+    if (!editor) return;
+    LSPClient *client = m_documentClients.value(doc);
+    if (client && client == clientForEditor(editor)) return;
+    if (client) {
+        client->closeDocument(doc);
+        m_documentClients.remove(doc);
     }
     onEditorOpened(editor);
 }

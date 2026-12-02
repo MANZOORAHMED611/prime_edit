@@ -26,6 +26,8 @@ void LanguageManager::initConfigFileMappings()
         {"cmake", "CMake"}, {"mk", "Makefile"}, {"mak", "Makefile"},
         // .v stays Verilog (as in Notepad++); .vsh is V's script extension.
         {"vsh", "V"},
+        // Notepad++'s langs.xml lists C as "c lex".
+        {"lex", "C"},
     };
     for (const auto &[ext, language] : extensions) {
         m_extensionToLanguage[ext] = language;
@@ -51,9 +53,9 @@ void LanguageManager::initConfigFileMappings()
 
 void LanguageManager::initMappings()
 {
-    // C/C++
+    // C/C++ as in Notepad++'s langs.xml: headers are C++ (.lex is above)
     m_extensionToLanguage["c"] = "C";
-    m_extensionToLanguage["h"] = "C";
+    m_extensionToLanguage["h"] = "C++";
     m_extensionToLanguage["cpp"] = "C++";
     m_extensionToLanguage["cxx"] = "C++";
     m_extensionToLanguage["cc"] = "C++";

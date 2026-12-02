@@ -31,6 +31,7 @@
 #include <QMessageBox>
 #include <QPointer>
 #include <QProcess>
+#include <QTemporaryDir>
 #include <QSettings>
 #include <QTcpServer>
 #include <QTcpSocket>
@@ -311,7 +312,12 @@ void TestC4Privacy::startupTightensProfile()
     regression::TempDir tmp;
     const QString config = tmp.filePath(QStringLiteral("config"));
     const QString data = tmp.filePath(QStringLiteral("data"));
-    const QString run = tmp.filePath(QStringLiteral("run"));
+    // A short runtime dir: one under TMPDIR passes the 108-byte socket limit,
+    // and the binary would fall back to /tmp/prime-edit-<uid>, where the
+    // SIGKILL below leaves its socket (gate M1). Removed at the end.
+    QTemporaryDir runtime(QStringLiteral("/tmp/pe-rt-XXXXXX"));
+    QVERIFY(runtime.isValid());
+    const QString run = runtime.path();
     for (const QString &dir : {config + "/PrimeEdit/PrimeEdit", data + "/PrimeEdit/PrimeEdit/recovery",
                                data + "/PrimeEdit/PrimeEdit/sessions"})
         QDir().mkpath(dir);
