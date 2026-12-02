@@ -359,7 +359,7 @@ void Document::finishSave(const QString &path, const QByteArray &sha1, qint64 si
     ++m_signalHold;
     m_buffer->setSavePoint();
     --m_signalHold;
-    m_draftDirty = m_formatDirty = false;
+    m_draftDirty = m_formatDirty = m_missingOnDisk = false;
     m_reportedModified = isModified();
     if (oldPath != m_filePath)
         emit filePathChanged(m_filePath);
@@ -367,6 +367,23 @@ void Document::finishSave(const QString &path, const QByteArray &sha1, qint64 si
     m_lastError.clear();
     // DocumentManager records this to recognise the watcher event the save causes.
     emit saved(m_filePath, sha1, size);
+}
+
+void Document::adoptMovedPath(const QString &newPath)
+{
+    if (newPath == m_filePath)
+        return;
+    m_filePath = newPath;
+    emit filePathChanged(m_filePath);
+}
+
+void Document::markMissingOnDisk()
+{
+    if (m_missingOnDisk)
+        return;
+    m_missingOnDisk = true;
+    emit missingOnDisk();
+    refreshModified();
 }
 
 bool Document::directWriteAvailable() const
@@ -411,7 +428,8 @@ ViewKind Document::viewKind() const
 
 bool Document::isModified() const
 {
-    return !m_buffer->isSavePoint() || m_formatDirty || m_draftDirty;
+    const bool missingCounts = m_missingOnDisk && !isPartialView() && !m_readOnly;
+    return !m_buffer->isSavePoint() || m_formatDirty || m_draftDirty || missingCounts;
 }
 
 void Document::setReserveSpaceForTest(bool reserve)

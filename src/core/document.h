@@ -95,9 +95,23 @@ public:
     // I2 (spec 3.2): the text differs from the save point, a conversion is
     // pending, or a restored draft is shown. Text undo can reach the save point
     // but never clears the other two: only a successful save or load does.
+    // Also true for a normal document marked missing on disk (spec 3.6).
     bool isModified() const;
     bool isFormatDirty() const;
     bool isUntitled() const { return m_filePath.isEmpty(); }
+
+    // Folder pane Stage 2 (spec 2026-12-02-folder-pane-stage2, 3.4): the file
+    // was renamed, or a folder above it was, so the same inode now has this
+    // path. Only the path changes, as Save As changes it; the text, undo
+    // history, modified state, encoding and cursor are untouched.
+    void adoptMovedPath(const QString &newPath);
+    // Spec 3.6 Keep, and a trash of a document with unsaved changes: the file
+    // is gone from disk. The flag is set for every document (it deduplicates
+    // the missing bar, and DocumentManager drops the watch) but makes only a
+    // normal document modified, and so drafted: a partial view or a read-only
+    // document is never cached (R1-4, R2-2). A successful save clears it.
+    void markMissingOnDisk();
+    bool isMissingOnDisk() const { return m_missingOnDisk; }
 
     // File info
     QString filePath() const { return m_filePath; }
@@ -189,6 +203,8 @@ signals:
     void saved(const QString &path, const QByteArray &sha1, qint64 size);
     // A load built a new buffer. Views re-attach to buffer() in their slot.
     void bufferReplaced();
+    // markMissingOnDisk set the flag; emitted once per transition.
+    void missingOnDisk();
 
 public slots:
     // false: the text becomes the save point and a restored draft is no longer
@@ -203,6 +219,7 @@ private:
     LineEnding m_lineEnding = Unix;
     QString m_language;
     bool m_draftDirty = false;
+    bool m_missingOnDisk = false;  // spec 3.6; see markMissingOnDisk
     bool m_reportedModified = false;  // what modifiedChanged last said
     int m_signalHold = 0;             // > 0 while an operation batches modifiedChanged
     bool m_readOnly = false;

@@ -49,6 +49,7 @@ set(CORE_SOURCES
     src/core/textbuffer.cpp
     src/core/utf8scan.cpp
     src/core/documentmanager.cpp
+    src/core/fileops.cpp
     src/core/encoding.cpp
     src/core/session.cpp
     src/core/session_folder.cpp
@@ -156,6 +157,7 @@ set(HEADERS
     src/core/textbuffer.h
     src/core/utf8scan.h
     src/core/documentmanager.h
+    src/core/fileops.h
     src/core/encoding.h
     src/core/session.h
     src/core/macrorecorder.h

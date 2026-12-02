@@ -260,6 +260,9 @@ void Document::applyReadOnly(bool readOnly)
     if (m_readOnly != readOnly) {
         m_readOnly = readOnly;
         emit readOnlyChanged(m_readOnly);
+        // Read-only decides whether a missing file counts as modified (spec 3.6).
+        if (m_missingOnDisk)
+            refreshModified();
     }
 }
 
