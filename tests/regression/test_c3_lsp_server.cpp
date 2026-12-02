@@ -21,6 +21,7 @@ struct FakeServer {
     QStringList modes;
     QString renameFile;
     QString applyEditFile;
+    QString referencesFile;  // W2: the textDocument/references answer
     bool has(const char *mode) const { return modes.contains(QLatin1String(mode)); }
 };
 
@@ -109,6 +110,15 @@ void sendApplyEdit(const FakeServer &server)
                      {"params", QJsonObject{{"label", "fake edit"}, {"edit", edit}}}});
 }
 
+// W2: the Location[] held in the file, as the answer to textDocument/references.
+QJsonValue referencesReply(const FakeServer &server)
+{
+    QFile file(server.referencesFile);
+    if (!file.open(QIODevice::ReadOnly))
+        return QJsonValue::Null;
+    return QJsonDocument::fromJson(file.readAll()).array();
+}
+
 QJsonValue definitionReply(const QJsonObject &params)
 {
     const QJsonObject start{{"line", 1}, {"character", 0}};
@@ -144,6 +154,8 @@ bool serve(const FakeServer &server, const QJsonObject &message)
         reply(id, renameReply(server));
     } else if (method == QLatin1String("textDocument/definition")) {
         reply(id, definitionReply(params));
+    } else if (method == QLatin1String("textDocument/references") && !server.referencesFile.isEmpty()) {
+        reply(id, referencesReply(server));
     } else if (!method.isEmpty() && message.contains(QStringLiteral("id"))) {
         reply(id, QJsonValue::Null);
     }
@@ -168,6 +180,8 @@ int runC3FakeServer(const QString &logPath, const QString &modes)
             server.renameFile = mode.mid(7);
         if (mode.startsWith(QLatin1String("apply-edit=")))
             server.applyEditFile = mode.mid(11);
+        if (mode.startsWith(QLatin1String("references=")))
+            server.referencesFile = mode.mid(11);
         server.modes << mode;
     }
     if (server.has("deaf"))

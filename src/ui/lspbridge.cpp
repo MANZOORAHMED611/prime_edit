@@ -22,12 +22,13 @@ QString editorUri(Editor *editor)
     return LSPClient::uriFromPath(path);
 }
 
-// The client's results for one editor: diagnostics, hover, definition and
-// completion. Called once per opened editor, so each connection is made once
-// per editor and dies with it. No Qt::UniqueConnection: from Qt 6.3 it is
-// refused for a lambda and the connection is never made (Qt 6.2 ignored it).
-// Hover, definition and completion results carry no URI, so every editor on
-// the client hears each one; only the current editor, which asked, acts on it.
+// The client's results for one editor: diagnostics, hover, definition,
+// references and completion. Called once per opened editor, so each
+// connection is made once per editor and dies with it. No
+// Qt::UniqueConnection: from Qt 6.3 it is refused for a lambda and the
+// connection is never made (Qt 6.2 ignored it). Hover, definition, references
+// and completion results do not name the document that asked, so every editor
+// on the client hears each one; only the current editor, which asked, acts.
 // Diagnostics carry their URI and are filtered by it instead.
 void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
 {
@@ -57,6 +58,11 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
         window->openFile(path);
         Editor *e = window->currentEditor();
         if (e) e->goToLine(location.line + 1);
+    });
+
+    QObject::connect(client, &LSPClient::referencesResult,
+            editor, [editor, window](const QVector<Location> &locations) {
+        if (window->currentEditor() == editor) window->showReferenceResults(locations);
     });
 
     QObject::connect(client, &LSPClient::completionResult,

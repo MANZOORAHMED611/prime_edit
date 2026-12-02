@@ -67,10 +67,12 @@ void MainWindow::toggleIndentGuide()
     }
 }
 
+// View > Show Wrap Symbol: window state, on every editor of both panes
+// (new editors take it in prepareNppViewState).
 void MainWindow::toggleWrapSymbol()
 {
-    // TODO: Implement wrap symbol toggle
-    statusBar()->showMessage(tr("Toggle wrap symbol not yet implemented"), 3000);
+    for (Editor *editor : allEditors())
+        applyWrapSymbol(editor);
 }
 
 void MainWindow::toggleFullScreen()
@@ -96,16 +98,21 @@ void MainWindow::toggleDistractionFree()
     }
 }
 
+// View > Synchronize Vertical/Horizontal Scrolling, toggled. The panes keep
+// the offset they have when it is turned on: mirrorScroll moves the other pane
+// by each scroll's delta while the action is checked.
 void MainWindow::syncVerticalScroll()
 {
-    // TODO: Implement vertical scroll sync
-    statusBar()->showMessage(tr("Sync vertical scroll not yet implemented"), 3000);
+    statusBar()->showMessage(m_syncVScrollAction && m_syncVScrollAction->isChecked()
+                                 ? tr("Vertical scrolling synchronized")
+                                 : tr("Vertical scrolling no longer synchronized"), 3000);
 }
 
 void MainWindow::syncHorizontalScroll()
 {
-    // TODO: Implement horizontal scroll sync
-    statusBar()->showMessage(tr("Sync horizontal scroll not yet implemented"), 3000);
+    statusBar()->showMessage(m_syncHScrollAction && m_syncHScrollAction->isChecked()
+                                 ? tr("Horizontal scrolling synchronized")
+                                 : tr("Horizontal scrolling no longer synchronized"), 3000);
 }
 
 // The editor a conversion applies to, or null. A partial view holds only part
@@ -565,6 +572,8 @@ void MainWindow::unfoldAll()
     if (e) e->unfoldAll();
 }
 
+// Toggle Current Fold and Fold/Unfold Current Level act on the caret line
+// when it is a fold header, else on the block enclosing it (Notepad++).
 void MainWindow::toggleFold()
 {
     Editor *e = currentEditor();
@@ -574,13 +583,13 @@ void MainWindow::toggleFold()
 void MainWindow::foldCurrentLevel()
 {
     Editor *e = currentEditor();
-    if (e) e->foldAt(e->currentLine() - 1);
+    if (e) e->foldAt(e->foldHeaderFor(e->currentLine() - 1));
 }
 
 void MainWindow::unfoldCurrentLevel()
 {
     Editor *e = currentEditor();
-    if (e) e->unfoldAt(e->currentLine() - 1);
+    if (e) e->unfoldAt(e->foldHeaderFor(e->currentLine() - 1));
 }
 
 // Document/Tab operations: each stops at the first Cancel (Notepad++).
@@ -694,10 +703,24 @@ void MainWindow::columnEditor()
     editor->clearColumnSelection();
 }
 
+// Edit > Begin/End Select (Notepad++): the first call records the caret as
+// the anchor, the second selects from it to the caret. An edit of that
+// document, or a call in another one, starts over.
 void MainWindow::beginEndSelect()
 {
-    // TODO: Implement begin/end select
-    statusBar()->showMessage(tr("Begin/End select not yet implemented"), 3000);
+    Editor *e = currentEditor();
+    if (!e) return;
+    if (m_beginSelectEditor != e || m_beginSelectAnchor < 0) {
+        resetBeginEndSelect();
+        m_beginSelectEditor = e;
+        m_beginSelectAnchor = e->cursorPosition();
+        m_beginSelectReset = connect(e, &Editor::textChanged, this, &MainWindow::resetBeginEndSelect);
+        statusBar()->showMessage(tr("Begin/End Select: start set. Choose it again to select to the caret."), 3000);
+        return;
+    }
+    const int anchor = m_beginSelectAnchor;
+    resetBeginEndSelect();
+    e->select(anchor, e->cursorPosition());
 }
 
 void MainWindow::launchInTerminal()
@@ -790,6 +813,7 @@ void MainWindow::findReferences()
     int line = e->currentLine() - 1;
     int col = e->currentColumn() - 1;
     QString uri = LSPClient::uriFromPath(e->document()->filePath());
+    m_referencesSymbol = e->wordUnderCursor();  // heads the results (showReferenceResults)
     client->references(uri, line, col);
 }
 

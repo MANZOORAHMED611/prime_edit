@@ -198,6 +198,9 @@ public:
     void foldAt(int line);
     void unfoldAt(int line);
     void toggleFoldAt(int line);
+    // The fold header for a Current Level command: line itself when it is a
+    // header, else the header of the block enclosing it (Notepad++); -1: none.
+    int foldHeaderFor(int line) const;
     bool isFoldableLine(int line) const;
     bool isFoldedLine(int line) const;
     QList<int> foldedRegions() const;  // folded header lines, derived on demand

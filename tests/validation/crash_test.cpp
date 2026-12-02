@@ -15,9 +15,6 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include "test_isolation.h"
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QJsonArray>
 #include <iostream>
 #include <functional>
 

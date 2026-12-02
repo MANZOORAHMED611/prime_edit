@@ -80,6 +80,14 @@ void Document::setEncoding(const QString &encoding)
     }
 }
 
+void Document::setInitialEncoding(const QString &encoding)
+{
+    if (!isUntitled() || isModified() || encoding.isEmpty() || m_encoding == encoding)
+        return;
+    m_encoding = encoding;
+    emit encodingChanged(m_encoding);
+}
+
 void Document::setLineEnding(LineEnding ending)
 {
     if (isPartialView())

@@ -62,6 +62,7 @@ set(REGRESSION_SUITES
     test_d1_editing_ui
     test_retire_recovery
     test_w1_settings_keys
+    test_w2_npp_commands
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -108,6 +109,8 @@ target_sources(test_c3_lsp PRIVATE test_c3_lsp.h test_c3_lsp_project.h test_c3_l
 # test_d3_lsp_remote reuses the C3 fake language server (--fake-lsp-c3).
 target_sources(test_d3_lsp_remote PRIVATE test_d3_lsp_remote.h test_d3_lsp_project.h test_d3_lsp_apply.cpp
     test_d3_remote.cpp test_d3_instance.cpp test_c3_lsp_server.cpp)
+# test_w2_npp_commands is its own C3 fake language server too (C6, Find References).
+target_sources(test_w2_npp_commands PRIVATE test_w2_npp_commands.h test_w2_references.cpp test_c3_lsp_server.cpp)
 # test_s4_views is split in two halves sharing one header (SB5).
 target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
 # test_d2_session_files is split in three parts sharing one header (500-line limit).

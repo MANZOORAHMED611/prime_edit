@@ -88,6 +88,7 @@ set(UI_SOURCES
     src/ui/mainwindow_npp_tools.cpp
     src/ui/mainwindow_npp_search.cpp
     src/ui/mainwindow_npp_find.cpp
+    src/ui/mainwindow_npp_view.cpp
     src/ui/tabwidget.cpp
     src/ui/editor.cpp
     src/ui/editor_transforms.cpp

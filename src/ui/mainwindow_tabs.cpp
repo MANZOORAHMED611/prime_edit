@@ -5,6 +5,8 @@
 #include "tabwidget.h"
 #include "core/document.h"
 #include "core/documentmanager.h"
+#include "core/textcodec.h"
+#include "utils/settings.h"
 
 #include <QMenu>
 #include <QMenuBar>
@@ -61,6 +63,10 @@ Editor *MainWindow::newUntitledFile(const QString &preferredName)
         ? preferredName : nextUntitledName();
     Document *doc = DocumentManager::instance().createDocument();
     doc->setUntitledName(name);
+    // Preferences > New Document > Encoding (files.encoding), as in Notepad++;
+    // an unknown or empty name gives UTF-8. A restored draft sets its own.
+    const QString encoding = TextCodec::canonicalName(Settings::instance().defaultEncoding());
+    doc->setInitialEncoding(encoding.isEmpty() ? QStringLiteral("UTF-8") : encoding);
     Editor *editor = createEditor(doc);
 
     const int index = m_tabWidget->addTab(editor, name);

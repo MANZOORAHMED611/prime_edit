@@ -275,6 +275,7 @@ void MainWindow::setupMenus()
     m_closeAction->setShortcut(QKeySequence::Close);
 
     QAction *closeAllAction = m_fileMenu->addAction(tr("Close All"), this, &MainWindow::closeAllFiles);
+    setupCloseMultipleMenu();
 
     m_fileMenu->addSeparator();
 
@@ -315,6 +316,7 @@ void MainWindow::setupMenus()
 
     QAction *columnEditorAction = m_editMenu->addAction(tr("Column Editor..."), this, &MainWindow::columnEditor);
     columnEditorAction->setShortcut(QKeySequence(Qt::ALT | Qt::Key_C));
+    m_editMenu->addAction(tr("Begin/End Select"), this, &MainWindow::beginEndSelect);  // menu only (Ctrl+Alt+B is taken)
 
     m_editMenu->addSeparator();
 
@@ -430,22 +432,11 @@ void MainWindow::setupMenus()
     alwaysOnTopAction->setCheckable(true);
     connect(alwaysOnTopAction, &QAction::toggled, this, &MainWindow::toggleAlwaysOnTop);
 
-    m_showWhitespaceAction = m_viewMenu->addAction(tr("Show &Whitespace"));
-    m_showWhitespaceAction->setCheckable(true);
-    connect(m_showWhitespaceAction, &QAction::toggled, this, &MainWindow::toggleWhitespace);
-
-    m_showEOLAction = m_viewMenu->addAction(tr("Show &End of Line"));
-    m_showEOLAction->setCheckable(true);
-    connect(m_showEOLAction, &QAction::toggled, this, &MainWindow::toggleEndOfLine);
-
-    m_showIndentGuideAction = m_viewMenu->addAction(tr("Show Indent &Guide"));
-    m_showIndentGuideAction->setCheckable(true);
-    connect(m_showIndentGuideAction, &QAction::toggled, this, &MainWindow::toggleIndentGuide);
+    setupShowSymbolActions();  // Whitespace, End of Line, Indent Guide, Wrap Symbol
 
     m_viewMenu->addSeparator();
 
-    m_foldAllAction = m_viewMenu->addAction(tr("Fold All"), this, &MainWindow::foldAll);
-    m_unfoldAllAction = m_viewMenu->addAction(tr("Unfold All"), this, &MainWindow::unfoldAll);
+    setupFoldActions();  // Fold All, Unfold All, the current-level commands
 
     m_viewMenu->addSeparator();
 
@@ -480,6 +471,7 @@ void MainWindow::setupMenus()
 
     QAction *focusOtherAction = m_viewMenu->addAction(tr("Focus &Other Split"), this, &MainWindow::focusOtherSplit);
     focusOtherAction->setShortcut(QKeySequence(Qt::Key_F6));
+    setupSyncScrollActions();
 
     // ============================================================
     // Encoding menu
@@ -1929,8 +1921,7 @@ void MainWindow::updateMenuState()
 
     // Folding
     bool canFold = hasEditor && editor->foldingEnabled();
-    if (m_foldAllAction) m_foldAllAction->setEnabled(canFold);
-    if (m_unfoldAllAction) m_unfoldAllAction->setEnabled(canFold);
+    for (QAction *action : m_foldActions) action->setEnabled(canFold);
 
     // Line operations
     if (m_toggleCommentAction) m_toggleCommentAction->setEnabled(hasEditor);
@@ -1979,6 +1970,7 @@ Editor *MainWindow::createEditor(Document *document)
         if (m_cutAction) m_cutAction->setEnabled(hasSel);
         if (m_copyAction) m_copyAction->setEnabled(hasSel);
     });
+    prepareNppViewState(editor);  // Show Wrap Symbol, sync scrolling
 
     return editor;
 }
@@ -2108,6 +2100,7 @@ void MainWindow::splitView(Qt::Orientation orientation)
     // tenth of the window (B15).
     const int total = orientation == Qt::Horizontal ? m_splitter->width() : m_splitter->height();
     m_splitter->setSizes({total / 2, total - total / 2});
+    syncScrollActionsToSplit();
     // The new pane starts empty. Splitting never clones the current document:
     // a Document is shown by at most one editor (spec D5).
 }
@@ -2139,6 +2132,7 @@ void MainWindow::unsplit()
 
     focusCurrentEditorIn(m_tabWidget);
     onTabChanged(m_tabWidget->currentIndex());  // status bar and panels (B6)
+    syncScrollActionsToSplit();
 }
 
 void MainWindow::splitVertical()

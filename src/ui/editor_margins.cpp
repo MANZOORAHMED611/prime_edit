@@ -250,4 +250,13 @@ void Editor::foldAll()
 }
 
 void Editor::unfoldAll() { send(SCI_FOLDALL, SC_FOLDACTION_EXPAND); }
-void Editor::toggleFoldAtCursor() { toggleFoldAt(currentLine() - 1); }
+void Editor::toggleFoldAtCursor() { toggleFoldAt(foldHeaderFor(currentLine() - 1)); }
+
+int Editor::foldHeaderFor(int line) const
+{
+    if (isFoldableLine(line))  // styles through line + 2, so levels are known
+        return line;
+    if (line < 0 || line >= lineCount())
+        return -1;
+    return int(send(SCI_GETFOLDPARENT, line));
+}
