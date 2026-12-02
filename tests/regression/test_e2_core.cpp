@@ -100,11 +100,11 @@ bool isFifo(const QString &path)
 // Short ASCII text with a few CJK ideographs (U+4E00-U+9FEF, none with a NUL
 // low byte), at least as much ASCII as CJK and at least two ASCII
 // characters: what the UTF-16 parity test accepts. Deterministic per seed.
-QString cjkSample(std::mt19937 &random)
+QString cjkSample(std::mt19937 &random, int first, int last)
 {
     std::uniform_int_distribution<int> cjkCount(1, 5);
     std::uniform_int_distribution<int> extraAscii(0, 6);
-    std::uniform_int_distribution<int> ideograph(0x4E01, 0x9FEF);
+    std::uniform_int_distribution<int> ideograph(first, last);
     std::uniform_int_distribution<int> letter('a', 'z');
     const int cjk = cjkCount(random);
     QList<QChar> chars;
@@ -279,8 +279,12 @@ void TestE2Core::bomlessUtf16WithCjkStaysUtf16()
 void TestE2Core::bomlessUtf16CjkSweep_data()
 {
     QTest::addColumn<bool>("littleEndian");
-    QTest::newRow("UTF-16LE") << true;
-    QTest::newRow("UTF-16BE") << false;
+    QTest::addColumn<int>("first");
+    QTest::addColumn<int>("last");
+    QTest::newRow("UTF-16LE CJK") << true << 0x4E01 << 0x9FEF;
+    QTest::newRow("UTF-16BE CJK") << false << 0x4E01 << 0x9FEF;
+    QTest::newRow("UTF-16LE Hangul") << true << 0xAC00 << 0xD7A3;
+    QTest::newRow("UTF-16BE Hangul") << false << 0xAC00 << 0xD7A3;
 }
 
 // 5000 random short CJK+ASCII strings per byte order (fixed seed): every
@@ -288,11 +292,13 @@ void TestE2Core::bomlessUtf16CjkSweep_data()
 void TestE2Core::bomlessUtf16CjkSweep()
 {
     QFETCH(bool, littleEndian);
+    QFETCH(int, first);
+    QFETCH(int, last);
     const QString expected = littleEndian ? QStringLiteral("UTF-16LE") : QStringLiteral("UTF-16BE");
     std::mt19937 random(20261202);
     QStringList wrong;
     for (int i = 0; i < 5000; ++i) {
-        const QByteArray bytes = utf16Bytes(cjkSample(random), littleEndian);
+        const QByteArray bytes = utf16Bytes(cjkSample(random, first, last), littleEndian);
         const QString got = CharsetDetector::detect(bytes);
         if (got != expected)
             wrong << QStringLiteral("%1 -> %2").arg(QString::fromLatin1(bytes.toHex(' ')), got);
