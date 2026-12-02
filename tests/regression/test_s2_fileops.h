@@ -42,11 +42,12 @@ inline QString canonicalHome()
     return QDir(QDir::homePath()).canonicalPath();
 }
 
-// True when path, resolved, lies strictly inside the test HOME.
+// True when path, resolved, is the test HOME or lies inside it.
 inline bool insideHome(const QString &path)
 {
     const QString resolved = QFileInfo(path).canonicalFilePath();
-    return !resolved.isEmpty() && resolved.startsWith(canonicalHome() + QLatin1Char('/'));
+    return !resolved.isEmpty()
+        && (resolved == canonicalHome() || resolved.startsWith(canonicalHome() + QLatin1Char('/')));
 }
 
 inline bool sameDeviceAsHome(const QString &path)
@@ -112,6 +113,15 @@ inline bool environmentIsolated()
     const passwd *pw = ::getpwuid(::getuid());
     const QString realHome = pw ? QDir(QFile::decodeName(pw->pw_dir)).canonicalPath() : QString();
     const QString tmp = qEnvironmentVariable("TMPDIR");
+    if (realHome.isEmpty() || canonicalHome() == realHome)
+        return false;
+    // ctest names these inside HOME but does not create them; a path outside
+    // HOME is never created here, and then fails the checks below.
+    for (const char *var : {"XDG_DATA_HOME", "XDG_CONFIG_HOME"}) {
+        const QString dir = QDir::cleanPath(qEnvironmentVariable(var));
+        if (dir.startsWith(QDir::cleanPath(QDir::homePath()) + QLatin1Char('/')))
+            QDir().mkpath(dir);
+    }
     return !realHome.isEmpty() && canonicalHome() != realHome && !tmp.isEmpty() && insideHome(tmp) && insideHome(QDir::currentPath())
         && insideHome(qEnvironmentVariable("XDG_DATA_HOME"))
         && insideHome(qEnvironmentVariable("XDG_CONFIG_HOME"));
