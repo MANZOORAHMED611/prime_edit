@@ -133,14 +133,14 @@ bool NotificationBar::isAsking() const
     return !isHidden() && (m_yesButton->isVisibleTo(this) || m_actionButton->isVisibleTo(this));
 }
 
-// After the user answers or dismisses: the next waiting message, on the next
-// turn of the event loop, so a notice the answer's own handler shows (and
-// the hide that follows it) comes first.
 QString NotificationBar::message() const
 {
     return m_messageLabel->text();
 }
 
+// After the user answers or dismisses: the next waiting message, on the next
+// turn of the event loop, so a notice the answer's own handler shows (and
+// the hide that follows it) comes first.
 void NotificationBar::hideAndShowWaiting()
 {
     hide();

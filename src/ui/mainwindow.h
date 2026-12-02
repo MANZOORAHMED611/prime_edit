@@ -50,13 +50,13 @@ class FileExplorer;
 struct Location;
 
 
-// Everything the save-failure message depends on, so its wording can be
-// tested without a Document that really failed.
 // Language > Auto-detect without its content guesses: file name, extension,
 // then shebang (mainwindow.cpp). A rename that changes the extension uses it
 // too (folder pane Stage 2, mainwindow_fileops.cpp).
 QString detectedLanguage(Document *doc, const QString &path);
 
+// Everything the save-failure message depends on, so its wording can be
+// tested without a Document that really failed.
 struct SaveFailureInfo {
     QString displayName;
     Document::DiskState diskState = Document::DiskState::Unchanged;
