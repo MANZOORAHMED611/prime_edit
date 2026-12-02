@@ -35,14 +35,15 @@ void MainWindow::ensureSearchDialog()
 }
 
 // A one-line selection becomes the search text. A multi-line one turns on
-// In selection instead, as Notepad++ does.
+// In selection instead and leaves the search text as it is, as Notepad++
+// does. selectedText() gives line breaks as LF; CR is checked too.
 void MainWindow::fillSearchFromSelection()
 {
     Editor *e = currentEditor();
     if (!e || !e->hasSelection())
         return;
     const QString selected = e->selectedText();
-    if (selected.contains(QChar::ParagraphSeparator))
+    if (selected.contains(QLatin1Char('\n')) || selected.contains(QLatin1Char('\r')))
         m_searchDialog->setInSelection(true);
     else
         m_searchDialog->setSearchText(selected);
