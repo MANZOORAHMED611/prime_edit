@@ -6,7 +6,7 @@ PrimeEdit is a C++ editor built on Qt 6, with the Scintilla editing engine and L
 
 ![PrimeEdit 1.1.0 editing a C++ file in the Notepad++ theme](docs/images/screenshot.png)
 
-**Latest release: [1.1.7](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.7)** — see the [release notes](RELEASE_NOTES.md).
+**Latest release: [1.2.0](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.2.0)** — see the [release notes](RELEASE_NOTES.md).
 
 ---
 
@@ -20,10 +20,10 @@ Linux has no native equivalent of Notepad++. VS Code is an Electron IDE, gedit i
 
 ### .deb (Ubuntu 22.04, x86_64)
 
-Download `prime-edit_1.1.7_amd64.deb` from the [1.1.7 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.1.7), then:
+Download `prime-edit_1.2.0_amd64.deb` from the [1.2.0 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.2.0), then:
 
 ```bash
-sudo apt install ./prime-edit_1.1.7_amd64.deb
+sudo apt install ./prime-edit_1.2.0_amd64.deb
 ```
 
 The package is built for Ubuntu 22.04 (it depends on `libicu70`). On other distributions, build from source.
@@ -74,6 +74,11 @@ Run the tests with `cd build && ctest`. More detail, including other distributio
 ### Multi-cursor editing
 - Alt+Click adds a cursor; Ctrl+D selects the next match; Ctrl+Shift+L selects every match
 - Typing and deleting act on every cursor at once, and undo as one step
+
+### Folder pane
+- File > Open Folder..., `prime-edit <folder>` or dragging a folder onto the window shows it as a tree on the left (Notepad++ "Folder as Workspace")
+- A single click opens a file in an italic preview tab, which the next click replaces; a double-click, Enter, an edit or a save keeps it
+- Git markers for each file, read in the background; the folder is remembered with the session
 
 ### Split views
 - Vertical or horizontal split (View menu); Move to Other View moves a tab between the two

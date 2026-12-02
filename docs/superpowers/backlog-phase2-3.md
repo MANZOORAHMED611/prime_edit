@@ -92,3 +92,14 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 - **LSP:** servers inherit PrimeEdit's working directory, not the trusted project root (QA2 unconfirmed). A server whose command is not found is still silent.
 - **Process:** a test-only commit that does not compile alone (E4 12f6f59) lands non-building in merge history; next time commit a stub with the tests.
 
+
+## Found during the 1.2.0 (folder pane) work
+- **Folder pane Stage 2, the context menu** (New File, New Folder, Rename, Move to Trash, Copy Path, Copy Relative Path, Open Containing Folder, Find in Files here). It needs its own T3 spec before any build, and that spec must settle the items carried from Umar's R1-12:
+  - Rename and New never replace an existing entry;
+  - what happens to open tabs of files trashed or renamed, inside or outside PrimeEdit (spec Q2);
+  - rollback wording that allows for an emptied Trash.
+
+  Umar measured that `QFile::moveToTrash` on Qt 6.2.4 never falls back to a permanent delete.
+- **Folder pane: deferred from Stage 1.** Several root folders at once; a toggle that hides ignored files; drag-and-drop moves inside the tree; remote (ssh) folders; preview state kept in the session; remembering the dock's width.
+- **Preview tab title shows upright while a tab is dragged,** and for about 300 ms after. Only Qt knows the drag offset, so Qt paints alone then (`src/ui/tabbar_preview.cpp`).
+- **No third-party notice for the toolbar icons.** The Material Design Icons paths in `resources/icons/toolbar/` (Apache-2.0) have no NOTICE or attribution file; add one.
