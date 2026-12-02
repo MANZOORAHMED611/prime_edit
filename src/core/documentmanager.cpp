@@ -37,7 +37,7 @@ Document *DocumentManager::createDocument()
     return doc;
 }
 
-Document *DocumentManager::openDocument(const QString &filePath)
+Document *DocumentManager::openDocument(const QString &filePath, RecentFilesPolicy recent)
 {
     // Check if already open
     Document *existing = findDocument(filePath);
@@ -53,7 +53,8 @@ Document *DocumentManager::openDocument(const QString &filePath)
     }
 
     m_documents.append(doc);
-    addRecentFile(filePath);
+    if (recent == RecentFilesPolicy::Record)
+        addRecentFile(filePath);
     m_fileWatcher->addPath(filePath);
     trackDocument(doc);
 

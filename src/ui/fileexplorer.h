@@ -8,8 +8,10 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QLabel>
+#include <QFutureWatcher>
 
 class GitStatusDelegate;
+struct GitStatusResult;
 class QHBoxLayout;
 
 // The folder pane's tree (spec 2026-12-02-folder-pane.md §3.1, §3.6). Its root
@@ -60,6 +62,9 @@ private:
     QTreeView *m_treeView;
     QFileSystemModel *m_model;
     GitStatusDelegate *m_gitDelegate;
+    // Reports the delegate's background git read. A child, so destroying the
+    // explorer deletes it and a late result is never delivered.
+    QFutureWatcher<GitStatusResult> *m_gitWatcher;
     QLineEdit *m_filterEdit;
     QLabel *m_pathLabel;
     QToolButton *m_openFolderBtn;

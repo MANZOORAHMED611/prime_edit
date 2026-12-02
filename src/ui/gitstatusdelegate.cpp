@@ -1,10 +1,7 @@
 #include "gitstatusdelegate.h"
-#include "core/gitsafe.h"
 #include <QPainter>
 #include <QFileSystemModel>
-#include <QProcess>
-#include <QDir>
-#include <QFileInfo>
+#include <QtConcurrent>
 
 GitStatusDelegate::GitStatusDelegate(QObject *parent)
     : QStyledItemDelegate(parent)
@@ -62,80 +59,27 @@ void GitStatusDelegate::clearStatuses()
     m_fileStatuses.clear();
 }
 
-namespace {
-
-// `git status --porcelain` output for repoPath, or a null array when it is not
-// a repository or status cannot be run safely. Runs whenever the explorer
-// shows a folder, so the repository's config must not run programs (GitSafe):
-// no hooks, no fsmonitor, no repository clean filters, and no recursion into
-// submodules, whose own config would apply there.
-QByteArray readStatus(const QString &repoPath)
+void GitStatusDelegate::updateFromRepository(const QString &root,
+                                             QFutureWatcher<GitStatusResult> *watcher)
 {
-    if (GitSafe::run(repoPath, {"rev-parse", "--git-dir"}, nullptr, 1000) != 0)
-        return QByteArray();
-    bool overridable = false;
-    const QStringList noFilters = GitSafe::filterOverrides(repoPath, &overridable);
-    if (!overridable)
-        return QByteArray();
-    QByteArray out;
-    const QStringList status{"status", "--porcelain", "--ignored", "--ignore-submodules=all"};
-    if (GitSafe::run(repoPath, noFilters + status, &out, 5000) != 0)
-        return QByteArray();
-    return out;
-}
-
-// X = index status, Y = working tree status.
-GitStatus statusFromCode(const QString &statusCode)
-{
-    if (statusCode == "??")
-        return GitStatus::Untracked;
-    if (statusCode == "!!")
-        return GitStatus::Ignored;
-    if (statusCode.contains('A'))
-        return GitStatus::Added;
-    if (statusCode.contains('M'))
-        return GitStatus::Modified;
-    if (statusCode.contains('D'))
-        return GitStatus::Deleted;
-    if (statusCode.contains('R'))
-        return GitStatus::Renamed;
-    if (statusCode.contains('U') || statusCode == "DD" || statusCode == "AA")
-        return GitStatus::Conflicted;
-    return GitStatus::Clean;
-}
-
-} // namespace
-
-void GitStatusDelegate::updateFromRepository(const QString &repoPath)
-{
-    clearStatuses();
-    const QStringList lines = QString::fromUtf8(readStatus(repoPath)).split('\n', Qt::SkipEmptyParts);
-    for (const QString &line : lines) {
-        if (line.length() >= 4)
-            recordStatusLine(repoPath, line);
+    const quint64 generation = ++m_generation;
+    if (root.isEmpty()) {
+        clearStatuses();
+        return;
     }
+    // Values only: the read must never touch this delegate or the model,
+    // which the UI thread may destroy while it runs.
+    watcher->setFuture(QtConcurrent::run([root, generation] {
+        return GitStatusResult{generation, GitStatusReader::read(root)};
+    }));
 }
 
-// One porcelain line, "XY filename"; parent directories are marked as having
-// changes.
-void GitStatusDelegate::recordStatusLine(const QString &repoPath, const QString &line)
+bool GitStatusDelegate::applyResult(const GitStatusResult &result)
 {
-    QString fileName = line.mid(3);
-    if (fileName.startsWith('"') && fileName.endsWith('"'))
-        fileName = fileName.mid(1, fileName.length() - 2);
-
-    const QString fullPath = QDir(repoPath).absoluteFilePath(fileName);
-    setFileStatus(fullPath, statusFromCode(line.left(2)));
-
-    QString dirPath = QFileInfo(fullPath).absolutePath();
-    while (dirPath.startsWith(repoPath) && dirPath != repoPath) {
-        if (!m_fileStatuses.contains(dirPath))
-            setFileStatus(dirPath, GitStatus::Modified);
-        QDir dir(dirPath);
-        if (!dir.cdUp())
-            break;
-        dirPath = dir.absolutePath();
-    }
+    if (result.generation != m_generation)
+        return false;
+    m_fileStatuses = result.statuses;
+    return true;
 }
 
 QString GitStatusDelegate::getStatusSymbol(GitStatus status) const

@@ -14,6 +14,14 @@ FileExplorer::FileExplorer(QWidget *parent)
     setupUi();
     updatePathLabel();  // no root until the window sets one
 
+    // Git status is read on a pool thread; its result lands here, on the UI
+    // thread, and is dropped if a newer update started meanwhile.
+    m_gitWatcher = new QFutureWatcher<GitStatusResult>(this);
+    connect(m_gitWatcher, &QFutureWatcherBase::finished, this, [this] {
+        if (m_gitDelegate->applyResult(m_gitWatcher->result()))
+            m_treeView->viewport()->update();
+    });
+
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &FileExplorer::applyTheme);
     connect(&ThemeManager::instance(), &ThemeManager::themesChanged, this, &FileExplorer::applyTheme);
     applyTheme();
@@ -129,7 +137,7 @@ void FileExplorer::setRootPath(const QString &path)
     updatePathLabel();
 
     // Update Git status indicators
-    m_gitDelegate->updateFromRepository(path);
+    m_gitDelegate->updateFromRepository(path, m_gitWatcher);
 
     emit rootPathChanged(path);
 }
@@ -188,8 +196,7 @@ void FileExplorer::onRefresh()
     m_treeView->setRootIndex(m_model->index(path));
 
     // Refresh Git status
-    m_gitDelegate->updateFromRepository(path);
-    m_treeView->viewport()->update();
+    m_gitDelegate->updateFromRepository(path, m_gitWatcher);
 }
 
 void FileExplorer::onFilterChanged(const QString &text)
