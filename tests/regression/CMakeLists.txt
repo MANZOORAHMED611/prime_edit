@@ -61,6 +61,7 @@ set(REGRESSION_SUITES
     test_d2_session_files
     test_d1_editing_ui
     test_retire_recovery
+    test_w1_settings_keys
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
