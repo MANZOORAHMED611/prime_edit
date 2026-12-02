@@ -22,7 +22,6 @@
 #include "core/encoding.h"
 #include "core/charsetdetector.h"
 #include "core/searchengine.h"
-#include "core/schemavalidator.h"
 #include "core/largefile.h"
 #include "core/macrorecorder.h"
 #include "syntax/languagemanager.h"
@@ -284,106 +283,6 @@ void test_search() {
         SearchEngine::Options opts;
         auto results = engine.findAll("  Hello", "Hello", opts);
         CHECK(results.size() == 1 && results[0].column == 2, "Hello at column 2");
-    }
-}
-
-// ============================================================
-// 5. Schema Validation
-// ============================================================
-void test_schema() {
-    section("5. Schema Validation");
-
-    {
-        TEST("Load hadith schema");
-        SchemaValidator validator;
-        QJsonObject schema = SchemaValidator::hadithSchema();
-        bool loaded = validator.loadSchemaFromJson(schema);
-        CHECK(loaded && validator.hasSchema() && validator.schemaType() == "hadith",
-              "hadith schema should load");
-    }
-    {
-        TEST("Hadith validation — missing grading detected");
-        SchemaValidator validator;
-        validator.loadSchemaFromJson(SchemaValidator::hadithSchema());
-
-        QString text = "The Prophet (peace be upon him) said: 'Seek knowledge.'\n\nSource: Ibn Majah";
-        auto violations = validator.validate(text);
-
-        bool foundGrading = false;
-        for (const auto &v : violations) {
-            if (v.rule == "must_include_grading") foundGrading = true;
-        }
-        CHECK(foundGrading, "should detect missing grading");
-    }
-    {
-        TEST("Hadith validation — with grading in same block passes");
-        SchemaValidator validator;
-        validator.loadSchemaFromJson(SchemaValidator::hadithSchema());
-
-        // Grading must be in the SAME block (paragraph) as the hadith text
-        QString text = "The Prophet said: 'Seek knowledge.' Sahih by Al-Albani. Source: Bukhari.";
-        auto violations = validator.validate(text);
-
-        bool foundGrading = false;
-        for (const auto &v : violations) {
-            if (v.rule == "must_include_grading") foundGrading = true;
-        }
-        CHECK(!foundGrading, "should not flag grading when present in same block");
-    }
-    {
-        TEST("Hadith validation — weak hadith warning");
-        SchemaValidator validator;
-        validator.loadSchemaFromJson(SchemaValidator::hadithSchema());
-
-        QString text = "This hadith is da'if (weak) according to scholars.\n\nSource: Tirmidhi.";
-        auto violations = validator.validate(text);
-
-        bool foundWeak = false;
-        for (const auto &v : violations) {
-            if (v.rule == "no_weak_hadith") foundWeak = true;
-        }
-        CHECK(foundWeak, "should warn about weak hadith");
-    }
-    {
-        TEST("Custom rule — pattern must not exist");
-        SchemaValidator validator;
-        QJsonObject schema;
-        schema["type"] = "custom";
-        QJsonArray rules;
-        QJsonObject rule;
-        rule["name"] = "no_todo";
-        rule["pattern"] = "\\bTODO\\b";
-        rule["mustExist"] = false;
-        rule["message"] = "TODO items found";
-        rule["severity"] = "warning";
-        rule["scope"] = "line";
-        rules.append(rule);
-        schema["rules"] = rules;
-
-        validator.loadSchemaFromJson(schema);
-        auto violations = validator.validate("Line 1\nTODO: fix this\nLine 3");
-        CHECK(violations.size() >= 1 && violations[0].rule == "no_todo",
-              "should detect TODO");
-    }
-    {
-        TEST("Custom rule — pattern must exist (document scope)");
-        SchemaValidator validator;
-        QJsonObject schema;
-        schema["type"] = "custom";
-        QJsonArray rules;
-        QJsonObject rule;
-        rule["name"] = "must_have_header";
-        rule["pattern"] = "^# ";
-        rule["mustExist"] = true;
-        rule["message"] = "Document missing header";
-        rule["severity"] = "error";
-        rule["scope"] = "document";
-        rules.append(rule);
-        schema["rules"] = rules;
-
-        validator.loadSchemaFromJson(schema);
-        auto violations = validator.validate("No header here\nJust text");
-        CHECK(violations.size() >= 1, "should detect missing header");
     }
 }
 
@@ -921,7 +820,6 @@ int main(int argc, char *argv[])
     test_document();
     test_encoding();
     test_search();
-    test_schema();
     test_syntax();
     test_largefile();
     test_settings();

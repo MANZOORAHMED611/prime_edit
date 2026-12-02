@@ -65,8 +65,6 @@ set(CORE_SOURCES
     src/core/gitgutter.cpp
     src/core/gitsafe.cpp
     src/core/llmevaluator.cpp
-    src/core/islamicbridge.cpp
-    src/core/schemavalidator.cpp
     src/core/textcodec.cpp
     src/core/singleinstance.cpp
     src/core/texttransforms.cpp
@@ -128,7 +126,6 @@ set(UI_SOURCES
     src/ui/lspbridge_trust.cpp
     src/ui/evalresultwidget.cpp
     src/ui/endpointconfigdialog.cpp
-    src/ui/validationpanel.cpp
     src/ui/plugindialog.cpp
 )
 
@@ -168,8 +165,6 @@ set(HEADERS
     src/core/gitgutter.h
     src/core/gitsafe.h
     src/core/llmevaluator.h
-    src/core/islamicbridge.h
-    src/core/schemavalidator.h
     src/core/singleinstance.h
     src/core/texttransforms.h
     src/core/texttransforms_p.h
@@ -208,7 +203,6 @@ set(HEADERS
     src/ui/lspbridge.h
     src/ui/evalresultwidget.h
     src/ui/endpointconfigdialog.h
-    src/ui/validationpanel.h
     src/ui/plugindialog.h
     src/syntax/jsonrulelexer.h
     src/syntax/jsonrules.h

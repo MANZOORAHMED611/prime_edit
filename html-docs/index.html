@@ -1943,7 +1943,7 @@ Examples:
             <h2><span class="section-number">34</span> Validation Test Suite</h2>
             <p class="lead">148 automated tests across 12 categories. Every claimed capability is verified programmatically.</p>
             <div class="info-box note">
-                <strong>Release record for 1.0.</strong> This suite validated the 1.0 build. Its PieceTable category tests a class removed in 1.1.6; its Large File Reader category tests a class that remains in the source tree but no longer backs the editor in 1.1.0.
+                <strong>Release record for 1.0.</strong> This suite validated the 1.0 build. Its PieceTable and Schema Validation categories test classes removed in 1.1.6; its Large File Reader category tests a class that remains in the source tree but no longer backs the editor in 1.1.0.
             </div>
 
             <div class="info-box tip">
@@ -1983,6 +1983,9 @@ QT_QPA_PLATFORM=offscreen ./test_runner</code></pre>
         <section id="crashtest">
             <h2><span class="section-number">35</span> Crash Stress Test</h2>
             <p class="lead">70 automated crash tests across 18 categories. Every permutation of actions tested to destruction.</p>
+            <div class="info-box note">
+                <strong>Release record for 1.0.</strong> Categories 4 (PieceTable undo/redo) and 10 (Schema Validation) test classes removed in 1.1.6; the current suite no longer runs them.
+            </div>
 
             <div class="info-box tip">
                 <strong>Result: 70 tests, 0 crashes.</strong> Every edge case, every extreme input, every operation combination survived.

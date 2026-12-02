@@ -43,11 +43,8 @@ class DocumentMapWidget;
 class FunctionListPanel;
 class LLMEvaluator;
 class EvalResultWidget;
-class IslamicBridge;
-class SchemaValidator;
 class EditorAPI;
 class PluginDialog;
-struct HadithValidation;
 
 
 // Everything the save-failure message depends on, so its wording can be
@@ -307,12 +304,6 @@ private slots:
     void onEvalRejected();
     void configureEndpoint();
 
-    // Islamic knowledge integration
-    void validateHadith();
-    void onHadithValidated(const HadithValidation &result);
-    void loadSchemaForDocument();
-    void validateCurrentDocument();
-
     // Plugin operations
     void showPluginDialog();
 
@@ -562,10 +553,6 @@ private:
     // an accepted result replaces that range only while it is unchanged.
     QPair<int, int> m_evalRange;
     QString m_evalRangeText;
-
-    // Islamic knowledge integration
-    IslamicBridge *m_islamicBridge = nullptr;
-    SchemaValidator *m_schemaValidator = nullptr;
 
     // Git integration
     QLabel *m_gitBranchLabel = nullptr;

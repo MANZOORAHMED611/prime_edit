@@ -32,7 +32,6 @@
 #include "core/document.h"
 #include "core/documentmanager.h"
 #include "core/searchengine.h"
-#include "core/schemavalidator.h"
 #include "core/session.h"
 #include "core/largefile.h"
 #include "core/macrorecorder.h"
@@ -445,47 +444,6 @@ int main(int argc, char *argv[])
         QByteArray data;
         data.append('\xC3'); // start of 2-byte sequence without continuation
         CharsetDetector::detect(data);
-    });
-
-    // ================================================================
-    section("10. SCHEMA VALIDATION EDGE CASES");
-    // ================================================================
-
-    runTest("Validate empty text", []() {
-        SchemaValidator v;
-        v.loadSchemaFromJson(SchemaValidator::hadithSchema());
-        v.validate("");
-    });
-
-    runTest("Validate with no schema loaded", []() {
-        SchemaValidator v;
-        v.validate("Some text");
-    });
-
-    runTest("Load invalid schema JSON", []() {
-        SchemaValidator v;
-        QJsonObject bad;
-        bad["type"] = "test";
-        // no rules array
-        v.loadSchemaFromJson(bad);
-    });
-
-    runTest("Rule with invalid regex pattern", []() {
-        SchemaValidator v;
-        QJsonObject schema;
-        schema["type"] = "test";
-        QJsonArray rules;
-        QJsonObject rule;
-        rule["name"] = "bad_regex";
-        rule["pattern"] = "[invalid(regex";
-        rule["mustExist"] = true;
-        rule["message"] = "test";
-        rule["severity"] = "error";
-        rule["scope"] = "document";
-        rules.append(rule);
-        schema["rules"] = rules;
-        v.loadSchemaFromJson(schema);
-        v.validate("Some text");
     });
 
     // ================================================================
