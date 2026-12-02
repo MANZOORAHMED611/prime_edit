@@ -719,14 +719,31 @@ void ThemeManager::loadThemes()
         if (file.open(QIODevice::ReadOnly)) {
             QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
             Theme theme = Theme::fromJson(doc.object());
-            m_themes[theme.name] = theme;
-            // Only a parsed, named theme owns its file: saving must never
-            // overwrite a file this loader could not read (T1a).
+            // Only a parsed, named theme is listed and owns its file: saving
+            // must never overwrite a file this loader could not read (T1a).
             if (doc.isObject() && !theme.name.isEmpty()) {
+                theme.name = loadedThemeName(theme.name, filePath);
+                m_themes[theme.name] = theme;
                 m_themeFiles[theme.name] = filePath;
             }
         }
     }
+}
+
+// A user file never replaces a built-in theme: one named like a built-in is
+// listed as "<name> (imported)", as Import names it, and its file is left as
+// it is. A reload finds the name it got the first time.
+QString ThemeManager::loadedThemeName(const QString &name, const QString &filePath) const
+{
+    if (!isBuiltInTheme(name)) {
+        return name;
+    }
+    for (auto it = m_themeFiles.cbegin(); it != m_themeFiles.cend(); ++it) {
+        if (it.value() == filePath && it.key().startsWith(name + QStringLiteral(" (imported"))) {
+            return it.key();
+        }
+    }
+    return unusedImportName(name);
 }
 
 bool ThemeManager::saveTheme(const Theme &theme, QString *error)
