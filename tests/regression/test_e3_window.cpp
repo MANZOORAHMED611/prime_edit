@@ -126,6 +126,7 @@ private slots:
     void savingTheActiveThemeReappliesIt();
     void unreadableThemeFileAddsNoNamelessTheme();
     void userFileNamedLikeABuiltInDoesNotReplaceIt();
+    void builtInRenameDoesNotHideAFileWithThatName();
     void newAndOpenGoToTheActivePane();
     void closingPaneOnesLastTabStillRefillsPaneOne();
     void beginEndSelectStartIsClearedByReload();
@@ -254,6 +255,42 @@ void TestE3Window::userFileNamedLikeABuiltInDoesNotReplaceIt()
     QVERIFY(!themeNames().contains("Monokai (imported 2)"));
     QCOMPARE(regression::readBytes(path), bytes);
     QFile::remove(path);
+}
+
+// Gate m1: the built-in-named file became "Monokai (imported)"; a second
+// file really named "Monokai (imported)" then replaced it in the list. A
+// name another file already holds is renamed as Import would rename it.
+void TestE3Window::builtInRenameDoesNotHideAFileWithThatName()
+{
+    Theme fake = Theme::monokai();
+    fake.background = QColor("#ff00ff");
+    Theme real = Theme::monokai();
+    real.name = "Monokai (imported)";
+    real.background = QColor("#00ff00");
+    const QString first = themesDir() + "/x.json";   // listed first (name order)
+    const QString second = themesDir() + "/y.json";
+    const QByteArray firstBytes = QJsonDocument(fake.toJson()).toJson();
+    const QByteArray secondBytes = QJsonDocument(real.toJson()).toJson();
+    QVERIFY(regression::writeBytes(first, firstBytes));
+    QVERIFY(regression::writeBytes(second, secondBytes));
+    QStringList backgrounds;
+    for (int load = 0; load < 2; ++load) {  // a reload lists the same names
+        ThemeManager::instance().loadThemes();
+        QStringList now;
+        for (const Theme &t : ThemeManager::instance().themes()) {
+            if (t.background == QColor("#ff00ff") || t.background == QColor("#00ff00"))
+                now << t.name + "=" + t.background.name();
+        }
+        qInfo() << "load" << load << "imported themes:" << now;
+        QVERIFY(load == 0 || now == backgrounds);
+        backgrounds = now;
+    }
+    QCOMPARE(backgrounds.size(), 2);
+    QCOMPARE(ThemeManager::instance().theme("Monokai").background, Theme::monokai().background);
+    QCOMPARE(regression::readBytes(first), firstBytes);
+    QCOMPARE(regression::readBytes(second), secondBytes);
+    QFile::remove(first);
+    QFile::remove(second);
 }
 
 // minor (app QA): File > New and File > Open added to pane 1 and moved focus
