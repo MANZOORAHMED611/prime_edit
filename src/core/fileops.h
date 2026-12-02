@@ -33,7 +33,8 @@ enum class FileOpError {
 // ok is true only on success. message is user-facing plain text, empty on
 // success. finalPath is where the item is after the call: the new path on
 // success, the trashed location after a trash, the stranded location for
-// TrashStranded, otherwise the item's unchanged path.
+// TrashStranded, empty for a refused name or a failed create, otherwise the
+// item's unchanged path.
 struct FileOpResult {
     bool ok = false;
     FileOpError kind = FileOpError::None;
