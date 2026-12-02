@@ -3,11 +3,11 @@
 Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) and the Phase 1 output gate (Umar).
 
 ## Phase 2: security, crashes and correctness
-- **Git config code execution.** Opening a file inside a repo with a hostile `.git/config` (`diff.external`, `core.fsmonitor`) runs commands.
-- Missing `--` in git calls.
+- ~~**Git config code execution.**~~ (fixed by 1.1.6, confirmed by the second QA pass; the commit dialog listing too in 1.1.7) Opening a file inside a repo with a hostile `.git/config` (`diff.external`, `core.fsmonitor`) runs commands.
+- ~~Missing `--` in git calls.~~ (done in 1.1.7)
 - **Language servers start automatically, with no trust prompt.**
-- Plugins that are disabled are still loaded.
-- Remote files are downloaded to a predictable, world-readable path in /tmp.
+- ~~Plugins that are disabled are still loaded.~~ (fixed by 1.1.6, confirmed by the second QA pass)
+- ~~Remote files are downloaded to a predictable, world-readable path in /tmp.~~ (fixed by 1.1.6, confirmed by the second QA pass)
 - The LLM API key is stored in plaintext.
 - The remote-file mapping is lost after a session restore.
 - **Editing commands that corrupt text:**
@@ -19,12 +19,12 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 - **Crashes:**
   - Evaluate Selection after its tab is closed;
   - LSP use-after-free when a tab closes during server init;
-  - a Content-Length overflow in the LSP client hangs the GUI.
+  - ~~a Content-Length overflow in the LSP client hangs the GUI.~~ (fixed by 1.1.6, confirmed by the second QA pass)
 - **LSP client:**
   - 30 s GUI stalls on a blocked pipe;
   - the message framing desyncs;
   - URIs are not encoded;
-  - stderr is never read and grows without limit.
+  - ~~stderr is never read and grows without limit.~~ (fixed in 1.1.7)
 - Menu commands (sort, duplicate, case) bypass the read-only key guard. Nothing reaches disk, because save is refused, but the tab is marked modified.
 - The plugin API's `currentText()` returns `toPlainText()`, so a plugin's read-modify-write loses U+00A0. This is a public interface, so the change is high-risk. (integ m5)
 - A forward that arrives during startup restore can be acknowledged and then dropped. (integ m4, fixed in T1.9)
@@ -80,6 +80,15 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 
 ## Found during the 1.1.6 reviews
 - **Test harness:** a suite binary run directly (not through ctest) uses the real `~/.qttest`; `isolateFromUserData` guards only the PrimeEdit profile. Add a harness-wide guard that refuses to run unless HOME is the suite's isolated home (W3 already does this for its own suite).
-- **Themes:** two theme files declaring the same name: the later one hides the other (nothing is lost; the hidden one returns if the winner is deleted). Log or surface it.
+- ~~**Themes:** two theme files declaring the same name: the later one hides the other (nothing is lost; the hidden one returns if the winner is deleted). Log or surface it.~~ (fixed in 1.1.7: the second is listed with "(imported)")
 - **Size limits:** `src/ui/theme.cpp` (910 lines) and `src/ui/themeeditor.cpp` (513) are over the 500-line file limit; `MainWindow::setupUi` (141) and `setupMenus` (405) are over 50. For D4.
 - **Deferred by the dead-code spec:** named sessions (File > Save/Load Session; sanitise the name first), Shortcut Mapper, plugin `addMenuItem`/`addToolBarButton` no-ops, unconnected signals and the remaining no-caller methods (D4), per-language style editing, the auto-close-brackets preference, the unreachable `pasteAtColumn` branch.
+
+## Found during the 1.1.7 reviews
+- **Encoding detection:** a BOM-less UTF-16LE file holding a single Hangul syllable (high byte C2–D7) directly followed by U+00A0–U+00BF can still be read as UTF-8; saving would rewrite it as UTF-8 (Umar re-check N1). Very short UTF-8 files dense with NULs still open as UTF-16LE, losslessly, as before (N2).
+- **Notification queue:** `NotificationBar::showInfoWhenFree` does not drop duplicate waiting messages, and the once-per-command init-failure key ignores the server's args (N3).
+- **Plugins:** the private-group check cannot see accounts whose primary gid is the group but who are not listed as members (E1 m3; same blind spot as OpenSSH).
+- **Style Configurator:** Save over an existing user theme's name overwrites it without asking (QA2 unconfirmed).
+- **LSP:** servers inherit PrimeEdit's working directory, not the trusted project root (QA2 unconfirmed). A server whose command is not found is still silent.
+- **Process:** a test-only commit that does not compile alone (E4 12f6f59) lands non-building in merge history; next time commit a stub with the tests.
+
