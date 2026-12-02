@@ -1,6 +1,6 @@
 # Restore safety: remote leftovers and a leading U+FEFF in drafts
 
-**Status:** Draft, round 2 (Umar round 1: revise; R1-1..R1-6 applied)
+**Status:** Approved (Umar round 2, scoped re-check)
 **Date:** 2026-12-02 · **Base:** `master` at `958edde` (1.1.6) · **tier: T2.** Both items change how stored user data is read or cleaned up at startup. Neither changes a file format, and neither deletes anything that 1.1.6 keeps.
 **fixes_artifact:** prime-edit 1.1.6 (`prime-edit_1.1.6_amd64.deb`, tag `v1.1.6` on `958edde`); every behaviour below ships in it.
 **Sources:**
@@ -72,7 +72,7 @@
 
 ## 5. Test strategy
 
-Test-first. Each test fails on `958edde`, except T2, T4 and T6, which guard behaviour that must not change. New suite: `test_restore_safety`, registered in `REGRESSION_SUITES`. All tests run through ctest only.
+Test-first. Each test fails on `958edde`, except T2, T6, T4(c)–(e) and T5(b), which are guards for behaviour that must not change. New suite: `test_restore_safety`, registered in `REGRESSION_SUITES`. All tests run through ctest only.
 
 | # | Test | Fails on base? |
 |---|---|---|
