@@ -84,9 +84,6 @@ public:
     // (session, unsaved cache, settings) iterates this, not one tab widget.
     QList<Editor*> allEditors() const;
 
-    // Session
-    QStringList openFilePaths() const;
-
     // Command-line options for an opened file (-n -c -p -l -ro). Read-only
     // lasts until the file is reloaded and is never saved in the session.
     void applyOpenOptions(Editor *editor, const OpenOptions &options);
@@ -284,7 +281,6 @@ private slots:
     void focusOtherSplit();
 
     // Column/Selection operations
-    void columnMode();
     void columnEditor();
     void beginEndSelect();
 
@@ -294,7 +290,6 @@ private slots:
 
     // Window menu
     void updateWindowMenu();
-    void switchToTab(int index);
 
     // View
     void toggleAlwaysOnTop();

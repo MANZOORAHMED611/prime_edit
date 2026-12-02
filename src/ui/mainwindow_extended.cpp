@@ -670,12 +670,6 @@ void MainWindow::nextTab()
 }
 
 // Column/Selection operations
-void MainWindow::columnMode()
-{
-    // TODO: Implement column mode
-    statusBar()->showMessage(tr("Column mode not yet implemented"), 3000);
-}
-
 void MainWindow::columnEditor()
 {
     Editor *editor = writableEditor();  // refused before the dialog opens
@@ -750,13 +744,6 @@ void MainWindow::updateWindowMenu()
                 focusCurrentEditorIn(pane);
             });
         }
-    }
-}
-
-void MainWindow::switchToTab(int index)
-{
-    if (index >= 0 && index < m_tabWidget->count()) {
-        m_tabWidget->setCurrentIndex(index);
     }
 }
 

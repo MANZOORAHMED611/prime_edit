@@ -40,7 +40,6 @@ private:
     QCheckBox *m_wordWrapCheck;
     QCheckBox *m_lineNumbersCheck;
     QCheckBox *m_highlightLineCheck;
-    QCheckBox *m_minimapCheck;
 
     // Appearance settings
     QComboBox *m_themeCombo;
@@ -48,8 +47,6 @@ private:
     // File settings
     QComboBox *m_encodingCombo;
     QComboBox *m_lineEndingCombo;
-    QCheckBox *m_trimWhitespaceCheck;
-    QCheckBox *m_finalNewlineCheck;
     QCheckBox *m_restoreSessionCheck;
 
     QPushButton *m_applyButton;

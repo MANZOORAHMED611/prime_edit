@@ -36,8 +36,6 @@ public:
     void setWordWrap(bool wrap);
     bool showLineNumbers() const { return m_showLineNumbers; }
     void setShowLineNumbers(bool show);
-    bool showMinimap() const { return m_showMinimap; }
-    void setShowMinimap(bool show);
     bool highlightCurrentLine() const { return m_highlightCurrentLine; }
     void setHighlightCurrentLine(bool highlight);
 
@@ -58,21 +56,12 @@ public:
     void setDefaultEncoding(const QString &encoding);
     QString defaultLineEnding() const { return m_defaultLineEnding; }
     void setDefaultLineEnding(const QString &ending);
-    bool trimTrailingWhitespace() const { return m_trimTrailingWhitespace; }
-    void setTrimTrailingWhitespace(bool trim);
-    bool insertFinalNewline() const { return m_insertFinalNewline; }
-    void setInsertFinalNewline(bool insert);
-
-    // Generic get/set
-    QVariant value(const QString &key, const QVariant &defaultValue = QVariant()) const;
-    void setValue(const QString &key, const QVariant &value);
 
 signals:
     void fontChanged();
     void tabSettingsChanged();
     void wordWrapChanged(bool enabled);
     void lineNumbersChanged(bool enabled);
-    void minimapChanged(bool enabled);
     void highlightCurrentLineChanged(bool enabled);
     void themeChanged(const QString &theme);
 
@@ -85,18 +74,12 @@ private:
     bool m_insertSpaces = true;
     bool m_wordWrap = false;
     bool m_showLineNumbers = true;
-    bool m_showMinimap = true;
     bool m_highlightCurrentLine = true;
     QString m_theme = "Notepad++";
     bool m_restoreSession = true;
     QStringList m_recentFiles;
     QString m_defaultEncoding = "UTF-8";
     QString m_defaultLineEnding = "LF";
-    // Off, as in Notepad++. A value in settings.json still wins (load()).
-    bool m_trimTrailingWhitespace = false;
-    bool m_insertFinalNewline = false;
-
-    QMap<QString, QVariant> m_customSettings;
 
     // Set when load() found settings.json unparsable: save() is a no-op while
     // the in-memory state still equals m_heldState (the defaults).

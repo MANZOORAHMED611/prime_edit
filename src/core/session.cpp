@@ -295,8 +295,8 @@ Document::LineEnding lineEndingFromName(const QString &name)
     return Document::Unix;
 }
 
-// The editor's own text, not the PieceTable, holds what the user typed:
-// the PieceTable is only synced on save. Reading it lost untitled drafts.
+// The editor's own text, not the Document's buffer, holds what the user typed:
+// the Document is only synced on save. Reading it lost untitled drafts.
 bool needsCaching(Editor *editor)
 {
     Document *doc = editor->document();

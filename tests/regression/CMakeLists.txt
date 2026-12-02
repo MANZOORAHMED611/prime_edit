@@ -82,9 +82,6 @@ foreach(suite IN LISTS REGRESSION_SUITES)
     execute_process(COMMAND chmod 700 ${home}/run ${home}/tmp)
     set_tests_properties(${suite} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;HOME=${home};XDG_CONFIG_HOME=${home}/.config;XDG_DATA_HOME=${home}/.local/share;XDG_CACHE_HOME=${home}/.cache;XDG_RUNTIME_DIR=${home}/run;TMPDIR=${home}/tmp;PRIMEEDIT_BIN=$<TARGET_FILE:prime-edit>"
-        # Only a passing stub exits 77 (support.h). Not SKIP_REGULAR_EXPRESSION:
-        # a matching line marks the test skipped even when it exits nonzero.
-        SKIP_RETURN_CODE 77
         TIMEOUT 300)
 endforeach()
 

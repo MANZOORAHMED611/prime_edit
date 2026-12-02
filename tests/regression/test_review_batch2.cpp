@@ -375,7 +375,7 @@ void TestReviewBatch2::documentMapSurvivesTabifyAndMinimise()
     QVERIFY(item->isChecked());
 }
 
-// R9 / W1 R6: Restore Defaults used to emit minimapChanged(true) and pop a
+// R9 / W1 R6: Restore Defaults used to signal "minimap on" and pop a
 // hidden Document Map open. The key is gone, so the map stays as the user left it.
 void TestReviewBatch2::restoreDefaultsLeavesHiddenDocumentMapHidden()
 {

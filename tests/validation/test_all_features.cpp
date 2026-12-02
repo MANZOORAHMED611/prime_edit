@@ -18,7 +18,6 @@
 #include <cassert>
 
 // Core includes
-#include "core/piecetable.h"
 #include "core/document.h"
 #include "core/encoding.h"
 #include "core/charsetdetector.h"
@@ -52,95 +51,6 @@ static int g_total = 0;
 
 void section(const char *name) {
     std::cout << "\n=== " << name << " ===" << std::endl;
-}
-
-// ============================================================
-// 1. PieceTable Buffer
-// ============================================================
-void test_piecetable() {
-    section("1. PieceTable Buffer");
-
-    {
-        TEST("Basic insert and text retrieval");
-        PieceTable pt;
-        pt.insert(0, "Hello World");
-        CHECK(pt.text() == "Hello World", "text mismatch");
-    }
-    {
-        TEST("Insert in middle");
-        PieceTable pt("Hello World");
-        pt.insert(5, " Beautiful");
-        CHECK(pt.text() == "Hello Beautiful World", "text mismatch");
-    }
-    {
-        TEST("Remove text");
-        PieceTable pt("Hello Beautiful World");
-        pt.remove(5, 10);
-        CHECK(pt.text() == "Hello World", "text mismatch");
-    }
-    {
-        TEST("Undo insert");
-        PieceTable pt;
-        pt.insert(0, "Hello");
-        pt.undo();
-        CHECK(pt.text().isEmpty(), "should be empty after undo");
-    }
-    {
-        TEST("Redo after undo");
-        PieceTable pt;
-        pt.insert(0, "Hello");
-        pt.undo();
-        pt.redo();
-        CHECK(pt.text() == "Hello", "should restore after redo");
-    }
-    {
-        TEST("Multiple undo/redo cycles");
-        PieceTable pt;
-        pt.insert(0, "A");
-        pt.insert(1, "B");
-        pt.insert(2, "C");
-        CHECK(pt.text() == "ABC", "setup");
-    }
-    {
-        TEST("Grouped undo (beginEditBlock/endEditBlock)");
-        PieceTable pt("Hello");
-        pt.beginUndoGroup();
-        pt.insert(5, " World");
-        pt.insert(11, "!");
-        pt.endUndoGroup();
-        CHECK(pt.text() == "Hello World!", "grouped insert");
-    }
-    {
-        TEST("Grouped undo reverses entire group");
-        PieceTable pt("Hello");
-        pt.beginUndoGroup();
-        pt.insert(5, " World");
-        pt.insert(11, "!");
-        pt.endUndoGroup();
-        pt.undo();
-        CHECK(pt.text() == "Hello", "should revert entire group");
-    }
-    {
-        TEST("Line count");
-        PieceTable pt("Line 1\nLine 2\nLine 3");
-        CHECK(pt.lineCount() == 3, "should be 3 lines");
-    }
-    {
-        TEST("Get specific line");
-        PieceTable pt("AAA\nBBB\nCCC");
-        CHECK(pt.line(1) == "BBB", "line 1 should be BBB");
-    }
-    {
-        TEST("Length tracking");
-        PieceTable pt("Hello");
-        CHECK(pt.length() == 5, "length should be 5");
-    }
-    {
-        TEST("Clear");
-        PieceTable pt("Hello World");
-        pt.clear();
-        CHECK(pt.text().isEmpty() && pt.length() == 0, "should be empty");
-    }
 }
 
 // ============================================================
@@ -1008,7 +918,6 @@ int main(int argc, char *argv[])
     std::cout << "  " << QDateTime::currentDateTime().toString("yyyy-MM-dd hh:mm:ss").toStdString() << std::endl;
     std::cout << "============================================================" << std::endl;
 
-    test_piecetable();
     test_document();
     test_encoding();
     test_search();

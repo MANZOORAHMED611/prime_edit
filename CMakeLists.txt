@@ -50,7 +50,6 @@ set(CORE_SOURCES
     src/core/utf8scan.cpp
     src/core/documentmanager.cpp
     src/core/encoding.cpp
-    src/core/piecetable.cpp
     src/core/session.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
@@ -116,9 +115,7 @@ set(UI_SOURCES
     src/ui/markdownpreview.cpp
     src/ui/markdownmode.cpp
     src/ui/markdownoutline.cpp
-    src/ui/hexviewer.cpp
     src/ui/remoteconnectiondialog.cpp
-    src/ui/gitdiffviewer.cpp
     src/ui/gitcommitdialog.cpp
     src/ui/toolbarmanager.cpp
     src/ui/columneditor.cpp
@@ -156,7 +153,6 @@ set(HEADERS
     src/core/utf8scan.h
     src/core/documentmanager.h
     src/core/encoding.h
-    src/core/piecetable.h
     src/core/session.h
     src/core/macrorecorder.h
     src/core/lspclient.h
@@ -201,9 +197,7 @@ set(HEADERS
     src/ui/markdownpreview.h
     src/ui/markdownmode.h
     src/ui/markdownoutline.h
-    src/ui/hexviewer.h
     src/ui/remoteconnectiondialog.h
-    src/ui/gitdiffviewer.h
     src/ui/gitcommitdialog.h
     src/ui/toolbarmanager.h
     src/ui/columneditor.h

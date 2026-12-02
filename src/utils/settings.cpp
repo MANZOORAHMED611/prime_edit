@@ -52,7 +52,6 @@ void Settings::loadEditorSettings(const QJsonObject &editor)
     m_insertSpaces = editor.value("insertSpaces").toBool(m_insertSpaces);
     m_wordWrap = editor.value("wordWrap").toBool(m_wordWrap);
     m_showLineNumbers = editor.value("lineNumbers").toBool(m_showLineNumbers);
-    m_showMinimap = editor.value("minimap").toBool(m_showMinimap);
     m_highlightCurrentLine = editor.value("highlightCurrentLine").toBool(m_highlightCurrentLine);
 }
 
@@ -99,8 +98,6 @@ void Settings::load()
         QJsonObject files = root["files"].toObject();
         m_defaultEncoding = files.value("encoding").toString(m_defaultEncoding);
         m_defaultLineEnding = files.value("lineEnding").toString(m_defaultLineEnding);
-        m_trimTrailingWhitespace = files.value("trimTrailingWhitespace").toBool(m_trimTrailingWhitespace);
-        m_insertFinalNewline = files.value("insertFinalNewline").toBool(m_insertFinalNewline);
     }
 }
 
@@ -142,7 +139,6 @@ QJsonObject Settings::toJson() const
     editor["insertSpaces"] = m_insertSpaces;
     editor["wordWrap"] = m_wordWrap;
     editor["lineNumbers"] = m_showLineNumbers;
-    editor["minimap"] = m_showMinimap;
     editor["highlightCurrentLine"] = m_highlightCurrentLine;
     root["editor"] = editor;
 
@@ -165,8 +161,6 @@ QJsonObject Settings::toJson() const
     QJsonObject files;
     files["encoding"] = m_defaultEncoding;
     files["lineEnding"] = m_defaultLineEnding;
-    files["trimTrailingWhitespace"] = m_trimTrailingWhitespace;
-    files["insertFinalNewline"] = m_insertFinalNewline;
     root["files"] = files;
     return root;
 }
@@ -179,22 +173,17 @@ void Settings::reset()
     m_insertSpaces = true;
     m_wordWrap = false;
     m_showLineNumbers = true;
-    m_showMinimap = true;
     m_highlightCurrentLine = true;
     m_theme = "Notepad++";
     m_restoreSession = true;
     m_defaultEncoding = "UTF-8";
     m_defaultLineEnding = "LF";
-    m_trimTrailingWhitespace = false;
-    m_insertFinalNewline = false;
     m_recentFiles.clear();
-    m_customSettings.clear();
 
     emit fontChanged();
     emit tabSettingsChanged();
     emit wordWrapChanged(m_wordWrap);
     emit lineNumbersChanged(m_showLineNumbers);
-    emit minimapChanged(m_showMinimap);
     emit highlightCurrentLineChanged(m_highlightCurrentLine);
     emit themeChanged(m_theme);
 }
@@ -256,14 +245,6 @@ void Settings::setShowLineNumbers(bool show)
     }
 }
 
-void Settings::setShowMinimap(bool show)
-{
-    if (m_showMinimap != show) {
-        m_showMinimap = show;
-        emit minimapChanged(m_showMinimap);
-    }
-}
-
 void Settings::setHighlightCurrentLine(bool highlight)
 {
     if (m_highlightCurrentLine != highlight) {
@@ -298,24 +279,4 @@ void Settings::setDefaultEncoding(const QString &encoding)
 void Settings::setDefaultLineEnding(const QString &ending)
 {
     m_defaultLineEnding = ending;
-}
-
-void Settings::setTrimTrailingWhitespace(bool trim)
-{
-    m_trimTrailingWhitespace = trim;
-}
-
-void Settings::setInsertFinalNewline(bool insert)
-{
-    m_insertFinalNewline = insert;
-}
-
-QVariant Settings::value(const QString &key, const QVariant &defaultValue) const
-{
-    return m_customSettings.value(key, defaultValue);
-}
-
-void Settings::setValue(const QString &key, const QVariant &value)
-{
-    m_customSettings[key] = value;
 }

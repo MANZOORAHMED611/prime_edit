@@ -52,26 +52,14 @@ inline QByteArray readBytes(const QString &path)
     return bytes;
 }
 
-// Exit code ctest reports as "Skipped" (SKIP_RETURN_CODE in CMakeLists.txt).
-// Only a stub returns it, and only when nothing failed. Every suite exits 1 on
-// any failure, so a failing test can never be reported as a skip.
-constexpr int kStubSkipExitCode = 77;
-
 } // namespace regression
 
-#define PRIMEEDIT_REGRESSION_MAIN_IMPL(TestClass, passCode)            \
+// Exit 0 when every test passed, 1 otherwise.
+#define PRIMEEDIT_REGRESSION_MAIN(TestClass)                           \
     int main(int argc, char *argv[])                                   \
     {                                                                  \
         QApplication app(argc, argv);                                  \
         isolateFromUserData();                                         \
         TestClass tc;                                                  \
-        return QTest::qExec(&tc, argc, argv) == 0 ? (passCode) : 1;    \
+        return QTest::qExec(&tc, argc, argv) == 0 ? 0 : 1;             \
     }
-
-// Real suites. Exit 0 when every test passed, 1 otherwise.
-#define PRIMEEDIT_REGRESSION_MAIN(TestClass) PRIMEEDIT_REGRESSION_MAIN_IMPL(TestClass, 0)
-
-// T0.2 stubs only. The task that owns a stub replaces it with real tests and
-// PRIMEEDIT_REGRESSION_MAIN.
-#define PRIMEEDIT_REGRESSION_STUB_MAIN(TestClass) \
-    PRIMEEDIT_REGRESSION_MAIN_IMPL(TestClass, regression::kStubSkipExitCode)

@@ -233,12 +233,6 @@ void MainWindow::setupUi()
             e->ensureCaretVisible();
         }
     });
-
-    connect(&Settings::instance(), &Settings::minimapChanged, this, [this](bool enabled) {
-        if (m_documentMapDock) {
-            m_documentMapDock->setVisible(enabled);
-        }
-    });
 }
 
 void MainWindow::setupMenus()
@@ -1148,23 +1142,6 @@ void MainWindow::setCurrentTabIndex(int index)
 Editor *MainWindow::currentEditor() const
 {
     return qobject_cast<Editor*>(activeTabWidget()->currentWidget());
-}
-
-QStringList MainWindow::openFilePaths() const
-{
-    QStringList paths;
-    auto collectFromWidget = [&](TabWidget *tw) {
-        if (!tw) return;
-        for (int i = 0; i < tw->count(); ++i) {
-            Editor *editor = qobject_cast<Editor*>(tw->widget(i));
-            if (editor && editor->document() && !editor->document()->isUntitled()) {
-                paths.append(editor->document()->filePath());
-            }
-        }
-    };
-    collectFromWidget(m_tabWidget);
-    collectFromWidget(m_tabWidget2);
-    return paths;
 }
 
 int MainWindow::s_sessionAutosaveIntervalMs = 5000;
