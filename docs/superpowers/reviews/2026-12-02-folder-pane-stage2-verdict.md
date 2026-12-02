@@ -55,3 +55,20 @@ Spec: `docs/superpowers/specs/2026-12-02-folder-pane-stage2.md`
 | Q3 | Agreed: "Move to Trash" is the default button, on the same condition as Q1. |
 
 **Round 2 scope:** only the fixes to R1-1 through R1-8.
+
+## Round 2, scoped re-check (2026-12-02): **approve**
+
+- **Reviewed:** 9eca8d2, sha256 `d2dc6476…57e2`.
+- **Tier:** T3.
+- **Round 1:** R1-1 through R1-8 are closed.
+- **Measured:** the event filter's ShortcutOverride fix for F2 and Delete works with the window-level Rename Symbol shortcut present.
+
+**New minor notes, applied without a re-submit:**
+
+| ID | Note | Fix |
+|---|---|---|
+| R2-1 | The `documentsUnder` rule needed spelling out. | Take the item with `lstat`; match when `lstat` or `stat` of any prefix of the document's own path equals it; T1 rewritten as two cases. |
+| R2-2 | A kept partial or read-only view would bring its bar back on every focus change, and a focus check could show a false reload bar. | The missing flag is set for every kept document but feeds `isModified()` only for normal ones. A focus check that finds the path back does nothing. T5 cases added. |
+| R2-3 | Qt compares the item's device with HOME, not `XDG_DATA_HOME`, and the postcondition should compare canonical paths. | Both fixed, with a T1 case for a symlinked `XDG_DATA_HOME`. |
+
+**Dispatch header:** `spec_verdict: docs/superpowers/specs/2026-12-02-folder-pane-stage2.md — Umar round 2, verdict: approve`

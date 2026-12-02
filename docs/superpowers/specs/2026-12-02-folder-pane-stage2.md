@@ -1,6 +1,6 @@
 # Folder pane, Stage 2: the context menu
 
-**Status:** Draft v2. It answers Umar's round 1 (`docs/superpowers/reviews/2026-12-02-folder-pane-stage2-verdict.md`) and awaits the scoped re-check.
+**Status:** Approved (Umar round 2, scoped re-check; R2-1 to R2-3 applied as notes)
 **Date:** 2026-12-02 · **Base:** `master` at `116f3c8` (1.2.0) · **tier: T3.** It moves user files to the Trash, renames and creates files, and changes what happens to open tabs whose file disappears.
 **fixes_artifact:** prime-edit 1.2.0 (`prime-edit_1.2.0_amd64.deb`, tag `v1.2.0` on `116f3c8`).
 **Release:** 1.2.1.
@@ -96,7 +96,9 @@ An invalid name keeps the dialog open with the reason shown under the field.
 ### 3.4 Retargeting open documents (rename)
 **Collect first, by identity (R1-2).** Documents keep the path they were opened with (a symlinked spelling, Open Recent), so a string match would miss some. **Before** any rename or trash, MainWindow calls `DocumentManager::documentsUnder(itemPath)`:
 - **What it returns:** every open document whose file is the item itself or lies below it.
-- **How it decides:** by comparing `(st_dev, st_ino)` of the document's file and of each of its parent folders with the item's `(st_dev, st_ino)`, using `lstat` on the item, so a symlinked item matches only documents opened through that link.
+- **How it decides (R2-1):** the item's identity is `(st_dev, st_ino)` from `lstat`. For each prefix of the document's **own spelled path**, the file itself included, both `lstat` and `stat` are taken. The document matches when either equals the item's identity. The suffix is the part after the first matching prefix.
+  - So a document opened as `root/link/x` matches a rename of `root/real`, because `stat` of `root/link` equals `lstat` of `root/real`.
+  - A trash of the link `root/link` leaves documents opened as `root/real/x` alone, because no prefix of theirs is the link itself.
 - **Documents that do not exist on disk** (missing, untitled) are skipped.
 - **For each document** it records the path suffix below the item, in the document's own spelling.
 
@@ -137,7 +139,7 @@ if (sessionAutosaveActive()) {
 
 **`FileOps::moveToTrash(path)`: the Trash must really receive the item (R1-1).**
 1. **Resolve the Trash** with the freedesktop algorithm Qt 6.2.4 uses:
-   - if the item is on the same device as `$XDG_DATA_HOME` (default `~/.local/share`), the Trash is `$XDG_DATA_HOME/Trash`;
+   - if the item is on the same device as HOME, as Qt does (R2-3), the Trash is `$XDG_DATA_HOME/Trash` (default `~/.local/share/Trash`);
    - otherwise find `$topdir`, the item's mount point (walk up until `st_dev` changes). The Trash is then `$topdir/.Trash/$uid` if `$topdir/.Trash` is a real folder (not a symlink) with the sticky bit; otherwise `$topdir/.Trash-$uid`.
 2. **Check it before acting.**
    - The Trash folder and its `files/` and `info/` subfolders must each be a real folder that is writable, or be absent with a writable parent so they can be created.
@@ -146,7 +148,7 @@ if (sessionAutosaveActive()) {
    - a dangling symlink (`lstat` succeeds and `stat` fails) is refused with "'%1' is a link to a file that does not exist; it was not moved.";
    - an item whose device differs from the resolved Trash's device is refused with the no-usable-Trash message.
 4. **Call the member `QFile::moveToTrash()`.** If it returns false: report "Could not move '%1' to the Trash: %2." with Qt's `errorString()`. Nothing changes.
-5. **Postcondition.** On true, `fileName()` must be an absolute path that begins with `<resolved Trash>/files/`. If it does not, the item went somewhere else, such as `<cwd>/files/`:
+5. **Postcondition.** On true, the **canonical** parent folder of `fileName()` must equal the canonical `<resolved Trash>/files` (R2-3: a symlinked or non-clean `XDG_DATA_HOME` must not cause a false failure). If it does not, the item went somewhere else, such as `<cwd>/files/`:
    - move it back with `renameat2(…, RENAME_NOREPLACE)`;
    - remove the `.trashinfo` this call wrote. That is the **one** permitted removal in the pane's code: a metadata file that did not exist before the call, at `<dir>/info/<basename>.trashinfo`, next to the stray `files/`;
    - report failure.
@@ -168,7 +170,7 @@ Today a deleted open file shows "'%1' was changed by another program" and offers
 **How a disappearance is noticed:**
 - **Watcher events.** When `DocumentManager::onFileChanged` finds the path gone, it rechecks once after **250 ms**, because a program that saves by writing a temporary file and renaming it leaves the path briefly absent.
 - **Focus and tab activation (R1-3).** The watcher emits nothing when a parent folder is renamed or trashed (measured), so this is a second route, matching Notepad++, which checks its files when it regains focus. On `QGuiApplication::applicationStateChanged(Qt::ApplicationActive)` and on every tab activation, MainWindow `stat`s each open document that has a path and is not already marked missing. A missing one enters the same 250 ms recheck.
-- **After the recheck:** if the path is back, this is the existing change flow (the reload bar). If it is still gone, `fileMissing(path)` is emitted. Documents already closed or already marked missing (for example by §3.5) are ignored.
+- **After the recheck:** if the path is back, a **watcher** event goes on to the existing change flow (the reload bar); a **focus or activation** check that finds it back does nothing (R2-2), so a brief stat failure never shows a false "changed by another program" bar. If it is still gone, `fileMissing(path)` is emitted. Documents already closed or already marked missing (for example by §3.5) are ignored.
 
 **MainWindow on `fileMissing`:** shows the bar "'%1' no longer exists on disk." with "Keep" and "Close". A background tab gets the bar when it is activated, as the reload bar does.
 
@@ -176,7 +178,7 @@ Today a deleted open file shows "'%1' was changed by another program" and offers
 - **A normal document:** `Document::markMissingOnDisk()` sets a flag that makes `isModified()` true, so the tab shows as modified, a draft is written (the call in §3.4), and closing it asks to save. It also **removes the path from the watcher** (R1-5). This pins a preview tab through the Stage 1 hook. Pinning **does not** add a missing file to Open Recent (R1-13).
   - **Save writes the file back to its path.** It removes and re-adds the watch, so the watch follows the new inode, and clears the flag.
   - **If the parent folder is gone**, Save fails with the normal save-failure message and keeps the text. Save As remains available.
-- **A partial view (`isPartialView()`) or a read-only document (R1-4):** Keep leaves the tab open **without** the missing flag, so it is never cached as a draft. The bar instead says "'%1' no longer exists on disk. This view cannot be saved back; use Save As to keep a copy." where Save As is allowed, and leaves out the Save As advice where it is not.
+- **A partial view (`isPartialView()`) or a read-only document (R1-4, R2-2):** Keep sets `isMissingOnDisk()`, which deduplicates the bar and removes the watch, but for these documents the flag does **not** feed `isModified()` or drafts, so they are never cached. The bar instead says "'%1' no longer exists on disk. This view cannot be saved back; use Save As to keep a copy." where Save As is allowed, and leaves out the Save As advice where it is not.
 
 **Close:** an unmodified document closes, every view of it. A modified one goes through `closeTab`, which asks.
 
@@ -196,7 +198,7 @@ Today a deleted open file shows "'%1' was changed by another program" and offers
 | Layer | Where | Change |
 |---|---|---|
 | core | `src/core/fileops.{h,cpp}` (new) | Pure functions, with no QObject and no UI types: `validateName`, `isInsideRoot`, `createFile`, `createFolder`, `renameNoReplace`, `resolveTrash(path)`, `moveToTrash(path)` (the five steps of §3.5), `countEntries(path, cap)`. Each returns `FileOpResult {bool ok; FileOpError kind; QString message; QString finalPath}`; `kind` comes from FileOps' own checks, never from errno after a Qt call. Unit-tested on their own. |
-| core | `Document` | `adoptMovedPath(newPath)`, `markMissingOnDisk()`, `isMissingOnDisk()`. The missing flag feeds `isModified()` and is cleared by a successful save. It is refused for partial views and read-only documents. |
+| core | `Document` | `adoptMovedPath(newPath)`, `markMissingOnDisk()`, `isMissingOnDisk()`. The missing flag is set for every kept document. It feeds `isModified()` and drafts only for documents that are neither partial views nor read-only, and a successful save clears it. |
 | core | `DocumentManager` | `documentsUnder(itemPath)` (by identity); `retargetDocuments(list, newItemPath)` (watcher, `m_ownSaves`, recent files); the 250 ms missing recheck; `checkMissing(Document*)`, for the focus and activation route; the signal `fileMissing(path)`; watch removal for missing documents. |
 | ui | `FileExplorer` | The context menu, F2 and Delete through the event filter, the dialogs. It asks MainWindow to perform each operation through a request signal carrying the kind and paths, because MainWindow owns the collect-call-apply order. FileExplorer never touches tabs. |
 | ui | `MainWindow` (new `src/ui/mainwindow_fileops.cpp`) | Runs each operation: collect, the FileOps call, then retarget or the tab rule. Handles the UI updates, `m_pendingReloads` and the reload bar, the language, the single LSP reopen, the missing bar and Keep, the focus and activation checks, the immediate session and draft write. Also `openContainingFolder(path)` and Find in Files with a directory. |
@@ -248,9 +250,10 @@ No test can reach the real `~/.local/share/Trash` or `/tmp/.Trash-$uid`.
     - a file and a folder land in `<trash>/files` with a `.trashinfo`;
     - a dangling symlink is refused with its message and nothing touched;
     - **with `$XDG_DATA_HOME/Trash` a regular file**, the call is refused, the item is still in place, and the cwd (inside HOME) gets no `files/` or `info/` (R1-1);
-    - **the postcondition:** with Qt made to report a different `fileName()` through a test seam, the item is moved back, the stray `.trashinfo` is removed, and failure is reported.
+    - **the postcondition:** with Qt made to report a different `fileName()` through a test seam, the item is moved back, the stray `.trashinfo` is removed, and failure is reported;
+    - with `XDG_DATA_HOME` reached through a symlink inside the test HOME, a trash succeeds (R2-3).
   - **`countEntries`:** the cap; hidden files and `.git` are counted; symlinked folders are not followed.
-  - **`documentsUnder`:** a document opened through a symlinked folder path is found for the real folder, and a document opened through the real path is found for the link only when it is the same object.
+  - **`documentsUnder`:** (a) a document opened via `root/link/x` is found for `root/real`; (b) a document opened via `root/real/x` is not found for `root/link` (R2-1).
 - **T2** (`test_s2_menu`, ui):
   - the entries for a file, a folder and the empty area;
   - **F2 in the tree** opens Rename and does not run Rename Symbol; **F2 in the editor** still runs Rename Symbol;
@@ -291,6 +294,7 @@ No test can reach the real `~/.local/share/Trash` or `/tmp/.Trash-$uid`.
   - an atomic replace (a temporary file renamed over the path) shows the reload bar, not the missing bar;
   - a file deleted and put back within 250 ms shows no missing bar;
   - Save on a kept missing document writes the file, re-adds the watch and clears the flag;
+  - refocusing the window after Keep on a partial view shows no second bar, and a stat failure on focus that is back within 250 ms shows no bar (R2-2);
   - **a partial (large-file) view and a read-only document** going missing: Keep leaves them unflagged and uncached, with the Save As wording where it applies (R1-4).
 - **T6** (`test_s2_menu`):
   - Copy Path and Copy Relative Path, checked on the clipboard;
