@@ -13,6 +13,8 @@
 
 #include <QStatusBar>
 
+#include <algorithm>
+
 void MainWindow::ensureSearchDialog()
 {
     if (m_searchDialog)
@@ -49,17 +51,19 @@ void MainWindow::fillSearchFromSelection()
         m_searchDialog->setSearchText(selected);
 }
 
-// The range a search covers: the selection when In selection is on (nullopt,
-// with a notice, when nothing is selected), otherwise the whole document.
-std::optional<QPair<int, int>> MainWindow::searchScope(Editor *e)
+// The ranges a search covers: the selection when In selection is on, one
+// range per row of a column selection as Replace All uses (nullopt, with a
+// notice, when nothing is selected); otherwise the whole document.
+std::optional<QVector<QPair<int, int>>> MainWindow::searchScope(Editor *e)
 {
     if (!m_searchDialog->inSelection())
-        return qMakePair(0, e->textLength());
-    if (!e->hasSelection()) {
+        return QVector<QPair<int, int>>{qMakePair(0, e->textLength())};
+    const QVector<QPair<int, int>> ranges = e->selectionRanges();
+    if (ranges.isEmpty()) {
         showNotification(tr("In selection is on, but nothing is selected."));
         return std::nullopt;
     }
-    return e->selectionRange();
+    return ranges;
 }
 
 // Replaces every match within scope, in place, as one undo step; returns the
@@ -144,13 +148,12 @@ void MainWindow::replaceOneFromDialog()
 void MainWindow::markAllFromDialog()
 {
     Editor *e = currentEditor();
-    if (!e || !m_searchDialog || !dialogPatternIsValid() || !searchScope(e))
+    if (!e || !m_searchDialog || !dialogPatternIsValid())
         return;
-    const QPair<int, int> selection = e->selectionRange();
-    const bool inSelection = m_searchDialog->inSelection();
-    const QSet<int> lines = e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions(),
-                                       inSelection ? selection.first : 0,
-                                       inSelection ? selection.second : -1);
+    const std::optional<QVector<QPair<int, int>>> scope = searchScope(e);
+    if (!scope)
+        return;
+    const QSet<int> lines = e->markAll(m_searchDialog->searchText(), m_searchDialog->searchOptions(), *scope);
     // Notepad++ "Bookmark line": each line with a match is bookmarked too;
     // bookmarks already set stay.
     if (m_searchDialog->bookmarkLine() && !lines.isEmpty())
@@ -167,22 +170,33 @@ void MainWindow::connectSearchResults()
             this, &MainWindow::onDocumentResultActivated);
 }
 
-// Find All in one open document. Each result carries its Document, so
-// activating it later reaches this document whatever tab is current and
-// without opening anything from disk (B2). Returns the hit count.
-int MainWindow::addFindAllResults(Editor *e)
+// Find All in one open document, only matches inside one of ranges when any
+// are given (In selection). Each result carries its Document, so activating
+// it later reaches this document whatever tab is current and without opening
+// anything from disk (B2). Returns the hit count.
+int MainWindow::addFindAllResults(Editor *e, const QVector<QPair<int, int>> &ranges)
 {
     Document *doc = e->document();
     if (!doc)
         return 0;
     const QVector<SearchResult> results = SearchEngine().findAll(
         e->toPlainText(), m_searchDialog->searchText(), m_searchDialog->searchOptions());
+    const auto inScope = [&](const SearchResult &r) {
+        const int start = e->positionFromLine(r.line) + r.column;
+        return ranges.isEmpty() || std::any_of(ranges.cbegin(), ranges.cend(), [&](const QPair<int, int> &range) {
+            return start >= range.first && start + r.length <= range.second;
+        });
+    };
     const QString label = doc->filePath().isEmpty() ? doc->displayName() : doc->filePath();
+    int hits = 0;
     for (SearchResult r : results) {
+        if (!inScope(r))
+            continue;
         r.filePath = doc->filePath();
         m_searchResultsPanel->addDocumentResult(r, doc, label);
+        ++hits;
     }
-    return int(results.size());
+    return hits;
 }
 
 // The editor showing document, brought to the front in its pane: the current

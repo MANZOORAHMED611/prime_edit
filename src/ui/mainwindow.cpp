@@ -1481,9 +1481,12 @@ void MainWindow::onFindAllInCurrent()
 {
     Editor *e = currentEditor();
     if (!e || !m_searchDialog || !dialogPatternIsValid()) return;
+    const std::optional<QVector<QPair<int, int>>> scope = searchScope(e);  // whole text, or "In selection"
+    if (!scope) return;
 
     m_searchResultsPanel->clear();
-    const int hits = addFindAllResults(e);  // each result names its Document (B2)
+    // Each result names its Document (B2). The whole text needs no filter.
+    const int hits = addFindAllResults(e, m_searchDialog->inSelection() ? *scope : QVector<QPair<int, int>>());
     m_searchResultsPanel->setHeader(m_searchDialog->searchText(), hits, 1);
     m_searchResultsDock->show();
 }
@@ -1545,13 +1548,15 @@ void MainWindow::onCountRequested()
 {
     Editor *e = currentEditor();
     if (!e || !m_searchDialog || !dialogPatternIsValid()) return;
-    const std::optional<QPair<int, int>> scope = searchScope(e);  // whole text, or "In selection"
+    const std::optional<QVector<QPair<int, int>>> scope = searchScope(e);  // whole text, or "In selection"
     if (!scope) return;
 
     SearchEngine engine;
-    int count = engine.matchCountIn(e->rawText(), scope->first, scope->second,
-                                    m_searchDialog->searchText(),
-                                    m_searchDialog->searchOptions());
+    const QString text = e->rawText();
+    int count = 0;
+    for (const QPair<int, int> &range : *scope)  // each row of a column selection
+        count += engine.matchCountIn(text, range.first, range.second,
+                                     m_searchDialog->searchText(), m_searchDialog->searchOptions());
     QMessageBox::information(this, tr("Count"),
                              tr("%1 matches found").arg(count));
 }

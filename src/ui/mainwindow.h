@@ -371,13 +371,13 @@ private:
     void inverseBookmark();
     void ensureSearchDialog();
     void fillSearchFromSelection();
-    std::optional<QPair<int, int>> searchScope(Editor *e);
+    std::optional<QVector<QPair<int, int>>> searchScope(Editor *e);
     int replaceAllIn(Editor *e, TransformScope scope);
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
     void markAllFromDialog();
     void connectSearchResults();
-    int addFindAllResults(Editor *e);
+    int addFindAllResults(Editor *e, const QVector<QPair<int, int>> &ranges = {});
     Editor *activateDocumentEditor(Document *document);
     void replaceOneFromDialog();
     bool dialogPatternIsValid();

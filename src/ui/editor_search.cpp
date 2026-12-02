@@ -5,6 +5,8 @@
 #include "editorids.h"
 #include "core/document.h"
 
+#include <algorithm>
+
 using namespace EditorIds;
 
 // Whole word uses Scintilla's word characters (alphanumerics, '_', bytes
@@ -143,11 +145,20 @@ int Editor::replaceAll(const QString &findText, const QString &replaceText, QTex
 
 QSet<int> Editor::markAll(const QString &pattern, const SearchEngine::Options &opts, int from, int to)
 {
+    return markAll(pattern, opts, {qMakePair(from, to < 0 ? textLength() : to)});
+}
+
+QSet<int> Editor::markAll(const QString &pattern, const SearchEngine::Options &opts,
+                          const QVector<QPair<int, int>> &ranges)
+{
     clearMarks();
     QSet<int> lines;
     if (pattern.isEmpty())
         return lines;
-    const int end = to < 0 ? textLength() : to;
+    const auto inRanges = [&ranges](int start, int end) {
+        return std::any_of(ranges.cbegin(), ranges.cend(),
+                           [=](const QPair<int, int> &r) { return start >= r.first && end <= r.second; });
+    };
     SearchEngine engine;
     const QVector<SearchResult> results = engine.findAll(rawText(), pattern, opts);
     send(SCI_SETINDICATORCURRENT, IND_FIND_MARK);
@@ -155,7 +166,7 @@ QSet<int> Editor::markAll(const QString &pattern, const SearchEngine::Options &o
         if (r.line < 1 || r.line > lineCount())
             continue;
         const int start = positionFromLine(r.line) + r.column;
-        if (start < from || start + r.length > end)
+        if (!inRanges(start, start + r.length))
             continue;
         const sptr_t b = bytePos(start);
         send(SCI_INDICATORFILLRANGE, b, bytePos(start + r.length) - b);

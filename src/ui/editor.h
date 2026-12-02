@@ -50,6 +50,9 @@ public:
     void setCursorPosition(int position);
     bool hasSelection() const;
     QPair<int, int> selectionRange() const;  // [start, end), start <= end
+    // Each non-empty selection's [start, end), in document order: one per row
+    // of a column selection (or per caret), else just selectionRange().
+    QVector<QPair<int, int>> selectionRanges() const;
     void select(int start, int end);         // anchor at start, caret at end
     int selectionLength() const;             // UTF-16 units, no allocation
     void insertText(const QString &text);    // replaces the selection
@@ -128,6 +131,9 @@ public:
     // Marks matches that lie within [from, to); to < 0 means the end.
     // Returns the 1-based lines that got a mark (Mark's "Bookmark line").
     QSet<int> markAll(const QString &pattern, const SearchEngine::Options &opts, int from = 0, int to = -1);
+    // The same, for matches that lie within one of ranges (each [from, to)).
+    QSet<int> markAll(const QString &pattern, const SearchEngine::Options &opts,
+                      const QVector<QPair<int, int>> &ranges);
     void clearMarks();
     int markCount() const { return m_markCount; }
 

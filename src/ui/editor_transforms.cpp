@@ -60,14 +60,8 @@ int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
 // shared edge; it is kept once.
 QVector<SearchEngine::Replacement> Editor::matchesInSelections(const QString &text, const MatchFinder &find) const
 {
-    QVector<QPair<int, int>> rows;
-    for (sptr_t i = 0; i < send(SCI_GETSELECTIONS); ++i)
-        rows.append({utf16Pos(send(SCI_GETSELECTIONNSTART, i)), utf16Pos(send(SCI_GETSELECTIONNEND, i))});
-    std::sort(rows.begin(), rows.end());
     QVector<SearchEngine::Replacement> matches;
-    for (const QPair<int, int> &row : rows) {
-        if (row.first >= row.second)
-            continue;
+    for (const QPair<int, int> &row : selectionRanges()) {
         for (const SearchEngine::Replacement &m : find(text, row.first, row.second)) {
             const bool repeat = !matches.isEmpty() && matches.constLast().start == m.start
                                 && matches.constLast().length == m.length;
@@ -76,6 +70,20 @@ QVector<SearchEngine::Replacement> Editor::matchesInSelections(const QString &te
         }
     }
     return matches;
+}
+
+// Count, Mark All and Find All "In selection" search these, as Replace All
+// does (matchesInSelections), so a column selection counts only its rows.
+QVector<QPair<int, int>> Editor::selectionRanges() const
+{
+    QVector<QPair<int, int>> rows;
+    for (sptr_t i = 0; i < send(SCI_GETSELECTIONS); ++i) {
+        const QPair<int, int> row(utf16Pos(send(SCI_GETSELECTIONNSTART, i)), utf16Pos(send(SCI_GETSELECTIONNEND, i)));
+        if (row.first < row.second)
+            rows.append(row);
+    }
+    std::sort(rows.begin(), rows.end());
+    return rows;
 }
 
 namespace {
