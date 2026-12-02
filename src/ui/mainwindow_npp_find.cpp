@@ -13,8 +13,6 @@
 
 #include <QStatusBar>
 
-#include <algorithm>
-
 void MainWindow::ensureSearchDialog()
 {
     if (m_searchDialog)
@@ -181,11 +179,9 @@ int MainWindow::addFindAllResults(Editor *e, const QVector<QPair<int, int>> &ran
         return 0;
     const QVector<SearchResult> results = SearchEngine().findAll(
         e->toPlainText(), m_searchDialog->searchText(), m_searchDialog->searchOptions());
-    const auto inScope = [&](const SearchResult &r) {
+    const auto inScope = [&](const SearchResult &r) {  // ranges are sorted (selectionRanges)
         const int start = e->positionFromLine(r.line) + r.column;
-        return ranges.isEmpty() || std::any_of(ranges.cbegin(), ranges.cend(), [&](const QPair<int, int> &range) {
-            return start >= range.first && start + r.length <= range.second;
-        });
+        return ranges.isEmpty() || Editor::rangesContain(ranges, start, start + r.length);
     };
     const QString label = doc->filePath().isEmpty() ? doc->displayName() : doc->filePath();
     int hits = 0;

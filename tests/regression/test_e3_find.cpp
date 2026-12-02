@@ -113,6 +113,7 @@ private slots:
     void columnSelectionCountMarkFindAllAgreeWithReplaceAll();
     void streamSelectionFindAllHonoursInSelection();
     void referenceWithNonFileUriShowsTheUriAndDoesNothing();
+    void rangesContainMatchesALinearScan();
 };
 
 void TestE3Find::multiLineSelectionTurnsOnInSelection_data()
@@ -249,6 +250,23 @@ void TestE3Find::referenceWithNonFileUriShowsTheUriAndDoesNothing()
     emit tree->doubleClicked(group->child(0, 0)->index());
     QCOMPARE(mw.currentEditor(), code);
     QCOMPARE(code->cursorPosition(), 0);
+}
+
+// Gate m3: the In selection filter is a binary search over the sorted rows;
+// it must agree with checking every row, edges and zero-length matches too.
+void TestE3Find::rangesContainMatchesALinearScan()
+{
+    const QVector<QPair<int, int>> rows = {{2, 4}, {4, 6}, {10, 13}, {20, 21}};
+    for (int start = 0; start <= 23; ++start) {
+        for (int end = start; end <= 23; ++end) {
+            bool linear = false;
+            for (const QPair<int, int> &r : rows)
+                linear = linear || (start >= r.first && end <= r.second);
+            QVERIFY2(Editor::rangesContain(rows, start, end) == linear,
+                     qPrintable(QStringLiteral("[%1, %2)").arg(start).arg(end)));
+        }
+    }
+    QVERIFY(!Editor::rangesContain({}, 0, 0));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestE3Find)

@@ -131,9 +131,13 @@ public:
     // Marks matches that lie within [from, to); to < 0 means the end.
     // Returns the 1-based lines that got a mark (Mark's "Bookmark line").
     QSet<int> markAll(const QString &pattern, const SearchEngine::Options &opts, int from = 0, int to = -1);
-    // The same, for matches that lie within one of ranges (each [from, to)).
+    // The same, for matches that lie within one of ranges (each [from, to),
+    // sorted and not overlapping, as selectionRanges() gives them).
     QSet<int> markAll(const QString &pattern, const SearchEngine::Options &opts,
                       const QVector<QPair<int, int>> &ranges);
+    // Whether [start, end) lies within one of ranges (sorted, not
+    // overlapping): a binary search, so a match costs O(log rows).
+    static bool rangesContain(const QVector<QPair<int, int>> &ranges, int start, int end);
     void clearMarks();
     int markCount() const { return m_markCount; }
 

@@ -155,10 +155,6 @@ QSet<int> Editor::markAll(const QString &pattern, const SearchEngine::Options &o
     QSet<int> lines;
     if (pattern.isEmpty())
         return lines;
-    const auto inRanges = [&ranges](int start, int end) {
-        return std::any_of(ranges.cbegin(), ranges.cend(),
-                           [=](const QPair<int, int> &r) { return start >= r.first && end <= r.second; });
-    };
     SearchEngine engine;
     const QVector<SearchResult> results = engine.findAll(rawText(), pattern, opts);
     send(SCI_SETINDICATORCURRENT, IND_FIND_MARK);
@@ -166,7 +162,7 @@ QSet<int> Editor::markAll(const QString &pattern, const SearchEngine::Options &o
         if (r.line < 1 || r.line > lineCount())
             continue;
         const int start = positionFromLine(r.line) + r.column;
-        if (!inRanges(start, start + r.length))
+        if (!rangesContain(ranges, start, start + r.length))
             continue;
         const sptr_t b = bytePos(start);
         send(SCI_INDICATORFILLRANGE, b, bytePos(start + r.length) - b);
@@ -174,6 +170,17 @@ QSet<int> Editor::markAll(const QString &pattern, const SearchEngine::Options &o
         lines.insert(r.line);
     }
     return lines;
+}
+
+bool Editor::rangesContain(const QVector<QPair<int, int>> &ranges, int start, int end)
+{
+    // Only the last range that begins at or before start can hold the match.
+    auto it = std::upper_bound(ranges.cbegin(), ranges.cend(), start,
+                               [](int position, const QPair<int, int> &range) { return position < range.first; });
+    if (it == ranges.cbegin())
+        return false;
+    --it;
+    return end <= it->second;
 }
 
 void Editor::clearMarks()
