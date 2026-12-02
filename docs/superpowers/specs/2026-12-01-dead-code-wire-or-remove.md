@@ -1,6 +1,6 @@
 # Dead code: wire or remove
 
-**Status:** Draft, for Umar's spec gate
+**Status:** Approved (Umar round 2, scoped re-check)
 **Date:** 2026-12-01 · **Base:** `master` at `b53bce2` (1.1.5) · **tier: T3.** It removes features: compiled, unreachable components, and three `settings.json` keys. It also changes how theme files, which are stored user data, are written.
 **fixes_artifact:** prime-edit 1.1.5 (`prime-edit_1.1.5_amd64.deb`, tag `v1.1.5` on `b53bce2`).
 **Backlog source:** `docs/superpowers/backlog-phase2-3.md` Phase 3: "Unreachable UI: wire up or remove the file explorer, hex viewer, theme editor and git diff viewer", and "Remove the dead stub scaffold in `tests/regression/support.h`".

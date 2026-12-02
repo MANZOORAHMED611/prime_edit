@@ -1,6 +1,6 @@
 # Retire the write-only recovery files
 
-**Status:** Draft, for Umar's spec gate
+**Status:** Approved (Umar round 2, scoped re-check)
 **Date:** 2026-12-01 · **Base:** `master` at `b53bce2` (1.1.5) · **tier: T2.** It stops writing a class of stored user data and removes the code and a settings key that produce it. It deletes no user file.
 **fixes_artifact:** prime-edit 1.1.5 (`prime-edit_1.1.5_amd64.deb`, tag `v1.1.5` on `b53bce2`); every behaviour below ships in it.
 **Backlog source:** `docs/superpowers/backlog-phase2-3.md` Phase 3, "The Auto-save / recovery timer always runs" (Phase 1 output gate, finding f), and "the dead `RecoveryDialog`".
