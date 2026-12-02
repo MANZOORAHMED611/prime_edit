@@ -216,14 +216,12 @@ void TestA2LeadingFeff::cutPasteKeepsLeadingFeff()
 }
 
 // Drafts (sessions/unsaved) are the store for unsaved text: a draft written
-// from an editor and restored into a new window should keep its leading
-// U+FEFF. Known bug, recorded by the recovery-file retirement (spec
-// 2026-12-01-retire-recovery-files.md): the draft file holds the character
-// (raw EF BB BF at the start of "text"), but Qt 6.2's QJsonDocument::fromJson
-// drops it there; an escaped \ufeff or a U+FEFF later in the string survives.
-// Fixing it changes the draft write path, which needs its own spec. When the
-// fix lands this check passes unexpectedly (XPASS fails the suite): remove
-// the QEXPECT_FAIL then.
+// from an editor and restored into a new window keeps its leading U+FEFF.
+// Qt 6.2's QJsonDocument::fromJson drops a raw EF BB BF at the start of a
+// string with no escape in it, so the draft writer stores every U+FEFF as the
+// escape \ufeff and the reader escapes raw ones before parsing (spec
+// 2026-12-02-restore-safety-remote-and-feff.md, R2; more cases in
+// test_restore_safety).
 void TestA2LeadingFeff::draftKeepsLeadingFeff()
 {
     const QString text = QString(kFeff) + QStringLiteral("draft");
@@ -241,7 +239,6 @@ void TestA2LeadingFeff::draftKeepsLeadingFeff()
     QStringList texts;
     for (Editor *editor : window.allEditors())
         texts << QString::fromLatin1(editor->rawText().toUtf8().toHex());
-    QEXPECT_FAIL("", "drafts drop a leading U+FEFF on restore (Qt 6.2 JSON parse)", Abort);
     QVERIFY2(texts.contains(QString::fromLatin1(text.toUtf8().toHex())), qPrintable(texts.join(' ')));
 }
 
