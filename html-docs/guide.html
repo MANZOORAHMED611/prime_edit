@@ -239,7 +239,13 @@ make -j$(nproc)
                 <li><strong>Save:</strong> <kbd>Ctrl</kbd>+<kbd>S</kbd> &mdash; prompts for untitled files</li>
                 <li><strong>Close tab:</strong> <kbd>Ctrl</kbd>+<kbd>W</kbd>, click the X, or middle-click the tab</li>
                 <li><strong>Switch tabs:</strong> <kbd>Ctrl</kbd>+<kbd>PgUp</kbd> / <kbd>Ctrl</kbd>+<kbd>PgDn</kbd></li>
+                <li><strong>Close several tabs:</strong> <strong>File &gt; Close Multiple Documents</strong> has <strong>Close All but This</strong>, <strong>Close All to the Left</strong> and <strong>Close All to the Right</strong>, for the active pane. They ask about unsaved tabs exactly as the tab's right-click menu does, and the first <strong>Cancel</strong> stops the rest.</li>
+                <li><strong>Begin/End Select:</strong> choose <strong>Edit &gt; Begin/End Select</strong> once to mark where the selection starts, move the cursor, and choose it again to select everything between the two. Typing in between, or choosing it in another tab, starts over. It has no shortcut (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>B</kbd> selects between braces).</li>
+                <li><strong>Show Wrap Symbol:</strong> <strong>View &gt; Show Wrap Symbol</strong> marks the end of each wrapped line part when Word Wrap is on, in every tab of both panes. It lasts until PrimeEdit closes.</li>
             </ul>
+
+            <h3>Folding</h3>
+            <p><strong>View &gt; Fold All</strong> and <strong>Unfold All</strong> act on the whole document. <strong>Fold Current Level</strong> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd>), <strong>Unfold Current Level</strong> (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>) and <strong>Toggle Current Fold</strong> act on one block: the one that starts on the cursor's line, or, when the cursor is inside a block's body, the block around it, as in Notepad++.</p>
         </section>
 
         <div class="divider"></div>
@@ -276,6 +282,7 @@ make -j$(nproc)
                     <tr><td>Toggle Comment</td><td><kbd>Ctrl</kbd>+<kbd>/</kbd></td></tr>
                     <tr><td>Go to Line</td><td><kbd>Ctrl</kbd>+<kbd>G</kbd></td></tr>
                     <tr><td>Jump to Bracket</td><td><kbd>Ctrl</kbd>+<kbd>B</kbd></td></tr>
+                    <tr><td>Fold / Unfold Current Level</td><td><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F</kbd> / <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></td></tr>
                     <tr><td>Zoom In / Out / Reset</td><td><kbd>Ctrl</kbd>+<kbd>+</kbd> / <kbd>-</kbd> / <kbd>0</kbd></td></tr>
                 </tbody>
             </table>
@@ -404,6 +411,9 @@ make -j$(nproc)
 
             <p>A new split opens an <strong>empty</strong> second pane. Fill it by moving tabs into it.</p>
 
+            <h3>Synchronized Scrolling</h3>
+            <p>While the editor is split, <strong>View &gt; Synchronize Vertical Scrolling</strong> and <strong>Synchronize Horizontal Scrolling</strong> make scrolling one pane scroll the other by the same amount, as in Notepad++: vertically by the same number of lines, horizontally by the same distance. The panes keep whatever offset they had when you turned it on. Both items are greyed out until the editor is split, and closing the split turns them off.</p>
+
             <h3>Moving Tabs</h3>
             <p>Select a tab and choose <strong>View &gt; Move to Other View</strong>. If the editor is not split yet, this splits it and moves the tab into the new pane. The tab keeps its undo history: <kbd>Ctrl</kbd>+<kbd>Z</kbd> after the move still undoes the edits made before it. When the second pane's last tab closes, the split closes.</p>
 
@@ -438,7 +448,7 @@ make -j$(nproc)
             </ul>
 
             <h3>Search Results Panel</h3>
-            <p>When you use "Find All", results appear in a <strong>bottom panel</strong> grouped by file. Double-click any result to jump to that location.</p>
+            <p>When you use "Find All", results appear in a <strong>bottom panel</strong> grouped by file. Double-click any result to jump to that location. <strong>Find references</strong> (<kbd>Shift</kbd>+<kbd>F12</kbd>) uses the same panel; see <a href="#code-intel">Code Intelligence</a>.</p>
         </section>
 
         <div class="divider"></div>
@@ -489,6 +499,7 @@ make -j$(nproc)
                     <tr><td>Hover documentation</td><td>Mouse hover or <kbd>Ctrl</kbd>+<kbd>K</kbd></td></tr>
                 </tbody>
             </table>
+            <p><strong>Find references</strong> lists every place the language server reports for the symbol under the cursor in the <strong>Search Results</strong> panel, under one heading, <em>References to &lt;symbol&gt;</em>. Each row shows <code>file:line</code> and that line's text: from the open tab, unsaved changes included, when the file is open, else from the file on disk. Double-click a row to open the file at that line. When there are none, the status bar says <em>No references found</em>.</p>
 
             <h3>Snippets</h3>
             <p>Type a snippet prefix and press <kbd>Tab</kbd> to expand. PrimeEdit includes built-in snippets for common language patterns. Snippet completions appear in the auto-complete popup with a snippet icon.</p>
@@ -810,7 +821,7 @@ make -j$(nproc)
 
             <h3>File Defaults</h3>
             <ul>
-                <li><strong>Default encoding</strong> and <strong>line ending</strong></li>
+                <li><strong>Default encoding</strong> and <strong>line ending</strong> &mdash; each new untitled tab starts in the default encoding, and saving it writes that encoding (with its byte order mark, if it has one). An encoding PrimeEdit does not know gives UTF-8. Opening an existing file is unaffected: its encoding is detected, as in Notepad++.</li>
                 <li><strong>Restore previous session on startup</strong> &mdash; reopens the files you had open. Unsaved drafts are restored on every start regardless.</li>
             </ul>
 

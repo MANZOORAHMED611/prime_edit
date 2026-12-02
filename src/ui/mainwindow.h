@@ -10,6 +10,7 @@
 #include <QLabel>
 #include <QSplitter>
 #include <QDockWidget>
+#include <QHash>
 #include <QMap>
 #include <QSet>
 #include <QPointer>
@@ -45,6 +46,7 @@ class LLMEvaluator;
 class EvalResultWidget;
 class EditorAPI;
 class PluginDialog;
+struct Location;
 
 
 // Everything the save-failure message depends on, so its wording can be
@@ -87,6 +89,9 @@ public:
 
     // Informational message in the notification bar, with no Yes/No question.
     void showNotification(const QString &message);
+    // Find References' answer (LSPBridge): one group in Search Results, or a
+    // status-bar message when there is none (mainwindow_npp_view.cpp).
+    void showReferenceResults(const QVector<Location> &locations);
     // The Save Failed text: says the file is unchanged only when it is.
     static QString saveFailureMessage(const SaveFailureInfo &info);
 
@@ -612,6 +617,30 @@ private:
     bool confirmQuitWithoutDrafts();
     QTimer *m_draftBackupTimer = nullptr;
     bool m_draftCacheFailing = false;
+
+    // Notepad++ commands wired in W2 (mainwindow_npp_view.cpp). Show Wrap
+    // Symbol and sync scrolling are window state held by their actions, not
+    // persisted.
+    void setupShowSymbolActions();
+    void setupFoldActions();
+    void setupSyncScrollActions();
+    void setupCloseMultipleMenu();
+    void prepareNppViewState(Editor *editor);
+    void applyWrapSymbol(Editor *editor) const;
+    void mirrorScroll(Editor *source);
+    Editor *otherPaneEditor(const Editor *editor) const;
+    void syncScrollActionsToSplit();
+    void resetBeginEndSelect();
+    QString referenceLineText(const QString &path, int line, QHash<QString, QStringList> *diskLines) const;
+    QAction *m_wrapSymbolAction = nullptr;
+    QAction *m_syncVScrollAction = nullptr;
+    QAction *m_syncHScrollAction = nullptr;
+    bool m_mirroringScroll = false;  // a mirrored scroll must not echo back
+    QList<QAction *> m_foldActions;  // Fold All ... Toggle Current Fold
+    QPointer<Editor> m_beginSelectEditor;
+    int m_beginSelectAnchor = -1;
+    QMetaObject::Connection m_beginSelectReset;
+    QString m_referencesSymbol;
 };
 
 #endif // MAINWINDOW_H

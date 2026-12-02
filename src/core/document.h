@@ -113,6 +113,10 @@ public:
     // Encoding
     QString encoding() const { return m_encoding; }
     void setEncoding(const QString &encoding);
+    // A new untitled document's encoding (Preferences > New Document): its
+    // starting state, not a conversion, so it marks nothing modified. Ignored
+    // once the document has a file or any change.
+    void setInitialEncoding(const QString &encoding);
     LineEnding lineEnding() const { return m_lineEnding; }
     void setLineEnding(LineEnding ending);
     // Edit > EOL Conversion: one undo step, as in Notepad++. Undo and Redo

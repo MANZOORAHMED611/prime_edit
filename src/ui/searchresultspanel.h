@@ -24,7 +24,11 @@ public:
     // Documents). It is grouped and activated by its Document, never by a tab's
     // name; label heads the group (the path, or an untitled document's name).
     void addDocumentResult(const SearchResult &result, Document *document, const QString &label);
+    // Find References: every result under the one heading group, each row
+    // showing file:line, activated like a Find in Files result.
+    void addReferenceResult(const QString &group, const SearchResult &result);
     void setHeader(const QString &pattern, int hits, int files);
+    void setHeaderText(const QString &text);
     void clear();
 
 signals:
@@ -38,7 +42,9 @@ private slots:
 
 private:
     QStandardItem *groupItem(const QString &key, const QString &label);
-    void appendResult(QStandardItem *group, const SearchResult &result, int documentIndex);
+    // label names the row; empty: "Line N, Col C".
+    void appendResult(QStandardItem *group, const SearchResult &result, int documentIndex,
+                      const QString &label = QString());
 
     QTreeView *m_treeView;
     QStandardItemModel *m_model;

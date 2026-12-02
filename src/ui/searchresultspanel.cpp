@@ -60,9 +60,11 @@ QStandardItem *SearchResultsPanel::groupItem(const QString &key, const QString &
     return fileItem;
 }
 
-void SearchResultsPanel::appendResult(QStandardItem *group, const SearchResult &result, int documentIndex)
+void SearchResultsPanel::appendResult(QStandardItem *group, const SearchResult &result, int documentIndex,
+                                      const QString &label)
 {
-    QStandardItem *lineItem = new QStandardItem(tr("Line %1, Col %2").arg(result.line).arg(result.column));
+    QStandardItem *lineItem = new QStandardItem(
+        label.isEmpty() ? tr("Line %1, Col %2").arg(result.line).arg(result.column) : label);
     lineItem->setEditable(false);
     lineItem->setData(result.line, kLineRole);
     lineItem->setData(result.filePath, kPathRole);
@@ -94,6 +96,17 @@ void SearchResultsPanel::addDocumentResult(const SearchResult &result, Document 
     }
     const QString key = QStringLiteral("document:%1").arg(index);
     appendResult(groupItem(key, label), result, index);
+}
+
+void SearchResultsPanel::addReferenceResult(const QString &group, const SearchResult &result)
+{
+    appendResult(groupItem(QStringLiteral("references:") + group, group), result, -1,
+                 QStringLiteral("%1:%2").arg(result.filePath).arg(result.line));
+}
+
+void SearchResultsPanel::setHeaderText(const QString &text)
+{
+    m_headerLabel->setText(text);
 }
 
 void SearchResultsPanel::setHeader(const QString &pattern, int hits, int files)
