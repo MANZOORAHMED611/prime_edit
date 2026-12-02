@@ -8,7 +8,6 @@
 #include "support.h"
 
 #include "core/document.h"
-#include "core/documentmanager.h"
 #include "core/session.h"
 #include "core/textbuffer.h"
 #include "editor_driver.h"
@@ -107,8 +106,6 @@ private slots:
     void undoAfterRestoreKeepsDraftsAndRoundTrips();
     void undoActionDisabledAfterRestore();
     void typeThenUndoTwiceStaysOnRestoredText();
-    void loadRecoveryIsUndoBaseline();
-    void recoverDocumentsIsUndoBaseline();
     void reloadFromDiskIsUndoBaseline();
 };
 
@@ -182,39 +179,6 @@ void TestRestoreUndo::typeThenUndoTwiceStaysOnRestoredText()
     undo(editor);
     QCOMPARE(editor->toPlainText(), kUntitledDraft);
     verifyModifiedEverywhere(window, editor);
-}
-
-void TestRestoreUndo::loadRecoveryIsUndoBaseline()
-{
-    Document doc;
-    doc.setText("recovered text");
-    doc.saveRecovery();
-    doc.setText("older text");
-    doc.setModified(false);
-
-    QVERIFY(doc.loadRecovery());
-    doc.undo();
-    QCOMPARE(doc.text(), QString("recovered text"));
-    QVERIFY(doc.isModified());
-    QVERIFY(!doc.buffer()->isSavePoint());
-    doc.clearRecovery();
-}
-
-void TestRestoreUndo::recoverDocumentsIsUndoBaseline()
-{
-    regression::TempDir dir;
-    const QString path = dir.filePath("lost.recovery");
-    QVERIFY(regression::writeBytes(path, "recovered text"));
-    DocumentManager &manager = DocumentManager::instance();
-
-    manager.recoverDocuments({path});
-    Document *doc = manager.documents().last();
-    QCOMPARE(doc->text(), QString("recovered text"));
-    doc->undo();
-    QCOMPARE(doc->text(), QString("recovered text"));
-    QVERIFY(doc->isModified());
-    QVERIFY(!doc->buffer()->isSavePoint());
-    manager.closeDocument(doc);
 }
 
 // Reload builds a new buffer, so undo cannot bring back the text the file

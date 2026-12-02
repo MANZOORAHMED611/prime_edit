@@ -705,10 +705,6 @@ void test_settings() {
         CHECK(s.theme() == "Notepad++", s.theme().toStdString().c_str());
     }
     {
-        TEST("Default auto-save interval is 30000ms");
-        CHECK(s.autoSaveInterval() == 30000, QString::number(s.autoSaveInterval()).toStdString().c_str());
-    }
-    {
         TEST("Default encoding is UTF-8");
         CHECK(s.defaultEncoding() == "UTF-8", "should be UTF-8");
     }

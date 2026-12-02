@@ -29,7 +29,6 @@ private:
     QWidget *createEditorPage();
     QWidget *createAppearancePage();
     QWidget *createFilesPage();
-    void createHiddenAutoSaveControls(QWidget *parent);
 
     QTabWidget *m_tabWidget;
 
@@ -51,8 +50,6 @@ private:
     QComboBox *m_lineEndingCombo;
     QCheckBox *m_trimWhitespaceCheck;
     QCheckBox *m_finalNewlineCheck;
-    QCheckBox *m_autoSaveCheck;
-    QSpinBox *m_autoSaveIntervalSpin;
     QCheckBox *m_restoreSessionCheck;
 
     QPushButton *m_applyButton;

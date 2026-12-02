@@ -41,12 +41,6 @@ public:
     bool highlightCurrentLine() const { return m_highlightCurrentLine; }
     void setHighlightCurrentLine(bool highlight);
 
-    // Auto-save
-    bool autoSave() const { return m_autoSave; }
-    void setAutoSave(bool enabled);
-    int autoSaveInterval() const { return m_autoSaveInterval; }
-    void setAutoSaveInterval(int ms);
-
     // Theme
     QString theme() const { return m_theme; }
     void setTheme(const QString &theme);
@@ -81,7 +75,6 @@ signals:
     void minimapChanged(bool enabled);
     void highlightCurrentLineChanged(bool enabled);
     void themeChanged(const QString &theme);
-    void autoSaveChanged(bool enabled);
 
 private:
     explicit Settings(QObject *parent = nullptr);
@@ -94,8 +87,6 @@ private:
     bool m_showLineNumbers = true;
     bool m_showMinimap = true;
     bool m_highlightCurrentLine = true;
-    bool m_autoSave = false;
-    int m_autoSaveInterval = 30000;
     QString m_theme = "Notepad++";
     bool m_restoreSession = true;
     QStringList m_recentFiles;

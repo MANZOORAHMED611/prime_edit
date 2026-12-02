@@ -133,22 +133,6 @@ QWidget *PreferencesDialog::createAppearancePage()
     return page;
 }
 
-// The Auto-save preference is hidden in Phase 1 (spec section 2): it wrote
-// stale text that was never read back, and the unsaved-document cache (written
-// every 30 s) replaces it. The controls still exist, unshown and outside any
-// layout, so loadSettings/applySettings keep the stored value unchanged. The
-// dead code goes in Phase 3.
-void PreferencesDialog::createHiddenAutoSaveControls(QWidget *parent)
-{
-    m_autoSaveCheck = new QCheckBox(tr("Auto-save every"), parent);
-    m_autoSaveIntervalSpin = new QSpinBox(parent);
-    m_autoSaveIntervalSpin->setRange(1, 60);
-    m_autoSaveIntervalSpin->setSuffix(" seconds");
-    connect(m_autoSaveCheck, &QCheckBox::toggled, m_autoSaveIntervalSpin, &QWidget::setEnabled);
-    m_autoSaveCheck->setVisible(false);
-    m_autoSaveIntervalSpin->setVisible(false);
-}
-
 QWidget *PreferencesDialog::createFilesPage()
 {
     QWidget *page = new QWidget(this);
@@ -177,8 +161,6 @@ QWidget *PreferencesDialog::createFilesPage()
 
     m_trimWhitespaceCheck = new QCheckBox(tr("Trim trailing whitespace on save"), saveGroup);
     m_finalNewlineCheck = new QCheckBox(tr("Insert final newline on save"), saveGroup);
-
-    createHiddenAutoSaveControls(saveGroup);
 
     m_trimWhitespaceCheck->setVisible(false);  // no save path reads these (R10, m2),
     m_finalNewlineCheck->setVisible(false);    // so the Saving group would be empty
@@ -232,9 +214,6 @@ void PreferencesDialog::loadSettings()
 
     m_trimWhitespaceCheck->setChecked(s.trimTrailingWhitespace());
     m_finalNewlineCheck->setChecked(s.insertFinalNewline());
-    m_autoSaveCheck->setChecked(s.autoSave());
-    m_autoSaveIntervalSpin->setValue(s.autoSaveInterval() / 1000);
-    m_autoSaveIntervalSpin->setEnabled(s.autoSave());
     m_restoreSessionCheck->setChecked(s.restoreSession());
 }
 
@@ -260,8 +239,6 @@ void PreferencesDialog::saveSettings()
     s.setDefaultLineEnding(m_lineEndingCombo->currentData().toString());
     s.setTrimTrailingWhitespace(m_trimWhitespaceCheck->isChecked());
     s.setInsertFinalNewline(m_finalNewlineCheck->isChecked());
-    s.setAutoSave(m_autoSaveCheck->isChecked());
-    s.setAutoSaveInterval(m_autoSaveIntervalSpin->value() * 1000);
     s.setRestoreSession(m_restoreSessionCheck->isChecked());
 }
 

@@ -80,9 +80,6 @@ MainWindow::MainWindow(QWidget *parent)
     // Clipboard tracking for Paste action
     connect(QApplication::clipboard(), &QClipboard::dataChanged, this, &MainWindow::syncPasteActions);
 
-    // Start recovery timer
-    DocumentManager::instance().startRecoveryTimer();
-
     // Plugin system
     initPluginSystem();
 
@@ -95,7 +92,6 @@ MainWindow::MainWindow(QWidget *parent)
 MainWindow::~MainWindow()
 {
     PluginManager::instance().unloadAllPlugins();
-    DocumentManager::instance().stopRecoveryTimer();
     delete m_editorAPI;
     m_editorAPI = nullptr;
     // The editors die in ~QWidget, after this object is no longer a
@@ -241,14 +237,6 @@ void MainWindow::setupUi()
     connect(&Settings::instance(), &Settings::minimapChanged, this, [this](bool enabled) {
         if (m_documentMapDock) {
             m_documentMapDock->setVisible(enabled);
-        }
-    });
-
-    connect(&Settings::instance(), &Settings::autoSaveChanged, this, [](bool enabled) {
-        if (enabled) {
-            DocumentManager::instance().startRecoveryTimer();
-        } else {
-            DocumentManager::instance().stopRecoveryTimer();
         }
     });
 }

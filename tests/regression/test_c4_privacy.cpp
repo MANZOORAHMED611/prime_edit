@@ -4,8 +4,10 @@
 //    travel unencrypted to a remote host.
 // 2. Drafts, recovery copies, the session files and settings.json of a 0600
 //    file were written 0664 in 0775 directories: wider than the original.
+//    (Recovery copies are no longer written: spec 2026-12-01-retire-recovery-files.)
 // 3. "autoSaveInterval": 0 in settings.json started a 0 ms timer that pinned a
-//    core; fontSize -40 and other out-of-range numbers were accepted as is.
+//    core (that timer and key are gone since the same spec); fontSize -40 and
+//    other out-of-range numbers were accepted as is.
 // 4. A disabled plugin's code still ran: QPluginLoader::instance() loaded the
 //    library and built its root object before the enabled check. Plugins were
 //    also loaded twice (MainWindow and main.cpp), and from any directory,
@@ -27,7 +29,6 @@
 #include "utils/settings.h"
 
 #include <QAbstractButton>
-#include <QCryptographicHash>
 #include <QMessageBox>
 #include <QPointer>
 #include <QProcess>
@@ -162,7 +163,7 @@ private slots:
     void endpointKeyFileIsPrivate();
     void endpointRefusesPlainHttpToRemoteHost();
     void endpointUrlRules();
-    void draftsAndRecoveryArePrivate();
+    void draftsArePrivate();
     void settingsAndSessionFilesArePrivate();
     void startupTightensProfile();
     void numericSettingsAreClamped_data();
@@ -234,22 +235,16 @@ void TestC4Privacy::endpointUrlRules()
         QVERIFY2(!LLMEvaluator::endpointUrlError(QString::fromLatin1(bad)).isEmpty(), bad);
 }
 
-// Bug 2: a modified 0600 file. Its recovery copy and its draft are 0600 in
-// 0700 directories; directories and files left wider are tightened.
-void TestC4Privacy::draftsAndRecoveryArePrivate()
+// Bug 2: a modified 0600 file. Its draft is 0600 in 0700 directories;
+// directories and files left wider are tightened.
+void TestC4Privacy::draftsArePrivate()
 {
     regression::TempDir tmp;
     const QString secret = tmp.filePath(QStringLiteral("secret.env"));
     QVERIFY(regression::writeBytes(secret, "TOKEN=abc\n"));
     ::chmod(QFile::encodeName(secret).constData(), 0600);
-    const QString recoveryDir = dataDir() + QStringLiteral("/recovery");
-    const QString recovery = recoveryDir + QLatin1Char('/')
-        + QString::fromLatin1(QCryptographicHash::hash(secret.toUtf8(), QCryptographicHash::Md5).toHex())
-        + QStringLiteral(".recovery");
     makeWideDir(dataDir());
-    makeWideDir(recoveryDir);
     makeWideDir(FileUtils::unsavedCacheBase());
-    makeWideFile(recovery, QByteArray(4096, 's'));  // longer than the new copy
 
     MainWindow window;
     Editor *editor = window.openFile(secret);
@@ -258,10 +253,6 @@ void TestC4Privacy::draftsAndRecoveryArePrivate()
     typeText(editor, QStringLiteral("X"));
     QVERIFY(editor->document()->isModified());
 
-    editor->document()->saveRecovery();
-    COMPARE_MODE(recovery, 0600);
-    QCOMPARE(regression::readBytes(recovery), editor->document()->text().toUtf8());
-    COMPARE_MODE(recoveryDir, 0700);
     QVERIFY(Session::instance().saveUnsavedDocuments(&window));
     const QDir drafts(FileUtils::unsavedCacheBase());
     const QStringList names = drafts.entryList(QDir::Files);
@@ -271,7 +262,6 @@ void TestC4Privacy::draftsAndRecoveryArePrivate()
     COMPARE_MODE(drafts.path(), 0700);
     COMPARE_MODE(QFileInfo(drafts.path()).absolutePath(), 0700);  // sessions/
     COMPARE_MODE(secret, 0600);
-    editor->document()->clearRecovery();
     Session::instance().clearUnsavedCache();
 }
 
@@ -352,18 +342,17 @@ void TestC4Privacy::startupTightensProfile()
     COMPARE_MODE(data + "/PrimeEdit/PrimeEdit/sessions", 0700);
 }
 
-// Bug 3: ranges are autoSaveInterval 5 s - 1 h, fontSize 6-72, tabWidth 1-16
-// (the Preferences dialog's spin box ranges). Zero or negative is the default.
+// Bug 3: ranges are fontSize 6-72, tabWidth 1-16 (the Preferences dialog's
+// spin box ranges). Zero or negative is the default.
 void TestC4Privacy::numericSettingsAreClamped_data()
 {
-    QTest::addColumn<int>("written");   // the same number for all three keys
-    QTest::addColumn<int>("interval");
+    QTest::addColumn<int>("written");   // the same number for both keys
     QTest::addColumn<int>("fontSize");
     QTest::addColumn<int>("tabWidth");
-    QTest::newRow("zero") << 0 << 30000 << 10 << 4;
-    QTest::newRow("negative") << -40 << 30000 << 10 << 4;
-    QTest::newRow("too small") << 1 << 5000 << 6 << 1;
-    QTest::newRow("too large") << 999999999 << 3600000 << 72 << 16;
+    QTest::newRow("zero") << 0 << 10 << 4;
+    QTest::newRow("negative") << -40 << 10 << 4;
+    QTest::newRow("too small") << 1 << 6 << 1;
+    QTest::newRow("too large") << 999999999 << 72 << 16;
 }
 
 void TestC4Privacy::numericSettingsAreClamped()
@@ -372,17 +361,15 @@ void TestC4Privacy::numericSettingsAreClamped()
     QDir().mkpath(configDir());
     const QString path = configDir() + QStringLiteral("/settings.json");
     const QByteArray json = QStringLiteral(
-        "{\"editor\": {\"autoSaveInterval\": %1, \"fontSize\": %1, \"tabWidth\": %1}}")
+        "{\"editor\": {\"fontSize\": %1, \"tabWidth\": %1}}")
         .arg(written).toUtf8();
     QVERIFY(regression::writeBytes(path, json));
     Settings &settings = Settings::instance();
     settings.load();
-    const int interval = settings.autoSaveInterval();
     const int fontSize = settings.fontSize();
     const int tabWidth = settings.tabWidth();
     settings.reset();
     QFile::remove(path);
-    QTEST(interval, "interval");
     QTEST(fontSize, "fontSize");
     QTEST(tabWidth, "tabWidth");
 }
@@ -390,14 +377,11 @@ void TestC4Privacy::numericSettingsAreClamped()
 void TestC4Privacy::numericSettersAreClamped()
 {
     Settings &settings = Settings::instance();
-    settings.setAutoSaveInterval(0);
     settings.setFontSize(-40);
     settings.setTabWidth(0);
-    const int interval = settings.autoSaveInterval();
     const int fontSize = settings.fontSize();
     const int tabWidth = settings.tabWidth();
     settings.reset();
-    QCOMPARE(interval, 30000);
     QCOMPARE(fontSize, 10);
     QCOMPARE(tabWidth, 4);
 }

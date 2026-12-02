@@ -1,11 +1,8 @@
 #include "documentmanager.h"
-#include "utf8scan.h"
 #include "utils/settings.h"
-#include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QCryptographicHash>
-#include <QStandardPaths>
 
 DocumentManager &DocumentManager::instance()
 {
@@ -16,8 +13,6 @@ DocumentManager &DocumentManager::instance()
 DocumentManager::DocumentManager(QObject *parent)
     : QObject(parent)
 {
-    connect(&m_recoveryTimer, &QTimer::timeout, this, &DocumentManager::saveRecoveryData);
-
     m_fileWatcher = new QFileSystemWatcher(this);
     connect(m_fileWatcher, &QFileSystemWatcher::fileChanged,
             this, &DocumentManager::onFileChanged);
@@ -28,8 +23,6 @@ DocumentManager::DocumentManager(QObject *parent)
 
 DocumentManager::~DocumentManager()
 {
-    stopRecoveryTimer();
-
     // Save recent files
     Settings::instance().setRecentFiles(m_recentFiles);
 }
@@ -82,7 +75,6 @@ bool DocumentManager::closeDocument(Document *document, bool force)
         m_fileWatcher->removePath(document->filePath());
         m_ownSaves.remove(document->filePath());
     }
-    document->clearRecovery();
     m_documents.removeOne(document);
     emit documentClosed(document);
     document->deleteLater();
@@ -125,51 +117,6 @@ void DocumentManager::clearRecentFiles()
     m_recentFiles.clear();
     Settings::instance().setRecentFiles(m_recentFiles);
     emit recentFilesChanged();
-}
-
-void DocumentManager::startRecoveryTimer()
-{
-    m_recoveryTimer.start(Settings::instance().autoSaveInterval());
-}
-
-void DocumentManager::stopRecoveryTimer()
-{
-    m_recoveryTimer.stop();
-}
-
-QStringList DocumentManager::recoverableDocuments() const
-{
-    QStringList result;
-    QString recoveryPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/recovery";
-    QDir dir(recoveryPath);
-
-    if (dir.exists()) {
-        QStringList files = dir.entryList(QStringList() << "*.recovery", QDir::Files);
-        for (const QString &file : files) {
-            result.append(dir.absoluteFilePath(file));
-        }
-    }
-
-    return result;
-}
-
-void DocumentManager::recoverDocuments(const QStringList &paths)
-{
-    for (const QString &path : paths) {
-        QFile file(path);
-        if (!file.open(QIODevice::ReadOnly)) {
-            continue;
-        }
-
-        QString recoveredText = Utf8Scan::toQString(file.readAll());
-        file.close();
-
-        Document *doc = createDocument();
-        doc->restoreUnsavedText(recoveredText);
-
-        // Remove the recovery file after loading
-        QFile::remove(path);
-    }
 }
 
 void DocumentManager::onDocumentModifiedChanged(bool modified)
@@ -225,13 +172,4 @@ void DocumentManager::onFileChanged(const QString &path)
         return;
     }
     emit fileExternallyModified(path);
-}
-
-void DocumentManager::saveRecoveryData()
-{
-    for (Document *doc : m_documents) {
-        if (doc->isModified()) {
-            doc->saveRecovery();
-        }
-    }
 }

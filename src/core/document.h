@@ -4,7 +4,6 @@
 #include <QObject>
 #include <QString>
 #include <QFileInfo>
-#include <QUuid>
 #include <memory>
 #include <sys/types.h>
 
@@ -136,8 +135,7 @@ public:
     // The editor->document bridge (Editor::syncToDocument) uses it so a copy is
     // never mistaken for an edit; setText is the edit path and sets modified.
     void replaceContent(const QString &text);
-    // Puts back text the user had not saved (a cached draft or a recovery
-    // file). The text is the undo baseline, as in 1.0.2: undo cannot step back
+    // Puts back text the user had not saved (a cached draft). The text is the undo baseline, as in 1.0.2: undo cannot step back
     // to the text it replaced, and the document is modified until saved.
     void restoreUnsavedText(const QString &text);
 
@@ -176,12 +174,6 @@ public:
     // allocated (TextBuffer::fromUtf8 returning null).
     static void setBufferFailureForTest(bool fail);
 
-    // Recovery
-    bool hasRecoveryFile() const;
-    bool loadRecovery();
-    void saveRecovery();
-    void clearRecovery();
-
 signals:
     void modifiedChanged(bool modified);
     void filePathChanged(const QString &path);
@@ -217,7 +209,6 @@ private:
     FileMode m_fileMode = SmallFile;
     ViewKind m_viewKind = ViewKind::Editable;
     bool m_isMinified = false;
-    QString m_uuid;
     QString m_lastError;
     bool m_directWriteAvailable = false;
     bool m_lastSaveWasDirect = false;
@@ -273,7 +264,6 @@ private:
     static LineEnding lineEndingFromCounts(qint64 crlf, qint64 lf, qint64 cr, bool *mixed);
     static LineEnding defaultLineEnding();
     QString normalizeLineEndings(const QString &text, LineEnding target);
-    QString recoveryFilePath() const;
 };
 
 #endif // DOCUMENT_H

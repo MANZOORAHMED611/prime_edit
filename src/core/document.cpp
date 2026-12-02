@@ -11,6 +11,7 @@
 #include <QStandardPaths>
 #include <QCryptographicHash>
 #include <QSaveFile>
+#include <QUuid>
 #include "textcodec.h"
 
 #include "utf8scan.h"
@@ -30,7 +31,6 @@ const QByteArray kUtf8Bom("\xEF\xBB\xBF", 3);
 
 Document::Document(QObject *parent)
     : QObject(parent)
-    , m_uuid(QUuid::createUuid().toString(QUuid::Id128))
 {
     std::unique_ptr<TextBuffer> empty = TextBuffer::fromUtf8(QByteArray(), BufferOptions::Styled);
     Q_CHECK_PTR(empty);
@@ -358,7 +358,6 @@ void Document::finishSave(const QString &path, const QByteArray &sha1, qint64 si
     if (oldPath != m_filePath)
         emit filePathChanged(m_filePath);
     emit modifiedChanged(m_reportedModified);
-    clearRecovery();
     m_lastError.clear();
     // DocumentManager records this to recognise the watcher event the save causes.
     emit saved(m_filePath, sha1, size);
