@@ -15,6 +15,10 @@ using namespace w3;
 
 void TestW3StyleConfigurator::initTestCase()
 {
+    // Only ever under ctest's isolated HOME: a direct run would use the real
+    // ~/.qttest, and this suite empties its themes folder (gate m1).
+    if (!QDir::homePath().endsWith(QLatin1String("home-test_w3_style_configurator")))
+        QFAIL("run through ctest only: HOME is not the suite's isolated home");
     // The umask under which QA saw group-readable files (as in C4).
     ::umask(0002);
     // ModalScript answers widget dialogs only. A platform theme (CI's runner
@@ -70,7 +74,7 @@ void TestW3StyleConfigurator::importedNamesNeverEscapeTheThemesFolder()
         added.removeAll(f);
     added.sort();
     QStringList expected = {QStringLiteral("escape.json"), QStringLiteral("escape-2.json"),
-                            QStringLiteral("theme.json"), QStringLiteral("theme-2.json"),
+                            QStringLiteral("theme.json"), QStringLiteral("Imported theme.json"),
                             QString(64, QLatin1Char('x')) + QStringLiteral(".json")};
     expected.sort();
     QCOMPARE(added, expected);
@@ -277,4 +281,25 @@ void TestW3StyleConfigurator::exportWritesTheWorkingCopy()
 }
 
 // T5: Settings > Style Configurator... is visible and opens the dialog.
+// m4: an imported theme with an empty name gets "Imported theme" (then the
+// "(imported N)" rule), so it is recorded at load and can be deleted.
+void TestW3StyleConfigurator::importedEmptyNameGetsAFallbackAndStaysDeletable()
+{
+    regression::TempDir src;
+    const QString path = src.filePath(QStringLiteral("nameless.json"));
+    QVERIFY(writeThemeFile(path, makeTheme(QString(), QColor("#a1a2a3"))));
+    QString first;
+    QString second;
+    QVERIFY(ThemeManager::instance().importTheme(path, &first));
+    QVERIFY(ThemeManager::instance().importTheme(path, &second));
+    QVERIFY2(first.startsWith(QLatin1String("Imported theme")), qPrintable(first));
+    QCOMPARE(second.startsWith(first + QLatin1String(" (imported")) || second.startsWith(QLatin1String("Imported theme (imported")), true);
+    QVERIFY(first != second);
+    ThemeManager::instance().loadThemes();
+    const QStringList before = themeFiles();
+    QVERIFY(ThemeManager::instance().deleteTheme(first));
+    QVERIFY(ThemeManager::instance().deleteTheme(second));
+    QCOMPARE(themeFiles().size(), before.size() - 2);
+}
+
 PRIMEEDIT_REGRESSION_MAIN(TestW3StyleConfigurator)

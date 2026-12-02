@@ -113,3 +113,58 @@ void TestW3StyleConfigurator::marginAndFeatureColoursAreEditable()
         ++shade;
     }
 }
+
+namespace {
+
+PreferencesDialog *openPreferences(MainWindow &mw)
+{
+    QMetaObject::invokeMethod(&mw, "showPreferences", Qt::DirectConnection);
+    auto *prefs = mw.findChild<PreferencesDialog *>();
+    return prefs && prefs->isVisible() ? prefs : nullptr;
+}
+
+} // namespace
+
+// M1: Preferences opened before a Style Configurator save still lists the
+// saved theme, and its OK keeps it as Settings::theme.
+void TestW3StyleConfigurator::preferencesKeepsAThemeSavedInTheStyleConfigurator()
+{
+    const QString path = themesDir() + QStringLiteral("/fresh.json");
+    QVERIFY(writeThemeFile(path, makeTheme(QStringLiteral("Fresh Pref"), QColor("#a0a0a0"))));
+    Window w;
+    PreferencesDialog *prefs = openPreferences(w.mw);
+    QVERIFY(prefs);
+    prefs->close();
+    ThemeManager::instance().loadThemes();
+    ThemeEditorDialog *dialog = w.openDialog();
+    QVERIFY(dialog);
+    dialog->setTheme(ThemeManager::instance().theme(QStringLiteral("Fresh Pref")));
+    button(dialog, QStringLiteral("Apply"))->click();
+    button(dialog, QStringLiteral("Save Theme"))->click();
+    button(dialog, QStringLiteral("Close"))->click();
+    QCOMPARE(Settings::instance().theme(), QStringLiteral("Fresh Pref"));
+    prefs = openPreferences(w.mw);
+    QVERIFY(prefs);
+    static_cast<QDialog *>(prefs)->accept();
+    QCOMPARE(Settings::instance().theme(), QStringLiteral("Fresh Pref"));
+    Settings::instance().setTheme(QStringLiteral("Default Light"));
+}
+
+// m2: Apply X, Load Y, Save Y writes Y but does not make it active; Close
+// then restores the active theme.
+void TestW3StyleConfigurator::savingAnotherThemeAfterApplyDoesNotActivateIt()
+{
+    Window w;
+    const sptr_t light = bgr(ThemeManager::instance().theme(QStringLiteral("Default Light")).background);
+    ThemeEditorDialog *dialog = w.openDialog();
+    QVERIFY(dialog);
+    dialog->setTheme(makeTheme(QStringLiteral("Applied X"), QColor("#b0b1b2")));
+    button(dialog, QStringLiteral("Apply"))->click();
+    dialog->setTheme(makeTheme(QStringLiteral("Loaded Y"), QColor("#c0c1c2")));
+    button(dialog, QStringLiteral("Save Theme"))->click();
+    QCOMPARE(readThemeFile(themesDir() + QStringLiteral("/Loaded Y.json")).background, QColor("#c0c1c2"));
+    QCOMPARE(Settings::instance().theme(), QStringLiteral("Default Light"));
+    button(dialog, QStringLiteral("Close"))->click();
+    QCOMPARE(editorBack(w.mw.currentEditor()), light);
+    Settings::instance().setTheme(QStringLiteral("Default Light"));
+}

@@ -6,6 +6,7 @@
 
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
+#include "ui/preferencesdialog.h"
 #include "ui/theme.h"
 #include "ui/themeeditor.h"
 #include "utils/settings.h"
@@ -281,4 +282,8 @@ private slots:
     void saveThenCloseKeepsTheThemeAndSetsSettings();
     // Missing colours (spec §3.3, last paragraph)
     void marginAndFeatureColoursAreEditable();
+    // Output-gate remediation (Umar, W3 round 1)
+    void importedEmptyNameGetsAFallbackAndStaysDeletable();      // m4
+    void preferencesKeepsAThemeSavedInTheStyleConfigurator();   // M1
+    void savingAnotherThemeAfterApplyDoesNotActivateIt();       // m2
 };
