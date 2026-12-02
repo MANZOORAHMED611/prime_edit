@@ -123,8 +123,6 @@ void LLMEvaluator::onReadyRead()
 void LLMEvaluator::onReplyFinished()
 {
     if (!m_currentReply) return;
-    onReadyRead();  // anything not yet read, under the same cap
-    if (!m_currentReply) return;
 
     if (m_currentReply->error() != QNetworkReply::NoError) {
         // cancel() disconnects before aborting, so a cancel seen here is the
@@ -148,6 +146,8 @@ void LLMEvaluator::onReplyFinished()
         return;
     }
 
+    onReadyRead();  // anything not yet read, under the same cap
+    if (!m_currentReply) return;
     QJsonDocument doc = QJsonDocument::fromJson(m_accumulatedResponse);
 
     QString result;
