@@ -183,4 +183,16 @@ QString unsavedCacheBase()
            + QStringLiteral("/sessions/unsaved");
 }
 
+QByteArray escapeRawFeff(QByteArray json)
+{
+    return json.replace(QByteArrayLiteral("\xEF\xBB\xBF"), QByteArrayLiteral("\\ufeff"));
+}
+
+QByteArray prepareJsonForParse(QByteArray bytes)
+{
+    if (bytes.startsWith(QByteArrayLiteral("\xEF\xBB\xBF")))
+        bytes.remove(0, 3);
+    return escapeRawFeff(bytes);
+}
+
 }

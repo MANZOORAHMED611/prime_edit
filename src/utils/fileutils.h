@@ -1,6 +1,7 @@
 #ifndef FILEUTILS_H
 #define FILEUTILS_H
 
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 
@@ -46,6 +47,17 @@ bool fsyncDirectory(const QString &path);
 // The unsaved-draft cache directory (AppDataLocation/sessions/unsaved). Its
 // siblings (.new, .old, .corrupt, .recovered) are derived from this path.
 QString unsavedCacheBase();
+
+// U+FEFF in stored JSON (spec 2026-12-02-restore-safety-remote-and-feff.md,
+// R2). Qt 6.2's QJsonDocument::fromJson drops a raw U+FEFF at the start of a
+// string that holds no escape; the escape \ufeff is the same JSON value and
+// always survives. In UTF-8, EF BB BF only encodes U+FEFF, and in toJson()
+// output it can only sit inside a string, so replacing it changes no structure.
+// Replaces every raw EF BB BF with the six bytes \ufeff.
+QByteArray escapeRawFeff(QByteArray json);
+// For stored JSON before parsing: removes a leading file BOM (\ufeff outside
+// a string would be invalid JSON), then escapes the remaining raw U+FEFF.
+QByteArray prepareJsonForParse(QByteArray bytes);
 
 }
 
