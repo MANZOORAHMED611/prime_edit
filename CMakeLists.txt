@@ -106,6 +106,7 @@ set(UI_SOURCES
     src/ui/incrementalsearchbar.cpp
     src/ui/preferencesdialog.cpp
     src/ui/fileexplorer.cpp
+    src/ui/mainwindow_folder.cpp
     src/ui/commandpalette.cpp
     src/ui/gitstatusdelegate.cpp
     src/ui/terminalwidget.cpp

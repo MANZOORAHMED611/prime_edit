@@ -46,6 +46,7 @@ class LLMEvaluator;
 class EvalResultWidget;
 class EditorAPI;
 class PluginDialog;
+class FileExplorer;
 struct Location;
 
 
@@ -103,6 +104,23 @@ public:
     bool sessionAutosaveActive() const;
     // Tests only: the autosave interval in ms (default 5000).
     static void setSessionAutosaveIntervalForTest(int ms);
+
+    // Folder pane (spec 2026-12-02-folder-pane.md §3.1, mainwindow_folder.cpp).
+    // The one entry point for its root: the dialog, the command line, a
+    // forwarded launch, a drop and session restore all come here. The path is
+    // QDir::cleanPath'ed, never canonicalised; an empty one closes the folder.
+    // A folder that does not exist is kept as the root (§3.5), and the pane
+    // then says "Folder not found". show checks View > Folder Pane and shows
+    // the pane; false leaves both as they are.
+    void setFolderRoot(const QString &path, bool show);
+    QString folderRoot() const;  // empty: no folder
+    // View > Folder Pane. Checked is the user's intent to see the pane, never
+    // the dock's own visibility. setChecked from code neither shows nor hides
+    // the dock; only the user's trigger and setFolderRoot(path, true) do.
+    QAction *folderPaneAction() const { return m_folderPaneAction; }
+    // Command-line and forwarded launches (main.cpp): the last folder becomes
+    // the root and is shown; the files open as before, with the options.
+    void openLaunchPaths(const QStringList &paths, const OpenOptions &options);
 
 public slots:
     // Encoding operations
@@ -162,6 +180,12 @@ public slots:
 
     // Encoding: decode the current file's bytes again with a chosen encoding
     void reopenWithEncoding();
+
+    // Folder pane (mainwindow_folder.cpp). A dropped folder becomes the root,
+    // a dropped file opens (Editor::dropEvent invokes this by name).
+    void openDroppedPath(const QString &path);
+    void openFolder();   // File > Open Folder...
+    void closeFolder();  // File > Close Folder: tabs are not touched
 
 protected:
     void closeEvent(QCloseEvent *event) override;
@@ -498,6 +522,17 @@ private:
     FunctionListPanel *m_functionList = nullptr;
     QDockWidget *m_functionListDock = nullptr;
     class MarkdownModeController *m_markdownMode = nullptr;
+
+    // Folder pane (mainwindow_folder.cpp)
+    void setupFolderPane();
+    void setupFolderActions();
+    void onFolderPaneTriggered(bool checked);
+    QString askForFolder();
+    void openFromFolderPane(const QString &path);
+    QDockWidget *m_folderPaneDock = nullptr;
+    FileExplorer *m_folderExplorer = nullptr;
+    QAction *m_folderPaneAction = nullptr;
+    QAction *m_closeFolderAction = nullptr;
 
     // Menus
     QMenu *m_fileMenu = nullptr;
