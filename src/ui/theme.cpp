@@ -5,6 +5,10 @@
 #include <QJsonArray>
 #include <QStandardPaths>
 #include <QApplication>
+#include <QFileInfo>
+#include <QSaveFile>
+
+#include "utils/fileutils.h"
 
 // Theme JSON conversion
 QJsonObject Theme::toJson() const
@@ -664,6 +668,41 @@ void ThemeManager::loadBuiltInThemes()
     m_themes["Notepad++"] = Theme::notepadpp();
 }
 
+namespace {
+
+const QStringList &builtInThemeNames()
+{
+    static const QStringList names = {
+        QStringLiteral("Default Dark"), QStringLiteral("Default Light"), QStringLiteral("Olive"),
+        QStringLiteral("Monokai"), QStringLiteral("Dracula"), QStringLiteral("Nord"),
+        QStringLiteral("Solarized Dark"), QStringLiteral("Solarized Light"), QStringLiteral("Notepad++")};
+    return names;
+}
+
+// File-name stem for a theme that has no file yet (spec §3.3 T1b): only
+// [A-Za-z0-9 _-], at most 64 characters. A name with nothing usable (empty,
+// "." or "..") becomes "theme". Loaded themes keep their own file name.
+QString themeSlug(const QString &name)
+{
+    QString slug;
+    for (const QChar c : name) {
+        const ushort u = c.unicode();
+        if (u < 128 && (c.isLetterOrNumber() || c == QLatin1Char(' ') || c == QLatin1Char('_')
+                        || c == QLatin1Char('-'))) {
+            slug += c;
+        }
+    }
+    slug = slug.trimmed().left(64).trimmed();
+    return slug.isEmpty() ? QStringLiteral("theme") : slug;
+}
+
+} // namespace
+
+bool ThemeManager::isBuiltInTheme(const QString &name)
+{
+    return builtInThemeNames().contains(name);
+}
+
 void ThemeManager::loadThemes()
 {
     QString dir = themesDirectory();
@@ -681,40 +720,100 @@ void ThemeManager::loadThemes()
             QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
             Theme theme = Theme::fromJson(doc.object());
             m_themes[theme.name] = theme;
+            // Only a parsed, named theme owns its file: saving must never
+            // overwrite a file this loader could not read (T1a).
+            if (doc.isObject() && !theme.name.isEmpty()) {
+                m_themeFiles[theme.name] = filePath;
+            }
         }
     }
 }
 
-void ThemeManager::saveTheme(const Theme &theme)
+bool ThemeManager::saveTheme(const Theme &theme, QString *error)
 {
-    QString dir = themesDirectory();
-    QDir().mkpath(dir);
-
-    QString fileName = theme.name + ".json";
-    QString filePath = dir + "/" + fileName;
-
-    QFile file(filePath);
-    if (file.open(QIODevice::WriteOnly)) {
-        QJsonDocument doc(theme.toJson());
-        file.write(doc.toJson(QJsonDocument::Indented));
-        m_themes[theme.name] = theme;
+    auto fail = [error](const QString &why) {
+        if (error) {
+            *error = why;
+        }
+        return false;
+    };
+    if (isBuiltInTheme(theme.name)) {
+        return fail(tr("'%1' is a built-in theme and cannot be overwritten.").arg(theme.name));
     }
+    if (!FileUtils::ensurePrivateDir(themesDirectory())) {
+        return fail(tr("Cannot create the themes folder %1.").arg(themesDirectory()));
+    }
+    const QString path = m_themeFiles.contains(theme.name) ? m_themeFiles.value(theme.name)
+                                                           : newThemePath(theme.name);
+    if (!isInsideThemesDirectory(path)) {
+        return fail(tr("%1 is not inside the themes folder; nothing was written.").arg(path));
+    }
+    const QByteArray bytes = QJsonDocument(theme.toJson()).toJson(QJsonDocument::Indented);
+    if (!FileUtils::writeFileAtomic(path, bytes)) {
+        return fail(tr("Cannot write %1. The previous file is unchanged.").arg(path));
+    }
+    m_themes[theme.name] = theme;
+    m_themeFiles[theme.name] = path;
+    return true;
 }
 
-bool ThemeManager::deleteTheme(const QString &name)
+bool ThemeManager::deleteTheme(const QString &name, QString *error)
 {
-    // Don't delete built-in themes
-    QStringList builtIn = {"Default Dark", "Default Light", "Olive", "Monokai", "Dracula", "Nord",
-                            "Solarized Dark", "Solarized Light", "Notepad++"};
-    if (builtIn.contains(name)) {
+    auto fail = [error](const QString &why) {
+        if (error) {
+            *error = why;
+        }
+        return false;
+    };
+    if (isBuiltInTheme(name)) {
+        return fail(tr("'%1' is a built-in theme and cannot be deleted.").arg(name));
+    }
+    const QString path = m_themeFiles.value(name);
+    if (path.isEmpty()) {
+        return fail(tr("Theme '%1' has no file.").arg(name));
+    }
+    if (!isInsideThemesDirectory(path)) {
+        return fail(tr("%1 is not inside the themes folder; nothing was deleted.").arg(path));
+    }
+    if (!QFile::remove(path)) {
+        return fail(tr("Cannot delete %1.").arg(path));
+    }
+    m_themes.remove(name);
+    m_themeFiles.remove(name);
+    return true;
+}
+
+// <themes>/<slug>.json, or <slug>-2.json, -3, ... when that name is taken by
+// any file (another theme's, or one the loader could not read) (T1b).
+QString ThemeManager::newThemePath(const QString &name) const
+{
+    const QString stem = themesDirectory() + QLatin1Char('/') + themeSlug(name);
+    const QList<QString> claimed = m_themeFiles.values();
+    QString path = stem + QStringLiteral(".json");
+    for (int n = 2; QFileInfo::exists(path) || QFileInfo(path).isSymLink() || claimed.contains(path); ++n) {
+        path = QStringLiteral("%1-%2.json").arg(stem).arg(n);
+    }
+    return path;
+}
+
+// True when `path`, with every symlink resolved, names an entry directly in
+// the canonical themes folder (T1c). A dangling symlink is refused.
+bool ThemeManager::isInsideThemesDirectory(const QString &path) const
+{
+    const QString dir = QFileInfo(themesDirectory()).canonicalFilePath();
+    const QFileInfo info(path);
+    if (dir.isEmpty() || info.fileName().isEmpty() || info.fileName() == QLatin1String(".")
+        || info.fileName() == QLatin1String("..")) {
         return false;
     }
-
-    QString dir = themesDirectory();
-    QString filePath = dir + "/" + name + ".json";
-
-    m_themes.remove(name);
-    return QFile::remove(filePath);
+    QString resolved;
+    if (info.exists()) {
+        resolved = info.canonicalFilePath();
+    } else if (!info.isSymLink()) {
+        const QString parent = QFileInfo(info.absolutePath()).canonicalFilePath();
+        resolved = parent.isEmpty() ? QString() : parent + QLatin1Char('/') + info.fileName();
+    }
+    return !resolved.isEmpty() && QFileInfo(resolved).absolutePath() == dir;
 }
 
 QVector<Theme> ThemeManager::themes() const
@@ -747,33 +846,61 @@ void ThemeManager::applyTheme(const Theme &theme)
     emit themeChanged(m_currentTheme);
 }
 
-bool ThemeManager::importTheme(const QString &filePath)
+bool ThemeManager::importTheme(const QString &filePath, QString *importedName, QString *error)
 {
     QFile file(filePath);
     if (!file.open(QIODevice::ReadOnly)) {
+        if (error) {
+            *error = tr("Cannot read %1.").arg(filePath);
+        }
         return false;
     }
-
-    QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    const QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
+    if (!doc.isObject()) {
+        if (error) {
+            *error = tr("%1 is not a theme file.").arg(filePath);
+        }
+        return false;
+    }
     Theme theme = Theme::fromJson(doc.object());
-    saveTheme(theme);
+    theme.name = unusedImportName(theme.name);
+    if (!saveTheme(theme, error)) {
+        return false;
+    }
+    if (importedName) {
+        *importedName = theme.name;
+    }
     return true;
 }
 
-bool ThemeManager::exportTheme(const QString &name, const QString &filePath)
+// `name` if no theme (built-in or user) has it, else "<name> (imported)",
+// "<name> (imported 2)", ... (T3).
+QString ThemeManager::unusedImportName(const QString &name) const
 {
-    if (!m_themes.contains(name)) {
-        return false;
+    auto taken = [this](const QString &n) { return m_themes.contains(n) || isBuiltInTheme(n); };
+    if (!taken(name)) {
+        return name;
     }
+    QString candidate = QStringLiteral("%1 (imported)").arg(name);
+    for (int n = 2; taken(candidate); ++n) {
+        candidate = QStringLiteral("%1 (imported %2)").arg(name).arg(n);
+    }
+    return candidate;
+}
 
-    QFile file(filePath);
+bool ThemeManager::exportTheme(const Theme &theme, const QString &filePath)
+{
+    // A user-chosen destination: atomic, but with the user's usual mode.
+    QSaveFile file(filePath);
     if (!file.open(QIODevice::WriteOnly)) {
         return false;
     }
-
-    QJsonDocument doc(m_themes[name].toJson());
-    file.write(doc.toJson(QJsonDocument::Indented));
-    return true;
+    const QByteArray bytes = QJsonDocument(theme.toJson()).toJson(QJsonDocument::Indented);
+    if (file.write(bytes) != bytes.size()) {
+        file.cancelWriting();
+        return false;
+    }
+    return file.commit();
 }
 
 QString ThemeManager::themesDirectory() const

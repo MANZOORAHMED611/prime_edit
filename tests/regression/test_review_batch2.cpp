@@ -301,8 +301,9 @@ void TestReviewBatch2::destructivePromptsDefaultToKeepingEdits()
     QVERIFY(editor->toPlainText().contains(QStringLiteral("unsaved")));
 }
 
-// R4: no Settings item is shown permanently disabled. Style Configurator and
-// Shortcut Mapper are hidden for 1.1.0 until they exist.
+// R4: no Settings item is shown permanently disabled. Shortcut Mapper stays
+// hidden until it exists; Style Configurator exists since W3 (spec
+// 2026-12-01 §3.3 T5) and is shown, enabled.
 void TestReviewBatch2::settingsMenuHasNoDisabledPlaceholders()
 {
     MainWindow mw;
@@ -312,10 +313,10 @@ void TestReviewBatch2::settingsMenuHasNoDisabledPlaceholders()
         if (a->isSeparator() || !a->isVisible()) continue;
         QVERIFY2(a->isEnabled(), qPrintable(plain(a)));
     }
-    for (const QString &label : {QStringLiteral("Style Configurator..."), QStringLiteral("Shortcut Mapper...")}) {
-        QAction *a = findItem(menu, label);
-        QVERIFY2(!a || !a->isVisible(), qPrintable(label));
-    }
+    QAction *mapper = findItem(menu, QStringLiteral("Shortcut Mapper..."));
+    QVERIFY(!mapper || !mapper->isVisible());
+    QAction *styles = findItem(menu, QStringLiteral("Style Configurator..."));
+    QVERIFY(styles && styles->isVisible() && styles->isEnabled());
 }
 
 // R9 (rework): startup stays as in 1.0.2. The map is hidden whatever

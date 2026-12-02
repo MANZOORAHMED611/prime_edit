@@ -567,7 +567,23 @@ make -j$(nproc)
             <p>Open <strong>Settings &gt; Preferences &gt; Appearance</strong> and pick a theme. It applies at once to every open editor: syntax colors, gutter, fold marks, selection and the current-line band.</p>
 
             <h3>Available Themes</h3>
-            <p>Notepad++ (default), Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark. Custom themes are JSON files imported through the Theme Editor. Notepad++ keeps its familiar syntax colors, with a softer gutter and current-line band.</p>
+            <p>Notepad++ (default), Default Light, Default Dark, Olive, Monokai, Dracula, Nord, Solarized Light, Solarized Dark. Custom themes are JSON files made or imported in the Style Configurator (below). Notepad++ keeps its familiar syntax colors, with a softer gutter and current-line band.</p>
+
+            <h3 id="style-configurator">Style Configurator</h3>
+            <p><strong>Settings &gt; Style Configurator...</strong> opens on the theme in use. It edits the theme's name, author, light or dark type and 37 colors in six groups: Editor, Syntax, Margin and Feature (fold and bookmark margins, indent guides, whitespace symbols, mark highlight, matching and unmatched braces), UI, Accent and Diagnostic. The window stays open while you work.</p>
+            <table>
+                <thead><tr><th>Button</th><th>What it does</th></tr></thead>
+                <tbody>
+                    <tr><td>Apply</td><td>Shows the edited colors in every open editor and the window at once. Nothing is written, and the theme chosen in Preferences does not change.</td></tr>
+                    <tr><td>Save Theme</td><td>Writes the theme file. A built-in theme cannot be changed: saving one asks for a new name and saves a copy, as Notepad++ does. If you pressed Apply first, the saved theme also becomes the theme in Preferences.</td></tr>
+                    <tr><td>Load Theme</td><td>Starts editing another theme.</td></tr>
+                    <tr><td>Export...</td><td>Writes the colors being edited, saved or not, to a JSON file you choose.</td></tr>
+                    <tr><td>Import...</td><td>Adds a theme from a JSON file. If its name is already taken by a built-in or one of your themes, it is added as <em>&lt;name&gt; (imported)</em>, then <em>(imported 2)</em> and so on; the status bar shows the name used. Nothing is overwritten.</td></tr>
+                    <tr><td>Reset to Defaults</td><td>Loads the Default Dark colors into the editor.</td></tr>
+                    <tr><td>Close</td><td>Closes the window, as do Esc and the title-bar button. Changes you applied but did not save are undone: the theme chosen in Preferences comes back.</td></tr>
+                </tbody>
+            </table>
+            <p>Your themes live in <code>~/.local/share/PrimeEdit/PrimeEdit/themes/</code>, one JSON file each. A theme loaded from a file is saved back to that same file, whatever its name. A new theme's file is named after the theme using only letters, digits, spaces, <code>_</code> and <code>-</code>, at most 64 characters (<em>My Theme/2</em> becomes <code>My Theme2.json</code>). If that name is taken, <code>-2</code>, <code>-3</code> and so on are added. Theme files are written so that a failed save leaves the previous file intact. They are readable only by you (0600). PrimeEdit never writes a theme file outside that folder: a file that is a link to somewhere else is refused. It never renames or moves a theme file.</p>
 
             <h3>Syntax Highlighting</h3>
             <p>96 languages. 77 use Lexilla lexers (the lexers Notepad++ uses); 19 use PrimeEdit's rule files: Awk, Crystal, CSV, Dockerfile, Elixir, Fish, Git, GraphQL, HCL, Jsonnet, Meson, Nginx, Pkl, Prolog, reStructuredText, Sass, Terraform, Vim, WebAssembly. Keywords are bold, comments italic, tags take the keyword color, and attributes, preprocessor lines and variables take the variable color. Files opened in the large-file modes are shown without highlighting (see <a href="#largefile">Large Files</a>).</p>
@@ -803,6 +819,7 @@ make -j$(nproc)
                     <tr><td>Saved macros</td><td><code>~/.config/PrimeEdit/PrimeEdit/macros.json</code></td></tr>
                     <tr><td>AI endpoint config</td><td><code>~/.config/PrimeEdit/PrimeEdit/eval-endpoint.json</code></td></tr>
                     <tr><td>User plugins</td><td><code>~/.config/PrimeEdit/PrimeEdit/plugins/</code></td></tr>
+                    <tr><td>Your themes</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/themes/</code></td></tr>
                     <tr><td>Session data</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/sessions/</code></td></tr>
                     <tr><td>Unsaved document cache</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/sessions/unsaved/</code></td></tr>
                     <tr><td>Unreadable cache entries (kept)</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/sessions/unsaved.corrupt/</code></td></tr>

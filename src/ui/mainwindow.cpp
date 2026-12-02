@@ -24,6 +24,7 @@
 #include "endpointconfigdialog.h"
 #include "gitcommitdialog.h"
 #include "plugindialog.h"
+#include "themeeditor.h"
 #include "core/document.h"
 #include "core/textbuffer.h"
 #include "core/documentmanager.h"
@@ -538,8 +539,8 @@ void MainWindow::setupMenus()
     // ============================================================
     m_settingsMenu = menuBar()->addMenu(tr("&Settings"));
     m_settingsMenu->addAction(tr("&Preferences..."), this, &MainWindow::showPreferences);
+    m_settingsMenu->addAction(tr("&Style Configurator..."), this, &MainWindow::showStyleConfigurator);
     // Not built yet: hidden for 1.1.0 rather than shown permanently disabled.
-    m_settingsMenu->addAction(tr("&Style Configurator..."))->setVisible(false);
     m_settingsMenu->addAction(tr("&Shortcut Mapper..."))->setVisible(false);
 
     // ============================================================
@@ -1648,6 +1649,22 @@ void MainWindow::showPreferences()
     m_preferencesDialog->show();
     m_preferencesDialog->raise();
     m_preferencesDialog->activateWindow();
+}
+
+// Settings > Style Configurator (spec 2026-12-01 §3.3 T5). Modeless, as in
+// Notepad++; one per window, reopened on the theme that is active now.
+void MainWindow::showStyleConfigurator()
+{
+    auto *dialog = findChild<ThemeEditorDialog *>();
+    if (!dialog) {
+        dialog = new ThemeEditorDialog(this);
+    }
+    if (!dialog->isVisible()) {
+        dialog->setTheme(ThemeManager::instance().currentTheme());
+    }
+    dialog->show();
+    dialog->raise();
+    dialog->activateWindow();
 }
 
 void MainWindow::showCommandPalette()
