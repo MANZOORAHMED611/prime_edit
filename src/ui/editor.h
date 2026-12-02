@@ -45,6 +45,13 @@ public:
 
     Document *document() const { return m_document; }
 
+    // Folder pane preview tab (spec 2026-12-02-folder-pane.md §3.3): set while
+    // this editor's tab is the pane's preview, which the next single click in
+    // the folder pane replaces. On the editor, not the tab, so it survives
+    // removeTab/addTab; never saved in the session. MainWindow sets it.
+    bool isPreviewTab() const { return m_previewTab; }
+    void setPreviewTab(bool preview) { m_previewTab = preview; }
+
     // Facade (spec 4.2, editor_facade.cpp).
     int cursorPosition() const;
     void setCursorPosition(int position);
@@ -366,6 +373,7 @@ private:
     bool m_showEOL = false;
     bool m_showIndentGuide = false;
     bool m_autoCloseBrackets = true;
+    bool m_previewTab = false;
     QStringList m_diagnosticMessages;  // indicator value - 1 -> message
 
     // Last state the signals reported, so each fires only on a change.

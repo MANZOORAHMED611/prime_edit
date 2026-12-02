@@ -741,6 +741,7 @@ Editor *MainWindow::activateOpenEditor(const QString &path)
             if (ed && ed->document() && ed->document()->filePath() == path) {
                 tw->setCurrentIndex(i);
                 tw->currentWidget()->setFocus();
+                pinPreviewTab(ed);  // any route but a folder-pane click pins (§3.3)
                 return ed;
             }
         }
@@ -926,6 +927,7 @@ void MainWindow::finishEditorSave(Editor *editor)
 {
     Document *doc = editor->document();
     editor->runSyncedEdit(SyncTarget::Clean, {});
+    pinPreviewTab(editor);  // a save leaves `modified` clean, so it pins here (§3.3)
     if (doc->lastSaveWasDirect()) {
         showNotification(tr("'%1' was written in place, not atomically, to keep its hard link, "
                             "owner, group or permissions.").arg(doc->displayName()));
@@ -2012,6 +2014,7 @@ Editor *MainWindow::createEditor(Document *document)
         if (m_copyAction) m_copyAction->setEnabled(hasSel);
     });
     prepareNppViewState(editor);  // Show Wrap Symbol, sync scrolling
+    connectPreviewPins(editor);   // folder pane preview tabs (mainwindow_preview.cpp)
 
     return editor;
 }
@@ -2111,6 +2114,7 @@ TabWidget *MainWindow::inactiveTabWidget() const
 void MainWindow::connectTabWidget(TabWidget *tw)
 {
     connectBulkClose(tw);
+    connectTabPins(tw);
     if (tw == m_tabWidget) {
         connect(tw, &QTabWidget::currentChanged,
                 this, &MainWindow::onTabChanged);
@@ -2158,6 +2162,7 @@ void MainWindow::unsplit()
         m_tabWidget2->removeTab(0);
         int idx = m_tabWidget->addTab(w, icon, title);
         Q_UNUSED(idx);
+        pinPreviewTab(qobject_cast<Editor *>(w));  // pane 1 keeps one preview (C2)
     }
 
     // Deferred: a close chosen from pane 2's own tab menu reaches here while
@@ -2225,6 +2230,7 @@ void MainWindow::onTab2Changed(int index)
             m_markdownMode->setActiveEditor(currentEditor());
         }
         showPendingReloadBar();
+        revealInFolderPane();
     }
 }
 

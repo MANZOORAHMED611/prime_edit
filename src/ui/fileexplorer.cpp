@@ -7,6 +7,8 @@
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QKeyEvent>
+#include <QScrollBar>
 #include <QTimer>
 
 FileExplorer::FileExplorer(QWidget *parent)
@@ -14,6 +16,7 @@ FileExplorer::FileExplorer(QWidget *parent)
 {
     setupUi();
     setupGitStatus();
+    setupReveal();
     updatePathLabel();  // no root until the window sets one
 
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &FileExplorer::applyTheme);
@@ -109,6 +112,7 @@ void FileExplorer::setupTree(QVBoxLayout *layout)
 
     connect(m_treeView, &QTreeView::doubleClicked, this, &FileExplorer::onItemDoubleClicked);
     connect(m_treeView, &QTreeView::clicked, this, &FileExplorer::onItemClicked);
+    m_treeView->installEventFilter(this);
 
     layout->addWidget(m_treeView, 1);
 }
@@ -146,6 +150,7 @@ QToolButton *FileExplorer::addButton(QHBoxLayout *row, const QString &icon, cons
 void FileExplorer::setRootPath(const QString &path)
 {
     m_rootPath = path;
+    m_revealPath.clear();
     const bool exists = QFileInfo(path).isDir();
     if (exists) {
         QModelIndex index = m_model->setRootPath(path);
@@ -164,6 +169,7 @@ void FileExplorer::setRootPath(const QString &path)
 void FileExplorer::clearRoot()
 {
     m_rootPath.clear();
+    m_revealPath.clear();
     m_treeView->hide();
     m_gitRefreshTimer->stop();
     // Also outdates a read still running, so its result is dropped.
@@ -179,12 +185,95 @@ QString FileExplorer::rootPath() const
 
 void FileExplorer::noteFileSaved(const QString &path)
 {
+    if (isUnderRoot(QDir::cleanPath(path)))
+        m_gitRefreshTimer->start();
+}
+
+// A cleanPath prefix test on whole components: "repo2/a" is not under "repo".
+bool FileExplorer::isUnderRoot(const QString &cleanPath) const
+{
     if (m_rootPath.isEmpty())
-        return;
+        return false;
     const QString root = QDir::cleanPath(m_rootPath);
     const QString prefix = root.endsWith(QLatin1Char('/')) ? root : root + QLatin1Char('/');
-    if (QDir::cleanPath(path).startsWith(prefix))  // whole components: not "repo2" for "repo"
-        m_gitRefreshTimer->start();
+    return cleanPath.startsWith(prefix);
+}
+
+// Whether the tree shows the file: no dot file or dot folder on the way down
+// from the root (the model has no QDir::Hidden), and a name the filter keeps.
+// QFileSystemModel::index() would add a filtered-out file back, so this is
+// tested before it is called.
+bool FileExplorer::isListed(const QString &cleanPath) const
+{
+    const QString root = QDir::cleanPath(m_rootPath);
+    const QStringList parts = cleanPath.mid(root.length()).split(QLatin1Char('/'), Qt::SkipEmptyParts);
+    for (const QString &part : parts) {
+        if (part.startsWith(QLatin1Char('.'))) return false;
+    }
+    const QStringList filters = m_model->nameFilters();
+    return filters.isEmpty() || QDir::match(filters, QFileInfo(cleanPath).fileName());
+}
+
+// A listing reaches the model as rows, then directoryLoaded, and only then
+// the model's delayed sort (QFileSystemModel, Qt 6.2.4), which can move the
+// row again. So a pending reveal runs again on the listing of each folder
+// above the file and on each sort. It stops following once the user moves
+// the selection or scrolls, and on the next reveal or root.
+void FileExplorer::setupReveal()
+{
+    connect(m_model, &QFileSystemModel::directoryLoaded, this, [this](const QString &dir) {
+        const QString prefix = dir.endsWith(QLatin1Char('/')) ? dir : dir + QLatin1Char('/');
+        if (!m_revealPath.isEmpty() && m_revealPath.startsWith(prefix)) revealNow();
+    });
+    connect(m_model, &QAbstractItemModel::layoutChanged, this, [this]() {
+        if (!m_revealPath.isEmpty()) revealNow();
+    });
+    connect(m_treeView->selectionModel(), &QItemSelectionModel::currentChanged, this, [this]() {
+        if (!m_revealing) m_revealPath.clear();
+    });
+    connect(m_treeView->verticalScrollBar(), &QAbstractSlider::actionTriggered, this,
+            [this]() { m_revealPath.clear(); });  // only a user's scroll triggers an action
+}
+
+void FileExplorer::revealPath(const QString &path)
+{
+    const QString file = QDir::cleanPath(path);
+    if (m_treeView->isHidden() || !isUnderRoot(file) || !isListed(file))
+        return;
+    m_revealPath = file;
+    revealNow();
+}
+
+// setCurrentIndex emits neither clicked nor doubleClicked, so nothing opens.
+void FileExplorer::revealNow()
+{
+    const QModelIndex index = m_model->index(m_revealPath);
+    if (!index.isValid())
+        return;
+    m_revealing = true;
+    for (QModelIndex up = index.parent(); up.isValid() && up != m_treeView->rootIndex(); up = up.parent())
+        m_treeView->expand(up);
+    m_treeView->setCurrentIndex(index);
+    m_treeView->scrollTo(index, QAbstractItemView::EnsureVisible);
+    m_revealing = false;
+}
+
+void FileExplorer::focusTree()
+{
+    m_treeView->setFocus(Qt::OtherFocusReason);
+}
+
+bool FileExplorer::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_treeView && event->type() == QEvent::KeyPress) {
+        const int key = static_cast<QKeyEvent *>(event)->key();
+        const QModelIndex index = m_treeView->currentIndex();
+        if ((key == Qt::Key_Return || key == Qt::Key_Enter) && index.isValid() && !m_model->isDir(index)) {
+            emit fileActivated(m_model->filePath(index), Mode::Pinned);
+            return true;
+        }
+    }
+    return QWidget::eventFilter(watched, event);
 }
 
 void FileExplorer::setFilter(const QString &filter)

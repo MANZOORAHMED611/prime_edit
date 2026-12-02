@@ -15,6 +15,7 @@
 #include <QAbstractButton>
 #include <QHelpEvent>
 #include <QToolTip>
+#include <QTimer>
 #include "theme.h"
 
 // Qt's own close buttons are off: each tab gets a TabCloseButton instead
@@ -110,7 +111,27 @@ void TabBar::mousePressEvent(QMouseEvent *event)
             return;
         }
     }
+    if (event->button() == Qt::LeftButton) {
+        m_pressIndex = tabAt(event->pos());
+        m_pressPos = event->pos();
+    }
     QTabBar::mousePressEvent(event);
+}
+
+// The end of a tab drag: Qt slides the tab into place for up to 250 ms
+// (ANIMATION_DURATION, qtabbar_p.h, Qt 6.2) and paints alone until then.
+void TabBar::mouseReleaseEvent(QMouseEvent *event)
+{
+    QTabBar::mouseReleaseEvent(event);
+    if (event->button() != Qt::LeftButton) return;
+    m_pressIndex = -1;
+    if (!m_tabGesture) return;
+    m_tabGesture = false;
+    m_tabSettling = true;
+    QTimer::singleShot(300, this, [this]() {
+        m_tabSettling = false;
+        update();
+    });
 }
 
 void TabBar::contextMenuEvent(QContextMenuEvent *event)
@@ -293,6 +314,7 @@ void TabBar::refreshCloseButtons()
 
 void TabBar::mouseMoveEvent(QMouseEvent *event)
 {
+    noteTabGesture(event);
     const int index = tabAt(event->position().toPoint());
     if (index != m_hoverIndex) {
         m_hoverIndex = index;
@@ -308,9 +330,16 @@ void TabBar::leaveEvent(QEvent *event)
     QTabBar::leaveEvent(event);
 }
 
+// A preview tab is measured with the italic font it is drawn in.
 QSize TabBar::tabSizeHint(int index) const
 {
     QSize size = QTabBar::tabSizeHint(index);
+    if (isTabItalic(index)) {
+        QFont italic = font();
+        italic.setItalic(true);
+        const QString text = tabText(index);
+        size.rwidth() += QFontMetrics(italic).horizontalAdvance(text) - fontMetrics().horizontalAdvance(text);
+    }
     size.setWidth(qMin(size.width(), kMaxTabWidth));
     return size;
 }
@@ -321,7 +350,8 @@ QString TabBar::tabToolTipText(int index) const
     const auto *tabs = qobject_cast<const QTabWidget *>(parentWidget());
     const auto *editor = tabs ? qobject_cast<const Editor *>(tabs->widget(index)) : nullptr;
     const QString path = editor && editor->document() ? editor->document()->filePath() : QString();
-    return path.isEmpty() ? tabText(index) : QDir::toNativeSeparators(path);
+    const QString text = path.isEmpty() ? tabText(index) : QDir::toNativeSeparators(path);
+    return isTabItalic(index) ? text + tr(" (preview)") : text;
 }
 
 bool TabBar::event(QEvent *event)
@@ -336,3 +366,4 @@ bool TabBar::event(QEvent *event)
     }
     return QTabBar::event(event);
 }
+

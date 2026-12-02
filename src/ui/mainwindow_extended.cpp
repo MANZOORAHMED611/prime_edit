@@ -642,6 +642,7 @@ void MainWindow::moveToOtherView()
 
     int newIdx = target->addTab(editor, icon, title);
     target->setCurrentIndex(newIdx);
+    pinPreviewTab(editor);  // never a second preview in the target pane (C2)
 
     // Notepad++ closes the view the move emptied, either one. Pane 1's tabs
     // are the single view's, so pane 2's documents move back into it.

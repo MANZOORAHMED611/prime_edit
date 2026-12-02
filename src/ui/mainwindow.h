@@ -531,7 +531,23 @@ private:
     void setupFolderActions();
     void onFolderPaneTriggered(bool checked);
     QString askForFolder();
-    void openFromFolderPane(const QString &path);
+    // Preview tabs and reveal (mainwindow_preview.cpp, spec §3.3, §3.4)
+    void openFromFolderPane(const QString &path, bool pinned);
+    void openPreviewFromFolderPane(const QString &path);
+    void openPinnedFromFolderPane(const QString &path);
+    void replacePreview(TabWidget *pane, Editor *old, Editor *editor);
+    Editor *findOpenEditor(const QString &path) const;
+    TabWidget *paneOf(const Editor *editor) const;
+    Editor *previewEditorIn(TabWidget *pane) const;
+    void markPreviewTab(Editor *editor);
+    void pinPreviewTab(Editor *editor);
+    void refreshTabOf(Editor *editor);
+    void connectPreviewPins(Editor *editor);
+    void connectTabPins(TabWidget *tw);
+    void revealInFolderPane();
+    QString m_pendingFolderOpen;  // the latest click that waits for a running open
+    bool m_pendingFolderPinned = false;
+    bool m_folderOpenRunning = false;
     QDockWidget *m_folderPaneDock = nullptr;
     FileExplorer *m_folderExplorer = nullptr;
     QAction *m_folderPaneAction = nullptr;
