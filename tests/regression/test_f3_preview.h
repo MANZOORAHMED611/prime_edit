@@ -214,4 +214,5 @@ private slots:
     void revealOfAFilteredFileChangesNothing();
     void previewTitleIsItalicAndTooltipSaysPreview();
     void viewFolderPaneHidesADockTabifiedBehindTheOutline();
+    void viewFolderPaneHidesADockInAWindowNotYetShown();
 };

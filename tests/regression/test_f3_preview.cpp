@@ -86,6 +86,7 @@ void TestF3Preview::arrowKeysOpenNothingAndReturnPins()
     QTRY_COMPARE(tabPaths(mw.tabWidget()), QStringList{a});
 
     QTreeView *tree = treeOf(mw);
+    QTRY_COMPARE(modelOf(mw)->index(a).row(), 0);  // sorted: b is the row below a
     QTest::keyClick(tree, Qt::Key_Down);
     QTRY_COMPARE(tree->currentIndex(), modelOf(mw)->index(b));
     QTest::qWait(50);
@@ -213,4 +214,3 @@ void TestF3Preview::tabDoubleClickPins()
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestF3Preview)
-#include "test_f3_preview.moc"

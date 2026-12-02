@@ -19,6 +19,14 @@ int indexOfPath(TabWidget *pane, const QString &path)
     return tabPaths(pane).indexOf(path);
 }
 
+// The row lies inside the viewport from top to bottom. Its width follows the
+// indentation and the name, not the reveal, so it is not compared.
+bool rowInView(QTreeView *tree, const QModelIndex &index)
+{
+    const QRect row = tree->visualRect(index);
+    return row.isValid() && row.top() >= 0 && row.bottom() < tree->viewport()->height();
+}
+
 } // namespace
 
 // A file several folders deep, far down its folder, becomes current: its
@@ -44,9 +52,9 @@ void TestF3Preview::revealScrollsADeepFileIntoView()
 
     mw.tabWidget()->setCurrentIndex(indexOfPath(mw.tabWidget(), deep));
     QTRY_COMPARE(tree->currentIndex(), modelOf(mw)->index(deep));
-    QTRY_VERIFY(tree->viewport()->rect().contains(tree->visualRect(modelOf(mw)->index(deep))));
-    QTest::qWait(300);  // later listings re-scroll; the row must still be in view
-    QVERIFY(tree->viewport()->rect().contains(tree->visualRect(modelOf(mw)->index(deep))));
+    QTRY_VERIFY(rowInView(tree, modelOf(mw)->index(deep)));
+    QTest::qWait(300);  // a later listing or sort must not leave it out of view
+    QVERIFY(rowInView(tree, modelOf(mw)->index(deep)));
     QVERIFY(tree->isExpanded(modelOf(mw)->index(root + "/d1/d2")));
     QCOMPARE(tabPaths(mw.tabWidget()), tabs);
     QCOMPARE(clicked.count() + doubled.count() + activated.count(), 0);
@@ -135,8 +143,10 @@ void TestF3Preview::previewTitleIsItalicAndTooltipSaysPreview()
     QTRY_VERIFY(!QToolTip::text().contains(QStringLiteral("(preview)")));
 }
 
-// R-m1 (F1 gate): a dock tabified behind another has isVisible() == false but
-// is not hidden, so View > Folder Pane must hide it, not show it again.
+// R-m1 (F1 gate): View > Folder Pane on a pane tabified behind the Outline
+// dock hides it. (Measured on Qt 6.2.4: the dock behind is moved off-screen,
+// not hidden, so it still reports isVisible(); the case that tells isHidden()
+// from !isVisible() is the next one.)
 void TestF3Preview::viewFolderPaneHidesADockTabifiedBehindTheOutline()
 {
     regression::TempDir tmp;
@@ -149,9 +159,27 @@ void TestF3Preview::viewFolderPaneHidesADockTabifiedBehindTheOutline()
     QDockWidget *dock = folderDock(mw);
     mw.tabifyDockWidget(outline, dock);
     outline->raise();
-    QTRY_VERIFY(!dock->isVisible());
+    QCOMPARE(mw.tabifiedDockWidgets(dock), QList<QDockWidget *>{outline});
     QVERIFY(!dock->isHidden());
     QAction *pane = mw.findChild<QAction *>(QStringLiteral("folderPaneAction"));
+    QVERIFY(pane->isChecked());
+
+    pane->trigger();
+    QVERIFY(!pane->isChecked());
+    QVERIFY(dock->isHidden());
+}
+
+// R-m1: a shown dock in a window not yet shown has isVisible() == false. The
+// user's uncheck must still hide it, not re-check it.
+void TestF3Preview::viewFolderPaneHidesADockInAWindowNotYetShown()
+{
+    regression::TempDir tmp;
+    MainWindow mw;
+    mw.setFolderRoot(tmp.path(), true);
+    QDockWidget *dock = folderDock(mw);
+    QAction *pane = mw.findChild<QAction *>(QStringLiteral("folderPaneAction"));
+    QVERIFY(!dock->isVisible());
+    QVERIFY(!dock->isHidden());
     QVERIFY(pane->isChecked());
 
     pane->trigger();
