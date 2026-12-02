@@ -1,0 +1,178 @@
+// Helpers for test_w3_style_configurator (spec 2026-12-01-dead-code-wire-or-remove
+// §3.3 W3), kept apart for the 500-line file limit.
+#pragma once
+
+#include "support.h"
+
+#include "ui/theme.h"
+#include "ui/themeeditor.h"
+
+#include <QApplication>
+#include <QDir>
+#include <QDirIterator>
+#include <QElapsedTimer>
+#include <QFileDialog>
+#include <QInputDialog>
+#include <QJsonDocument>
+#include <QMessageBox>
+#include <QPointer>
+#include <QPushButton>
+#include <QSet>
+#include <QStandardPaths>
+#include <QTimer>
+
+#include <functional>
+
+namespace w3 {
+
+inline QString themesDir()
+{
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)
+        + QStringLiteral("/themes");
+}
+
+// A theme with every colour set, named `name`, background `bg`.
+inline Theme makeTheme(const QString &name, const QColor &bg)
+{
+    Theme t = Theme::defaultLight();
+    t.name = name;
+    t.author = QStringLiteral("w3");
+    t.background = bg;
+    return t;
+}
+
+inline QByteArray themeJson(const Theme &t)
+{
+    return QJsonDocument(t.toJson()).toJson(QJsonDocument::Indented);
+}
+
+// Writes a theme file straight to disk, as a user (or 1.1.5) would have left it.
+inline bool writeThemeFile(const QString &path, const Theme &t)
+{
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    return regression::writeBytes(path, themeJson(t));
+}
+
+inline Theme readThemeFile(const QString &path)
+{
+    return Theme::fromJson(QJsonDocument::fromJson(regression::readBytes(path)).object());
+}
+
+inline QStringList themeFiles()
+{
+    return QDir(themesDir()).entryList(QDir::Files | QDir::System, QDir::Name);
+}
+
+// Every file under HOME (recursive) and the entries of HOME's two parents:
+// the "parent directories of an isolated HOME" of spec §5 W3 T1.
+inline QSet<QString> fileSnapshot()
+{
+    QSet<QString> out;
+    const QString home = QDir::homePath();
+    QDirIterator it(home, QDir::Files | QDir::Hidden | QDir::System, QDirIterator::Subdirectories);
+    while (it.hasNext())
+        out.insert(it.next());
+    QDir parent(home);
+    for (int up = 0; up < 2 && parent.cdUp(); ++up) {
+        for (const QFileInfo &fi : parent.entryInfoList(QDir::AllEntries | QDir::Hidden | QDir::NoDotAndDotDot))
+            out.insert(fi.absoluteFilePath());
+    }
+    return out;
+}
+
+// Answers the modal dialogs a dialog action opens, in order: each modal that
+// appears gets the next handler; any extra modal is recorded and rejected so
+// a test can never hang. Stops polling when destroyed.
+class ModalScript : public QObject
+{
+public:
+    using Handler = std::function<void(QWidget *)>;
+
+    explicit ModalScript(QList<Handler> handlers = {})
+        : m_handlers(std::move(handlers))
+    {
+        connect(&m_timer, &QTimer::timeout, this, [this]() { poll(); });
+        m_timer.start(20);
+    }
+
+    // Class name plus text of every modal seen, in order.
+    QStringList seen;
+    // Icons of every QMessageBox seen, in order.
+    QList<QMessageBox::Icon> boxIcons;
+
+private:
+    void poll()
+    {
+        QWidget *w = QApplication::activeModalWidget();
+        if (!w || w == m_last)
+            return;
+        m_last = w;
+        if (auto *box = qobject_cast<QMessageBox *>(w)) {
+            seen << QStringLiteral("QMessageBox: ") + box->text();
+            boxIcons << box->icon();
+        } else {
+            seen << QString::fromLatin1(w->metaObject()->className());
+        }
+        if (!m_handlers.isEmpty()) {
+            m_handlers.takeFirst()(w);
+        } else if (auto *dialog = qobject_cast<QDialog *>(w)) {
+            dialog->reject();
+        } else {
+            w->close();
+        }
+    }
+
+    QList<Handler> m_handlers;
+    QTimer m_timer;
+    QPointer<QWidget> m_last;
+};
+
+// Handler: a QFileDialog picks `path` and accepts; anything else is a test
+// failure recorded by rejecting it.
+inline ModalScript::Handler pickFile(const QString &path)
+{
+    return [path](QWidget *w) {
+        if (auto *fd = qobject_cast<QFileDialog *>(w)) {
+            fd->selectFile(path);
+            static_cast<QDialog *>(fd)->accept();  // QFileDialog::accept is protected
+        } else if (auto *d = qobject_cast<QDialog *>(w)) {
+            d->reject();
+        }
+    };
+}
+
+// Handler: a QInputDialog gets `text` and is accepted (or rejected when
+// `accept` is false); anything else is rejected.
+inline ModalScript::Handler answerInput(const QString &text, bool accept = true)
+{
+    return [text, accept](QWidget *w) {
+        auto *input = qobject_cast<QInputDialog *>(w);
+        if (input && accept) {
+            input->setTextValue(text);
+            input->accept();
+        } else if (auto *d = qobject_cast<QDialog *>(w)) {
+            d->reject();
+        }
+    };
+}
+
+// Handler: closes whatever opened (a message box is acknowledged).
+inline ModalScript::Handler dismiss()
+{
+    return [](QWidget *w) {
+        if (auto *d = qobject_cast<QDialog *>(w))
+            d->done(QMessageBox::Ok);
+    };
+}
+
+// The dialog button whose text (without '&') is `text`, or nullptr.
+inline QPushButton *button(QWidget *dialog, const QString &text)
+{
+    for (QPushButton *b : dialog->findChildren<QPushButton *>()) {
+        if (b->text().remove(QLatin1Char('&')) == text)
+            return b;
+    }
+    return nullptr;
+}
+
+} // namespace w3
