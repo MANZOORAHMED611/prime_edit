@@ -416,6 +416,11 @@ QString SearchDialog::directory() const
     return m_directoryEdit->text();
 }
 
+void SearchDialog::setDirectory(const QString &directory)
+{
+    m_directoryEdit->setText(directory);
+}
+
 QString SearchDialog::fileFilter() const
 {
     return m_filterEdit->text();

@@ -39,6 +39,8 @@ public:
 
     // Find in Files accessors
     QString directory() const;
+    // The Find in Files tab's folder (the folder pane's Find in Files...).
+    void setDirectory(const QString &directory);
     QString fileFilter() const;
     bool recursive() const;
     bool includeHidden() const;

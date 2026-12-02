@@ -110,8 +110,11 @@ set(UI_SOURCES
     src/ui/incrementalsearchbar.cpp
     src/ui/preferencesdialog.cpp
     src/ui/fileexplorer.cpp
+    src/ui/fileexplorer_menu.cpp
     src/ui/mainwindow_folder.cpp
     src/ui/mainwindow_preview.cpp
+    src/ui/mainwindow_fileops.cpp
+    src/ui/mainwindow_missing.cpp
     src/ui/commandpalette.cpp
     src/ui/gitstatusdelegate.cpp
     src/ui/terminalwidget.cpp

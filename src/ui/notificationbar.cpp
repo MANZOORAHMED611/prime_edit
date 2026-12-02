@@ -136,6 +136,11 @@ bool NotificationBar::isAsking() const
 // After the user answers or dismisses: the next waiting message, on the next
 // turn of the event loop, so a notice the answer's own handler shows (and
 // the hide that follows it) comes first.
+QString NotificationBar::message() const
+{
+    return m_messageLabel->text();
+}
+
 void NotificationBar::hideAndShowWaiting()
 {
     hide();

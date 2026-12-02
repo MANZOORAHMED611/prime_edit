@@ -64,6 +64,7 @@ void MainWindow::setupFolderPane()
                 openFromFolderPane(path, mode == FileExplorer::Mode::Pinned);
             });
     setupFolderActions();
+    setupFileOperations();  // Stage 2: the pane's menu and missing files
 }
 
 // File > Open Folder... and Close Folder, right after Open Recent, and

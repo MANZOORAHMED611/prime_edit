@@ -113,6 +113,9 @@ void FileExplorer::setupTree(QVBoxLayout *layout)
     connect(m_treeView, &QTreeView::doubleClicked, this, &FileExplorer::onItemDoubleClicked);
     connect(m_treeView, &QTreeView::clicked, this, &FileExplorer::onItemClicked);
     m_treeView->installEventFilter(this);
+    // Stage 2 §3.1: the file-operation menu (fileexplorer_menu.cpp).
+    m_treeView->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(m_treeView, &QWidget::customContextMenuRequested, this, &FileExplorer::onContextMenu);
 
     layout->addWidget(m_treeView, 1);
 }
@@ -270,8 +273,24 @@ void FileExplorer::focusTree()
     m_treeView->setFocus(Qt::OtherFocusReason);
 }
 
+// Stage 2 §3.1 (R1-6): F2 and Delete belong to the tree while it has focus.
+// Accepting their ShortcutOverride keeps the window's F2 (Rename Symbol) from
+// firing, and the KeyPress that follows runs Rename or Move to Trash. A
+// QAction F2 would be ambiguous with that shortcut, so neither would fire.
 bool FileExplorer::eventFilter(QObject *watched, QEvent *event)
 {
+    const bool override = event->type() == QEvent::ShortcutOverride;
+    if (watched == m_treeView && (override || event->type() == QEvent::KeyPress)) {
+        auto *keyEvent = static_cast<QKeyEvent *>(event);
+        const bool ours = keyEvent->modifiers() == Qt::NoModifier
+                          && (keyEvent->key() == Qt::Key_F2 || keyEvent->key() == Qt::Key_Delete);
+        if (ours && override) {
+            event->accept();
+            return true;
+        }
+        if (ours && handleFileOpKey(keyEvent->key()))
+            return true;
+    }
     if (watched == m_treeView && event->type() == QEvent::KeyPress) {
         const int key = static_cast<QKeyEvent *>(event)->key();
         const QModelIndex index = m_treeView->currentIndex();
@@ -281,6 +300,21 @@ bool FileExplorer::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return QWidget::eventFilter(watched, event);
+}
+
+bool FileExplorer::showChangedItem(const QString &path, bool expand)
+{
+    const QString clean = QDir::cleanPath(path);
+    if (m_treeView->isHidden() || !isUnderRoot(clean) || !isListed(clean))
+        return false;
+    revealPath(clean);
+    if (expand) m_treeView->expand(m_model->index(clean));
+    return true;
+}
+
+void FileExplorer::refreshGitMarkers()
+{
+    m_gitRefreshTimer->start();
 }
 
 void FileExplorer::setFilter(const QString &filter)
