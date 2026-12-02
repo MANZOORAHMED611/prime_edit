@@ -145,6 +145,7 @@
         <div class="section-label">Core Features</div>
         <a href="#multicursor">Multi-Cursor Editing</a>
         <a href="#splitscreen">Split-Screen</a>
+        <a href="#folderpane">Folder Pane</a>
         <a href="#find">Search &amp; Replace</a>
         <a href="#code-intel">Code Intelligence</a>
 
@@ -419,6 +420,66 @@ make -j$(nproc)
 
             <h3>Closing Tabs</h3>
             <p>A tab's &times; closes the tab it belongs to, in whichever pane that is, even while the other pane has focus. The &times; shows on the active tab and on the tab under the mouse; a middle-click closes any tab.</p>
+        </section>
+
+        <div class="divider"></div>
+
+        <!-- Folder Pane -->
+        <section id="folderpane">
+            <h2>Folder Pane</h2>
+            <p>The folder pane shows one folder as a tree on the left of the window, so you can browse a project and open its files without a file dialog. This is the same idea as Notepad++'s <em>Folder as Workspace</em>.</p>
+
+            <h3>Opening a Folder</h3>
+            <ul>
+                <li><strong>File &gt; Open Folder...</strong> asks for a folder and shows it in the pane.</li>
+                <li><strong>View &gt; Folder Pane</strong> shows or hides the pane. With no folder open yet, it asks for one first. It has no default shortcut.</li>
+                <li><strong>File &gt; Close Folder</strong> closes the folder and hides the pane. Your open tabs stay open.</li>
+                <li>You can also start PrimeEdit with a folder, <code>prime-edit ~/projects/site</code>, or drag a folder from your file manager onto the window. A file in the same drag opens as usual.</li>
+            </ul>
+            <p>The folder is fixed while it is open: clicking a folder in the tree expands or collapses it, and nothing in the pane moves you to a different folder. Use the buttons above the tree to <strong>Open Folder</strong>, <strong>Refresh</strong> and <strong>Collapse All</strong>, and the <strong>Filter files...</strong> box above the tree to show only the files whose names contain what you type.</p>
+
+            <h3>Preview Tabs and Pinned Tabs</h3>
+            <p>Clicking through a folder should not leave a tab behind for every file you looked at. So the pane opens files the way VS Code does:</p>
+            <table>
+                <thead><tr><th>You do</th><th>What happens</th></tr></thead>
+                <tbody>
+                    <tr><td>Click a file once</td><td>It opens in a <strong>preview tab</strong>, whose title is in <em>italics</em>. The next single click on another file replaces the preview, in the same place in the tab bar. The keyboard stays in the tree, so the arrow keys keep moving through it; arrow keys alone open nothing.</td></tr>
+                    <tr><td>Double-click a file, or press <kbd>Enter</kbd> on it</td><td>It opens as a normal, <strong>pinned</strong> tab, and the cursor moves into the file.</td></tr>
+                    <tr><td>Click a file that is already open</td><td>Its tab comes to the front. Nothing else changes.</td></tr>
+                </tbody>
+            </table>
+            <p>A preview tab becomes pinned, and stays pinned, as soon as you:</p>
+            <ul>
+                <li>change it in any way: typing, a Replace in Files, or a line-ending or encoding conversion;</li>
+                <li>save it, or Save As;</li>
+                <li>double-click its tab;</li>
+                <li>open the same file another way, such as File &gt; Open, Open Recent, Find in Files or Go to Definition;</li>
+                <li>move it to the other view, or close the split.</li>
+            </ul>
+            <p>Because any change pins the tab first, a preview tab never holds unsaved work, and a click in the pane never asks you to save anything. If a file cannot be opened, the notification bar says why and the tabs stay as they were. Each pane of a split view has at most one preview tab; a click opens its file in the pane you used last.</p>
+            <p>A file you only previewed is not added to <strong>File &gt; Open Recent</strong>; it is added when its tab is pinned. Hovering over a preview tab shows its path followed by <em>(preview)</em>. When a session is restored, a tab that was a preview comes back as a normal tab.</p>
+
+            <h3>Following the Active Tab</h3>
+            <p>When you switch tabs, or save a file under a new name, the tree selects that file, expanding the folders above it and scrolling it into view. It only selects the file; it never opens one. Files outside the open folder, and files the filter box hides, leave the tree as it is.</p>
+
+            <h3>Git Markers</h3>
+            <p>Inside a Git repository, a mark next to each name shows its state. A folder that contains a changed file is marked as modified too; ignored files never mark their folders.</p>
+            <table>
+                <thead><tr><th>Mark</th><th>Colour</th><th>Meaning</th></tr></thead>
+                <tbody>
+                    <tr><td><code>M</code></td><td>yellow</td><td>modified</td></tr>
+                    <tr><td><code>+</code></td><td>green</td><td>added</td></tr>
+                    <tr><td><code>?</code></td><td>teal</td><td>untracked</td></tr>
+                    <tr><td><code>-</code></td><td>red</td><td>deleted</td></tr>
+                    <tr><td><code>R</code></td><td>blue</td><td>renamed</td></tr>
+                    <tr><td><code>!</code></td><td>bright red</td><td>conflicted</td></tr>
+                    <tr><td><code>&#9676;</code></td><td>grey</td><td>ignored</td></tr>
+                </tbody>
+            </table>
+            <p>The marks are read in the background, so a large or slow repository never freezes the window. They refresh when you open the folder, when you save a file inside it, and when you click <strong>Refresh</strong>. With no folder open, the pane runs no Git command at all.</p>
+
+            <h3>Remembered Folder</h3>
+            <p>PrimeEdit remembers the open folder, and whether the pane was showing, with your session. It comes back on the next start when <strong>Settings &gt; Preferences &gt; Files &gt; Restore previous session on startup</strong> is on. A folder that is missing at startup, such as a drive that is not mounted yet, is not forgotten: the pane says <em>Folder not found</em>, and <strong>Refresh</strong> shows the folder once it is back.</p>
         </section>
 
         <div class="divider"></div>
