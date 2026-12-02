@@ -10,6 +10,7 @@
 #include <QSignalSpy>
 
 #include <cstdio>
+#include <unistd.h>
 
 using s2fileops::lstatOk;
 
@@ -331,8 +332,60 @@ void TestS2FileOps::retargetMovesPathKeyedState()
     QVERIFY(!manager.watchedFiles().contains(oldPath));
     QCOMPARE(manager.recentFiles().indexOf(newPath), 1);  // replaced in place
     QVERIFY(!manager.recentFiles().contains(oldPath));
+    // G-2: a parent-folder rename gives the watcher nothing, so make it see the
+    // new path without changing the content (chmod: IN_ATTRIB). Only the
+    // re-keyed own-save record keeps that from looking like an external change.
+    QVERIFY(QFile::setPermissions(newPath, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
     QTest::qWait(700);
     QVERIFY2(external.isEmpty(), "the rename right after a save was reported as an external change");
+}
+
+// G-1 (a), as a rename: root/link/x is gone once root/real is renamed (the
+// link dangles), so the link-spelled document is still retargeted.
+void TestS2FileOps::retargetThroughLinkAfterRename()
+{
+    regression::TempDir tmp;
+    const QString real = tmp.filePath(QStringLiteral("root/real"));
+    QVERIFY(QDir().mkpath(real));
+    const QString link = tmp.filePath(QStringLiteral("root/link"));
+    QVERIFY(makeLink(real, link));
+    QVERIFY(regression::writeBytes(real + QStringLiteral("/x.txt"), "x\n"));
+    DocumentManager &manager = DocumentManager::instance();
+    Document *doc = manager.openDocument(link + QStringLiteral("/x.txt"));
+    QVERIFY(doc);
+    const auto collected = manager.documentsUnder(real);
+    QCOMPARE(collected.size(), 1);
+    const QString renamed = tmp.filePath(QStringLiteral("root/real2"));
+    QVERIFY(FileOps::renameNoReplace(real, renamed).ok);
+    manager.retargetDocuments(collected, renamed);
+    QCOMPARE(doc->filePath(), renamed + QStringLiteral("/x.txt"));
+}
+
+// G-1 (c): another hard link of the renamed file is collected by identity, but
+// its own path still exists, so the retarget leaves it completely alone.
+void TestS2FileOps::retargetLeavesHardLinkAlone()
+{
+    regression::TempDir tmp;
+    const QString a = tmp.filePath(QStringLiteral("a.txt"));
+    const QString b = tmp.filePath(QStringLiteral("b.txt"));
+    QVERIFY(regression::writeBytes(a, "shared\n"));
+    QVERIFY(::link(QFile::encodeName(a).constData(), QFile::encodeName(b).constData()) == 0);
+    DocumentManager &manager = DocumentManager::instance();
+    manager.clearRecentFiles();
+    Document *doc = manager.openDocument(b);
+    QVERIFY(doc);
+    const QStringList recentBefore = manager.recentFiles();
+    const auto collected = manager.documentsUnder(a);
+    QCOMPARE(collected.size(), 1);  // same inode: collected before the call
+    const QString c = tmp.filePath(QStringLiteral("c.txt"));
+    QVERIFY(FileOps::renameNoReplace(a, c).ok);
+    QSignalSpy pathChanged(doc, &Document::filePathChanged);
+    manager.retargetDocuments(collected, c);
+    QCOMPARE(doc->filePath(), b);
+    QCOMPARE(pathChanged.count(), 0);
+    QVERIFY(manager.watchedFiles().contains(b));
+    QVERIFY(!manager.watchedFiles().contains(c));
+    QCOMPARE(manager.recentFiles(), recentBefore);
 }
 
 int main(int argc, char *argv[])

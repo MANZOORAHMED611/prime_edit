@@ -152,6 +152,8 @@ private slots:
     void documentsUnderLinkItemSkipsReal();
     void documentsUnderSkipsMissingAndUntitled();
     void retargetMovesPathKeyedState();
+    void retargetThroughLinkAfterRename();
+    void retargetLeavesHardLinkAlone();
 
     // test_s2_fileops_trash.cpp
     void resolveTrashHomeDevice();
