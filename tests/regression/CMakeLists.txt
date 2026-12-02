@@ -60,6 +60,7 @@ set(REGRESSION_SUITES
     test_d3_lsp_remote
     test_d2_session_files
     test_d1_editing_ui
+    test_retire_recovery
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)

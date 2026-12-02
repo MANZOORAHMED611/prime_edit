@@ -11,9 +11,11 @@
 #include "core/document.h"
 #include "core/encoding.h"
 #include "core/lspchangetracker.h"
+#include "core/session.h"
 #include "core/textbuffer.h"
 #include "core/textcodec.h"
 #include "ui/editor.h"
+#include "ui/mainwindow.h"
 
 #include <QClipboard>
 #include <QRandomGenerator>
@@ -86,6 +88,7 @@ private slots:
     void documentTextKeepsLeadingFeff();
     void editorTextPathsKeepLeadingFeff();
     void recoveryFileKeepsLeadingFeff();
+    void draftKeepsLeadingFeff();
     void copyKeepsLeadingFeff_data();
     void copyKeepsLeadingFeff();
     void cutPasteKeepsLeadingFeff();
@@ -227,6 +230,36 @@ void TestA2LeadingFeff::recoveryFileKeepsLeadingFeff()
     QVERIFY(restored.loadRecovery());
     restored.clearRecovery();
     QCOMPARE(restored.text(), QString(kFeff) + QStringLiteral("new"));
+}
+
+// Drafts (sessions/unsaved) are the store for unsaved text: a draft written
+// from an editor and restored into a new window should keep its leading
+// U+FEFF. Known bug, recorded by the recovery-file retirement (spec
+// 2026-12-01-retire-recovery-files.md): the draft file holds the character
+// (raw EF BB BF at the start of "text"), but Qt 6.2's QJsonDocument::fromJson
+// drops it there; an escaped \ufeff or a U+FEFF later in the string survives.
+// Fixing it changes the draft write path, which needs its own spec. When the
+// fix lands this check passes unexpectedly (XPASS fails the suite): remove
+// the QEXPECT_FAIL then.
+void TestA2LeadingFeff::draftKeepsLeadingFeff()
+{
+    const QString text = QString(kFeff) + QStringLiteral("draft");
+    Session::instance().clearUnsavedCache();
+    {
+        MainWindow window;
+        Editor *editor = window.currentEditor();
+        QVERIFY(editor);
+        editor->setPlainText(text);  // an untitled tab with text is cached
+        QVERIFY(Session::instance().saveUnsavedDocuments(&window));
+    }
+    MainWindow window;
+    Session::instance().restoreDrafts(&window);
+    Session::instance().clearUnsavedCache();
+    QStringList texts;
+    for (Editor *editor : window.allEditors())
+        texts << QString::fromLatin1(editor->rawText().toUtf8().toHex());
+    QEXPECT_FAIL("", "drafts drop a leading U+FEFF on restore (Qt 6.2 JSON parse)", Abort);
+    QVERIFY2(texts.contains(QString::fromLatin1(text.toUtf8().toHex())), qPrintable(texts.join(' ')));
 }
 
 void TestA2LeadingFeff::lspInsertKeepsLeadingFeff()
