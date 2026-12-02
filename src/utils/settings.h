@@ -6,7 +6,6 @@
 #include <QStringList>
 #include <QFont>
 #include <QColor>
-#include <QVariant>
 #include <QJsonObject>
 
 class Settings : public QObject
