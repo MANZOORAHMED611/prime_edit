@@ -74,6 +74,7 @@ set(REGRESSION_SUITES
     test_f2_gitstatus
     test_f2_recent_files
     test_f2_session_folder
+    test_f3_preview
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -139,6 +140,9 @@ target_sources(test_w3_style_configurator PRIVATE test_w3_style_configurator.h
 target_sources(test_e2_lsp PRIVATE test_e2_lsp.h test_e2_lsp_server.cpp test_e2_lsp_window.cpp)
 # test_f1_folderpane is split in two files sharing one header (500-line limit).
 target_sources(test_f1_folderpane PRIVATE test_f1_folderpane.h test_f1_folderpane_ui.cpp)
+# test_f3_preview is split in three files sharing one header (500-line limit).
+target_sources(test_f3_preview PRIVATE test_f3_preview.h test_f3_preview_panes.cpp
+    test_f3_preview_reveal.cpp)
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file
