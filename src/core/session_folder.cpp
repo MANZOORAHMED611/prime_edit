@@ -7,6 +7,7 @@
 
 #include <QAction>
 #include <QDir>
+#include <QDockWidget>
 #include <QFileInfo>
 
 // visible is the user's intent, View > Folder Pane checked. The dock's own
@@ -39,6 +40,16 @@ void Session::jsonToFolderPane(const QJsonObject &json, MainWindow *window)
         return;
     }
     const bool visible = pane.value("visible").toBool();
-    window->setFolderRoot(root, visible && QFileInfo(root).isDir());
+    const bool show = visible && QFileInfo(root).isDir();
+    window->setFolderRoot(root, show);
     window->folderPaneAction()->setChecked(visible);
+    // A named session loaded into a window whose pane is showing: hide it when
+    // the key says so, or when its folder is missing. hide() sends no close
+    // event, so the dock's close watcher leaves the action as set above. At
+    // startup the dock is still hidden and this changes nothing.
+    if (!show) {
+        if (auto *dock = window->findChild<QDockWidget *>(QStringLiteral("folderPaneDock"))) {
+            dock->hide();
+        }
+    }
 }
