@@ -117,6 +117,8 @@ public:
 
 signals:
     void themeChanged(const Theme &theme);
+    // A theme was loaded, saved (imported) or deleted: lists of themes rebuild.
+    void themesChanged();
 
 private:
     ThemeManager();
@@ -127,6 +129,7 @@ private:
     QString newThemePath(const QString &name) const;
     bool isInsideThemesDirectory(const QString &path) const;
     QString unusedImportName(const QString &name) const;
+    QString loadedThemeName(const QString &name, const QString &filePath) const;
 
     QMap<QString, Theme> m_themes;
     // Theme name -> the file it was loaded from or last saved to.

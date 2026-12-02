@@ -99,10 +99,14 @@ void SearchResultsPanel::addDocumentResult(const SearchResult &result, Document 
     appendResult(groupItem(key, label), result, index);
 }
 
-void SearchResultsPanel::addReferenceResult(const QString &group, const SearchResult &result)
+void SearchResultsPanel::addReferenceResult(const QString &group, const SearchResult &result,
+                                            const QString &nonFileUri)
 {
-    appendResult(groupItem(QStringLiteral("references:") + group, group), result, -1,
-                 QStringLiteral("%1:%2").arg(result.filePath).arg(result.line));
+    QStandardItem *parent = groupItem(QStringLiteral("references:") + group, group);
+    const QString where = nonFileUri.isEmpty() ? result.filePath : nonFileUri;
+    appendResult(parent, result, -1, QStringLiteral("%1:%2").arg(where).arg(result.line));
+    if (!nonFileUri.isEmpty())  // no line role: onDoubleClicked ignores the row
+        parent->child(parent->rowCount() - 1, 0)->setData(QVariant(), kLineRole);
 }
 
 void SearchResultsPanel::setHeaderText(const QString &text)

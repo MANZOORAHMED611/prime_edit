@@ -120,8 +120,9 @@ public slots:
     // File operations
     void newFile();
     // A new untitled tab named preferredName when that is a free "Untitled N",
-    // otherwise the lowest free "Untitled N" (mainwindow_tabs.cpp).
-    Editor *newUntitledFile(const QString &preferredName = QString());
+    // otherwise the lowest free "Untitled N" (mainwindow_tabs.cpp), in pane
+    // (null: pane 1). File > New (newFile) passes the active view.
+    Editor *newUntitledFile(const QString &preferredName = QString(), TabWidget *pane = nullptr);
     // For a restored draft: the window's only tab when that is a pristine
     // untitled one (renamed to preferredName when free), else newUntitledFile.
     Editor *untitledTabForDraft(const QString &preferredName);
@@ -130,7 +131,8 @@ public slots:
     Editor *openFile(const QString &filePath = QString());
     // openFile without the dialog or the error box: a failure returns null
     // and puts the reason in *error. Session restore reports all at once.
-    Editor *openFileQuietly(const QString &path, QString *error);
+    // A new tab goes to pane (null: the active view, as in Notepad++).
+    Editor *openFileQuietly(const QString &path, QString *error, TabWidget *pane = nullptr);
     void saveFile();
     void saveFileAs();
     void saveAllFiles();
@@ -371,13 +373,13 @@ private:
     void inverseBookmark();
     void ensureSearchDialog();
     void fillSearchFromSelection();
-    std::optional<QPair<int, int>> searchScope(Editor *e);
+    std::optional<QVector<QPair<int, int>>> searchScope(Editor *e);
     int replaceAllIn(Editor *e, TransformScope scope);
     void replaceAllInCurrent();
     void replaceAllInAllOpen();
     void markAllFromDialog();
     void connectSearchResults();
-    int addFindAllResults(Editor *e);
+    int addFindAllResults(Editor *e, const QVector<QPair<int, int>> &ranges = {});
     Editor *activateDocumentEditor(Document *document);
     void replaceOneFromDialog();
     bool dialogPatternIsValid();

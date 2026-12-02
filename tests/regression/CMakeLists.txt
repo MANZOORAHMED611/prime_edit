@@ -67,6 +67,8 @@ set(REGRESSION_SUITES
     test_e1_security
     test_e2_core
     test_e2_lsp
+    test_e3_find
+    test_e3_window
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)

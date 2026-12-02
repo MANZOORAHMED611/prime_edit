@@ -29,6 +29,7 @@ private:
     void setupUi();
     void loadSettings();
     void saveSettings();
+    void refreshThemes(bool keepPick);
 
     QWidget *createEditorPage();
     QWidget *createAppearancePage();
@@ -47,6 +48,7 @@ private:
 
     // Appearance settings
     QComboBox *m_themeCombo;
+    QString m_themeAtLoad;  // the active theme when the list was last built
 
     // File settings
     QComboBox *m_encodingCombo;

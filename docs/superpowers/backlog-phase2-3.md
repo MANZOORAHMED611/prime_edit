@@ -49,7 +49,7 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
   - About a million replacements in Replace All take several seconds.
 
 - **Found during Batch D reviews (1.1.5):**
-  - Mark All and Find All "in selection" still use the full start-to-end range on a column selection.
+  - ~~Mark All and Find All "in selection" still use the full start-to-end range on a column selection.~~ Fixed in Batch E3 (Count too; each row of the column selection, as Replace All).
   - Closing pane 1's last tab while pane 2 has documents opens a new Untitled tab in pane 1 instead of collapsing the view.
   - Multiple carets with a rectangular clipboard use Scintilla's default paste, not Notepad++'s `pasteToMultiSelection`.
   - Session restore opens every document in the first view; recording the pane needs a `session.json` change (spec).

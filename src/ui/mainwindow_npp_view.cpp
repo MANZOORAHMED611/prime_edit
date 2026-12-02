@@ -208,8 +208,12 @@ void MainWindow::showReferenceResults(const QVector<Location> &locations)
         row.filePath = LSPClient::pathFromUri(location.uri);
         row.line = location.line + 1;
         row.column = location.character;
-        row.lineText = referenceLineText(row.filePath, location.line, &diskLines);
-        m_searchResultsPanel->addReferenceResult(group, row);
+        // A non-file URI (jdt://, ...) has no path, and an empty one would
+        // match every untitled document: no line text, and no activation.
+        const bool local = !row.filePath.isEmpty();
+        if (local)
+            row.lineText = referenceLineText(row.filePath, location.line, &diskLines);
+        m_searchResultsPanel->addReferenceResult(group, row, local ? QString() : location.uri);
     }
     m_searchResultsPanel->setHeaderText(tr("%1: %n reference(s)", nullptr, int(locations.size())).arg(group));
     m_searchResultsDock->show();
