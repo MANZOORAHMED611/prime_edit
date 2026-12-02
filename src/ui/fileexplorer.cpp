@@ -218,9 +218,9 @@ bool FileExplorer::isListed(const QString &cleanPath) const
 // the model's delayed sort (QFileSystemModel, Qt 6.2.4), which can move the
 // row again. So a pending reveal runs again on the listing of each folder
 // above the file and on each sort. It stops following for good once the user
-// acts on the tree: moving the selection, scrolling, expanding or collapsing
-// a folder, or Collapse All (which emits no collapsed signal); and on the next
-// reveal or root.
+// acts on the tree: moving the selection, scrolling, or expanding or
+// collapsing a folder (Collapse All emits collapsed for each folder, Qt
+// 6.2.4); and on the next reveal or root.
 void FileExplorer::setupReveal()
 {
     connect(m_model, &QFileSystemModel::directoryLoaded, this, [this](const QString &dir) {
@@ -240,7 +240,6 @@ void FileExplorer::setupReveal()
     };
     connect(m_treeView, &QTreeView::expanded, this, userToggled);
     connect(m_treeView, &QTreeView::collapsed, this, userToggled);
-    connect(m_collapseAllBtn, &QToolButton::clicked, this, [this]() { m_revealPath.clear(); });
 }
 
 void FileExplorer::revealPath(const QString &path)
