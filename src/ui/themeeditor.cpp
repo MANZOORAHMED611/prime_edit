@@ -436,13 +436,15 @@ void ThemeEditorDialog::saveTheme()
     if (!chooseWritableName()) {
         return;
     }
+    // Saving the active theme (no Apply needed) shows the saved colours now.
+    const bool savingActive = ThemeManager::instance().currentTheme().name == m_theme.name;
     QString error;
     if (!ThemeManager::instance().saveTheme(m_theme, &error)) {
         QMessageBox::warning(this, tr("Save Failed"), UntrustedText::richText(error));
         return;
     }
-    // The saved theme is the one applied: it becomes the active theme.
-    if (savingApplied) {
+    // The saved theme is the one applied or active: it is (re)applied.
+    if (savingApplied || savingActive) {
         ThemeManager::instance().applyTheme(m_theme);
         Settings::instance().setTheme(m_theme.name);
         Settings::instance().save();
