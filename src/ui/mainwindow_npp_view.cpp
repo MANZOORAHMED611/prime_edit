@@ -14,6 +14,7 @@
 #include <QAction>
 #include <QDockWidget>
 #include <QFile>
+#include <QFileInfo>
 #include <QMenu>
 #include <QStatusBar>
 
@@ -24,7 +25,8 @@ namespace {
 constexpr char kSyncLine[] = "nppSyncFirstLine";
 constexpr char kSyncX[] = "nppSyncXOffset";
 
-// A reference's line text is read from a closed file only below this size.
+// A reference's line text is read from a closed regular file, and at most
+// this much of it.
 constexpr qint64 kMaxReferenceFileBytes = 16 * 1024 * 1024;
 
 void rememberScroll(Editor *editor)
@@ -176,10 +178,14 @@ QString MainWindow::referenceLineText(const QString &path, int line,
             return editor->lineText(line + 1);
     }
     if (!diskLines->contains(path)) {
+        // Regular files only: a FIFO blocks open() and a device such as
+        // /dev/zero never ends, and both report size 0. The read is bounded
+        // too, in case the file grows after the check.
         QFile file(path);
         QStringList lines;
-        if (file.size() <= kMaxReferenceFileBytes && file.open(QIODevice::ReadOnly))
-            lines = QString::fromUtf8(file.readAll()).split(QLatin1Char('\n'));
+        const QFileInfo info(path);
+        if (info.isFile() && info.size() <= kMaxReferenceFileBytes && file.open(QIODevice::ReadOnly))
+            lines = QString::fromUtf8(file.read(kMaxReferenceFileBytes)).split(QLatin1Char('\n'));
         diskLines->insert(path, lines);
     }
     QString text = diskLines->value(path).value(line);
