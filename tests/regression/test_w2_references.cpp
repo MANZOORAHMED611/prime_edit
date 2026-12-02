@@ -18,6 +18,8 @@
 #include <QTreeView>
 #include <QUrl>
 
+#include <sys/stat.h>
+
 using namespace w2;
 
 namespace {
@@ -123,6 +125,34 @@ void TestW2NppCommands::findReferencesListsEveryLocation()
     QVERIFY(mw.currentEditor() && mw.currentEditor()->document());
     QCOMPARE(mw.currentEditor()->document()->filePath(), f.other);
     QCOMPARE(mw.currentEditor()->currentLine(), 2);
+}
+
+// C6 (output gate, minor 1): a reference into a FIFO or a device. The 16 MiB
+// guard read QFile::size(), which is 0 for both, so a FIFO with no writer
+// blocked the GUI in open() and /dev/zero was read without bound. Only regular
+// files are read: such a row is shown with no line text.
+void TestW2NppCommands::findReferencesNeverReadsNonRegularFiles()
+{
+    Fixture f;
+    const QString fifo = f.dir.filePath(QStringLiteral("pipe.cpp"));
+    QCOMPARE(::mkfifo(QFile::encodeName(fifo).constData(), 0600), 0);
+    const QString zero = QStringLiteral("/dev/zero");
+    QVERIFY(configureCppServer(f.dir, QJsonArray{location(fifo, 0, 0), location(zero, 0, 0),
+                                                 location(f.other, 0, 4)}));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *e = mw.openFile(f.main);
+    QVERIFY(e);
+    QTRY_VERIFY_WITH_TIMEOUT(serverOpened(f.dir), 5000);
+    moveTo(e, 5);
+    QVERIFY(QMetaObject::invokeMethod(&mw, "findReferences", Qt::DirectConnection));
+    QTRY_COMPARE_WITH_TIMEOUT(resultRows(mw), 3, 5000);
+    QStandardItem *group = resultsModel(mw)->item(0);
+    QCOMPARE(group->child(0, 0)->text(), fifo + QStringLiteral(":1"));
+    QCOMPARE(group->child(0, 1)->text(), QString());
+    QCOMPARE(group->child(1, 0)->text(), zero + QStringLiteral(":1"));
+    QCOMPARE(group->child(1, 1)->text(), QString());
+    QCOMPARE(group->child(2, 1)->text(), QStringLiteral("int foo() { return 1; }"));
 }
 
 // C6: an empty answer says so in the status bar.

@@ -43,6 +43,7 @@ private slots:
     void syncHorizontalScrollMirrorsByPixels();
     void syncScrollNeedsASplit();
     void beginEndSelectSelectsFromAnchor();
+    void beginEndSelectInAnotherTabStartsOver();
     void foldLevelShortcutsAreUnique();
     void foldCurrentLevelFoldsEnclosingBlock();
     void foldCurrentLevelOnHeaderFoldsThatBlock();
@@ -51,6 +52,7 @@ private slots:
     // test_w2_references.cpp
     void findReferencesListsEveryLocation();
     void findReferencesWithNoneSaysSo();
+    void findReferencesNeverReadsNonRegularFiles();
 };
 
 namespace w2 {

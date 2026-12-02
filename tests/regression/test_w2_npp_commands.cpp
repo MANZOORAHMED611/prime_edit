@@ -343,6 +343,41 @@ void TestW2NppCommands::beginEndSelectSelectsFromAnchor()
     QCOMPARE(e->selectedText(), QStringLiteral("kl"));
 }
 
+// C3 (output gate, minor 2): the guide promises that a call in another tab
+// starts over. The anchor set in a.txt is not used in b.txt, nor b.txt's back
+// in a.txt.
+void TestW2NppCommands::beginEndSelectInAnotherTabStartsOver()
+{
+    regression::TempDir dir;
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *a = openWith(mw, dir, QStringLiteral("a.txt"), "0123456789abcdefghij\n");
+    Editor *b = openWith(mw, dir, QStringLiteral("b.txt"), "ABCDEFGHIJKLMNOPQRST\n");
+    QVERIFY(a && b);
+    QAction *item = menuItem(topMenu(mw, QStringLiteral("Edit")), QStringLiteral("Begin/End Select"));
+    QVERIFY(item);
+    mw.tabWidget()->setCurrentWidget(a);
+    moveTo(a, 2);
+    item->trigger();  // anchor in a.txt
+    mw.tabWidget()->setCurrentWidget(b);
+    QCOMPARE(mw.currentEditor(), b);
+    moveTo(b, 10);
+    item->trigger();  // a new anchor in b.txt, nothing selected
+    QVERIFY(!b->hasSelection());
+    moveTo(b, 12);
+    item->trigger();
+    QCOMPARE(b->selectedText(), QStringLiteral("KL"));
+    moveTo(b, 4);
+    item->trigger();  // anchor in b.txt
+    mw.tabWidget()->setCurrentWidget(a);
+    moveTo(a, 6);
+    item->trigger();  // a new anchor in a.txt
+    QVERIFY(!a->hasSelection());
+    moveTo(a, 8);
+    item->trigger();
+    QCOMPARE(a->selectedText(), QStringLiteral("67"));
+}
+
 // C4: Ctrl+Alt+F and Ctrl+Alt+Shift+F as in Notepad++, held by nothing else.
 void TestW2NppCommands::foldLevelShortcutsAreUnique()
 {
