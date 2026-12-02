@@ -111,12 +111,19 @@ void LLMEvaluator::cancel()
 void LLMEvaluator::onReadyRead()
 {
     if (!m_currentReply) return;
-    QByteArray data = m_currentReply->readAll();
-    m_accumulatedResponse += QString::fromUtf8(data);
+    m_accumulatedResponse += m_currentReply->readAll();
+    if (m_accumulatedResponse.size() > m_responseLimit) {
+        cancel();
+        m_accumulatedResponse.clear();
+        emit errorOccurred(tr("The endpoint's reply is larger than %1 MB, so it was discarded.")
+                               .arg(m_responseLimit / (1024.0 * 1024.0), 0, 'g', 3));
+    }
 }
 
 void LLMEvaluator::onReplyFinished()
 {
+    if (!m_currentReply) return;
+    onReadyRead();  // anything not yet read, under the same cap
     if (!m_currentReply) return;
 
     if (m_currentReply->error() != QNetworkReply::NoError) {
@@ -141,8 +148,7 @@ void LLMEvaluator::onReplyFinished()
         return;
     }
 
-    QByteArray responseData = m_accumulatedResponse.toUtf8();
-    QJsonDocument doc = QJsonDocument::fromJson(responseData);
+    QJsonDocument doc = QJsonDocument::fromJson(m_accumulatedResponse);
 
     QString result;
     if (m_currentEndpoint.type == EvalEndpoint::Ollama) {
@@ -155,7 +161,7 @@ void LLMEvaluator::onReplyFinished()
     }
 
     if (result.isEmpty()) {
-        result = m_accumulatedResponse;
+        result = QString::fromUtf8(m_accumulatedResponse);
     }
 
     emit resultReady(result.trimmed());
