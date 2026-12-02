@@ -89,6 +89,8 @@ public:
 
     // Informational message in the notification bar, with no Yes/No question.
     void showNotification(const QString &message);
+    // Waits behind a notice that asks the user something (NotificationBar).
+    void showNotificationWhenFree(const QString &message);
     // Find References' answer (LSPBridge): one group in Search Results, or a
     // status-bar message when there is none (mainwindow_npp_view.cpp).
     void showReferenceResults(const QVector<Location> &locations);

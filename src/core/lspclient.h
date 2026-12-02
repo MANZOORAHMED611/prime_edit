@@ -181,6 +181,9 @@ signals:
     void errorOccurred(const QString &error);
     // The server stopped reading and was killed; message is for the user.
     void disconnected(const QString &message);
+    // The server answered initialize with an error or exited before
+    // answering; it was stopped. message is for the user.
+    void initializeFailed(const QString &message);
 
 private slots:
     void onReadyRead();

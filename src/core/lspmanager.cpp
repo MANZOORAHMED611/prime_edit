@@ -120,6 +120,11 @@ void LSPManager::startServerWithKey(const QString &key, const QString &language,
         emit serverDisconnected(lang, message);
     });
 
+    connect(client, &LSPClient::initializeFailed, this,
+            [this, lang, command = config.command](const QString &message) {
+        emit serverInitializeFailed(lang, command, message);
+    });
+
     client->initialize(rootPath);
 }
 

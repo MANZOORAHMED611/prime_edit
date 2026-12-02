@@ -118,8 +118,17 @@ LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
     m_changeTimer.setInterval(300);
     connect(&m_changeTimer, &QTimer::timeout,
             this, &LSPBridge::onTextChanged);
+    // Neither notice replaces one that asks the user something.
     connect(&LSPManager::instance(), &LSPManager::serverDisconnected, this,
-            [this](const QString &, const QString &message) { m_mainWindow->showNotification(message); });
+            [this](const QString &, const QString &message) { m_mainWindow->showNotificationWhenFree(message); });
+    // Every open of a file of the language starts a failed server again; the
+    // user is told once per server command per session.
+    connect(&LSPManager::instance(), &LSPManager::serverInitializeFailed, this,
+            [this](const QString &, const QString &command, const QString &message) {
+        if (m_reportedInitFailures.contains(command)) return;
+        m_reportedInitFailures.insert(command);
+        m_mainWindow->showNotificationWhenFree(message);
+    });
     connect(&LSPManager::instance(), &LSPManager::serverStarted, this, &LSPBridge::onServerStarted);
 }
 

@@ -59,7 +59,7 @@ void TestE2Lsp::cleanup()
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
 }
 
-// The user is told (errorOccurred, and disconnected, which the bridge shows),
+// The user is told (errorOccurred, and initializeFailed, which the bridge shows),
 // and the server is sent nothing after initialize.
 void TestE2Lsp::initializeErrorIsReportedAndNothingMoreIsSent()
 {
@@ -67,13 +67,13 @@ void TestE2Lsp::initializeErrorIsReportedAndNothingMoreIsSent()
     const QString log = dir.filePath(QStringLiteral("server.log"));
     LSPClient client(QCoreApplication::applicationFilePath(), e2ServerArgs(log, QStringLiteral("initerror")));
     QSignalSpy errors(&client, &LSPClient::errorOccurred);
-    QSignalSpy disconnected(&client, &LSPClient::disconnected);
+    QSignalSpy failed(&client, &LSPClient::initializeFailed);
     QSignalSpy ready(&client, &LSPClient::initialized);
     client.initialize(dir.path());
     QTRY_VERIFY_WITH_TIMEOUT(errors.count() > 0, 5000);
     QVERIFY2(errors.first().first().toString().contains(QStringLiteral("boom")),
              qPrintable(errors.first().first().toString()));
-    QCOMPARE(disconnected.count(), 1);
+    QCOMPARE(failed.count(), 1);
     client.hover(QStringLiteral("file:///x.cpp"), 0, 0);
     QTest::qWait(300);  // anything sent would be logged by now
     QCOMPARE(ready.count(), 0);
@@ -87,12 +87,12 @@ void TestE2Lsp::serverExitingDuringInitializeIsReported()
     const QString log = dir.filePath(QStringLiteral("server.log"));
     LSPClient client(QCoreApplication::applicationFilePath(), e2ServerArgs(log, QStringLiteral("exitinit")));
     QSignalSpy errors(&client, &LSPClient::errorOccurred);
-    QSignalSpy disconnected(&client, &LSPClient::disconnected);
+    QSignalSpy failed(&client, &LSPClient::initializeFailed);
     client.initialize(dir.path());
     QTRY_VERIFY_WITH_TIMEOUT(errors.count() > 0, 5000);
     QVERIFY2(errors.first().first().toString().contains(QStringLiteral("exited")),
              qPrintable(errors.first().first().toString()));
-    QCOMPARE(disconnected.count(), 1);
+    QCOMPARE(failed.count(), 1);
     QVERIFY(!client.isInitialized());
     QVERIFY(!client.isRunning());
 }

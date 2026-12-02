@@ -4,6 +4,7 @@
 #include <QWidget>
 #include <QLabel>
 #include <QPushButton>
+#include <QStringList>
 
 class NotificationBar : public QWidget
 {
@@ -20,6 +21,12 @@ public:
     // A question with custom labels: acceptLabel emits accepted(),
     // rejectLabel emits rejected().
     void showChoice(const QString &message, const QString &acceptLabel, const QString &rejectLabel);
+    // An informational message that never replaces a question or action
+    // still waiting for the user: it waits, and is shown once that notice is
+    // answered or dismissed.
+    void showInfoWhenFree(const QString &message);
+    // Showing a question (Yes/No or custom labels) or an action button.
+    bool isAsking() const;
 
     // The wrapped message's height at the bar's current width, so the Fixed
     // vertical policy holds the bar at exactly the lines the text needs.
@@ -37,6 +44,9 @@ private:
     void setQuestionMode(bool question);
     void setActionMode();
     int placedWidth() const;
+    void hideAndShowWaiting();
+
+    QStringList m_waiting;  // showInfoWhenFree messages behind a question
 
     QLabel *m_messageLabel;
     QPushButton *m_yesButton;

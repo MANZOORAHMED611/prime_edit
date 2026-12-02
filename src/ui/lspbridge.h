@@ -93,6 +93,7 @@ private:
     void onTrustAnswered(const QString &root, bool trusted);
     QSet<QString> m_declinedRoots;  // this session only
     QSet<QString> m_askingTrust;    // a box is open for these
+    QSet<QString> m_reportedInitFailures;  // server commands, this session
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;

@@ -723,6 +723,11 @@ void MainWindow::showNotification(const QString &message)
     m_notificationBar->showInfo(message);
 }
 
+void MainWindow::showNotificationWhenFree(const QString &message)
+{
+    m_notificationBar->showInfoWhenFree(message);
+}
+
 // Brings an editor already showing path to the front in whichever pane holds it,
 // so opening a file twice never creates a second editor for it.
 Editor *MainWindow::activateOpenEditor(const QString &path)

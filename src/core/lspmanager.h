@@ -58,6 +58,9 @@ signals:
     void serverError(const QString &language, const QString &error);
     // A running server stopped reading and was dropped; message is for the user.
     void serverDisconnected(const QString &language, const QString &message);
+    // A server failed its initialize (LSPClient::initializeFailed); command
+    // is the one configured for it.
+    void serverInitializeFailed(const QString &language, const QString &command, const QString &message);
 
 private:
     LSPManager();

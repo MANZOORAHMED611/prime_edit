@@ -97,8 +97,8 @@ void LSPClient::finishShutdown(const QDeadlineTimer &deadline)
 }
 
 // The server answered initialize with an error, or exited before answering:
-// it is stopped and sent nothing more, and the user is told (disconnected
-// reaches the status bar through the bridge, as for a dropped server).
+// it is stopped and sent nothing more, and the user is told (the bridge
+// shows initializeFailed in the notification bar, once per server command).
 void LSPClient::failInitialize(const QString &reason)
 {
     const QString message =
@@ -115,7 +115,7 @@ void LSPClient::failInitialize(const QString &reason)
         m_process->kill();
         m_process->waitForFinished(1000);
     }
-    emit disconnected(message);
+    emit initializeFailed(message);
     emit errorOccurred(message);
 }
 
