@@ -7,6 +7,7 @@
 //               showed nothing
 #include "support.h"
 
+#include "core/charsetdetector.h"
 #include "core/document.h"
 #include "core/gitgutter.h"
 #include "core/llmevaluator.h"
@@ -17,6 +18,8 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
+
+#include <random>
 
 #include <sys/stat.h>
 #include <unistd.h>
@@ -94,6 +97,43 @@ bool isFifo(const QString &path)
     return ::lstat(QFile::encodeName(path).constData(), &st) == 0 && S_ISFIFO(st.st_mode);
 }
 
+// Short ASCII text with a few CJK ideographs (U+4E00-U+9FEF, none with a NUL
+// low byte), at least as much ASCII as CJK and at least two ASCII
+// characters: what the UTF-16 parity test accepts. Deterministic per seed.
+QString cjkSample(std::mt19937 &random)
+{
+    std::uniform_int_distribution<int> cjkCount(1, 5);
+    std::uniform_int_distribution<int> extraAscii(0, 6);
+    std::uniform_int_distribution<int> ideograph(0x4E01, 0x9FEF);
+    std::uniform_int_distribution<int> letter('a', 'z');
+    const int cjk = cjkCount(random);
+    QList<QChar> chars;
+    for (int i = 0; i < cjk; ++i) {
+        int cp = ideograph(random);
+        if ((cp & 0xFF) == 0)
+            ++cp;
+        chars << QChar(char16_t(cp));
+    }
+    for (int i = 0, n = qMax(2, cjk) + extraAscii(random); i < n; ++i)
+        chars << QChar(char16_t(letter(random)));
+    std::shuffle(chars.begin(), chars.end(), random);
+    QString text;
+    for (QChar c : chars)
+        text += c;
+    return text + QLatin1Char('\n');
+}
+
+QByteArray utf16Bytes(const QString &text, bool littleEndian)
+{
+    QByteArray bytes;
+    for (QChar c : text) {
+        const char lo = char(c.unicode() & 0xFF);
+        const char hi = char(c.unicode() >> 8);
+        bytes += littleEndian ? QByteArray{&lo, 1} + QByteArray{&hi, 1} : QByteArray{&hi, 1} + QByteArray{&lo, 1};
+    }
+    return bytes;
+}
+
 } // namespace
 
 class TestE2Core : public QObject
@@ -107,6 +147,9 @@ private slots:
     void saveAsThroughSymlinkToRegularFileWorks();
     void validUtf8WithNulsOpensAsUtf8();
     void bomlessUtf16StillDetected();
+    void bomlessUtf16WithCjkStaysUtf16();
+    void bomlessUtf16CjkSweep_data();
+    void bomlessUtf16CjkSweep();
     void gitGutterCrOnlyFileHasNoFalseMarks();
     void gitGutterAllTextDeletedIsMarked();
 };
@@ -216,6 +259,46 @@ void TestE2Core::bomlessUtf16StillDetected()
         QVERIFY2(doc.encoding() == QLatin1String(c.encoding), qPrintable(c.name + (": " + doc.encoding())));
         QCOMPARE(doc.text(), c.text);
     }
+}
+
+// Umar G1: U+8FC5 is c5 8f in UTF-16LE, a valid UTF-8 pair, so the first
+// UTF-8 rule opened this file as UTF-8.
+void TestE2Core::bomlessUtf16WithCjkStaysUtf16()
+{
+    regression::TempDir dir;
+    const QString text = QString::fromUtf8("ab\xE8\xBF\x85" "cd\n");
+    const QString path = dir.filePath(QStringLiteral("le-cjk.txt"));
+    QVERIFY(regression::writeBytes(path, utf16Bytes(text, true)));
+    QCOMPARE(utf16Bytes(text, true).toHex(' '), QByteArray("61 00 62 00 c5 8f 63 00 64 00 0a 00"));
+    Document doc;
+    QVERIFY2(doc.load(path), qPrintable(doc.lastError()));
+    QCOMPARE(doc.encoding(), QStringLiteral("UTF-16LE"));
+    QCOMPARE(doc.text(), text);
+}
+
+void TestE2Core::bomlessUtf16CjkSweep_data()
+{
+    QTest::addColumn<bool>("littleEndian");
+    QTest::newRow("UTF-16LE") << true;
+    QTest::newRow("UTF-16BE") << false;
+}
+
+// 5000 random short CJK+ASCII strings per byte order (fixed seed): every
+// one stays UTF-16. Umar measured up to 4.8% of LE samples flipping to UTF-8.
+void TestE2Core::bomlessUtf16CjkSweep()
+{
+    QFETCH(bool, littleEndian);
+    const QString expected = littleEndian ? QStringLiteral("UTF-16LE") : QStringLiteral("UTF-16BE");
+    std::mt19937 random(20261202);
+    QStringList wrong;
+    for (int i = 0; i < 5000; ++i) {
+        const QByteArray bytes = utf16Bytes(cjkSample(random), littleEndian);
+        const QString got = CharsetDetector::detect(bytes);
+        if (got != expected)
+            wrong << QStringLiteral("%1 -> %2").arg(QString::fromLatin1(bytes.toHex(' ')), got);
+    }
+    QVERIFY2(wrong.isEmpty(), qPrintable(QStringLiteral("%1 of 5000 misdetected, e.g. %2")
+                                             .arg(wrong.size()).arg(wrong.mid(0, 3).join(QStringLiteral("; ")))));
 }
 
 // The blob holds CR-only line ends; the editor's lines are the same lines.

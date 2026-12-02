@@ -136,7 +136,14 @@ void TestE2Lsp::stderrFloodDoesNotGrowMemory()
     QTest::qWait(300);  // whatever stderr is still in the pipe is read by now
     const qint64 grewKiB = rssKiB() - before;
     qInfo("RSS grew by %lld KiB while the server wrote 256 MiB to stderr", grewKiB);
+    // ASan keeps up to 256 MB of freed blocks in quarantine, which RSS counts
+    // as growth: there only the drain itself runs (the Release run checks
+    // the bound). The rest of the suite keeps ASan's default quarantine.
+#if defined(__SANITIZE_ADDRESS__)
+    qInfo("RSS bound not checked: AddressSanitizer build");
+#else
     QVERIFY2(grewKiB < 64 * 1024, qPrintable(QStringLiteral("RSS +%1 KiB").arg(grewKiB)));
+#endif
     client.shutdown();
 }
 

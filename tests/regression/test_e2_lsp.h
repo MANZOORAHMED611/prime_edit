@@ -40,4 +40,6 @@ private slots:
     // test_e2_lsp_window.cpp
     void activeEditorDoesNotDangleAfterPane2Close();
     void languageToggleDoesNotPileUpResultHandlers();
+    void initFailureIsShownOncePerCommand();
+    void initFailureDoesNotReplaceAQuestion();
 };

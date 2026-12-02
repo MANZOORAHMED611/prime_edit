@@ -130,12 +130,6 @@ target_sources(test_w3_style_configurator PRIVATE test_w3_style_configurator.h
 
 # test_e2_lsp is its own fake language server (--fake-lsp-e2) and drives MainWindow too.
 target_sources(test_e2_lsp PRIVATE test_e2_lsp.h test_e2_lsp_server.cpp test_e2_lsp_window.cpp)
-# Its stderr-flood case measures RSS; ASan's 256 MB quarantine of freed
-# blocks would count as growth, so an ASan build keeps the quarantine small.
-if(CMAKE_CXX_FLAGS MATCHES "-fsanitize=[^ ]*address")
-    set_property(TEST test_e2_lsp APPEND PROPERTY ENVIRONMENT
-        "ASAN_OPTIONS=halt_on_error=1:detect_leaks=1:quarantine_size_mb=1")
-endif()
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file

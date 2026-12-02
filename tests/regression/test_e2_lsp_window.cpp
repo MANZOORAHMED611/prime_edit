@@ -14,10 +14,13 @@
 #include "ui/editor.h"
 #include "ui/lspbridge.h"
 #include "ui/mainwindow.h"
+#include "ui/notificationbar.h"
 #include "ui/tabwidget.h"
 
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QLabel>
+#include <QPushButton>
 #include <QStandardPaths>
 
 namespace {
@@ -55,6 +58,41 @@ int receiverCount(QObject *sender, const QString &signature)
             ++count;
     }
     return count;
+}
+
+// The notification bar's message, or empty while it is hidden.
+QString barText(MainWindow &window)
+{
+    auto *bar = window.findChild<NotificationBar *>();
+    if (!bar || bar->isHidden())
+        return QString();
+    const QList<QLabel *> labels = bar->findChildren<QLabel *>();
+    return labels.isEmpty() ? QString() : labels.first()->text();
+}
+
+QPushButton *barButton(MainWindow &window, const QString &text)
+{
+    for (QPushButton *button : window.findChild<NotificationBar *>()->findChildren<QPushButton *>())
+        if (button->text() == text && button->isVisibleTo(button->parentWidget()))
+            return button;
+    return nullptr;
+}
+
+// A C++ project whose server exits during initialize; the paths of n files.
+QStringList failingCppProject(const regression::TempDir &dir, int files)
+{
+    const QString log = dir.filePath(QStringLiteral("server.log"));
+    QStringList paths;
+    if (!e2ConfigureServers({QStringLiteral("c++")}, QCoreApplication::applicationFilePath(),
+                            e2ServerArgs(log, QStringLiteral("exitinit")))
+        || !regression::writeBytes(dir.filePath("compile_flags.txt"), "-std=c++17\n"))
+        return paths;
+    for (int i = 0; i < files; ++i) {
+        const QString path = dir.filePath(QStringLiteral("f%1.cpp").arg(i));
+        if (regression::writeBytes(path, "int x;\n"))
+            paths << path;
+    }
+    return paths;
 }
 
 } // namespace
@@ -140,4 +178,48 @@ void TestE2Lsp::languageToggleDoesNotPileUpResultHandlers()
     QCOMPARE(LSPManager::instance().clientForDocument(language, path), client);
     QCOMPARE(receiverCount(client, hover), 1);
     QCOMPARE(receiverCount(client, QStringLiteral("diagnosticsPublished(QString,QList<Diagnostic>)")), 1);
+}
+
+// Umar G2: each open of a file of the language restarts the server, which
+// fails again; the user is told once per server command per session.
+void TestE2Lsp::initFailureIsShownOncePerCommand()
+{
+    regression::TempDir dir;
+    const QStringList paths = failingCppProject(dir, 2);
+    QCOMPARE(paths.size(), 2);
+    MainWindow window;
+    QVERIFY(window.openFile(paths[0]));
+    QTRY_VERIFY_WITH_TIMEOUT(barText(window).contains(QStringLiteral("could not start")), 5000);
+    QPushButton *dismiss = barButton(window, QStringLiteral("Dismiss"));
+    QVERIFY(dismiss);
+    dismiss->click();
+    QVERIFY(barText(window).isEmpty());
+
+    const int failuresBefore = regression::readBytes(dir.filePath("server.log")).count("initialize");
+    QVERIFY(window.openFile(paths[1]));
+    QTRY_VERIFY_WITH_TIMEOUT(regression::readBytes(dir.filePath("server.log")).count("initialize")
+                                 > failuresBefore, 5000);  // the server was started again
+    QTest::qWait(500);  // and has exited by now
+    QVERIFY2(barText(window).isEmpty(), qPrintable(barText(window)));
+}
+
+// Umar G2: a notice that asks something (here an action button, as Reopen
+// with Encoding shows) stays up; the init-failure notice waits its turn.
+void TestE2Lsp::initFailureDoesNotReplaceAQuestion()
+{
+    regression::TempDir dir;
+    const QStringList paths = failingCppProject(dir, 1);
+    QCOMPARE(paths.size(), 1);
+    MainWindow window;
+    auto *bar = window.findChild<NotificationBar *>();
+    QVERIFY(bar);
+    bar->showAction(QStringLiteral("E2 question"), QStringLiteral("E2 act"));
+    QVERIFY(window.openFile(paths[0]));
+    QTRY_VERIFY_WITH_TIMEOUT(regression::readBytes(dir.filePath("server.log")).contains("initialize"), 5000);
+    QTest::qWait(500);  // the server has exited and its failure was reported
+    QCOMPARE(barText(window), QStringLiteral("E2 question"));
+    QPushButton *act = barButton(window, QStringLiteral("E2 act"));
+    QVERIFY(act);
+    act->click();
+    QTRY_VERIFY_WITH_TIMEOUT(barText(window).contains(QStringLiteral("could not start")), 2000);
 }
