@@ -138,7 +138,11 @@ void Editor::updateGitGutter()
 {
     if (!m_document || m_document->filePath().isEmpty() || m_document->fileMode() == Document::LargeFile)
         return;
-    m_gitGutter->updateForFile(m_document->filePath(), rawText(), m_document->encoding());
+    // Never null: null tells the gutter to diff the saved file, and an
+    // emptied buffer must be diffed as empty.
+    const QString text = rawText();
+    m_gitGutter->updateForFile(m_document->filePath(), text.isNull() ? QStringLiteral("") : text,
+                               m_document->encoding());
 }
 
 void Editor::applyGitMarkers()
