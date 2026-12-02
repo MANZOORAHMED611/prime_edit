@@ -4,7 +4,6 @@
 #include <QObject>
 #include <QString>
 #include <QFileInfo>
-#include <QUuid>
 #include <memory>
 #include <sys/types.h>
 
@@ -176,12 +175,6 @@ public:
     // allocated (TextBuffer::fromUtf8 returning null).
     static void setBufferFailureForTest(bool fail);
 
-    // Recovery
-    bool hasRecoveryFile() const;
-    bool loadRecovery();
-    void saveRecovery();
-    void clearRecovery();
-
 signals:
     void modifiedChanged(bool modified);
     void filePathChanged(const QString &path);
@@ -217,7 +210,6 @@ private:
     FileMode m_fileMode = SmallFile;
     ViewKind m_viewKind = ViewKind::Editable;
     bool m_isMinified = false;
-    QString m_uuid;
     QString m_lastError;
     bool m_directWriteAvailable = false;
     bool m_lastSaveWasDirect = false;
@@ -273,7 +265,6 @@ private:
     static LineEnding lineEndingFromCounts(qint64 crlf, qint64 lf, qint64 cr, bool *mixed);
     static LineEnding defaultLineEnding();
     QString normalizeLineEndings(const QString &text, LineEnding target);
-    QString recoveryFilePath() const;
 };
 
 #endif // DOCUMENT_H

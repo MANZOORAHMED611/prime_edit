@@ -1612,8 +1612,8 @@ make -j$(nproc)
                 <li><strong>Untitled tabs with content</strong> are silently serialized to <code>~/.local/share/PrimeEdit/PrimeEdit/sessions/unsaved/</code></li>
                 <li><strong>Named files with unsaved changes</strong> have their modified content cached alongside the file path</li>
                 <li><strong>No save prompt on quit</strong> &mdash; everything is persisted. The prompt only appears for explicit tab close (<kbd>Ctrl</kbd>+<kbd>W</kbd>)</li>
-                <li><strong>Recovery dialog</strong> on startup if crash-recovery files are detected</li>
-                <li><strong>Auto-recovery timer</strong> saves recovery data every 5 seconds</li>
+                <li><strong>Drafts are written every 30 seconds</strong> and at quit, so after a crash the next start brings back the text as of the last write</li>
+                <li><strong>No separate recovery step</strong> &mdash; drafts are restored on every launch; there is no recovery dialog and no second copy of unsaved text</li>
             </ul>
         </section>
 
@@ -1809,7 +1809,7 @@ make -j$(nproc)
                     <tr><td>Remote connections</td><td><code>~/.config/PrimeEdit/PrimeEdit.conf</code></td><td>Saved SSH connection profiles</td></tr>
                     <tr><td>Session data</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/sessions/</code></td><td>Open tabs, cursor positions, fold state, bookmarks</td></tr>
                     <tr><td>Unsaved cache</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/sessions/unsaved/</code></td><td>Persistent unsaved document content</td></tr>
-                    <tr><td>Recovery data</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/recovery/</code></td><td>Auto-save crash recovery files (5s interval)</td></tr>
+                    <tr><td>Old recovery data</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/recovery/</code></td><td>Written by 1.1.5 and older only. No longer written or read (unsaved text lives in the unsaved cache above); the folder can be deleted</td></tr>
                     <tr><td>Custom themes</td><td><code>~/.local/share/PrimeEdit/PrimeEdit/themes/</code></td><td>User-created JSON theme files</td></tr>
                     <tr><td>Plugins</td><td><code>~/.config/PrimeEdit/PrimeEdit/plugins/</code></td><td>User-installed plugin shared libraries</td></tr>
                 </tbody>

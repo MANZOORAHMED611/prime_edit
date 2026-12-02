@@ -12,8 +12,8 @@
 
 namespace {
 
-// C4: numbers from settings.json drive a timer and font and tab metrics, so
-// each is held to a sane range. Zero or negative means "unset": the default.
+// C4: numbers from settings.json drive font and tab metrics, so each is held
+// to a sane range. Zero or negative means "unset": the default.
 // The font and tab ranges are the Preferences dialog's spin box ranges.
 constexpr int kDefaultFontSize = 10;
 constexpr int kMinFontSize = 6;
@@ -21,9 +21,6 @@ constexpr int kMaxFontSize = 72;
 constexpr int kDefaultTabWidth = 4;
 constexpr int kMinTabWidth = 1;
 constexpr int kMaxTabWidth = 16;
-constexpr int kDefaultAutoSaveMs = 30000;
-constexpr int kMinAutoSaveMs = 5000;
-constexpr int kMaxAutoSaveMs = 3600000;
 
 int bounded(int value, int low, int high, int fallback)
 {
@@ -32,7 +29,6 @@ int bounded(int value, int low, int high, int fallback)
 
 int boundedFontSize(int size) { return bounded(size, kMinFontSize, kMaxFontSize, kDefaultFontSize); }
 int boundedTabWidth(int width) { return bounded(width, kMinTabWidth, kMaxTabWidth, kDefaultTabWidth); }
-int boundedAutoSave(int ms) { return bounded(ms, kMinAutoSaveMs, kMaxAutoSaveMs, kDefaultAutoSaveMs); }
 
 } // namespace
 
@@ -58,9 +54,6 @@ void Settings::loadEditorSettings(const QJsonObject &editor)
     m_showLineNumbers = editor.value("lineNumbers").toBool(m_showLineNumbers);
     m_showMinimap = editor.value("minimap").toBool(m_showMinimap);
     m_highlightCurrentLine = editor.value("highlightCurrentLine").toBool(m_highlightCurrentLine);
-    m_autoSave = editor.value("autoSave").toBool(m_autoSave);
-    m_autoSaveInterval = boundedAutoSave(
-        editor.value("autoSaveInterval").toInt(m_autoSaveInterval));
 }
 
 void Settings::load()
@@ -151,8 +144,6 @@ QJsonObject Settings::toJson() const
     editor["lineNumbers"] = m_showLineNumbers;
     editor["minimap"] = m_showMinimap;
     editor["highlightCurrentLine"] = m_highlightCurrentLine;
-    editor["autoSave"] = m_autoSave;
-    editor["autoSaveInterval"] = m_autoSaveInterval;
     root["editor"] = editor;
 
     // Theme
@@ -190,8 +181,6 @@ void Settings::reset()
     m_showLineNumbers = true;
     m_showMinimap = true;
     m_highlightCurrentLine = true;
-    m_autoSave = false;
-    m_autoSaveInterval = 30000;
     m_theme = "Notepad++";
     m_restoreSession = true;
     m_defaultEncoding = "UTF-8";
@@ -281,19 +270,6 @@ void Settings::setHighlightCurrentLine(bool highlight)
         m_highlightCurrentLine = highlight;
         emit highlightCurrentLineChanged(m_highlightCurrentLine);
     }
-}
-
-void Settings::setAutoSave(bool enabled)
-{
-    if (m_autoSave != enabled) {
-        m_autoSave = enabled;
-        emit autoSaveChanged(m_autoSave);
-    }
-}
-
-void Settings::setAutoSaveInterval(int ms)
-{
-    m_autoSaveInterval = boundedAutoSave(ms);
 }
 
 void Settings::setTheme(const QString &theme)

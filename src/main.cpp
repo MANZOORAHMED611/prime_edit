@@ -8,7 +8,6 @@
 #include <QMessageBox>
 #include <QPixmap>
 #include "ui/mainwindow.h"
-#include "ui/recoverydialog.h"
 #include "ui/theme.h"
 #include "ui/tabwidget.h"
 #include "utils/settings.h"
@@ -50,10 +49,12 @@ LaunchRequest parseArguments(QApplication &app)
     return CommandLine::request(parser);
 }
 
-// PrimeEdit's config and data hold drafts, recovery copies and an API key:
-// every directory is 0700 (C4), created so and tightened if an older version
-// left it wider. The organisation directory above each holds QSettings'
-// PrimeEdit.conf, which is tightened to 0600 here.
+// PrimeEdit's config and data hold drafts and an API key: every directory is
+// 0700 (C4), created so and tightened if an older version left it wider. The
+// organisation directory above each holds QSettings' PrimeEdit.conf, which is
+// tightened to 0600 here. recovery/ is no longer written or created; one that
+// 1.1.5 or older left holds user text, so it is still tightened, and its files
+// are left as they are.
 void ensureDirectories()
 {
     const QString configPath = QStandardPaths::writableLocation(QStandardPaths::AppConfigLocation);
@@ -66,7 +67,9 @@ void ensureDirectories()
     }
     FileUtils::ensurePrivateDir(configPath);
     FileUtils::ensurePrivateDir(dataPath);
-    FileUtils::ensurePrivateDir(dataPath + "/recovery");
+    if (QDir(dataPath + "/recovery").exists()) {
+        FileUtils::ensurePrivateDir(dataPath + "/recovery");
+    }
     FileUtils::ensurePrivateDir(dataPath + "/sessions");
     FileUtils::tightenPrivateFile(QSettings().fileName());
 }

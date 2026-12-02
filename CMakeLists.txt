@@ -123,7 +123,6 @@ set(UI_SOURCES
     src/ui/toolbarmanager.cpp
     src/ui/columneditor.cpp
     src/ui/notificationbar.cpp
-    src/ui/recoverydialog.cpp
     src/ui/functionlist.cpp
     src/ui/macrodialog.cpp
     src/ui/documentmap.cpp
@@ -209,7 +208,6 @@ set(HEADERS
     src/ui/toolbarmanager.h
     src/ui/columneditor.h
     src/ui/notificationbar.h
-    src/ui/recoverydialog.h
     src/ui/functionlist.h
     src/ui/macrodialog.h
     src/ui/documentmap.h

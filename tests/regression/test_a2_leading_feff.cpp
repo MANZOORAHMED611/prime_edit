@@ -2,7 +2,7 @@
 // holds UTF-8, and QString::fromUtf8 silently drops a leading EF BB BF, so
 // every buffer-to-QString conversion that used it deleted the character: an
 // unedited UTF-16/32 save lost it, as did drafts (Editor::rawText), Replace
-// All, encoding conversion, recovery files and LSP sync. File-level BOMs must
+// All, encoding conversion, recovery files (since retired) and LSP sync. File-level BOMs must
 // still behave: a UTF-8-BOM file keeps exactly one BOM, and a UTF-16 BOM
 // never becomes a character of the text.
 #include "support.h"
@@ -87,7 +87,6 @@ private slots:
     void plainUtf8FilesUnchanged();
     void documentTextKeepsLeadingFeff();
     void editorTextPathsKeepLeadingFeff();
-    void recoveryFileKeepsLeadingFeff();
     void draftKeepsLeadingFeff();
     void copyKeepsLeadingFeff_data();
     void copyKeepsLeadingFeff();
@@ -214,22 +213,6 @@ void TestA2LeadingFeff::cutPasteKeepsLeadingFeff()
     editor.setCursorPosition(0);
     editor.paste();
     QCOMPARE(editor.rawText().toUtf8().toHex(), QByteArray("\xEF\xBB\xBF" "AB").toHex());
-}
-
-void TestA2LeadingFeff::recoveryFileKeepsLeadingFeff()
-{
-    regression::TempDir dir;
-    const QString path = dir.filePath(QStringLiteral("r.txt"));
-    QVERIFY(regression::writeBytes(path, "old"));
-    Document doc;
-    QVERIFY(doc.load(path));
-    doc.setText(QString(kFeff) + QStringLiteral("new"));
-    doc.saveRecovery();
-    Document restored;
-    QVERIFY(restored.load(path));
-    QVERIFY(restored.loadRecovery());
-    restored.clearRecovery();
-    QCOMPARE(restored.text(), QString(kFeff) + QStringLiteral("new"));
 }
 
 // Drafts (sessions/unsaved) are the store for unsaved text: a draft written

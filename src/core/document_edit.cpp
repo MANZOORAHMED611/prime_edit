@@ -1,18 +1,10 @@
-// Document's programmatic edits, modified flags, file-info accessors and
-// recovery files (spec 3.2). Moved out of document.cpp unchanged to keep each
-// file under 500 lines.
+// Document's programmatic edits, modified flags and file-info accessors
+// (spec 3.2). Moved out of document.cpp unchanged to keep each file under 500
+// lines.
 #include "document.h"
 #include "textbuffer.h"
-#include "utf8scan.h"
 
-#include <QCryptographicHash>
-#include <QDir>
-#include <QFile>
 #include <QFileInfo>
-#include <QStandardPaths>
-
-#include <sys/stat.h>
-#include "utils/fileutils.h"
 
 namespace {
 // Lifts the buffer's read-only flag for one programmatic edit (spec 3.2):
@@ -282,74 +274,4 @@ void Document::setFormatDirty(bool dirty)
 {
     m_formatDirty = dirty;
     refreshModified();
-}
-
-bool Document::hasRecoveryFile() const
-{
-    return QFile::exists(recoveryFilePath());
-}
-
-bool Document::loadRecovery()
-{
-    QString recoveryPath = recoveryFilePath();
-    if (!QFile::exists(recoveryPath)) {
-        return false;
-    }
-
-    QFile file(recoveryPath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        return false;
-    }
-
-    QString text = Utf8Scan::toQString(file.readAll());
-    file.close();
-
-    restoreUnsavedText(text);
-    return true;
-}
-
-void Document::saveRecovery()
-{
-    QString recoveryPath = recoveryFilePath();
-    FileUtils::ensurePrivateDir(QFileInfo(recoveryPath).absolutePath());
-
-    // The copy is as private as the strictest file it may hold (C4). It is
-    // opened without truncating and narrowed to 0600 first, so a failed
-    // fchmod leaves an existing copy whole; only then is it rewritten in place.
-    QFile file(recoveryPath);
-    if (!file.open(QIODevice::ReadWrite)) {
-        return;
-    }
-    if (::fchmod(file.handle(), S_IRUSR | S_IWUSR) != 0) {
-        qWarning("Recovery copy not updated: cannot make %s private", qPrintable(recoveryPath));
-        return;
-    }
-    if (!file.resize(0)) {
-        return;
-    }
-    file.write(m_buffer->bufferPointer(), m_buffer->length());
-    file.close();
-}
-
-void Document::clearRecovery()
-{
-    QString recoveryPath = recoveryFilePath();
-    if (QFile::exists(recoveryPath)) {
-        QFile::remove(recoveryPath);
-    }
-}
-
-QString Document::recoveryFilePath() const
-{
-    QString dataPath = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QString hash;
-
-    if (m_filePath.isEmpty()) {
-        hash = m_uuid;
-    } else {
-        hash = QString::fromLatin1(
-            QCryptographicHash::hash(m_filePath.toUtf8(), QCryptographicHash::Md5).toHex());
-    }
-
-    return dataPath + "/recovery/" + hash + ".recovery";
 }
