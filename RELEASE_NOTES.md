@@ -1,3 +1,37 @@
+# PrimeEdit 1.1.6 — Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+New Notepad++ commands, a Style Configurator, and a cleanup of code that could never run. Sessions, unsaved drafts, settings, macros and your themes carry over unchanged.
+
+## New, as in Notepad++
+- **View > Show Symbol > Show Wrap Symbol** marks wrapped lines.
+- **View > Synchronize Vertical Scrolling / Synchronize Horizontal Scrolling** scroll both views together while the view is split.
+- **Edit > Begin/End Select**: the first use marks a point, the second selects from that point to the cursor.
+- **View > Fold Current Level / Unfold Current Level** (Ctrl+Alt+F, Ctrl+Alt+Shift+F) and **Toggle Current Fold** act on the block the cursor is in, even when the cursor is not on the block's first line.
+- **File > Close Multiple Documents**: Close All but This, Close All to the Left, Close All to the Right. Unsaved tabs prompt the same way as from the tab menu.
+- **Find References (Shift+F12) shows its results** in Search Results, one row per place, each opening the file at that line. Before, the request was sent and the answer was dropped.
+- **Preferences > New Document > Encoding is used.** New tabs take that encoding; opening files is unchanged.
+
+## Style Configurator
+- **Settings > Style Configurator** edits a theme's colours, now including the fold and bookmark margins, indent guides, whitespace, mark highlight and brace colours.
+- **Apply** previews the change live without saving it; **Close** undoes an applied change you did not save; **Save** writes the theme.
+- **Built-in themes are never overwritten:** saving one asks for a name for your copy, and importing a theme with a name already in use adds "(imported)".
+- **Theme files are written safely.** A theme's name can no longer make PrimeEdit write outside its themes folder, writes are atomic and private (0600), and an edited theme is saved back to the file it came from.
+- **Preferences shows themes you saved in the Style Configurator**, and pressing OK there no longer switches you back to an older theme.
+
+## Removed
+- **The old recovery files are no longer written.** Unsaved work is kept as drafts, as before, and comes back at the next start; the recovery files were a second copy that nothing ever read. Older versions may have left some in `~/.local/share/PrimeEdit/PrimeEdit/recovery/`. PrimeEdit 1.1.6 does not read, change or delete them, and you can delete that folder.
+- **Code that could not be reached** is gone: an unfinished hex viewer, a git diff panel that ran git without PrimeEdit's safety checks, the hadith/schema validation chain (no menu or shortcut reached it, and it needed a local service PrimeEdit does not ship), and the text-storage class the Scintilla editor replaced. About 2,900 lines of source in all.
+- **Hidden settings that did nothing** are gone (auto-save interval, Document Map at startup, trim trailing whitespace, insert final newline). Older settings files that hold them still load.
+- **Preferences > Restore Defaults no longer opens the Document Map.**
+
+## Known limits
+- A draft whose text begins with an invisible U+FEFF character loses that character when it is restored (also true in older versions). A fix is planned.
+- The New Document encoding list in Preferences does not offer the UTF-16 variants.
+
+---
+
 # PrimeEdit 1.1.5 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
