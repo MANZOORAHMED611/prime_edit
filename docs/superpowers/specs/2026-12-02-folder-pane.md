@@ -1,213 +1,283 @@
-# Folder pane (VS Code-style, with preview tabs)
+# Folder pane, Stage 1: the pane and preview tabs
 
-- **Date:** 2026-12-02
-- **Status:** Draft, awaiting Umar's spec gate
-- **Base:** master 753afe7 (v1.1.7)
-- **Why this is high-risk:** it adds a field to `session.json` (stored data), and Stage 2 deletes files (to the Trash). Both are on the high-risk list.
+**Status:** Draft v2. It answers Umar's round 1 (`docs/superpowers/reviews/2026-12-02-folder-pane-verdict.md`) and awaits the scoped re-check.
+**Date:** 2026-12-02 · **Base:** `master` at `753afe7` (1.1.7) · **tier: T2.** It adds one key to `session.json` and deletes nothing. The context menu, including Move to Trash, is **Stage 2**. Stage 2 gets its own T3 spec, gated before it is dispatched (§7).
+**fixes_artifact:** prime-edit 1.1.7 (`prime-edit_1.1.7_amd64.deb`, tag `v1.1.7` on `753afe7`).
+**Release:** 1.2.0.
 
 ## 1. Objective
 
 Add a left pane that shows one folder as a tree. Clicking a file opens it, with VS Code behaviour, which Mohammed chose on 2026-11-30:
 
 - A **single click** opens the file in a **preview tab**. The tab title is in italics, and the next single click on another file replaces it.
-- A **double-click**, or editing the file, **pins** the tab. It then becomes a normal tab.
+- A **double-click**, Return, or any change to the file **pins** the tab. It then becomes a normal tab.
 
 This also gives Notepad++ parity: its equivalent feature is "Folder as Workspace".
 
-PrimeEdit already has a `FileExplorer` widget (`src/ui/fileexplorer.{h,cpp}`, 196 lines) and a `GitStatusDelegate`, but nothing creates either one. This work turns them into the folder pane and fixes the defects listed in §3.6.
+`FileExplorer` (`src/ui/fileexplorer.{h,cpp}`) and `GitStatusDelegate` already exist, but only tests create them. This work wires them in and fixes their defects (§3.6).
 
 ## 2. Scope
 
-The work ships as two stages, each its own batch and release.
+**In 1.2.0**
+- The dock, View > Folder Pane, File > Open Folder... and File > Close Folder.
+- A folder given on the command line, forwarded to a running instance, or dropped onto the window becomes the root.
+- Preview tabs.
+- Reveal of the active tab's file.
+- The `folderPane` session key.
+- Git markers, computed off the UI thread with a corrected parser.
+- Theme styling.
 
-**Stage 1 (release 1.2.0)**
-- A dock on the left, plus View > Folder Pane, File > Open Folder... and File > Close Folder.
-- `prime-edit <dir>` sets the folder; it works in a fresh launch and when forwarded to a running instance.
-- Single click opens a preview tab, double-click opens a pinned tab, and the preview tab follows the rules in §3.3.
-- The pane follows the active tab: it reveals the tab's file in the tree.
-- The folder and the pane's visibility are remembered in `session.json`.
-- Git status markers, computed off the UI thread.
-- Styling comes from the current theme, replacing the hard-coded colours.
+**Stage 2, with its own spec:** the context menu (New, Rename, Move to Trash, Copy Path, Open Containing Folder, Find in Files here), and the decision about open tabs of files trashed or renamed outside PrimeEdit.
 
-**Stage 2 (release 1.2.1)**
-- A context menu with: New File, New Folder, Rename, Move to Trash, Copy Path, Copy Relative Path, Open Containing Folder, and Find in Files in this folder.
-
-**Out of scope, sent to the backlog**
-- Several root folders at once.
-- A toggle that hides ignored files.
-- Moving files by drag-and-drop inside the tree.
-- Remote (ssh) folders.
-- Showing preview state in the session. Preview tabs are restored as normal tabs.
+**Backlog:** several root folders at once, a toggle that hides ignored files, drag-and-drop moves inside the tree, remote folders, preview state in the session, and remembering the dock's width.
 
 ## 3. Design
 
 ### 3.1 Placement and commands
-- **The dock:** a `QDockWidget` titled "Folder", `objectName` `"folderPaneDock"`, placed in `Qt::LeftDockWidgetArea`. It holds a `FileExplorer`, is created once in the MainWindow constructor, and is hidden until a folder is set. The Markdown Outline dock is also on the left; Qt tabs the two together when both are shown, and that is accepted.
-- **View > Folder Pane:** a checkable action that follows the dock's visibility. It has no default shortcut: Ctrl+Shift+E is taken by Evaluate Selection, and Notepad++ has no default shortcut for this either.
-- **File > Open Folder...:** placed after Open Recent. It shows `QFileDialog::getExistingDirectory`, starting in the current folder or else the home folder. A chosen folder becomes the root and the pane is shown.
-- **File > Close Folder:** enabled only when a folder is set. It clears the root and hides the pane. Open tabs are not touched.
-- **Fixed root:** the root does not change from inside the pane. The existing "Go Up" button and the double-click-a-folder-to-change-root behaviour are removed. A click on a folder expands or collapses it, as in VS Code.
+- **The dock:** a `QDockWidget` titled "Folder", with `objectName` `"folderPaneDock"`. It is added with `addDockWidget(Qt::LeftDockWidgetArea, …)` and holds one `FileExplorer`. The MainWindow constructor creates it, hidden. When the Markdown Outline dock is also shown, the two **stack** vertically (Qt's default for `addDockWidget`). They are not tabified.
+- **View > Folder Pane:** a checkable action, `m_folderPaneAction`, with no default shortcut. Ctrl+Shift+E belongs to Evaluate Selection (mainwindow.cpp:558), and Notepad++ has no default shortcut for this. The action's checked state is the **user's intent** (§3.5). Checking it with no root set opens the Open Folder dialog; cancelling that dialog unchecks it again. The dock's close button unchecks the action.
+- **File > Open Folder...:** placed after Open Recent. It shows `QFileDialog::getExistingDirectory`, starting in the current root, or else in the home folder.
+- **File > Close Folder:** enabled only when a root is set. It clears the root and hides the pane. Tabs are not touched.
+- **One entry point:** every route goes through `MainWindow::setFolderRoot(const QString &path, bool show)`. It applies `QDir::cleanPath`, keeping the path the user gave: no canonicalisation, so a symlinked path stays as given. The routes are:
+  - the dialog;
+  - the command line;
+  - a forwarded launch;
+  - a drop;
+  - a session restore.
+- **Fixed root:** the root never changes from inside the pane. These are removed:
+  - the "Go Up" button;
+  - the double-click-a-folder-to-change-root behaviour;
+  - the constructor's `setRootPath(QDir::homePath())`.
 
-### 3.2 Command line and forwarded launches
-- **The launch request:** `CommandLine::request` already makes every positional argument absolute. `restoreAndOpen` (main.cpp) and the single-instance `openRequested` handler split `request.files` into folders and files:
-  - The **last** folder argument becomes the root, and the pane is shown.
-  - The files open as they do today.
-- **Restore order:** a folder given on the command line replaces the folder restored from the session. It is applied after `restoreStartupState()`.
-- **The socket protocol is unchanged,** because a folder is just another absolute path.
-  - If a 1.1.7 instance is still running during an upgrade, it reports "Could not open file" for the folder.
-  - The receiver tests `QFileInfo::isDir()` itself and does not trust any flag from the sender.
-- **Folders never reach `openFile`:** `MainWindow::openFileQuietly` refuses a folder with the error "%1 is a folder", so no other route (recent files, drag-and-drop, plugins) passes a folder to `DocumentManager`. Dropping a folder onto the window sets the root instead.
+  A single click on a folder expands it or collapses it. `setExpandsOnDoubleClick(false)` is set, and the click handler calls `setExpanded`.
+
+### 3.2 Folders from the command line, forwarded launches and drops
+- **The launch request:** `CommandLine::request` makes every positional argument absolute. `restoreAndOpen` (main.cpp:121) and the single-instance `openRequested` handler split `request.files` with `QFileInfo::isDir()`. The receiver tests this itself:
+  - the **last** folder argument goes to `setFolderRoot(path, true)`;
+  - the files open as they do today.
+- **Ordering:** this happens after `restoreStartupState()`, and therefore after the session's folder, and **synchronously, before `setSessionAutosaveEnabled(true)`** (main.cpp:159). The baseline the hold compares against therefore already contains the final folder (§3.5).
+- **The socket protocol is unchanged.** A 1.1.7 instance still running during an upgrade reports "Could not open file" for the folder.
+- **Both drop handlers send a dropped folder to `setFolderRoot(path, true)`; files open as before.** The handlers are `Editor::dropEvent` (editor_events.cpp:341-352), which receives most drops, and `MainWindow::dropEvent` (mainwindow.cpp:1254-1264).
+- **C1 guard:** `MainWindow::openFileQuietly` refuses a folder with the error "%1 is a folder". No route then passes a folder to `DocumentManager::openDocument`. The routes include recent files, plugins and Go to Definition.
 
 ### 3.3 Preview tabs
-- **The flag:** preview state is stored on the editor as `Editor::isPreview()` / `setPreview(bool)`, so it travels with the widget when a tab is moved between panes.
-  - When the flag is set, the tab title font is italic. `TabBar` applies this per tab, from a tab-data role or the editor flag; it does not use a global stylesheet.
-  - The tooltip gets " (preview)" through `UntrustedText::toolTip`.
-- **At most one preview tab per pane,** in the pane the open goes to. That is `activeTabWidget()`, the same rule as File > Open since 1.1.7.
+- **The flag:** `Editor::isPreviewTab()` / `setPreviewTab(bool)`. It lives on the editor, so it survives `removeTab`/`addTab`. Tab data does not survive them. The name avoids `ViewKind::Preview`, which is the large-file view.
+- **Italic titles:** `TabBar` draws the title in italics for an editor whose flag is set (§3.3.1). The tooltip appends " (preview)" through `UntrustedText::toolTip`.
+- **Target pane:** a preview opens in `activeTabWidget()`, which is the rule File > Open has followed since 1.1.7. There is **at most one preview tab per pane** (C2).
 
-**Single click on a file in the tree** (`FileExplorer::fileActivated(path, Preview)`):
-1. If any pane already has the file open, activate that tab. Its preview state does not change.
-2. Otherwise, if the target pane has a preview tab, close it and open the new file **at the same index** as a preview tab.
-   - Because of the pinning rules below, the preview tab can never have unsaved changes when it is closed here. Even so, the close goes through the normal `closeTab` path, so a modified tab would still ask.
-3. Otherwise, open the file as a new preview tab in the target pane.
+**Single click on a file** (`QTreeView::clicked`, emitted as `FileExplorer::fileActivated(path, Mode::Preview)`):
+1. If any pane has the file open, activate that tab. Its preview state does not change.
+2. Otherwise, call `openFileQuietly(path, &error, pane)`, with the recent-files policy below. If it fails, show the error through `NotificationBar` (no modal dialog), leave every tab unchanged, and stop.
+3. If the pane already had a preview tab P (from before step 2):
+   - move the new tab to P's index;
+   - then, if P's document reports `isModified()`, pin P and keep it (a defensive branch: C3 makes it unreachable);
+   - otherwise close P through `closeTab`. The new tab is already in the pane, so P is never the pane's last tab, and closing it can never unsplit the view or create an Untitled tab.
+4. Mark the new tab as preview.
+5. Keep keyboard focus in the tree, as VS Code does. Arrow keys move the selection and open nothing.
 
-**Double-click, or Enter, on a file** (`fileActivated(path, Pinned)`): open the file or activate its tab, and pin it.
+**Double-click or Return on a file** (`doubleClicked`, plus Return/Enter handled in `keyPressEvent`; `activated` is **not** used, because it fires on a single click under KDE's single-click setting): open the file or activate its tab, pin it, and move focus to the editor. Pinning is idempotent. A double-click also fires `clicked` first; the preview it opens is then pinned. The result is one pinned tab.
 
-**Pinning:** a preview tab is pinned by any of these:
-- the document's first modification, through `modificationChanged(true)` or the first undoable edit;
-- a double-click on its tab;
-- Save or Save As;
-- dragging it to the other pane;
-- opening the same path through any route other than a single click in the tree (File > Open, recent files, command line, Go to Definition, Find in Files, and so on).
+**What pins a preview tab.** Pinning is one-way.
+- `Document::modifiedChanged(true)` (document.h:182) is the **single** pin hook for edits. That covers typing, Replace in Files on tabs that are not current, and EOL or encoding conversion. A tab is therefore pinned before it can ever hold unsaved work, so no draft can be written for a preview tab (C3).
+- A double-click on its tab.
+- Save or Save As. These do not change `modified` on a clean document, so they pin explicitly.
+- `moveToOtherView` (mainwindow_extended.cpp:622-657), and `unsplit` (mainwindow.cpp:2141-2152). `unsplit` pins every editor it moves, so pane 1 can never end up with two preview tabs.
+- Opening the same path through any other route, which goes through `activateOpenEditor`. The routes include File > Open, recent files, the command line, Go to Definition, Find in Files and session restore.
 
-Pinning is one-way.
+**Recent files.** `DocumentManager::openDocument` calls `addRecentFile` (documentmanager.cpp:56). Preview opens pass a policy that skips that call, and pinning records the file. Clicking through a tree therefore never pushes real entries out of Open Recent.
 
-**Other rules:**
-- **Files that fail to open:** this covers binary, unreadable and very large files. The failure is reported in the notification bar (`NotificationBar`), not in a modal box, so arrowing through the tree is not interrupted. A file that needs the large-file view opens as it does today, with the wait cursor. While one open is in progress, a second single click is queued, not run inside it, so a quick series of clicks keeps only the last.
-- **The untitled tab:** the existing rule that the first opened file replaces the untouched "Untitled 1" tab applies to preview opens too.
-- **Sessions and drafts:** a preview tab is saved and restored like any other tab, as a pinned tab, so no session field records preview state. Drafts never belong to a preview tab, because editing pins it first.
+**Other rules.**
+- **LSP and plugins:** a preview open notifies LSP and plugins like any other open (`onEditorOpened`, `broadcastFileOpened`). The per-project LSP consent from 1.1.5 still decides whether a server starts. Replacing a preview tab closes it through `closeTab`, which sends `didClose`. No new LSP behaviour is added. The cost is that clicking through files of a consented language reuses one server; it does not start one per file.
+- **Binary files** open read-only with the lossy-decoding notice (mainwindow_extended.cpp:404-414), as in 1.1.7. Only an open that genuinely fails goes to the notification bar.
+- **Large files** use the large-file view with the wait cursor, as today.
+- **Rapid clicks:** a click that arrives while an open is running is coalesced. Only the most recent click that is still pending runs when the open returns.
+- **Sessions:** a preview tab is saved and restored like any tab, and it comes back pinned.
 
-### 3.4 Follow the active tab
-- **Revealing the file:** when the current tab changes, or a file is saved under a new path, and the file is inside the root, the tree:
-  - expands the folders above it;
-  - selects the file;
-  - scrolls it into view (`QTreeView::scrollTo`, `EnsureVisible`).
-- **No feedback loop:** this selection change must never open anything. The pane opens files only from `clicked`, `doubleClicked` and `activated`, and a programmatic selection emits none of them. Tests check this.
-- **Files outside the root:** nothing happens, and the root does not change.
-- `QFileSystemModel` loads folders asynchronously, so the reveal retries on `directoryLoaded` until the file's index exists. It gives up after the folders on the path have loaded.
+#### 3.3.1 Drawing the italic title (spike first)
+`QTabBar` has no font setting per tab, and `TabBar` is styled through a stylesheet (tabwidget.cpp:239-256).
 
-### 3.5 Session field and the hold
-- **The new field:** `Session::windowToJson` writes one new top-level key:
+**Design.** `TabBar::paintEvent` draws each tab through `initStyleOption(&opt, i)` and `QStylePainter::drawControl(QStyle::CE_TabBarTab, opt)`, setting the painter font to italic for preview editors. It also:
+- handles the tab being dragged;
+- is matched in `tabSizeHint`, which measures with the same font;
+- draws the existing close buttons and the language badge unchanged.
+
+**Spike.** Task F3 starts with a throwaway spike that checks `QStyleSheetStyle` honours the painter font. If it does not, the fallback keeps the stylesheet and gives the preview tab a muted text colour (`setTabTextColor`), plus the tooltip. The spike result and the chosen mechanism are reported before F3 continues.
+
+**Test hook:** `TabBar::isTabItalic(int)` comes from the editor flag. Both themes' `grab()` screenshots include a preview tab.
+
+### 3.4 Reveal the active tab's file
+When the current tab changes, or a file is saved under a new path, and the file lies under the root (a `cleanPath` prefix test on whole path components):
+1. expand the folders above it;
+2. select it with `setCurrentIndex`, which opens nothing (C7);
+3. call `scrollTo(EnsureVisible)` at once;
+4. call `scrollTo` once more on `directoryLoaded(parent)`, because the parent's listing may be inserted and sorted later.
+
+A file outside the root, or one hidden by the filter box, changes nothing. A programmatic selection emits neither `clicked` nor `doubleClicked`; Umar measured this on 6.2.4.
+
+### 3.5 The `folderPane` session key
+- **The key:** `Session::windowToJson` writes
   ```json
-  "folderPane": { "root": "/abs/path", "visible": true }
+  "folderPane": { "root": "/abs/clean/path", "visible": true }
   ```
-  - The key is omitted when no folder is set.
-  - Named sessions use the same `windowToJson` and `jsonToWindow`, so they carry the folder too. Loading a named session that has no `folderPane` key leaves the current folder unchanged.
-- **Restore:** `jsonToWindow` restores the key on every launch, like the window geometry, whether or not the "restore files" preference is on. Remembering a folder opens no documents.
-  - If the folder no longer exists, or is not a folder, the key is dropped, the pane stays hidden, and nothing is reported.
-  - A `root` that is not a string, or is not absolute, is ignored.
-- **The hold:** `holdProjection` keeps the `folderPane` key. Restoring it writes back the same value, so the startup hold is not released early. The C4 test below checks that the session file is not rewritten.
-- **Compatibility:**
-  - 1.1.7 and older ignore the unknown key, which is how `QJsonObject` behaves, and remove it on their next save. A downgrade therefore forgets the folder and loses nothing else.
-  - No format version changes.
-- **Dock geometry:** the dock's width uses Qt's default. No `saveState` is added, because none of the existing docks use it. Remembering the width goes to the backlog.
+  The key is written whenever `MainWindow::folderRoot()` is set, and omitted when no root is set.
+- **What `visible` means:** `m_folderPaneAction->isChecked()`, the user's intent. It is never `QDockWidget::isVisible()`, which is false before `show()` and for a dock that is covered.
+- **Restore** happens in `jsonToWindow`. It therefore follows the "restore session" preference, as geometry and files already do (mainwindow_remote.cpp:352-353). That was Umar's answer to Q1, and it is adopted.
+  - A `root` that is not a string, or not absolute after `cleanPath`, is ignored.
+  - **A folder that is missing at restore is kept**, so an external drive that is not mounted yet does not forget the workspace. `folderRoot()` stays set and the pane stays hidden, so the key is written back unchanged. Only Close Folder, or a new root, replaces it. Opening the pane afterwards shows "Folder not found: <path>" in the pane, set through `UntrustedText::plainLabel`. The check is a single `QFileInfo::isDir` stat, the same cost as restoring a file tab. A stale network mount can block it, as it can block the file tabs; that is accepted.
+- **Named sessions** use the same functions, so they carry the folder too. Loading one that has no `folderPane` key leaves the current folder as it is.
+- **The hold, as it really works** (Umar R1-2):
+  - The hold is armed only when `session.json` is corrupt, and then `jsonToWindow` never runs.
+  - `rebaseHold` takes the baseline inside `setSessionAutosaveEnabled(true)`.
+  - Because §3.2 applies every folder synchronously before that call, a launch with a corrupt file and `prime-edit <dir>` keeps the corrupt file (C4a).
+  - `holdProjection` is unchanged: it already keeps every key except geometry.
+  - On a healthy profile the first write after launch always happens (`m_lastWritten` starts empty). Later idle ticks must not rewrite the file (C4b).
+- **Compatibility:** 1.1.7 ignores the key and drops it on its next save, so a downgrade forgets only the folder. The format version is unchanged.
 
-### 3.6 Fixes to the existing widget
-- **Git status off the UI thread:** `GitStatusDelegate::updateFromRepository` currently runs `git status` synchronously, with up to 1 s + 5 s of timeouts, inside `setRootPath`. On a large repository that freezes the window.
-  - Move it to a worker: `QtConcurrent::run`, or an asynchronous `GitSafe` call if one exists. The result is applied on the UI thread.
-  - A result for a root that is no longer current is discarded, using a generation counter.
-  - The GitSafe hardening stays: no hooks, fsmonitor or repository filters, and no recursion into submodules.
-- **Paths are relative to the repository top level:** porcelain paths are relative to the top level, not to the folder shown. The worker runs `rev-parse --show-toplevel` once and joins each path to the top level. Markers must be correct when the root is a subfolder of a repository.
-- **When markers refresh:** when the root is set, when a file inside the root is saved (with a 500 ms debounce), and on the Refresh button. There is no polling.
-- **Styling:** the hard-coded `#2d2d2d` / `#ccc` path label is replaced by the theme's palette. The pane re-applies its colours on `ThemeManager::themesChanged` and on a theme switch.
-- **Buttons:** the emoji tool buttons (📁 ⬆ 🔄) are replaced by the icon set the toolbar uses. "Go Up" is removed (§3.1). The remaining buttons are Open Folder, Refresh and Collapse All.
-- **The initial root:** the constructor's `setRootPath(QDir::homePath())` is removed. The pane has no root until one is set, so no git process starts at launch.
-- **Untrusted names:** file names are painted as plain text by the model and delegate. Any tooltip or label that shows a name or path uses `UntrustedText` (1.1.7 E1).
+### 3.6 Fixes to the existing widget and the git markers
+- **Reader:** `GitStatusReader::read(const QString &root) -> QHash<QString, GitStatus>`, in `src/core/gitstatusreader.{h,cpp}`. It is pure and synchronous. It is not a QObject and holds no UI types, so it is safe off the UI thread: `GitSafe::run` uses a local `QProcess` and shares no state (gitsafe.cpp:81-86). It runs, in the root:
+  1. `rev-parse --show-prefix`. A non-zero exit means "not a repository", and the result is empty.
+  2. The existing `GitSafe::filterOverrides` check. If overriding is not possible, the result is empty.
+  3. `status --porcelain=v1 -z --ignored --ignore-submodules=all --no-optional-locks -- .`, with the filter overrides. `--no-optional-locks` means a background status never takes `index.lock`, so it cannot block a commit.
+- **Parsing.** Records are split on NUL.
+  - A rename or copy record (`R`/`C`) takes the next field as its source, which is skipped.
+  - A trailing `/` is stripped.
+  - The prefix from step 1 is removed from each path, which is then joined to the **root as displayed**. Paths are never joined to the top level, which differs when the root is reached through a symlink.
+  - Modified, Added, Deleted, Renamed, Conflicted and Untracked entries mark their parent folders inside the root as Modified, as today.
+  - **Ignored entries never mark parents.**
+  - An untracked or ignored folder entry marks that folder itself.
+- **Asynchronous use.** `GitStatusDelegate::updateFromRepository` becomes:
+  - `QtConcurrent::run([root, generation] { return GitStatusReader::read(root); })`;
+  - a `QFutureWatcher` owned by the `FileExplorer`;
+  - on finish, on the UI thread: if `generation` still matches, apply the result and repaint the viewport; otherwise drop it.
 
-### 3.7 Stage 2: context menu
-
-| Item | Behaviour |
-|---|---|
-| New File / New Folder | An inline name editor in the tree. The name is refused if it is empty, contains `/`, or already exists. A new file opens pinned. |
-| Rename | Inline editing, with `QFile::rename` / `QDir::rename`. An open document under the old path is retargeted to the new path, keeping its undo history and modified state. Retargeting goes through a new `Document::adoptMovedPath(newPath)`, which reuses the bookkeeping Save As does: the watcher, `filePathChanged`, the tab title, recent-files, and LSP close and reopen. When a folder is renamed, every open document under it is retargeted. |
-| Move to Trash | Confirmation dialog: "Move '<name>' to the Trash?", with the name in plain text. If the item is a folder, the dialog adds the number of files in it. The move uses `QFile::moveToTrash`. **If it fails, nothing is deleted:** the error is reported and there is no fallback to a permanent delete. Open tabs for trashed files stay open and are handled as files deleted outside the editor (see Open question 2). |
-| Copy Path / Copy Relative Path | Copies to the clipboard. Relative paths are relative to the root. |
-| Open Containing Folder | Reuses `MainWindow::openContainingFolder` with that path. |
-| Find in Files... | Opens Find in Files with its folder field set to that folder, or to the file's parent folder. |
-
-All file operations act only on paths inside the root, checked with the canonical-path prefix test. A symlink inside the root that points outside it can be opened, but Rename and Trash act on the link itself, never on its target.
+  The lambda captures values only and never touches `this`, the delegate or the model.
+- **Shutdown and lifetime.**
+  - Destroying the `FileExplorer` deletes the watcher, so a late result is never delivered.
+  - The running read is not cancelled. `QApplication`'s destructor waits for the global pool, which can mean the git timeouts, at most about 9 s.
+  - To keep that short, the reader's timeouts are 1 s for `rev-parse`, 1 s for the filter check and 5 s for status. Those are today's values.
+- **Refresh:** when the root is set, when a file under the root is saved (500 ms debounce), and on the Refresh button. There is no polling. No root means no git process (C5).
+- **Styling:** the hard-coded `#2d2d2d`/`#ccc` label is replaced by the current theme's palette, and the pane re-applies on `ThemeManager::themesChanged` and on a theme switch. The emoji buttons are replaced by the toolbar's icon set, leaving Open Folder, Refresh and Collapse All.
+- **Untrusted text:** names are painted by the model and the delegate as plain text. Every label and tooltip that shows a path uses `UntrustedText`.
 
 ## 4. Contracts
 
-- **C1.** No code path passes a folder to `DocumentManager::openDocument`.
-- **C2.** At any time, each pane has at most one preview tab.
-- **C3.** A preview tab never has unsaved changes. The first edit pins it before a draft can be written.
-- **C4.** Restoring the same `folderPane` value never rewrites `session.json` by itself. The hold stays held.
-- **C5.** No git process runs on the UI thread, and no git process runs at all while no folder is set.
-- **C6.** Stage 2: no operation deletes anything permanently. Move to Trash either moves the item to the Trash or changes nothing.
-- **C7.** Revealing a file in the tree never opens or activates a tab.
+- **C1.** No path that is a folder reaches `DocumentManager::openDocument`.
+- **C2.** At any time, each pane holds at most one preview tab. This holds across `moveToOtherView` and `unsplit`.
+- **C3.** A preview tab never has unsaved changes. `modifiedChanged(true)` pins it first, so no draft belongs to a preview tab.
+- **C4a.** With a corrupt `session.json` and a real startup with `prime-edit <dir>`, the corrupt bytes survive N idle ticks.
+- **C4b.** On a healthy profile with `folderPane` set, after the first write following launch, N idle ticks leave the file's inode and mtime unchanged. This holds with the window not yet shown, and with the dock stacked with the Outline dock.
+- **C5.** `FileExplorer` and `GitStatusDelegate` start no git process on the UI thread, and none while no root is set. This is about the folder pane only: the branch label and GitGutter are out of scope.
+- **C7.** Revealing a file never opens or activates a tab, and never changes the tab count.
+- **C8.** A single click in the tree never shows a save prompt and never closes a modified tab. If a preview open fails, the existing preview tab is left where it was.
 
 ## 5. Test strategy
 
-All tests are regression tests run through ctest, with `QT_QPA_PLATFORM=offscreen`. Each test is written failing first, against 1.1.7 behaviour where that applies.
+Every test is written failing first and run through ctest, offscreen.
 
-**Stage 1**
-- **T1, folders vs files:** `openFileQuietly(dir)` returns null with the "is a folder" error. `DocumentManager` gets no call (C1).
-- **T2, command-line split:** `prime-edit a.txt dirA dirB` gives root dirB, opens a.txt, and leaves no error tab. A forwarded request does the same, using the existing in-process forward test harness.
-- **T3, preview rules:** the steps of §3.3:
-  - click file A, then click file B: one tab, B, at the same index, italic;
-  - double-click: pinned;
-  - typing a character pins the tab, and the next click opens a second tab;
-  - clicking a file that is already open activates its tab;
+- **T1** (`test_f1_folderpane`), folders vs files:
+  - `openFileQuietly(dir)` returns null with "is a folder", and `DocumentManager` is never called (C1);
+  - a folder dropped onto the editor, and one dropped onto the window, sets the root and opens no tab, with no modal dialog.
+- **T2** (`test_f1_folderpane`), the command line:
+  - `a.txt dirA dirB` gives root dirB, opens a.txt, and adds no error tab;
+  - `dir/` gives root `dir` (cleanPath);
+  - a forwarded request behaves the same, through the existing in-process forward harness.
+- **T3** (`test_f3_preview`), preview rules:
+  - click A, then click B: one tab, B, at A's index, `isTabItalic` true;
+  - double-click: pinned, and focus is in the editor;
+  - a single click keeps focus in the tree;
+  - clicking an open file activates it;
   - File > Open of the preview tab's path pins it;
-  - Save pins;
-  - with a split view, each pane has at most one preview tab (C2);
-  - moving a preview tab to the other pane pins it.
-- **T4, reveal:** a file deep in the tree that is not yet loaded gets selected after `directoryLoaded`. The tab count is unchanged (C7). A file outside the root changes nothing.
-- **T5, session:**
-  - save then restore round-trips root and visible;
-  - a missing folder drops the key;
-  - a non-string or relative root is ignored;
-  - the session file stays unchanged after a restore and idle (C4, compared by mtime and bytes);
-  - a 1.1.7-format `session.json` without the key loads unchanged.
-- **T6, git markers:**
-  - with the root a subfolder of a repository, a modified file there gets the modified marker;
-  - `setRootPath` returns within 50 ms while a fake slow `git` (a PATH shim sleeping 3 s) runs (C5);
-  - a stale result for an old root is discarded;
-  - no git process starts while no folder is set.
-- **T7, opening failures:** a binary or unreadable file opened by single click produces a notification and no modal dialog. Five rapid single clicks leave one preview tab, showing the last file.
+  - Save pins, and so does a modification not made by typing (EOL conversion);
+  - typing pins, and the next click opens a second tab;
+  - **(a)** split view with pane 2 holding only a preview tab, then click another file: pane 2 still exists and holds exactly one preview tab, the new file;
+  - **(b)** pane 1 holding only a preview tab, then click: no Untitled tab appears;
+  - **(c)** the new file fails to open: the old preview tab is unchanged, at the same index, and the notification bar shows the error (C8);
+  - unsplit with a preview tab in each pane leaves at most one preview tab (C2);
+  - Move to Other View pins;
+  - a preview open adds nothing to Open Recent, and pinning adds the file;
+  - five rapid clicks leave one preview tab, showing the last file.
+- **T4** (`test_f3_preview`), reveal:
+  - a file several folders deep becomes current, and its row's `visualRect` lies inside the viewport once loading ends;
+  - the tab count is unchanged (C7);
+  - a file outside the root, or one hidden by the filter, changes nothing.
+- **T5** (`test_f2_session_folder`, plus an extension of `test_t1_10_session_autosave`):
+  - the key round-trips, with both `visible` values;
+  - a missing folder keeps the key and leaves the pane hidden;
+  - a root that is not a string, or is relative, is ignored;
+  - a 1.1.7 `session.json` without the key loads unchanged;
+  - **C4a:** extend `corruptHoldSurvivesRealStartup` with a folder argument;
+  - **C4b:** modelled on `unchangedStateDoesNotRewrite`, covering a window not yet shown and the dock stacked with the Outline dock;
+  - with "restore session" off, the key is not applied.
+- **T6** (`test_f2_gitstatus`, calling `GitStatusReader::read` directly), markers in a scratch repository:
+  - a root that is a subfolder of the repository;
+  - a modified `café.txt`;
+  - a renamed-then-modified file;
+  - an ignored `build/`, whose parent is not marked;
+  - an untracked folder;
+  - a root reached through a symlink.
 
-**Stage 2**
-- **T8:** rename of an open, modified file keeps its undo history, its modified state and its tab. Rename of a folder retargets the open files in it.
-- **T9:** Move to Trash with `XDG_DATA_HOME` inside the test HOME moves the file to that Trash. When the Trash folder is made unwritable (or the move is forced to fail), the file is still there and an error is shown (C6). Nothing outside the root is acted on, and symlinks are trashed, not their targets.
-- **T10:** New File refuses a name that is empty, contains a slash, or already exists.
+  **Asynchronous path:** with a PATH shim git that sleeps 3 s on `status`, `setRootPath` returns within 50 ms; a stale result for an old root is dropped; and a standalone `FileExplorer` with no root starts no `status` (the shim counts only `status` calls) (C5).
+- **A1 security suites:** `test_a1_git_gutter` (lines 87-90) and `test_a1_git_vectors` (lines 62-65) switch to calling `GitStatusReader::read` directly. A new EvilRepo case waits on the asynchronous path and checks both that status ran and that no repository program ran.
+- **For the whole release:**
+  - the full ctest suite passes;
+  - the touched suites pass under ASan with zero sanitizer lines;
+  - offscreen `grab()` screenshots of the pane with a preview tab, in the light and dark themes.
 
-**For both stages**
-- An ASan build of the touched suites runs with zero sanitizer lines.
-- The full ctest suite passes.
-- Before release, an offscreen screenshot of the pane in the light and dark themes is captured with `grab()`.
+## 6. Blast radius and rollback
 
-## 6. Blast radius
+**New**
+- `src/core/gitstatusreader.{h,cpp}`
+- `Editor::isPreviewTab`
+- `TabBar` paint and `isTabItalic`
+- `MainWindow::setFolderRoot`/`folderRoot`, the dock and its actions
+- the `folderPane` key
 
-- **New:** the folder dock, the preview flag on `Editor`, per-tab italic in `TabBar`, the `folderPane` session key, and the asynchronous git status worker.
-- **Changed:**
-  - `openFileQuietly` (refuses folders);
-  - `restoreAndOpen` and the forwarded-request handler (folder split);
-  - `windowToJson`, `jsonToWindow` and `holdProjection`;
-  - `FileExplorer` and `GitStatusDelegate`.
-- **Stage 2 adds:** `Document::adoptMovedPath`, and the file operations.
-- **Not touched:** drafts, the draft format, remote files, LSP startup, and plugins (`broadcastFileOpened` fires for preview opens, as for any open).
-- **Risks:**
-  - *Preview replacement closing a tab that holds work:* C3 and T3 cover it, and the close still goes through `closeTab`, which asks.
-  - *Session rewrites at launch:* C4 and T5 cover them.
-  - *Trash failures:* C6 and T9 cover them.
+**Changed**
+- `FileExplorer`, `GitStatusDelegate`
+- `openFileQuietly` (refuses folders, and takes the recent-files policy)
+- `DocumentManager::openDocument` (the recent-files policy)
+- `restoreAndOpen` and the forwarded-request handler
+- `Editor::dropEvent`, `MainWindow::dropEvent`
+- `moveToOtherView`, `unsplit` (pin)
+- `windowToJson`, `jsonToWindow`
+- `test_a1_git_gutter`, `test_a1_git_vectors`, `test_t1_10_session_autosave`
+- `html-docs/guide.html`
 
-## 7. Rollback
+**Not touched:** drafts and their format, remote files, how LSP starts and its consent, plugins (preview opens broadcast like any open), and `holdProjection`.
 
-- **Stage 1:** revert the merge and release the previous version. The `folderPane` key is ignored by older versions and dropped on their next save, so no migration and no clean-up are needed. Drafts are untouched.
-- **Stage 2:** revert the merge. Files moved to the Trash can be restored from it, through the file manager or `~/.local/share/Trash`.
+**Rollback:** revert the merge and ship the previous version. 1.1.7 ignores the `folderPane` key and drops it on its next save. Nothing else is stored, and drafts are untouched.
 
-## 8. Open questions (for Umar; the defaults are taken unless changed)
+## 7. Open questions
 
-1. **Restore the folder even with "restore files" off?** Default: yes, like the window geometry, because it opens no documents.
-2. **A file trashed or renamed outside PrimeEdit while it is open:** the DocumentManager watcher already sees it. The current behaviour (§3.7, Move to Trash) is confirmed with a probe during Stage 2; if it is not acceptable, the fix gets its own finding. It is not part of this spec.
-3. **Releases:** 1.2.0 for Stage 1 and 1.2.1 for Stage 2. The alternative is one 1.2.0 with both stages, which saves a release cycle but delays the first look. Default: two releases.
+- **Q1:** settled. Restore follows the "restore session" preference (§3.5).
+- **Q2:** the open tabs of files that are trashed or renamed. This goes to the **Stage 2 spec**, which must settle it before dispatch. Umar's recommended default is the VS Code behaviour: the tab stays open with its text and is marked deleted, a modified tab keeps its draft, and nothing closes without the user choosing it.
+- **Q3:** settled. 1.2.0 ships this spec; 1.2.1 ships Stage 2 after its own T3 gate.
+
+## 8. Tasks and definition of done
+
+**Branches** are stacked on `master` 753afe7. Every brief carries `spec_verdict: docs/superpowers/specs/2026-12-02-folder-pane.md — Umar round N, verdict: approve`.
+
+| Task | Owner | Branch | Content | Depends on |
+|---|---|---|---|---|
+| F1 | Ali (UI) | `feat/f1-folder-dock` | §3.1, §3.2: the dock, actions, `setFolderRoot`, FileExplorer fixes (fixed root, click to expand, buttons, theme, no initial root), C1 guard, drop handlers, command-line and forwarded split. Tests T1, T2. | none |
+| F2 | Uthman (data) | `feat/f2-folder-data` | §3.5, §3.6: the session key and its restore; `GitStatusReader`, the asynchronous delegate, the A1 test changes; the recent-files policy in `DocumentManager::openDocument`. Tests T5, T6. | F1 (`setFolderRoot`/`folderRoot` and the action) |
+| F3 | Ali (UI) | `feat/f3-preview-tabs` | §3.3, §3.4: the spike first (§3.3.1), the preview flag, the pin hooks, the replacement order, recent files recorded on pin, moveToOtherView and unsplit, reveal, focus. Tests T3, T4. Guide page section. | F2 (the recent-files policy) |
+
+**DoD for every task**
+1. Each new test fails first, on the branch's base, and the PR description shows that output.
+2. `ctest --output-on-failure` on a Release build passes in full.
+3. An ASan build (`-DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"`) passes `ctest -R` over the task's suites, plus `test_a1_git|test_t1_10_session_autosave|test_restore_safety|test_e3_window`, with zero sanitizer lines.
+4. `python3 tools/check_function_length.py` passes on the changed files, with no new violations.
+5. The receipt cites every contract C1–C8 the task touches, with the test that proves it.
+6. Tests run **only through ctest**; no test binary is ever executed directly. Offscreen only. Never touch `~/.config/PrimeEdit`, `~/.local/share/PrimeEdit` or `~/.qttest`. Build trees are deleted at the end.
+7. Nothing is merged. A pushed branch and a PR are the end of the task.
+
+**F3 also:** add a "Folder pane" section to `html-docs/guide.html` and take the two theme screenshots.
+
+**Release (orchestrator):**
+- combined ctest and ASan on the stack tip;
+- Umar's output gate on each PR;
+- CI green;
+- merge in order;
+- a release PR for 1.2.0;
+- tag, `.deb`, GitHub release and checksum check.
