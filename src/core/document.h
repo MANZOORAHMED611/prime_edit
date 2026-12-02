@@ -116,6 +116,11 @@ public:
     void setEncoding(const QString &encoding);
     LineEnding lineEnding() const { return m_lineEnding; }
     void setLineEnding(LineEnding ending);
+    // Edit > EOL Conversion: one undo step, as in Notepad++. Undo and Redo
+    // switch the ending back and forth, and the modified flag follows the
+    // save point as for a text edit. setLineEnding (a restored draft) is
+    // not undoable and stays a pending conversion.
+    void convertLineEnding(LineEnding ending);
     QString lineEndingString() const;
     bool wasDecodedLossily() const;
     bool hadMixedLineEndings() const;
@@ -248,6 +253,7 @@ private:
     static QString notRegularFileError(const QString &filePath, mode_t mode);
     void attachBuffer(std::unique_ptr<TextBuffer> buffer);
     void refreshModified();
+    void onUndoMarker(qint64 token, bool undone);
     QByteArray readWholeFile(QFile &file, FileMode mode, ViewKind *kind);
     QByteArray readPreview(QFile &file);
     QByteArray toBufferText(QByteArray data, qint64 *utf16Length, Utf8Scan::Validation known = {});

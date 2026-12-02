@@ -25,6 +25,7 @@
 #include <QProcess>
 #include <QDesktopServices>
 #include <QUrl>
+#include <QPointer>
 #include <QDir>
 #include <QFileInfo>
 #include <QActionGroup>
@@ -506,7 +507,7 @@ void MainWindow::convertToWindows()
 {
     Editor *e = convertibleEditor();
     if (!e) return;
-    e->document()->setLineEnding(Document::Windows);
+    e->document()->convertLineEnding(Document::Windows);
     m_statusBar->updateFromEditor(e);
     statusBar()->showMessage(tr("Line ending changed to Windows (CRLF)"), 3000);
 }
@@ -515,7 +516,7 @@ void MainWindow::convertToUnix()
 {
     Editor *e = convertibleEditor();
     if (!e) return;
-    e->document()->setLineEnding(Document::Unix);
+    e->document()->convertLineEnding(Document::Unix);
     m_statusBar->updateFromEditor(e);
     statusBar()->showMessage(tr("Line ending changed to Unix (LF)"), 3000);
 }
@@ -524,7 +525,7 @@ void MainWindow::convertToMac()
 {
     Editor *e = convertibleEditor();
     if (!e) return;
-    e->document()->setLineEnding(Document::ClassicMac);
+    e->document()->convertLineEnding(Document::ClassicMac);
     m_statusBar->updateFromEditor(e);
     statusBar()->showMessage(tr("Line ending changed to Mac (CR)"), 3000);
 }
@@ -631,6 +632,14 @@ void MainWindow::moveToOtherView()
     int newIdx = target->addTab(editor, icon, title);
     target->setCurrentIndex(newIdx);
 
+    // Notepad++ closes the view the move emptied, either one. Pane 1's tabs
+    // are the single view's, so pane 2's documents move back into it.
+    if (source == m_tabWidget && source->count() == 0) {
+        unsplit();
+        m_tabWidget->setCurrentWidget(editor);
+        focusCurrentEditorIn(m_tabWidget);
+        return;
+    }
     checkUnsplitNeeded();  // an unsplit refreshes for the current editor itself
     if (isSplit()) {
         focusCurrentEditorIn(target);
@@ -669,7 +678,7 @@ void MainWindow::columnMode()
 
 void MainWindow::columnEditor()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();  // refused before the dialog opens
     if (!editor) return;
 
     ColumnEditor dialog(this);
@@ -719,15 +728,28 @@ void MainWindow::openContainingFolder()
     }
 }
 
+// Every open document, pane 1's then (after a separator) pane 2's. Choosing
+// one brings it to the front of its own pane and focuses it there. The
+// current document of the active pane is checked.
 void MainWindow::updateWindowMenu()
 {
     m_windowMenu->clear();
-    for (int i = 0; i < m_tabWidget->count(); ++i) {
-        QString title = m_tabWidget->tabText(i);
-        QAction *action = m_windowMenu->addAction(title);
-        action->setCheckable(true);
-        action->setChecked(i == m_tabWidget->currentIndex());
-        connect(action, &QAction::triggered, this, [this, i]() { m_tabWidget->setCurrentIndex(i); });
+    TabWidget *active = activeTabWidget();
+    for (TabWidget *tw : {m_tabWidget, m_tabWidget2}) {
+        if (!tw || tw->count() == 0) continue;
+        if (tw == m_tabWidget2 && !m_windowMenu->isEmpty()) m_windowMenu->addSeparator();
+        for (int i = 0; i < tw->count(); ++i) {
+            QAction *action = m_windowMenu->addAction(tw->tabText(i));
+            action->setCheckable(true);
+            action->setChecked(tw == active && i == tw->currentIndex());
+            QPointer<QWidget> page = tw->widget(i);
+            QPointer<TabWidget> pane = tw;
+            connect(action, &QAction::triggered, this, [this, page, pane]() {
+                if (!page || !pane || pane->indexOf(page) < 0) return;
+                pane->setCurrentWidget(page);
+                focusCurrentEditorIn(pane);
+            });
+        }
     }
 }
 

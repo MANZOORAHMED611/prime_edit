@@ -82,6 +82,12 @@ public:
     // the next setSavePoint (a restored draft, spec 3.3 I2).
     void resetUndoBaseline();
 
+    // A container action (Scintilla's SCI_ADDUNDOACTION) as its own undo
+    // step: it leaves the save point like an edit, and undoMarker reports it
+    // whenever an Undo or Redo passes it. Negative tokens belong to Document;
+    // Editor's bookmark snapshots use positive ones.
+    void addUndoMarker(qint64 token);
+
     bool undo();
     bool redo();
     bool canUndo() const;
@@ -93,6 +99,9 @@ public:
 signals:
     void savePointChanged(bool atSavePoint);
     void changed(const BufferChange &change);
+    // From inside the Undo or Redo, before the step is performed (as
+    // changed()): slots must not edit the buffer.
+    void undoMarker(qint64 token, bool undone);
 
 private:
     class Watcher;

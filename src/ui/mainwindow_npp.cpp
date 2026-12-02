@@ -24,14 +24,8 @@ QAction *MainWindow::addTransformAction(QMenu *menu, const QString &text, Transf
 
 bool MainWindow::transformCurrent(TransformScope scope, const TextTransform &fn)
 {
-    Editor *editor = currentEditor();
-    if (!editor)
-        return false;
-    if (editor->isReadOnly()) {
-        notifyReadOnly(editor);
-        return false;
-    }
-    return editor->applyTextTransform(scope, fn);
+    Editor *editor = writableEditor();
+    return editor && editor->applyTextTransform(scope, fn);
 }
 
 void MainWindow::notifyReadOnly(const Editor *editor)
@@ -39,14 +33,32 @@ void MainWindow::notifyReadOnly(const Editor *editor)
     showNotification(tr("'%1' is read-only, so it was not changed.").arg(editor->document()->displayName()));
 }
 
+Editor *MainWindow::writableEditor()
+{
+    Editor *editor = currentEditor();
+    if (editor && editor->isReadOnly()) {
+        notifyReadOnly(editor);
+        return nullptr;
+    }
+    return editor;
+}
+
+// Whole selected lines, or the document; the transform is told whether that
+// text runs to the end, where Notepad++ also drops the final empty line.
 void MainWindow::removeEmptyLines()
 {
-    transformCurrent(TransformScope::LinesOrDocument, TextTransforms::removeEmptyLines);
+    const TransformScope scope = TransformScope::WholeLinesOrDocument;
+    Editor *editor = currentEditor();
+    const bool atEnd = editor && editor->scopeEndsDocument(scope);
+    transformCurrent(scope, [atEnd](const QString &t) { return TextTransforms::removeEmptyLinesInRange(t, atEnd); });
 }
 
 void MainWindow::removeEmptyLinesWithBlanks()
 {
-    transformCurrent(TransformScope::LinesOrDocument, TextTransforms::removeBlankLines);
+    const TransformScope scope = TransformScope::WholeLinesOrDocument;
+    Editor *editor = currentEditor();
+    const bool atEnd = editor && editor->scopeEndsDocument(scope);
+    transformCurrent(scope, [atEnd](const QString &t) { return TextTransforms::removeBlankLinesInRange(t, atEnd); });
 }
 
 void MainWindow::removeConsecutiveDuplicateLines()
@@ -93,7 +105,7 @@ void MainWindow::setupLineOperationsMenu(QMenu *menu)
     menu->addAction(tr("Remove Empty Lines (Containing Blank characters)"), this,
                     &MainWindow::removeEmptyLinesWithBlanks);
     const auto insertBlank = [this](bool above) {
-        Editor *editor = currentEditor();
+        Editor *editor = writableEditor();
         if (editor) editor->insertBlankLine(above);
     };
     menu->addAction(tr("Insert Blank Line Above Current"), this, [insertBlank]() { insertBlank(true); },

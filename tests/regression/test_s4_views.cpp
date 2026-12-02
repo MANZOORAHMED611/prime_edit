@@ -170,7 +170,8 @@ void TestS4Views::moveThenUndoReadsClean()
         typeText(editor, QStringLiteral("x"));
         QVERIFY(doc->isModified());
         QVERIFY(QMetaObject::invokeMethod(&mw, "moveToOtherView", Qt::DirectConnection));
-        auto *moved = qobject_cast<Editor *>(secondPane(mw)->currentWidget());
+        // The only tab: the emptied view closes again (D1, as Notepad++).
+        Editor *moved = mw.currentEditor();
         QVERIFY(moved);
         undo(moved);
         QCOMPARE(moved->toPlainText(), QStringLiteral("base\n"));
