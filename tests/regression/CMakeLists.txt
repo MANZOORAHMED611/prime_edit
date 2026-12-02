@@ -121,8 +121,9 @@ target_sources(test_d2_session_files PRIVATE test_d2_session_files.h test_d2_fil
 target_sources(test_ui_sweep PRIVATE test_ui_sweep.h test_ui_sweep_large.cpp)
 # test_d1_editing_ui keeps its helpers in a header (500-line limit).
 target_sources(test_d1_editing_ui PRIVATE test_d1_editing_ui.h)
-# test_w3_style_configurator keeps its helpers in a header (500-line limit).
-target_sources(test_w3_style_configurator PRIVATE test_w3_style_configurator.h)
+# test_w3_style_configurator is split in two files sharing one header (500-line limit).
+target_sources(test_w3_style_configurator PRIVATE test_w3_style_configurator.h
+    test_w3_style_configurator_dialog.cpp)
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file

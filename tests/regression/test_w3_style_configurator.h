@@ -1,12 +1,18 @@
-// Helpers for test_w3_style_configurator (spec 2026-12-01-dead-code-wire-or-remove
+// Helpers and the test class for test_w3_style_configurator (spec 2026-12-01-dead-code-wire-or-remove
 // §3.3 W3), kept apart for the 500-line file limit.
 #pragma once
 
 #include "support.h"
 
+#include "ui/editor.h"
+#include "ui/mainwindow.h"
 #include "ui/theme.h"
 #include "ui/themeeditor.h"
+#include "utils/settings.h"
 
+#include <ScintillaEditBase.h>
+
+#include <QAction>
 #include <QApplication>
 #include <QDir>
 #include <QDirIterator>
@@ -14,15 +20,21 @@
 #include <QFileDialog>
 #include <QInputDialog>
 #include <QJsonDocument>
+#include <QMenu>
+#include <QMenuBar>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
 #include <QSet>
 #include <QStandardPaths>
+#include <QStatusBar>
+#include <QTest>
 #include <QTimer>
 
 #include <functional>
+
+#include <sys/stat.h>
 
 namespace w3 {
 
@@ -182,4 +194,91 @@ inline QPushButton *button(QWidget *dialog, const QString &text)
     return nullptr;
 }
 
+
+inline int modeOf(const QString &path)
+{
+    struct stat st;
+    if (::stat(QFile::encodeName(path).constData(), &st) != 0)
+        return -1;
+    return static_cast<int>(st.st_mode & 07777);
+}
+
+inline sptr_t editorBack(Editor *e)
+{
+    auto *s = qobject_cast<ScintillaEditBase *>(static_cast<QObject *>(e));
+    return s ? s->send(SCI_STYLEGETBACK, STYLE_DEFAULT) : -1;
+}
+
+inline sptr_t bgr(const QColor &c) { return sptr_t(c.red() | (c.green() << 8) | (c.blue() << 16)); }
+
+inline QAction *styleConfiguratorAction(MainWindow &mw)
+{
+    for (QAction *top : mw.menuBar()->actions()) {
+        if (!top->menu() || top->text().remove(QLatin1Char('&')) != QLatin1String("Settings"))
+            continue;
+        for (QAction *a : top->menu()->actions()) {
+            if (a->text().remove(QLatin1Char('&')) == QLatin1String("Style Configurator..."))
+                return a;
+        }
+    }
+    return nullptr;
+}
+
+// A MainWindow whose applied theme and Settings::theme are "Default Light",
+// with one editor open.
+struct Window
+{
+    Window()
+    {
+        Settings::instance().setTheme(QStringLiteral("Default Light"));
+        ThemeManager::instance().applyTheme(QStringLiteral("Default Light"));
+        if (!mw.currentEditor())
+            QMetaObject::invokeMethod(&mw, "newFile", Qt::DirectConnection);
+    }
+    ThemeEditorDialog *openDialog()
+    {
+        QAction *a = styleConfiguratorAction(mw);
+        if (!a || !a->isVisible())
+            return nullptr;
+        a->trigger();
+        auto *d = mw.findChild<ThemeEditorDialog *>();
+        return d && d->isVisible() ? d : nullptr;
+    }
+    MainWindow mw;
+};
+
+
 } // namespace w3
+
+class TestW3StyleConfigurator : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void initTestCase();
+    void init();
+    void cleanup();
+
+    // T1
+    void importedNamesNeverEscapeTheThemesFolder();
+    void loadedThemeIsWrittenBackToItsOwnFile();
+    void loadedFileNamedUnlikeItsThemeKeepsItsName();
+    void slugCollisionKeepsBothThemes();
+    void deleteRemovesTheLoadedFile();
+    void symlinkOutOfTheFolderIsNeverWritten();
+    // T2
+    void saveOntoReadOnlyFolderFailsReportsAndKeepsOldFile();
+    void newThemeFileIsPrivate();
+    // T3
+    void savingUnderBuiltInNamePromptsAndDoesNotOverwrite();
+    void importingExistingNamesRenamesAndSaysSo();
+    // T4
+    void exportWritesTheWorkingCopy();
+    // T5
+    void actionIsVisibleAndOpensTheDialog();
+    void applyIsLiveAndWritesNothing();
+    void closeOrEscapeAfterApplyRestores();
+    void saveThenCloseKeepsTheThemeAndSetsSettings();
+    // Missing colours (spec §3.3, last paragraph)
+    void marginAndFeatureColoursAreEditable();
+};
