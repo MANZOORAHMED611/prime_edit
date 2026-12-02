@@ -71,6 +71,9 @@ set(REGRESSION_SUITES
     test_e3_window
     test_restore_safety
     test_f1_folderpane
+    test_f2_gitstatus
+    test_f2_recent_files
+    test_f2_session_folder
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -192,3 +195,5 @@ target_sources(test_b1_find_gate PRIVATE test_b1_find.h)
 target_sources(test_e1_security PRIVATE test_e1_security.h test_e1_security_git.cpp)
 add_dependencies(test_e1_security c4_probe_plugin)
 target_compile_definitions(test_e1_security PRIVATE C4_PROBE_PLUGIN="$<TARGET_FILE:c4_probe_plugin>")
+# test_f2_gitstatus is split in two files sharing one header (500-line limit).
+target_sources(test_f2_gitstatus PRIVATE test_f2_gitstatus.h test_f2_gitstatus_refresh.cpp)

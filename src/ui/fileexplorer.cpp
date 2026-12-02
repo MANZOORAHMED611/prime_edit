@@ -7,11 +7,13 @@
 #include <QHeaderView>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QTimer>
 
 FileExplorer::FileExplorer(QWidget *parent)
     : QWidget(parent)
 {
     setupUi();
+    setupGitStatus();
     updatePathLabel();  // no root until the window sets one
 
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &FileExplorer::applyTheme);
@@ -21,6 +23,30 @@ FileExplorer::FileExplorer(QWidget *parent)
 
 FileExplorer::~FileExplorer()
 {
+}
+
+// Git status is read on a pool thread; its result lands here, on the UI
+// thread, and is dropped if a newer update started meanwhile.
+void FileExplorer::setupGitStatus()
+{
+    m_gitWatcher = new QFutureWatcher<GitStatusResult>(this);
+    connect(m_gitWatcher, &QFutureWatcherBase::finished, this, [this] {
+        // A finish for a future the watcher no longer watches must not reach
+        // result(), which would block until the running read ends.
+        if (!m_gitWatcher->isFinished())
+            return;
+        m_gitDelegate->applyResult(m_gitWatcher->result());
+    });
+    connect(m_gitDelegate, &GitStatusDelegate::statusesChanged, m_treeView->viewport(),
+            QOverload<>::of(&QWidget::update));
+
+    m_gitRefreshTimer = new QTimer(this);
+    m_gitRefreshTimer->setSingleShot(true);
+    m_gitRefreshTimer->setInterval(500);
+    connect(m_gitRefreshTimer, &QTimer::timeout, this, [this] {
+        if (QFileInfo(m_rootPath).isDir())
+            m_gitDelegate->updateFromRepository(m_rootPath, m_gitWatcher);
+    });
 }
 
 void FileExplorer::setupUi()
@@ -128,8 +154,9 @@ void FileExplorer::setRootPath(const QString &path)
     m_treeView->setVisible(exists);
     updatePathLabel();
 
-    // Update Git status indicators
-    m_gitDelegate->updateFromRepository(path);
+    // Update Git status indicators. A root that is not a folder starts no
+    // read, and drops the markers and any read still running.
+    m_gitDelegate->updateFromRepository(exists ? path : QString(), m_gitWatcher);
 
     emit rootPathChanged(path);
 }
@@ -138,7 +165,9 @@ void FileExplorer::clearRoot()
 {
     m_rootPath.clear();
     m_treeView->hide();
-    m_gitDelegate->clearStatuses();
+    m_gitRefreshTimer->stop();
+    // Also outdates a read still running, so its result is dropped.
+    m_gitDelegate->updateFromRepository(QString(), m_gitWatcher);
     updatePathLabel();
     emit rootPathChanged(QString());
 }
@@ -146,6 +175,16 @@ void FileExplorer::clearRoot()
 QString FileExplorer::rootPath() const
 {
     return m_rootPath;
+}
+
+void FileExplorer::noteFileSaved(const QString &path)
+{
+    if (m_rootPath.isEmpty())
+        return;
+    const QString root = QDir::cleanPath(m_rootPath);
+    const QString prefix = root.endsWith(QLatin1Char('/')) ? root : root + QLatin1Char('/');
+    if (QDir::cleanPath(path).startsWith(prefix))  // whole components: not "repo2" for "repo"
+        m_gitRefreshTimer->start();
 }
 
 void FileExplorer::setFilter(const QString &filter)
@@ -188,8 +227,7 @@ void FileExplorer::onRefresh()
     m_treeView->setRootIndex(m_model->index(path));
 
     // Refresh Git status
-    m_gitDelegate->updateFromRepository(path);
-    m_treeView->viewport()->update();
+    m_gitDelegate->updateFromRepository(path, m_gitWatcher);
 }
 
 void FileExplorer::onFilterChanged(const QString &text)

@@ -55,6 +55,9 @@ private:
     QString unsavedCacheDir() const;
     QJsonObject windowToJson(MainWindow *window) const;
     void jsonToWindow(const QJsonObject &json, MainWindow *window);
+    // The "folderPane" key (session_folder.cpp, folder pane spec §3.5).
+    static void folderPaneToJson(MainWindow *window, QJsonObject *json);
+    static void jsonToFolderPane(const QJsonObject &json, MainWindow *window);
     void restoreSessionFiles(const QJsonArray &files, MainWindow *window);
     static void applyEditorState(Editor *editor, const QJsonObject &docObj);
     static void placeRestoredTab(TabWidget *tabs, Editor *editor, bool opened, int *insertAt);

@@ -51,6 +51,7 @@ set(CORE_SOURCES
     src/core/documentmanager.cpp
     src/core/encoding.cpp
     src/core/session.cpp
+    src/core/session_folder.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
     src/core/lspclient_documents.cpp
@@ -65,6 +66,7 @@ set(CORE_SOURCES
     src/core/charsetdetector.cpp
     src/core/gitgutter.cpp
     src/core/gitsafe.cpp
+    src/core/gitstatusreader.cpp
     src/core/llmevaluator.cpp
     src/core/textcodec.cpp
     src/core/singleinstance.cpp
@@ -167,6 +169,7 @@ set(HEADERS
     src/core/charsetdetector.h
     src/core/gitgutter.h
     src/core/gitsafe.h
+    src/core/gitstatusreader.h
     src/core/llmevaluator.h
     src/core/singleinstance.h
     src/core/texttransforms.h

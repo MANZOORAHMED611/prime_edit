@@ -8,8 +8,11 @@
 #include <QToolButton>
 #include <QVBoxLayout>
 #include <QLabel>
+#include <QFutureWatcher>
 
 class GitStatusDelegate;
+class QTimer;
+struct GitStatusResult;
 class QHBoxLayout;
 
 // The folder pane's tree (spec 2026-12-02-folder-pane.md §3.1, §3.6). Its root
@@ -34,6 +37,9 @@ public:
     // No root: the tree is hidden and the path label says so.
     void clearRoot();
     QString rootPath() const;
+    // A file was saved: when it lies under the root, the git markers are
+    // read again 500 ms after the last such save (spec §3.6 Refresh).
+    void noteFileSaved(const QString &path);
 
     void setFilter(const QString &filter);
 
@@ -52,6 +58,7 @@ private slots:
 
 private:
     void setupUi();
+    void setupGitStatus();
     void setupButtons(QVBoxLayout *layout);
     void setupTree(QVBoxLayout *layout);
     QToolButton *addButton(QHBoxLayout *row, const QString &icon, const QString &toolTip);
@@ -60,6 +67,10 @@ private:
     QTreeView *m_treeView;
     QFileSystemModel *m_model;
     GitStatusDelegate *m_gitDelegate;
+    // Reports the delegate's background git read. A child, so destroying the
+    // explorer deletes it and a late result is never delivered.
+    QFutureWatcher<GitStatusResult> *m_gitWatcher;
+    QTimer *m_gitRefreshTimer;  // the save debounce
     QLineEdit *m_filterEdit;
     QLabel *m_pathLabel;
     QToolButton *m_openFolderBtn;

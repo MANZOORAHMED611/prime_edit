@@ -12,6 +12,7 @@
 #include "core/document.h"
 
 #include <QDir>
+#include <QDockWidget>
 #include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -149,6 +150,8 @@ private slots:
     void processRecordsFilesBeforeCrash();
     void noWriteBeforeEnabled();
     void unchangedStateDoesNotRewrite();
+    void folderPaneIdleDoesNotRewrite_data();
+    void folderPaneIdleDoesNotRewrite();
     void closeStopsAutosave();
 
 private:
@@ -243,6 +246,9 @@ void TestT110SessionAutosave::failedWriteIsRetried()
 
 // Case 4: startup itself (restore, file argument, Untitled closed, show) is not
 // a user change, so the corrupt original survives; a bookmark releases the hold.
+// C4a (folder pane spec): a folder argument too. main.cpp applies it
+// synchronously before autosave takes the hold's baseline, so the folder is
+// part of the baseline and of the first real write.
 void TestT110SessionAutosave::corruptHoldSurvivesRealStartup()
 {
     const QString cache = dataDir() + "/sessions/unsaved";
@@ -254,12 +260,15 @@ void TestT110SessionAutosave::corruptHoldSurvivesRealStartup()
     regression::TempDir dir;
     const QString arg = dir.filePath("argument.txt");
     QVERIFY(regression::writeBytes(arg, "a\nb\nc\n"));
+    regression::TempDir folder;
 
     MainWindow window;
     Session::instance().restoreDrafts(&window);
     Session::instance().restoreFiles(&window);
-    Editor *editor = window.openFile(arg);
-    QVERIFY(editor);
+    window.openLaunchPaths({arg, folder.path()}, OpenOptions());
+    Editor *editor = window.currentEditor();
+    QVERIFY(editor && editor->document()->filePath() == arg);
+    QCOMPARE(window.folderRoot(), folder.path());
     closeEmptyUntitled(window);
     window.show();
     window.setSessionAutosaveEnabled(true);
@@ -270,6 +279,9 @@ void TestT110SessionAutosave::corruptHoldSurvivesRealStartup()
     editor->toggleBookmark(1);
     QTRY_VERIFY_WITH_TIMEOUT(parsesAsObject(sessionPath()), 2000);
     QVERIFY(listedPaths(sessionPath()).contains(arg));
+    const QJsonObject pane = QJsonDocument::fromJson(regression::readBytes(sessionPath()))
+                                 .object()["folderPane"].toObject();
+    QCOMPARE(pane["root"].toString(), folder.path());
     QFile::remove(cache + "/t110-draft.json");
 }
 
@@ -331,6 +343,43 @@ void TestT110SessionAutosave::unchangedStateDoesNotRewrite()
 
     window.setSessionAutosaveEnabled(true);
     QTest::qWait(kIntervalMs * 3 + kIntervalMs / 2);
+    QVERIFY2(stampOf(sessionPath()) == before, "an unchanged session was rewritten");
+}
+
+// C4b (folder pane spec): with a folder set, idle ticks after the first write
+// leave session.json alone, before the window is ever shown and with the
+// Folder dock stacked with the Markdown Outline dock.
+void TestT110SessionAutosave::folderPaneIdleDoesNotRewrite_data()
+{
+    QTest::addColumn<bool>("stacked");
+    QTest::newRow("window not shown") << false;
+    QTest::newRow("stacked with Outline") << true;
+}
+
+void TestT110SessionAutosave::folderPaneIdleDoesNotRewrite()
+{
+    QFETCH(bool, stacked);
+    regression::TempDir dir;
+    const QString file = dir.filePath("idle.txt");
+    QVERIFY(regression::writeBytes(file, "i\n"));
+    regression::TempDir folder;
+    MainWindow window;
+    QVERIFY(window.openFile(file));
+    window.setFolderRoot(folder.path(), true);
+    if (stacked) {
+        window.show();
+        auto *outline = window.findChild<QDockWidget *>(QStringLiteral("markdownOutlineDock"));
+        QVERIFY(outline);
+        outline->show();
+        auto *pane = window.findChild<QDockWidget *>(QStringLiteral("folderPaneDock"));
+        QVERIFY(pane->isVisible() && outline->isVisible());
+        QCOMPARE(window.dockWidgetArea(pane), window.dockWidgetArea(outline));
+    }
+    window.setSessionAutosaveEnabled(true);
+    QTRY_VERIFY_WITH_TIMEOUT(QJsonDocument::fromJson(regression::readBytes(sessionPath()))
+                                 .object().contains("folderPane"), 2000);
+    const FileStamp before = stampOf(sessionPath());
+    QTest::qWait(kIntervalMs * 4 + kIntervalMs / 2);
     QVERIFY2(stampOf(sessionPath()) == before, "an unchanged session was rewritten");
 }
 

@@ -4,6 +4,7 @@
 // through setFolderRoot.
 #include "mainwindow.h"
 #include "fileexplorer.h"
+#include "core/documentmanager.h"
 
 #include <QAction>
 #include <QDir>
@@ -56,6 +57,8 @@ void MainWindow::setupFolderPane()
     }));
 
     connect(m_folderExplorer, &FileExplorer::openFolderRequested, this, &MainWindow::openFolder);
+    connect(&DocumentManager::instance(), &DocumentManager::documentSaved, m_folderExplorer,
+            &FileExplorer::noteFileSaved);
     connect(m_folderExplorer, &FileExplorer::fileActivated, this,
             [this](const QString &path) { openFromFolderPane(path); });
     setupFolderActions();

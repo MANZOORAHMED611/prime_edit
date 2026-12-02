@@ -12,9 +12,12 @@
 #include "test_a1_git.h"
 
 #include "core/gitgutter.h"
+#include "core/gitstatusreader.h"
+#include "ui/fileexplorer.h"
 #include "ui/gitstatusdelegate.h"
 
 #include <QStandardPaths>
+#include <QThreadPool>
 
 
 class TestA1GitGutter : public QObject
@@ -28,6 +31,7 @@ private slots:
     void unsavedEditRunsNoRepoProgram();
     void savedFileRunsNoRepoProgram();
     void statusRunsNoRepoProgram();
+    void asyncStatusRunsNoRepoProgram();
 };
 
 void TestA1GitGutter::initTestCase()
@@ -84,10 +88,28 @@ void TestA1GitGutter::statusRunsNoRepoProgram()
     EvilRepo r;
     QVERIFY(r.setUp());
     QVERIFY(regression::writeBytes(r.file, kSameSizeText));
-    GitStatusDelegate delegate;
-    delegate.updateFromRepository(r.repo);
+    const QHash<QString, GitStatus> statuses = GitStatusReader::read(r.repo);
     QVERIFY2(!r.markerExists(), qPrintable("repository program ran: " + r.markerText()));
-    QCOMPARE(int(delegate.fileStatus(r.file)), int(GitStatus::Modified));
+    QCOMPARE(int(statuses.value(r.file, GitStatus::Clean)), int(GitStatus::Modified));
+}
+
+// The pane's real path: FileExplorer runs the reader on a pool thread and
+// applies the result when it finishes. The untracked file proves status ran.
+void TestA1GitGutter::asyncStatusRunsNoRepoProgram()
+{
+    EvilRepo r;
+    QVERIFY(r.setUp());
+    QVERIFY(regression::writeBytes(r.file, kSameSizeText));
+    const QString untracked = r.repoDir.filePath(QStringLiteral("u.dat"));
+    QVERIFY(regression::writeBytes(untracked, "u\n"));
+    FileExplorer explorer;
+    GitStatusDelegate *delegate = explorer.findChild<GitStatusDelegate *>();
+    QVERIFY(delegate);
+    explorer.setRootPath(r.repo);
+    QTRY_COMPARE_WITH_TIMEOUT(int(delegate->fileStatus(untracked)), int(GitStatus::Untracked), 20000);
+    QThreadPool::globalInstance()->waitForDone();
+    QVERIFY2(!r.markerExists(), qPrintable("repository program ran: " + r.markerText()));
+    QCOMPARE(int(delegate->fileStatus(r.file)), int(GitStatus::Modified));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestA1GitGutter)

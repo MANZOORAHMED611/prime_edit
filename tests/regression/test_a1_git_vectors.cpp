@@ -14,7 +14,7 @@
 #include "test_a1_git.h"
 
 #include "core/gitgutter.h"
-#include "ui/gitstatusdelegate.h"
+#include "core/gitstatusreader.h"
 
 #include <QDir>
 #include <QStandardPaths>
@@ -53,16 +53,15 @@ QByteArray gitOutput(const QString &dir, const QStringList &args)
     return proc.readAllStandardOutput().trimmed();
 }
 
-// Status from the explorer's delegate, plus proof that status really ran: an
+// Status from the folder pane's reader, plus proof that status really ran: an
 // untracked file must come back as Untracked.
 GitStatus explorerStatus(EvilRepo &r, bool *statusRan)
 {
     const QString untracked = r.repoDir.filePath(QStringLiteral("u.dat"));
     regression::writeBytes(untracked, "u\n");
-    GitStatusDelegate delegate;
-    delegate.updateFromRepository(r.repo);
-    *statusRan = delegate.fileStatus(untracked) == GitStatus::Untracked;
-    return delegate.fileStatus(r.file);
+    const QHash<QString, GitStatus> statuses = GitStatusReader::read(r.repo);
+    *statusRan = statuses.value(untracked, GitStatus::Clean) == GitStatus::Untracked;
+    return statuses.value(r.file, GitStatus::Clean);
 }
 
 // Hook post-index-change, either through core.hooksPath to a directory in the

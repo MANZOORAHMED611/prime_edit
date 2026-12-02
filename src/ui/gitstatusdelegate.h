@@ -1,19 +1,18 @@
 #ifndef GITSTATUSDELEGATE_H
 #define GITSTATUSDELEGATE_H
 
+#include "core/gitstatusreader.h"
+
+#include <QFutureWatcher>
+#include <QHash>
 #include <QStyledItemDelegate>
-#include <QMap>
 #include <QString>
 
-enum class GitStatus {
-    Untracked,
-    Modified,
-    Added,
-    Deleted,
-    Renamed,
-    Conflicted,
-    Ignored,
-    Clean
+// One asynchronous read: the delegate's update number when it started, and
+// what GitStatusReader::read returned.
+struct GitStatusResult {
+    quint64 generation = 0;
+    QHash<QString, GitStatus> statuses;
 };
 
 class GitStatusDelegate : public QStyledItemDelegate
@@ -38,13 +37,24 @@ public:
     // Clear all statuses
     void clearStatuses();
 
-    // Update statuses from Git repository at path
-    void updateFromRepository(const QString &repoPath);
+    // Starts reading root's status on a pool thread (git never runs on the
+    // UI thread); watcher, owned by the FileExplorer, reports the result,
+    // which the owner passes to applyResult. An empty root clears the
+    // markers and runs no git at all (C5).
+    void updateFromRepository(const QString &root, QFutureWatcher<GitStatusResult> *watcher);
+
+    // Replaces every status with result's, unless an update started after
+    // it did (a stale result for an earlier root). Returns whether it applied.
+    bool applyResult(const GitStatusResult &result);
+
+signals:
+    // The markers changed (cleared, or a result applied): the view repaints.
+    void statusesChanged();
 
 private:
-    QMap<QString, GitStatus> m_fileStatuses;
+    QHash<QString, GitStatus> m_fileStatuses;
+    quint64 m_generation = 0;
 
-    void recordStatusLine(const QString &repoPath, const QString &line);
     QString getStatusSymbol(GitStatus status) const;
     QColor getStatusColor(GitStatus status) const;
 };

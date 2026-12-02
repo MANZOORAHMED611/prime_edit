@@ -189,6 +189,7 @@ QJsonObject Session::windowToJson(MainWindow *window) const
 
     // Active tab
     json["activeTab"] = window->currentTabIndex();
+    folderPaneToJson(window, &json);
 
     return json;
 }
@@ -205,6 +206,7 @@ void Session::jsonToWindow(const QJsonObject &json, MainWindow *window)
         }
     }
 
+    jsonToFolderPane(json, window);
     restoreSessionFiles(json["files"].toArray(), window);
 
     // Restore active tab

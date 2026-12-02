@@ -779,7 +779,8 @@ Editor *MainWindow::openFile(const QString &filePath)
     return editor;
 }
 
-Editor *MainWindow::openFileQuietly(const QString &path, QString *error, TabWidget *pane)
+Editor *MainWindow::openFileQuietly(const QString &path, QString *error, TabWidget *pane,
+                                    RecentFilesPolicy recent)
 {
     // C1 (folder pane spec): a folder never reaches DocumentManager, whatever
     // the route (recent files, plugins, Go to Definition).
@@ -793,7 +794,7 @@ Editor *MainWindow::openFileQuietly(const QString &path, QString *error, TabWidg
     TabWidget *tw = pane ? pane : activeTabWidget();
 
     QApplication::setOverrideCursor(Qt::WaitCursor);  // spec 3.10: a large view loads for seconds
-    Document *doc = DocumentManager::instance().openDocument(path);
+    Document *doc = DocumentManager::instance().openDocument(path, recent);
     QApplication::restoreOverrideCursor();
     if (!doc) {
         const QString reason = DocumentManager::instance().lastOpenError();

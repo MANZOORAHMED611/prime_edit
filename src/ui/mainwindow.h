@@ -150,7 +150,10 @@ public slots:
     // openFile without the dialog or the error box: a failure returns null
     // and puts the reason in *error. Session restore reports all at once.
     // A new tab goes to pane (null: the active view, as in Notepad++).
-    Editor *openFileQuietly(const QString &path, QString *error, TabWidget *pane = nullptr);
+    // recent is passed to DocumentManager::openDocument (a preview open skips
+    // Open Recent).
+    Editor *openFileQuietly(const QString &path, QString *error, TabWidget *pane = nullptr,
+                            RecentFilesPolicy recent = RecentFilesPolicy::Record);
     void saveFile();
     void saveFileAs();
     void saveAllFiles();

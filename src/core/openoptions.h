@@ -19,4 +19,11 @@ struct OpenOptions {
 
 Q_DECLARE_METATYPE(OpenOptions)
 
+// Whether opening a file adds it to Open Recent. A preview tab opened by a
+// single click in the folder pane passes DontRecord, so clicking through a
+// tree never pushes real entries out of the list; pinning the tab records
+// the file then (DocumentManager::addRecentFile). Spec 2026-12-02-folder-pane.md,
+// section 3.3.
+enum class RecentFilesPolicy { Record, DontRecord };
+
 #endif // OPENOPTIONS_H

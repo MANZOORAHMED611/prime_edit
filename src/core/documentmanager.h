@@ -7,6 +7,7 @@
 #include <QDateTime>
 #include <QHash>
 #include "document.h"
+#include "openoptions.h"
 
 class DocumentManager : public QObject
 {
@@ -16,7 +17,9 @@ public:
     static DocumentManager &instance();
 
     Document *createDocument();
-    Document *openDocument(const QString &filePath);
+    // An already open document is returned as it is and never recorded.
+    Document *openDocument(const QString &filePath,
+                           RecentFilesPolicy recent = RecentFilesPolicy::Record);
     // Why the last openDocument returned nullptr (Document::lastError).
     QString lastOpenError() const { return m_lastOpenError; }
     bool closeDocument(Document *document, bool force = false);
@@ -36,6 +39,8 @@ signals:
     void documentClosed(Document *document);
     void documentModifiedChanged(Document *document);
     void recentFilesChanged();
+    // A document was written to path (Save, or Save As to a new path).
+    void documentSaved(const QString &path);
     void fileExternallyModified(const QString &filePath);
 
 private:
