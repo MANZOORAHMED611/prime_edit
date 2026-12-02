@@ -25,8 +25,11 @@ public:
     // name; label heads the group (the path, or an untitled document's name).
     void addDocumentResult(const SearchResult &result, Document *document, const QString &label);
     // Find References: every result under the one heading group, each row
-    // showing file:line, activated like a Find in Files result.
-    void addReferenceResult(const QString &group, const SearchResult &result);
+    // showing file:line, activated like a Find in Files result. A location
+    // that is not a local file (nonFileUri set, e.g. jdt://) shows uri:line
+    // and does nothing when activated: there is no file to open.
+    void addReferenceResult(const QString &group, const SearchResult &result,
+                            const QString &nonFileUri = QString());
     void setHeader(const QString &pattern, int hits, int files);
     void setHeaderText(const QString &text);
     void clear();
