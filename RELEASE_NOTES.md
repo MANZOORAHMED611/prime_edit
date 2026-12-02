@@ -1,10 +1,65 @@
-# PrimeEdit 1.1.7 — Release Notes (in progress)
+# PrimeEdit 1.1.7 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
 
-## Fixes
-- **A remote file left open when PrimeEdit crashed no longer breaks its restored tab.** The cleanup of the crashed session's temporary copies now runs before the restore, not after it. The unsaved text comes back in a new tab that asks for Save As, and a copy that was never uploaded is still kept and reported, as before. Before, the restored tab pointed at a deleted copy and Save failed.
-- **A draft whose text begins with an invisible U+FEFF character keeps it when it is restored**, also for a draft an older version saved and has not yet restored. Drafts stay readable by 1.1.6.
+Fixes from a second full QA pass: two critical problems (one of them a crash) and a set of smaller bugs. Sessions, unsaved drafts, settings, macros and your themes carry over unchanged.
+
+## Security
+- **File names are always shown as plain text.** Before, a file name containing HTML, for example `<img src=…>notes.txt`, was shown as formatted text. PrimeEdit then tried to load the image it named, which could freeze the editor or use up its memory. This happened when such a file opened with a notice or when you hovered its tab.
+  - The same fix covers every other place that shows text from a file, the network or a repository: language-server pop-ups, ssh error messages, git branch names and the save prompts.
+- **Git file and branch names can no longer act as commands.** In a repository someone else prepared:
+  - an untracked file named `--output=README.md` emptied README.md when you clicked it in the Commit dialog;
+  - a branch named `-f` discarded your uncommitted work when you switched to it.
+  - Both are now treated as plain names. Switch Branch now uses `git switch`, which needs git 2.23 or later; Ubuntu 22.04 has 2.34.
+- **Opening the Commit dialog no longer runs the repository's own git settings and programs.** The file list and the diff preview now ignore them. Pressing Commit still runs the repository's commit hooks, as git always does.
+- **AI Evaluate never follows a redirect**, so your API key and text are never passed on to a different server. A redirect is reported as an error, with the address it pointed to.
+- **Plugins load only from folders and files that no other user can write to.** A group-writable folder is still accepted when the group is your own personal group, which is Ubuntu's default.
+- **Single-instance keeps working when another user has taken its usual socket folder in /tmp.**
+
+## Crashes and data
+- **Fixed a crash in language-server support.** It happened with the view split: close the right pane's current tab while the left pane has focus, then change a file's language or use Save As.
+- **AI Evaluate replies with accented or non-Latin text are no longer garbled.** Before, Accept could write the garbled text into your file. A reply is now limited to 8 MB.
+- **A remote file left open when PrimeEdit crashed no longer breaks its restored tab.** The cleanup of the crashed session's temporary copies now runs before the restore, not after it. The unsaved text comes back in a new tab that asks for Save As. A copy that was never uploaded is still kept and reported, as before.
+- **A draft whose text begins with an invisible U+FEFF character now keeps it when restored.** This includes drafts an older version saved. Drafts stay readable by 1.1.6.
+- **Save As onto a FIFO or device is refused** instead of replacing it with a normal file.
+- **UTF-8 files that contain NUL bytes open as UTF-8**, not as UTF-16 gibberish. Files saved as UTF-16 without a BOM are still recognised.
+
+## Find and Replace
+- **Ctrl+H or Ctrl+F with several lines selected turns on "In selection"**, as in Notepad++. Before, Replace All then changed the whole document.
+- **Count, Mark All and Find All with "In selection" on a column selection** count only inside the columns, matching Replace All. Find All in Current Document now honours "In selection" for every kind of selection.
+
+## Themes
+- **A Preferences window left open no longer switches you back to an old theme** when you press OK after saving a theme in the Style Configurator.
+- **Saving the active theme in the Style Configurator updates the colours at once.**
+- **The theme list:**
+  - no longer shows a blank entry for a broken theme file;
+  - a theme file can no longer replace a built-in theme;
+  - two theme files with the same name now both stay listed, the second with "(imported)".
+
+## Views and tabs
+- **New and opened files go to the pane you are working in**, as in Notepad++. This covers:
+  - File > New and File > Open;
+  - recent files and drag-and-drop;
+  - Find in Files results and files opened from outside PrimeEdit;
+  - Go to Definition and rename;
+  - remote files, Markdown links and plugins.
+
+  Session restore still opens everything in the first pane.
+- **Find References results that are not local files** no longer show text from an unsaved tab.
+- **Reload from Disk resets Edit > Begin/End Select.**
+
+## Language servers
+- **A server that fails to start is reported once per session.** The message never covers a notice that is asking you something. Before, the failure was ignored.
+- **Quitting with unresponsive servers waits 2 seconds in all**, instead of 2 seconds for each server.
+- **A server's error output no longer builds up in memory.**
+
+## Git gutter
+- **Files with old Mac (CR-only) line endings** no longer show every line as changed.
+- **Deleting all of a file's text** now shows as a change.
+
+## Known limits
+- **A UTF-16 file saved without a BOM can still be misread as UTF-8 in one rare case:** little-endian, containing a single Korean syllable directly followed by a symbol such as `°`, `²` or `©`. Files with more text are recognised.
+- **Some very short UTF-8 files packed with NUL bytes still open as UTF-16**, as in 1.1.6. They open readable, and saving without edits writes the same bytes back.
 
 ---
 
