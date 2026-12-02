@@ -181,4 +181,8 @@ private slots:
     void explorerOpenFolderButtonUsesTheWindowDialog();
     void clickingAFolderTogglesItAndAFileOpensIt();
     void explorerFollowsTheTheme();
+    // Umar's output gate on PR #64: M1, m2, m3
+    void popupMenuHasNoFolderDockToggle();
+    void checkedButHiddenPaneShowsOnTheFirstClick();
+    void refreshFindsAFolderMountedLater();
 };

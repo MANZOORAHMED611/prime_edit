@@ -303,3 +303,71 @@ void TestF1FolderPane::explorerFollowsTheTheme()
     QVERIFY(explorer.styleSheet().contains(Theme::defaultLight().background.name()));
     ThemeManager::instance().applyTheme(previous);
 }
+
+// M1: the dock's own toggleViewAction would show the pane behind View >
+// Folder Pane's back (no root, no dialog, action unchecked), and
+// QMainWindow::createPopupMenu lists every dock's toggle on a right-click.
+void TestF1FolderPane::popupMenuHasNoFolderDockToggle()
+{
+    MainWindow mw;
+    F1_REQUIRE_PANE(mw);
+    QVERIFY(showActive(mw));
+    QScopedPointer<QMenu> menu(mw.createPopupMenu());
+    QVERIFY(menu);
+    for (QAction *action : menu->actions()) {
+        QVERIFY2(!(action->isVisible() && action == folderDock(mw)->toggleViewAction()),
+                 qPrintable(action->text()));
+    }
+}
+
+// m2: the state F2 restores for a missing folder (root kept, action checked
+// as the saved intent, dock hidden). The user's first click on View > Folder
+// Pane shows the pane and keeps the action checked.
+void TestF1FolderPane::checkedButHiddenPaneShowsOnTheFirstClick()
+{
+    regression::TempDir tmp;
+    const QString missing = tmp.filePath(QStringLiteral("unmounted"));
+    MainWindow mw;
+    F1_REQUIRE_PANE(mw);
+    QVERIFY(showActive(mw));
+    QAction *pane = actionNamed(mw, "folderPaneAction");
+    mw.setFolderRoot(missing, false);
+    pane->setChecked(true);
+    QVERIFY(!folderDock(mw)->isVisible());
+
+    ModalGuard modals;
+    pane->trigger();
+    QVERIFY(pane->isChecked());
+    QVERIFY(folderDock(mw)->isVisible());
+    QCOMPARE(explorerOf(mw)->findChild<QLabel *>(QStringLiteral("folderPathLabel"))->text(),
+             QStringLiteral("Folder not found: ") + missing);
+    QCOMPARE(modals.seen, QStringList());
+}
+
+// m3: Refresh on a "Folder not found" root checks the folder again, so a
+// drive mounted later appears without Close Folder and Open Folder.
+void TestF1FolderPane::refreshFindsAFolderMountedLater()
+{
+    regression::TempDir tmp;
+    const QString later = tmp.filePath(QStringLiteral("later"));
+    MainWindow mw;
+    F1_REQUIRE_PANE(mw);
+    QVERIFY(showActive(mw));
+    mw.setFolderRoot(later, true);
+    auto *tree = explorerOf(mw)->findChild<QTreeView *>();
+    QVERIFY(tree->isHidden());
+
+    QVERIFY(QDir().mkpath(later));
+    QVERIFY(makeFile(later + QStringLiteral("/found.txt")));
+    QToolButton *refresh = nullptr;
+    for (QToolButton *button : explorerOf(mw)->findChildren<QToolButton *>(QString(), Qt::FindDirectChildrenOnly)) {
+        if (button->toolTip() == QStringLiteral("Refresh")) refresh = button;
+    }
+    QVERIFY(refresh);
+    refresh->click();
+    QVERIFY(!tree->isHidden());
+    QVERIFY(!explorerOf(mw)->findChild<QLabel *>(QStringLiteral("folderPathLabel"))->text()
+                 .startsWith(QStringLiteral("Folder not found")));
+    auto *model = qobject_cast<QFileSystemModel *>(tree->model());
+    QTRY_COMPARE(model->rowCount(model->index(later)), 1);
+}
