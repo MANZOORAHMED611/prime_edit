@@ -82,6 +82,7 @@ void Document::setEncoding(const QString &encoding)
         return;
     if (m_encoding != encoding) {
         m_encoding = encoding;
+        m_forcedEncoding.clear();  // a conversion: reload detects again
         setFormatDirty(true);
         emit encodingChanged(m_encoding);
     }

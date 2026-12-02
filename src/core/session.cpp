@@ -13,6 +13,7 @@
 #include <QUuid>
 #include <QFileInfo>
 #include <QScopeGuard>
+#include <QTabBar>
 
 Session &Session::instance()
 {
@@ -204,40 +205,74 @@ void Session::jsonToWindow(const QJsonObject &json, MainWindow *window)
         }
     }
 
-    // Restore files
-    if (json.contains("files")) {
-        QJsonArray files = json["files"].toArray();
-        for (const QJsonValue &value : files) {
-            QJsonObject docObj = value.toObject();
-            QString path = docObj["path"].toString();
-            if (path.isEmpty()) {
-                continue;
-            }
-            window->openFile(path);
-
-            // Get the editor that was just opened (it will be the current tab)
-            Editor *editor = window->currentEditor();
-            if (!editor) {
-                continue;
-            }
-
-            // Restore bookmarks
-            QJsonArray bookmarksArray = docObj["bookmarks"].toArray();
-            for (const QJsonValue &v : bookmarksArray) {
-                editor->toggleBookmark(v.toInt());
-            }
-
-            // Restore fold state
-            QJsonArray foldsArray = docObj["foldedRegions"].toArray();
-            for (const QJsonValue &v : foldsArray) {
-                editor->foldAt(v.toInt());
-            }
-        }
-    }
+    restoreSessionFiles(json["files"].toArray(), window);
 
     // Restore active tab
     if (json.contains("activeTab")) {
         window->setCurrentTabIndex(json["activeTab"].toInt());
+    }
+}
+
+// State goes only to the editor openFileQuietly returned for this entry: a
+// file that fails to open gets nothing, and the failures are reported once,
+// without a modal box (Notepad++ skips missing session files silently).
+void Session::restoreSessionFiles(const QJsonArray &files, MainWindow *window)
+{
+    QStringList failed;
+    int insertAt = 0;
+    for (const QJsonValue &value : files) {
+        const QJsonObject docObj = value.toObject();
+        const QString path = docObj["path"].toString();
+        if (path.isEmpty()) {
+            continue;
+        }
+        const QList<Editor *> before = window->allEditors();
+        QString error;
+        Editor *editor = window->openFileQuietly(path, &error);
+        if (!editor) {
+            failed << path;
+            continue;
+        }
+        placeRestoredTab(window->tabWidget(), editor, !before.contains(editor), &insertAt);
+        applyEditorState(editor, docObj);
+    }
+    if (!failed.isEmpty()) {
+        window->showNotification(
+            QObject::tr("%n file(s) from the session could not be reopened: %1", nullptr,
+                        int(failed.size()))
+                .arg(failed.join(QStringLiteral(", "))));
+    }
+}
+
+// Session files follow the drafts restore already opened, which keep their
+// order. A file already open (its draft was placed) marks the position; a file
+// opened now goes right after the previous session file instead of to the end.
+// Only the first view: restore opens everything there.
+void Session::placeRestoredTab(TabWidget *tabs, Editor *editor, bool opened, int *insertAt)
+{
+    const int index = tabs->indexOf(editor);
+    if (index < 0) {
+        return;
+    }
+    if (!opened || index < *insertAt) {
+        *insertAt = qMax(*insertAt, index + 1);
+        return;
+    }
+    tabs->tabBar()->moveTab(index, *insertAt);
+    ++*insertAt;
+}
+
+// Adds, never toggles: an editor that already holds a bookmark (the file was
+// open already, or is listed twice) keeps it. foldAt is already idempotent.
+void Session::applyEditorState(Editor *editor, const QJsonObject &docObj)
+{
+    QSet<int> bookmarks = editor->bookmarks();
+    for (const QJsonValue &v : docObj["bookmarks"].toArray()) {
+        bookmarks.insert(v.toInt());
+    }
+    editor->setBookmarks(bookmarks);
+    for (const QJsonValue &v : docObj["foldedRegions"].toArray()) {
+        editor->foldAt(v.toInt());
     }
 }
 
@@ -365,6 +400,17 @@ void Session::restoreDrafts(MainWindow *window)
     m_unplacedDrafts.clear();
     QSet<Editor *> placed;
     for (const QJsonObject &draft : readCacheEntries({})) {
+        // No text to restore: never present empty text as the draft. The
+        // file opens from disk and the entry is kept as it is.
+        if (!draft["text"].isString()) {
+            m_unplacedDrafts.append(draft);
+            QString error;
+            const QString original = draft["originalFilePath"].toString();
+            if (!original.isEmpty() && QFileInfo(original).isReadable()) {
+                window->openFileQuietly(original, &error);
+            }
+            continue;
+        }
         if (!placeDraft(window, draft, &placed)) {
             m_unplacedDrafts.append(draft);
         }
@@ -497,8 +543,13 @@ bool Session::replaceCacheSet(const QList<QJsonObject> &entries)
         return false;
     }
     QSet<QString> written;
-    for (const QJsonObject &obj : entries) {
-        const QString name = QUuid::createUuid().toString(QUuid::Id128) + ".json";
+    for (int i = 0; i < entries.size(); ++i) {
+        const QJsonObject &obj = entries.at(i);
+        // The ordinal prefix keeps tab order: readCacheEntries reads by name.
+        // Entry contents are unchanged, and any *.json name is still read.
+        const QString name = QStringLiteral("%1-%2.json")
+                                 .arg(i, 6, 10, QLatin1Char('0'))
+                                 .arg(QUuid::createUuid().toString(QUuid::Id128));
         if (!FileUtils::writeFileAtomic(fresh + "/" + name, QJsonDocument(obj).toJson())) {
             QDir(fresh).removeRecursively();
             return false;

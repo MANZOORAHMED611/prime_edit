@@ -2,6 +2,7 @@
 #include "utils/settings.h"
 #include <QApplication>
 #include <QKeyEvent>
+#include <QPointer>
 #include <QTimer>
 #include <QWidget>
 #include <QJsonDocument>
@@ -108,29 +109,25 @@ void MacroRecorder::playback(QWidget *target)
     m_playingBack = true;
     emit playbackStarted();
 
-    // Play back events synchronously for simplicity
-    // For better user experience, could use QTimer for async playback
-    for (const MacroEvent &event : m_currentMacro) {
-        QKeyEvent *keyEvent = nullptr;
-
-        if (event.type == MacroEvent::KeyPress) {
-            keyEvent = new QKeyEvent(QEvent::KeyPress, event.key, event.modifiers, event.text);
-            QApplication::sendEvent(target, keyEvent);
-            delete keyEvent;
-        } else if (event.type == MacroEvent::KeyRelease) {
-            keyEvent = new QKeyEvent(QEvent::KeyRelease, event.key, event.modifiers, event.text);
-            QApplication::sendEvent(target, keyEvent);
-            delete keyEvent;
-        } else if (event.type == MacroEvent::TextInput) {
+    // processEvents() between steps can destroy the target (its tab closed,
+    // the window torn down), so every send goes through a guard and playback
+    // stops once the target is gone. A copy: a step may also change the macro.
+    const QPointer<QWidget> guard(target);
+    const QVector<MacroEvent> steps = m_currentMacro;
+    for (const MacroEvent &event : steps) {
+        if (!guard) break;
+        if (event.type == MacroEvent::TextInput) {
             // Send text as a series of key presses
             for (const QChar &ch : event.text) {
-                keyEvent = new QKeyEvent(QEvent::KeyPress, 0, Qt::NoModifier, QString(ch));
-                QApplication::sendEvent(target, keyEvent);
-                delete keyEvent;
+                if (!guard) break;
+                QKeyEvent keyEvent(QEvent::KeyPress, 0, Qt::NoModifier, QString(ch));
+                QApplication::sendEvent(guard, &keyEvent);
             }
+        } else if (event.type == MacroEvent::KeyPress || event.type == MacroEvent::KeyRelease) {
+            QKeyEvent keyEvent(event.type == MacroEvent::KeyPress ? QEvent::KeyPress : QEvent::KeyRelease,
+                               event.key, event.modifiers, event.text);
+            QApplication::sendEvent(guard, &keyEvent);
         }
-
-        // Small delay for visual feedback
         QApplication::processEvents();
     }
 

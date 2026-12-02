@@ -116,6 +116,12 @@ QVariant MarkdownPreview::loadResource(int type, const QUrl &name)
         return {}; // no network fetches from document content
     }
     const QString path = resolved.toLocalFile();
+    // Regular files only, checked by stat() before anything opens the path:
+    // open(2) on a FIFO blocks the UI until a writer appears, and a device
+    // can be read without end.
+    if (!QFileInfo(path).isFile()) {
+        return {};
+    }
     if (QImageReader::imageFormat(path).isEmpty()) {
         return {}; // only real images, never arbitrary files
     }
