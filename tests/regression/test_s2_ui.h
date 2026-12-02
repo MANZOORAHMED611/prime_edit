@@ -37,6 +37,7 @@
 #include <QTreeView>
 
 #include <functional>
+#include <memory>
 
 #include <pwd.h>
 #include <sys/stat.h>
@@ -68,6 +69,14 @@ private:
         QWidget *w = QApplication::activePopupWidget();
         if (!w) w = QApplication::activeModalWidget();
         if (!w || !w->isVisible() || m_busy == w) return;
+        if (handledMenu(w)) {
+            // Answered, yet still up: a close that came while QMenu::popup()
+            // was still showing it is undone by popup(). Close it again.
+            m_busy = w;
+            QTimer::singleShot(0, w, [w]() { w->close(); });
+            QTimer::singleShot(60, &m_timer, [this]() { m_busy = nullptr; });
+            return;
+        }
         if (m_steps.isEmpty()) {
             unexpected << describe(w);
             m_busy = w;
@@ -76,6 +85,7 @@ private:
         }
         if (m_steps.first()(w)) {
             m_steps.removeFirst();
+            if (qobject_cast<QMenu *>(w)) m_menus.append(w);
             m_busy = w;  // closing: not handed to the next step
             QTimer::singleShot(60, &m_timer, [this]() { m_busy = nullptr; });
         }
@@ -86,7 +96,15 @@ private:
         return QString::fromLatin1(w->metaObject()->className()) + QLatin1Char(':') + w->windowTitle()
             + (box ? QLatin1Char(':') + box->text() : QString());
     }
+    // A menu a step already answered is never a new, unexpected one.
+    bool handledMenu(QWidget *w) const
+    {
+        for (const QPointer<QWidget> &menu : m_menus)
+            if (menu == w) return true;
+        return false;
+    }
     QList<Step> m_steps;
+    QList<QPointer<QWidget>> m_menus;
     QPointer<QWidget> m_busy;
     QTimer m_timer;
 };
@@ -99,18 +117,28 @@ inline void queueClick(QAbstractButton *button)
 // Picks the menu entry with this objectName, as a user does with the keys.
 inline UiScript::Step pickEntry(const QString &objectName, QStringList *texts = nullptr)
 {
-    return [objectName, texts](QWidget *w) {
+    auto seenTicks = std::make_shared<int>(0);
+    return [objectName, texts, seenTicks](QWidget *w) {
         auto *menu = qobject_cast<QMenu *>(w);
         if (!menu) return false;
+        // The first ticks can come while QMenu::popup() is still showing the
+        // menu (it processes events), and a menu closed then is shown again.
+        // List it at once; act only once it has been up for about 100 ms.
+        if ((*seenTicks)++ == 0) {
+            for (QAction *action : menu->actions())
+                if (texts && !action->isSeparator()) *texts << action->text();
+        }
+        if (*seenTicks < 7) return false;
         QAction *chosen = nullptr;
-        for (QAction *action : menu->actions()) {
-            if (texts && !action->isSeparator()) *texts << action->text();
+        for (QAction *action : menu->actions())
             if (action->objectName() == objectName) chosen = action;
+        if (!chosen) {  // only listing it
+            QTimer::singleShot(0, menu, [menu]() { menu->close(); });
+            return true;
         }
         QPointer<QMenu> guard(menu);
         QTimer::singleShot(0, menu, [guard, chosen]() {
             if (!guard) return;
-            if (!chosen) { guard->close(); return; }
             guard->setActiveAction(chosen);
             QTest::keyClick(guard, Qt::Key_Return);
         });
@@ -244,7 +272,7 @@ inline bool openOn(MainWindow &mw, const QString &root)
 inline QModelIndex waitIndex(MainWindow &mw, const QString &path)
 {
     QModelIndex index;
-    QTest::qWaitFor([&]() {
+    (void)QTest::qWaitFor([&]() {
         index = modelOf(mw)->index(path);
         if (!index.isValid()) return false;
         for (QModelIndex up = index.parent(); up.isValid() && up != treeOf(mw)->rootIndex(); up = up.parent())
@@ -346,6 +374,9 @@ inline bool insideHome(const QString &path)
 // below can resolve them. Nothing outside HOME is ever created.
 inline void prepareScratchData()
 {
+    // A menu that is still animating open shows itself again after a close.
+    QApplication::setEffectEnabled(Qt::UI_AnimateMenu, false);
+    QApplication::setEffectEnabled(Qt::UI_FadeMenu, false);
     for (const QString &dir : {qEnvironmentVariable("XDG_DATA_HOME"),
                                QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation)}) {
         if (QDir::cleanPath(dir).startsWith(QDir::cleanPath(QDir::homePath()) + QLatin1Char('/')))

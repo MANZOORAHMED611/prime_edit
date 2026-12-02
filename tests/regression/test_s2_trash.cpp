@@ -30,6 +30,24 @@ void typeInto(Editor *editor, const QString &text)
 
 const QString kMove = QStringLiteral("Move to Trash");
 
+// Puts a regular file where the scratch home Trash goes, and restores the
+// folder however the case ends, so a failed case leaves no blocker behind.
+struct TrashBlocker {
+    explicit TrashBlocker(const QString &trash) : path(trash), aside(trash + QStringLiteral(".aside"))
+    {
+        if (QFileInfo::exists(path) && !QDir().rename(path, aside)) return;
+        ok = regression::writeBytes(path, "not a folder\n");
+    }
+    ~TrashBlocker()
+    {
+        if (QFileInfo(path).isFile()) QFile::remove(path);  // the stand-in, never a Trash
+        if (QFileInfo::exists(aside)) QDir().rename(aside, path);
+    }
+    QString path;
+    QString aside;
+    bool ok = false;
+};
+
 } // namespace
 
 class TestS2Trash : public QObject
@@ -85,7 +103,7 @@ void TestS2Trash::fileWithNoTabAndFileWithACleanTab()
     QVERIFY(mw.openFile(tmp.filePath("open.txt")));
     UiScript script;
     QVERIFY(trashVia(mw, script, tmp.filePath("loose.txt"), kMove, nullptr));
-    QTRY_VERIFY_WITH_TIMEOUT(!exists(tmp.filePath("loose.txt")), 5000);
+    QTRY_VERIFY2_WITH_TIMEOUT(!exists(tmp.filePath("loose.txt")), qPrintable(script.unexpected.join('\n')), 5000);
     QCOMPARE(regression::readBytes(trashedCopy(trash, "loose.txt")), QByteArray("loose\n"));  // C8
     QVERIFY(QFileInfo(trash + "/info/loose.txt.trashinfo").isFile());
     QVERIFY(trashVia(mw, script, tmp.filePath("open.txt"), kMove, nullptr));
@@ -279,9 +297,8 @@ void TestS2Trash::noUsableTrashLeavesEverything()
     S2UI_ASSERT_TRASH_ISOLATION(tmp.filePath("n.txt"));
     const QString trash = FileOps::resolveTrash(tmp.filePath("n.txt"));
     QVERIFY(insideHome(QFileInfo(trash).absolutePath()));
-    const QString aside = trash + QStringLiteral(".aside");
-    if (QFileInfo::exists(trash)) QVERIFY(QDir().rename(trash, aside));
-    QVERIFY(regression::writeBytes(trash, "not a folder\n"));
+    TrashBlocker blocker(trash);
+    QVERIFY(blocker.ok);
     MainWindow mw;
     QVERIFY(openOn(mw, tmp.path()));
     Editor *editor = mw.openFile(tmp.filePath("n.txt"));
@@ -290,8 +307,6 @@ void TestS2Trash::noUsableTrashLeavesEverything()
     BoxSeen failure;
     QVERIFY(runEntry(mw, script, tmp.filePath("n.txt"), QStringLiteral("fileOpTrash"),
                      {answerBox(kMove), answerBox(QStringLiteral("OK"), &failure)}));
-    QFile::remove(trash);  // the fixture file standing in for the Trash
-    if (QFileInfo::exists(aside)) QDir().rename(aside, trash);
     QVERIFY(failure.text.contains(QStringLiteral("PrimeEdit never deletes files permanently")));
     QCOMPARE(failure.format, Qt::PlainText);
     QCOMPARE(regression::readBytes(tmp.filePath("n.txt")), QByteArray("n\n"));
