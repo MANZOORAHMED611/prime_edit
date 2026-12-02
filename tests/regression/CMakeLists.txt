@@ -70,6 +70,7 @@ set(REGRESSION_SUITES
     test_e3_find
     test_e3_window
     test_restore_safety
+    test_f1_folderpane
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -133,6 +134,8 @@ target_sources(test_w3_style_configurator PRIVATE test_w3_style_configurator.h
 
 # test_e2_lsp is its own fake language server (--fake-lsp-e2) and drives MainWindow too.
 target_sources(test_e2_lsp PRIVATE test_e2_lsp.h test_e2_lsp_server.cpp test_e2_lsp_window.cpp)
+# test_f1_folderpane is split in two files sharing one header (500-line limit).
+target_sources(test_f1_folderpane PRIVATE test_f1_folderpane.h test_f1_folderpane_ui.cpp)
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file
