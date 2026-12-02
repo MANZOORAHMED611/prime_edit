@@ -1,3 +1,13 @@
+# PrimeEdit 1.1.7 — Release Notes (in progress)
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+## Fixes
+- **A remote file left open when PrimeEdit crashed no longer breaks its restored tab.** The cleanup of the crashed session's temporary copies now runs before the restore, not after it. The unsaved text comes back in a new tab that asks for Save As, and a copy that was never uploaded is still kept and reported, as before. Before, the restored tab pointed at a deleted copy and Save failed.
+- **A draft whose text begins with an invisible U+FEFF character keeps it when it is restored**, also for a draft an older version saved and has not yet restored. Drafts stay readable by 1.1.6.
+
+---
+
 # PrimeEdit 1.1.6 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
