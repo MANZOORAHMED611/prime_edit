@@ -213,3 +213,25 @@ void TestF3Preview::clicksDuringAnOpenAreCoalesced()
     QCOMPARE(opened, (QStringList{files[0], files[4]}));
     QCOMPARE(previewIndexes(mw.tabWidget()), QList<int>{0});
 }
+
+// Umar m1 (PR #65): the old preview is pinned while the new file's open is
+// running (here by a double-click on its tab). It is no longer a preview, so
+// the new file must not take its place: both tabs stay, the new one last.
+void TestF3Preview::previewPinnedDuringTheOpenIsKept()
+{
+    regression::TempDir tmp;
+    const QString a = tmp.filePath("a.txt"), b = tmp.filePath("b.txt");
+    QVERIFY(makeFile(a) && makeFile(b));
+    MainWindow mw;
+    QVERIFY(openOn(mw, tmp.path()));
+    QVERIFY(clickRow(mw, a));
+    QTRY_COMPARE(previewIndexes(mw.tabWidget()), QList<int>{0});
+    TabWidget *pane = mw.tabWidget();
+    connect(&DocumentManager::instance(), &DocumentManager::documentOpened, &mw, [pane](Document *doc) {
+        if (doc->filePath().endsWith(QStringLiteral("b.txt"))) emit pane->tabBarDoubleClicked(0);
+    });
+
+    emit explorerOf(mw)->fileActivated(b, FileExplorer::Mode::Preview);
+    QTRY_COMPARE(tabPaths(pane), (QStringList{a, b}));
+    QCOMPARE(previewIndexes(pane), QList<int>{1});
+}

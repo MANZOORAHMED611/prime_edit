@@ -3,6 +3,7 @@
 // test_f3_preview.cpp: the click rules, focus and pins.
 // test_f3_preview_panes.cpp: split panes, failure, recent files, rapid clicks.
 // test_f3_preview_reveal.cpp: reveal (T4), the italic title, the dock fix.
+// test_f3_preview_follow.cpp: when the reveal stops following (T4).
 #pragma once
 
 #include "support.h"
@@ -208,11 +209,17 @@ private slots:
     void previewSkipsOpenRecentAndPinningRecords();
     void fiveRapidClicksLeaveOnePreview();
     void clicksDuringAnOpenAreCoalesced();
+    void previewPinnedDuringTheOpenIsKept();
     // T4, reveal; the italic title; Umar R-m1 (test_f3_preview_reveal.cpp)
     void revealScrollsADeepFileIntoView();
     void revealOutsideTheRootChangesNothing();
     void revealOfAFilteredFileChangesNothing();
+    // T4, when the reveal stops following (test_f3_preview_follow.cpp)
+    void revealStopsWhenTheUserExpandsAFolder();
+    void revealStopsOnCollapseAll();
+    void revealStopsOnSelectionChangeOrScroll();
     void previewTitleIsItalicAndTooltipSaysPreview();
     void viewFolderPaneHidesADockTabifiedBehindTheOutline();
     void viewFolderPaneHidesADockInAWindowNotYetShown();
+    void selectedRowIsOneColourInBothThemes();
 };

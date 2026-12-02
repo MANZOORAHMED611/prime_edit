@@ -10,6 +10,9 @@
 #include <QScrollBar>
 #include <QToolTip>
 
+#include "ui/theme.h"
+#include "utils/settings.h"
+
 using namespace f3;
 
 namespace {
@@ -185,4 +188,33 @@ void TestF3Preview::viewFolderPaneHidesADockInAWindowNotYetShown()
     pane->trigger();
     QVERIFY(!pane->isChecked());
     QVERIFY(dock->isHidden());
+}
+
+// Umar's F1/theme note (PR #65): the selected row is one colour, the theme's
+// selection colour, from the indentation to the end of the name cell, in
+// both the light and the dark theme.
+void TestF3Preview::selectedRowIsOneColourInBothThemes()
+{
+    regression::TempDir tmp;
+    const QString file = tmp.filePath("src/main.cpp");
+    QVERIFY(makeFile(file));
+    for (const QString &name : {QStringLiteral("Default Light"), QStringLiteral("Default Dark")}) {
+        Settings::instance().setTheme(name);
+        ThemeManager::instance().applyTheme(name);
+        MainWindow mw;
+        QVERIFY(openOn(mw, tmp.path()));
+        QVERIFY(clickRow(mw, tmp.filePath("src")));
+        QVERIFY(clickRow(mw, file));
+        QTreeView *tree = treeOf(mw);
+        QTRY_COMPARE(tree->currentIndex(), modelOf(mw)->index(file));
+        QTest::qWait(100);
+        const QRect row = tree->visualRect(modelOf(mw)->index(file));
+        const QImage image = tree->viewport()->grab().toImage();
+        const QColor indent = image.pixelColor(2, row.center().y());
+        const QColor cell = image.pixelColor(row.right() - 2, row.center().y());
+        QVERIFY2(indent == cell, qPrintable(name + ": " + indent.name() + " vs " + cell.name()));
+        QCOMPARE(cell, ThemeManager::instance().currentTheme().selectionBackground);
+    }
+    Settings::instance().setTheme(QStringLiteral("Default Light"));
+    ThemeManager::instance().applyTheme(QStringLiteral("Default Light"));
 }
