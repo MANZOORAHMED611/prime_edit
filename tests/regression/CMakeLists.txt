@@ -75,6 +75,9 @@ set(REGRESSION_SUITES
     test_f2_recent_files
     test_f2_session_folder
     test_f3_preview
+    test_s2_fileops
+    test_s2_missing
+    test_s2_no_permanent_delete
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -201,3 +204,11 @@ add_dependencies(test_e1_security c4_probe_plugin)
 target_compile_definitions(test_e1_security PRIVATE C4_PROBE_PLUGIN="$<TARGET_FILE:c4_probe_plugin>")
 # test_f2_gitstatus is split in two files sharing one header (500-line limit).
 target_sources(test_f2_gitstatus PRIVATE test_f2_gitstatus.h test_f2_gitstatus_refresh.cpp)
+# Folder pane Stage 2 (spec 2026-12-02-folder-pane-stage2). test_s2_fileops is
+# split in two files sharing one header (500-line limit). It moves fixtures to
+# a Trash, so it also starts inside its scratch HOME (spec 6, Trash isolation).
+target_sources(test_s2_fileops PRIVATE test_s2_fileops.h test_s2_fileops_trash.cpp)
+set_tests_properties(test_s2_fileops PROPERTIES
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/home-test_s2_fileops)
+# test_s2_no_permanent_delete reads the sources it checks (C1).
+target_compile_definitions(test_s2_no_permanent_delete PRIVATE PRIMEEDIT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
