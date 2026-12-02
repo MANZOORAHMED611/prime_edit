@@ -110,16 +110,16 @@ void openRequested(MainWindow &window, const QStringList &files, const OpenOptio
     }
 }
 
-// Drafts on every launch; saved files only under the preference; then the
-// command line. The first file or draft placed takes over the initial
-// untouched "Untitled 1" tab (MainWindow::openFile, untitledTabForDraft).
+// The crashed sessions' remote copies are swept first, then drafts on every
+// launch and saved files only under the preference (restoreStartupState),
+// then the command line. The first file or draft placed takes over the
+// initial untouched "Untitled 1" tab (MainWindow::openFile,
+// untitledTabForDraft). The leftover notice comes last so it stays visible.
 void restoreAndOpen(MainWindow &window, const LaunchRequest &request)
 {
-    Session::instance().restoreDrafts(&window);
-    if (Settings::instance().restoreSession()) {
-        Session::instance().restoreFiles(&window);
-    }
+    const RemoteFileStore::KeepResult leftovers = window.restoreStartupState();
     openRequested(window, request.files, request.options);
+    window.reportRemoteLeftovers(leftovers);
 }
 
 } // namespace
@@ -154,7 +154,6 @@ int main(int argc, char *argv[])
     MainWindow mainWindow;
     mainWindow.show();
     restoreAndOpen(mainWindow, request);
-    mainWindow.recoverRemoteLeftovers();  // after the restore: its notice stays visible
     // Only after restore: a modal dialog there runs a nested event loop, and a
     // running timer would write a half-restored file list (spec P1.10 3.4).
     mainWindow.setSessionAutosaveEnabled(true);
