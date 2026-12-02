@@ -281,8 +281,10 @@ void TestF1FolderPane::clickingAFolderTogglesItAndAFileOpensIt()
     QTest::qWait(QApplication::doubleClickInterval() + 50);
     const QModelIndex two = model->index(root + QStringLiteral("/two.txt"));
     doubleClick(tree->viewport(), tree->visualRect(two).center());
-    QTRY_COMPARE(tabPaths(mw), (QStringList{root + QStringLiteral("/one.txt"),
-                                            root + QStringLiteral("/two.txt")}));
+    // F3 (§3.3): one.txt was a preview tab, which the double-click's first
+    // click replaces; the double-click then pins two.txt.
+    QTRY_COMPARE(tabPaths(mw), QStringList{root + QStringLiteral("/two.txt")});
+    QVERIFY(!qobject_cast<Editor *>(mw.tabWidget()->widget(0))->isPreviewTab());
     QCOMPARE(mw.folderRoot(), root);
 }
 

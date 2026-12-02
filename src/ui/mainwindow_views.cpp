@@ -40,6 +40,7 @@ void MainWindow::onTabChanged(int index)
 
     updateGitBranch();
     showPendingReloadBar();
+    revealInFolderPane();
     if (activeTabWidget() == m_tabWidget) focusCurrentEditorIn(m_tabWidget);
 }
 

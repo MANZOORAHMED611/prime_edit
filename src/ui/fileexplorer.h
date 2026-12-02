@@ -23,8 +23,8 @@ class FileExplorer : public QWidget
     Q_OBJECT
 
 public:
-    // How a file was activated: a single click (Preview) or a double-click
-    // (Pinned). Until preview tabs exist both open a normal tab.
+    // How a file was activated: a single click (Preview, a preview tab), or
+    // a double-click or Return (Pinned, a normal tab).
     enum class Mode { Preview, Pinned };
     Q_ENUM(Mode)
 
@@ -42,6 +42,18 @@ public:
     void noteFileSaved(const QString &path);
 
     void setFilter(const QString &filter);
+    // §3.4: selects path's row and scrolls it into view, expanding the folders
+    // above it, now and again once its folder is listed. Never opens a file
+    // (C7). A file outside the root, or hidden by the filter or as a dot
+    // file, changes nothing.
+    void revealPath(const QString &path);
+    // A preview open leaves the keyboard focus in the tree (§3.3 step 5).
+    void focusTree();
+
+protected:
+    // Return or Enter on a file opens it pinned (§3.3); `activated` is not
+    // used, as it fires on a single click under KDE's single-click setting.
+    bool eventFilter(QObject *watched, QEvent *event) override;
 
 signals:
     void fileActivated(const QString &filePath, FileExplorer::Mode mode);
@@ -63,6 +75,10 @@ private:
     void setupTree(QVBoxLayout *layout);
     QToolButton *addButton(QHBoxLayout *row, const QString &icon, const QString &toolTip);
     void updatePathLabel();
+    bool isUnderRoot(const QString &cleanPath) const;
+    bool isListed(const QString &cleanPath) const;
+    void setupReveal();
+    void revealNow();
 
     QTreeView *m_treeView;
     QFileSystemModel *m_model;
@@ -77,6 +93,8 @@ private:
     QToolButton *m_refreshBtn;
     QToolButton *m_collapseAllBtn;
     QString m_rootPath;
+    QString m_revealPath;  // a reveal still following the tree's loading
+    bool m_revealing = false;  // revealNow is moving the current index
 };
 
 #endif // FILEEXPLORER_H

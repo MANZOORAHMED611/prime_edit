@@ -93,6 +93,7 @@ set(UI_SOURCES
     src/ui/mainwindow_npp_find.cpp
     src/ui/mainwindow_npp_view.cpp
     src/ui/tabwidget.cpp
+    src/ui/tabbar_preview.cpp
     src/ui/editor.cpp
     src/ui/editor_transforms.cpp
     src/ui/editor_facade.cpp
@@ -109,6 +110,7 @@ set(UI_SOURCES
     src/ui/preferencesdialog.cpp
     src/ui/fileexplorer.cpp
     src/ui/mainwindow_folder.cpp
+    src/ui/mainwindow_preview.cpp
     src/ui/commandpalette.cpp
     src/ui/gitstatusdelegate.cpp
     src/ui/terminalwidget.cpp

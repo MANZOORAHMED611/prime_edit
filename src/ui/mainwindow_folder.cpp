@@ -60,7 +60,9 @@ void MainWindow::setupFolderPane()
     connect(&DocumentManager::instance(), &DocumentManager::documentSaved, m_folderExplorer,
             &FileExplorer::noteFileSaved);
     connect(m_folderExplorer, &FileExplorer::fileActivated, this,
-            [this](const QString &path) { openFromFolderPane(path); });
+            [this](const QString &path, FileExplorer::Mode mode) {
+                openFromFolderPane(path, mode == FileExplorer::Mode::Pinned);
+            });
     setupFolderActions();
 }
 
@@ -132,11 +134,14 @@ QString MainWindow::askForFolder()
 // The user toggled View > Folder Pane. Checking it with no root asks for a
 // folder first; cancelling that unchecks it again. Checked but hidden (a
 // missing folder restored with the pane wanted) means the click shows it.
+// isHidden, not !isVisible: a dock tabified behind another is not visible
+// but is shown, and the click must hide it (Umar R-m1, F1 gate).
 void MainWindow::onFolderPaneTriggered(bool checked)
 {
-    if (!checked && !folderRoot().isEmpty() && !m_folderPaneDock->isVisible()) {
+    if (!checked && !folderRoot().isEmpty() && m_folderPaneDock->isHidden()) {
         m_folderPaneAction->setChecked(true);
         m_folderPaneDock->show();
+        m_folderPaneDock->raise();  // in front of any dock it is tabified with
         return;
     }
     if (checked && folderRoot().isEmpty()) {
@@ -179,15 +184,5 @@ void MainWindow::openDroppedPath(const QString &path)
         setFolderRoot(path, true);
     } else {
         openFile(path);
-    }
-}
-
-// A click or a double-click on a file in the pane. Until preview tabs both
-// open a normal tab; a failure goes to the notification bar, never a dialog.
-void MainWindow::openFromFolderPane(const QString &path)
-{
-    QString error;
-    if (!openFileQuietly(path, &error)) {
-        showNotification(error);
     }
 }
