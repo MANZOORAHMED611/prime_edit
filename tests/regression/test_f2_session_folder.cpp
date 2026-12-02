@@ -7,7 +7,9 @@
 #include "ui/mainwindow.h"
 #include "utils/settings.h"
 
+#include <QAction>
 #include <QDockWidget>
+#include <QLabel>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -71,6 +73,7 @@ private slots:
     void sessionWithoutKeyLoadsUnchanged();
     void namedSessionsCarryTheFolder();
     void restoreSessionOffDoesNotApplyKey();
+    void loadingKeyAppliesPaneVisibility();
 };
 
 void TestF2SessionFolder::init()
@@ -209,6 +212,45 @@ void TestF2SessionFolder::restoreSessionOffDoesNotApplyKey()
     MainWindow restored;
     restored.restoreStartupState();
     QCOMPARE(restored.folderRoot(), folder.path());
+}
+
+// Umar's F2b gate (m1): applying the key sets View > Folder Pane to visible
+// and shows the dock only when visible and the root is a folder. Loading a
+// named session into a window whose pane is showing must not leave the dock
+// open with the action unchecked, nor a "Folder not found" pane open.
+void TestF2SessionFolder::loadingKeyAppliesPaneVisibility()
+{
+    regression::TempDir current;
+    regression::TempDir other;
+    const QString missing = other.filePath(QStringLiteral("not-mounted"));
+    const QString sessions = dataDir() + QStringLiteral("/sessions/");
+    QVERIFY(writeJson(sessions + "f2-hidden.json",
+                      QJsonObject{{"files", QJsonArray()}, {"folderPane", folderKey(other.path(), false)}}));
+    QVERIFY(writeJson(sessions + "f2-missing.json",
+                      QJsonObject{{"files", QJsonArray()}, {"folderPane", folderKey(missing, true)}}));
+    MainWindow window;
+    window.show();
+    window.setFolderRoot(current.path(), true);
+    QVERIFY(folderDock(window)->isVisible());
+
+    Session::instance().loadSession(QStringLiteral("f2-hidden"), &window);
+    QCOMPARE(window.folderRoot(), other.path());
+    QVERIFY(!window.folderPaneAction()->isChecked());
+    QVERIFY2(folderDock(window)->isHidden(), "visible:false left the dock shown");
+
+    window.setFolderRoot(current.path(), true);
+    Session::instance().loadSession(QStringLiteral("f2-missing"), &window);
+    QCOMPARE(window.folderRoot(), missing);
+    QVERIFY(window.folderPaneAction()->isChecked());
+    QVERIFY2(folderDock(window)->isHidden(), "a missing root left the dock shown");
+
+    window.folderPaneAction()->trigger();  // F1: the first click shows the pane
+    QVERIFY(window.folderPaneAction()->isChecked());
+    QVERIFY(folderDock(window)->isVisible());
+    auto *label = folderDock(window)->findChild<QLabel *>(QStringLiteral("folderPathLabel"));
+    QVERIFY(label && label->text().startsWith(QStringLiteral("Folder not found")));
+    Session::instance().deleteSession(QStringLiteral("f2-hidden"));
+    Session::instance().deleteSession(QStringLiteral("f2-missing"));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestF2SessionFolder)
