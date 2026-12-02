@@ -1,4 +1,5 @@
 #include "tabwidget.h"
+#include "ui/untrustedtext.h"
 #include "editor.h"
 #include "core/document.h"
 #include <QMouseEvent>
@@ -329,7 +330,7 @@ bool TabBar::event(QEvent *event)
         auto *help = static_cast<QHelpEvent *>(event);
         const int index = tabAt(help->pos());
         if (index >= 0) {
-            QToolTip::showText(help->globalPos(), tabToolTipText(index), this);
+            QToolTip::showText(help->globalPos(), UntrustedText::toolTip(tabToolTipText(index)), this);
             return true;
         }
     }

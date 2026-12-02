@@ -89,6 +89,7 @@ private:
     static bool hasEnabledState(const QString &id);
     static void rememberRuntimeName(const PluginEntry &entry);
     static bool isSafePluginDirectory(const QString &dir);
+    static bool isSafePluginFile(const QString &path, const QString &dir);
 
     QMap<QString, PluginEntry> m_plugins;
     QStringList m_pluginDirs;

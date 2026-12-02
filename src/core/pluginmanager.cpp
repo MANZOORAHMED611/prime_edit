@@ -8,6 +8,8 @@
 #include <QFileInfo>
 #include <QJsonObject>
 
+#include <grp.h>
+#include <pwd.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -17,6 +19,35 @@ namespace {
 // Additive QSettings key: the runtime name() a plugin without a metadata
 // "name" last loaded with, keyed by its file-derived id.
 const QString kRuntimeNamePrefix = QStringLiteral("Plugins/RuntimeName/");
+
+// The user's own primary group when it is a user private group: named after
+// the user, with no other listed member. Ubuntu gives every user one and a
+// umask of 0002, so a plugin directory the user makes is 0775 yet writable by
+// the user alone.
+bool isUserPrivateGroup(gid_t gid)
+{
+    if (gid != ::getgid())
+        return false;
+    const struct passwd *pw = ::getpwuid(::getuid());
+    const struct group *gr = ::getgrgid(gid);
+    if (!pw || !gr || qstrcmp(pw->pw_name, gr->gr_name) != 0)
+        return false;
+    for (char **member = gr->gr_mem; *member; ++member)
+        if (qstrcmp(*member, pw->pw_name) != 0)
+            return false;
+    return true;
+}
+
+// Owned by this user or root, and writable by no one else: not by others,
+// and by the group only when the group is this user's private group.
+bool onlyOwnerCanWrite(const struct stat &st)
+{
+    if (st.st_uid != ::getuid() && st.st_uid != 0)
+        return false;
+    if ((st.st_mode & S_IWOTH) != 0)
+        return false;
+    return (st.st_mode & S_IWGRP) == 0 || isUserPrivateGroup(st.st_gid);
+}
 } // namespace
 
 PluginManager::PluginManager()
@@ -77,7 +108,7 @@ void PluginManager::loadPlugins()
         for (const QString &file : files) {
             // Called once from MainWindow; a repeated pass loads nothing twice.
             const QString path = pluginDir.absoluteFilePath(file);
-            if (!isKnownPluginFile(path)) {
+            if (!isKnownPluginFile(path) && isSafePluginFile(path, dir)) {
                 loadPlugin(path);
             }
         }
@@ -237,20 +268,43 @@ bool PluginManager::isKnownPluginFile(const QString &filePath) const
 }
 
 // Anyone who can write a plugin directory can run code in the editor, so a
-// world-writable directory, or one owned by another user (not root), is
-// skipped with a warning.
+// directory owned by another user (not root), or writable by anyone but its
+// owner (others, or a group shared with other users), is skipped with a
+// warning.
 bool PluginManager::isSafePluginDirectory(const QString &dir)
 {
     struct stat st;
     if (::stat(QFile::encodeName(dir).constData(), &st) != 0) {
         return false;
     }
-    if ((st.st_mode & S_IWOTH) != 0) {
-        qWarning("Skipping world-writable plugin directory %s", qPrintable(dir));
+    if (!onlyOwnerCanWrite(st)) {
+        qWarning("Skipping plugin directory %s: owned by another user, or writable by "
+                 "other users (group or world)", qPrintable(dir));
         return false;
     }
-    if (st.st_uid != ::getuid() && st.st_uid != 0) {
-        qWarning("Skipping plugin directory %s: owned by another user", qPrintable(dir));
+    return true;
+}
+
+// The same rule for each plugin file: in a safe directory, a .so that others
+// can rewrite, or a symlink to a file elsewhere (whose directory nobody
+// checked), would still run their code.
+bool PluginManager::isSafePluginFile(const QString &path, const QString &dir)
+{
+    const QFileInfo info(path);
+    if (info.isSymLink()) {
+        const QString target = info.canonicalFilePath();
+        if (target.isEmpty() || QFileInfo(target).absolutePath() != QFileInfo(dir).canonicalFilePath()) {
+            qWarning("Skipping plugin %s: a symlink to a file outside its directory", qPrintable(path));
+            return false;
+        }
+    }
+    struct stat st;
+    if (::stat(QFile::encodeName(path).constData(), &st) != 0 || !S_ISREG(st.st_mode)) {
+        return false;
+    }
+    if (!onlyOwnerCanWrite(st)) {
+        qWarning("Skipping plugin %s: owned by another user, or writable by other users "
+                 "(group or world)", qPrintable(path));
         return false;
     }
     return true;

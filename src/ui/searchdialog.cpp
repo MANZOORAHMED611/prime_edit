@@ -1,4 +1,5 @@
 #include "searchdialog.h"
+#include "ui/untrustedtext.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGridLayout>
@@ -26,7 +27,7 @@ SearchDialog::SearchDialog(QWidget *parent)
     setupNppOptions();
 
     // Status label
-    m_statusLabel = new QLabel(this);
+    m_statusLabel = UntrustedText::plainLabel(QString(), this);  // patterns and paths
     mainLayout->addWidget(m_statusLabel);
 
     // Transparency slider at bottom

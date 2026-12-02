@@ -198,6 +198,7 @@ set(HEADERS
     src/ui/toolbarmanager.h
     src/ui/columneditor.h
     src/ui/notificationbar.h
+    src/ui/untrustedtext.h
     src/ui/functionlist.h
     src/ui/macrodialog.h
     src/ui/documentmap.h

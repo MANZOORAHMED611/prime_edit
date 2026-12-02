@@ -1,4 +1,5 @@
 #include "searchresultspanel.h"
+#include "ui/untrustedtext.h"
 #include "core/document.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -13,7 +14,7 @@ SearchResultsPanel::SearchResultsPanel(QWidget *parent)
 
     // Header row
     QHBoxLayout *headerLayout = new QHBoxLayout();
-    m_headerLabel = new QLabel(tr("Search Results"), this);
+    m_headerLabel = UntrustedText::plainLabel(tr("Search Results"), this);  // holds the pattern
     m_headerLabel->setStyleSheet("font-weight: bold;");
     headerLayout->addWidget(m_headerLabel);
     headerLayout->addStretch();

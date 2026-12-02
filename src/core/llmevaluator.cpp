@@ -40,6 +40,11 @@ bool isLoopbackHost(const QString &host)
 LLMEvaluator::LLMEvaluator(QObject *parent) : QObject(parent)
 {
     m_networkManager = new QNetworkAccessManager(this);
+    // Qt keeps the Authorization header across a redirect, even to another
+    // host: a 307 from the endpoint would hand the API key and the selected
+    // text to a host the user never confirmed. Redirects are reported, not
+    // followed (onReplyFinished).
+    m_networkManager->setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
 }
 
 void LLMEvaluator::evaluate(const QString &text, const EvalEndpoint &endpoint)
@@ -121,6 +126,16 @@ void LLMEvaluator::onReplyFinished()
         emit errorOccurred(timedOut ? tr("The endpoint did not answer within %1 seconds.")
                                           .arg(m_activeTimeoutMs / 1000.0)
                                     : m_currentReply->errorString());
+        m_currentReply->deleteLater();
+        m_currentReply = nullptr;
+        return;
+    }
+
+    const QUrl redirect = m_currentReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl();
+    if (redirect.isValid()) {
+        emit errorOccurred(tr("The endpoint redirected the request to %1, which PrimeEdit does not "
+                              "follow. Set the endpoint URL to the final address.")
+                               .arg(m_currentReply->url().resolved(redirect).toDisplayString()));
         m_currentReply->deleteLater();
         m_currentReply = nullptr;
         return;

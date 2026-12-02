@@ -1,4 +1,5 @@
 #include "themeeditor.h"
+#include "ui/untrustedtext.h"
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QGridLayout>
@@ -437,7 +438,7 @@ void ThemeEditorDialog::saveTheme()
     }
     QString error;
     if (!ThemeManager::instance().saveTheme(m_theme, &error)) {
-        QMessageBox::warning(this, tr("Save Failed"), error);
+        QMessageBox::warning(this, tr("Save Failed"), UntrustedText::richText(error));
         return;
     }
     // The saved theme is the one applied: it becomes the active theme.
@@ -482,7 +483,8 @@ void ThemeEditorDialog::exportTheme()
     if (ThemeManager::instance().exportTheme(m_theme, filePath)) {
         showStatus(tr("Theme exported to %1").arg(filePath));
     } else {
-        QMessageBox::warning(this, tr("Export Failed"), tr("Failed to export theme to %1").arg(filePath));
+        QMessageBox::warning(this, tr("Export Failed"),
+                             UntrustedText::richText(tr("Failed to export theme to %1").arg(filePath)));
     }
 }
 
@@ -498,7 +500,7 @@ void ThemeEditorDialog::importTheme()
     QString name;
     QString error;
     if (!ThemeManager::instance().importTheme(filePath, &name, &error)) {
-        QMessageBox::warning(this, tr("Import Failed"), error);
+        QMessageBox::warning(this, tr("Import Failed"), UntrustedText::richText(error));
         return;
     }
     setTheme(ThemeManager::instance().theme(name));

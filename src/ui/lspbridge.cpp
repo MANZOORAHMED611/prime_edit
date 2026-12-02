@@ -1,4 +1,5 @@
 #include "lspbridge.h"
+#include "ui/untrustedtext.h"
 #include "mainwindow.h"
 #include "editor.h"
 #include "completionpopup.h"
@@ -46,7 +47,8 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
             editor, [editor, window](const QString &content) {
         if (window->currentEditor() != editor) return;
         if (!content.isEmpty()) {
-            QToolTip::showText(QCursor::pos(), content, editor);
+            // Server text, shown as the plain text it was before (untrustedtext.h).
+            QToolTip::showText(QCursor::pos(), UntrustedText::toolTip(content), editor);
         }
     });
 

@@ -1,4 +1,5 @@
 #include "fileexplorer.h"
+#include "ui/untrustedtext.h"
 #include "gitstatusdelegate.h"
 #include <QFileDialog>
 #include <QDir>
@@ -52,7 +53,7 @@ void FileExplorer::setupUi()
     layout->addLayout(toolbarLayout);
 
     // Path label
-    m_pathLabel = new QLabel(this);
+    m_pathLabel = UntrustedText::plainLabel(QString(), this);  // a folder path
     m_pathLabel->setWordWrap(true);
     m_pathLabel->setStyleSheet("QLabel { padding: 4px; background: #2d2d2d; color: #ccc; }");
     layout->addWidget(m_pathLabel);

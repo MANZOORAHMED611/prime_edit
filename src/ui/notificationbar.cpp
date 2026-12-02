@@ -1,4 +1,5 @@
 #include "notificationbar.h"
+#include "ui/untrustedtext.h"
 #include <QHBoxLayout>
 #include <QResizeEvent>
 
@@ -19,7 +20,7 @@ NotificationBar::NotificationBar(QWidget *parent)
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(8, 4, 8, 4);
 
-    m_messageLabel = new QLabel(this);
+    m_messageLabel = UntrustedText::plainLabel(QString(), this);  // notices name files
     m_messageLabel->setWordWrap(true);  // a long notice grows the bar, not the window
     m_yesButton = new QPushButton(tr("Yes"), this);
     m_noButton = new QPushButton(tr("No"), this);

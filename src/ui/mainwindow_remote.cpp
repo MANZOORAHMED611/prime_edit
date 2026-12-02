@@ -1,5 +1,6 @@
 // MainWindow: remote file editing (open over ssh, upload on save).
 #include "mainwindow.h"
+#include "ui/untrustedtext.h"
 #include "editor.h"
 #include "notificationbar.h"
 #include "remoteconnectiondialog.h"
@@ -38,8 +39,9 @@ void MainWindow::onRemoteFileSelected(
     const QString localPath = m_remoteStore->newLocalPath(remotePath);
     if (localPath.isEmpty()) {
         QMessageBox::warning(this, tr("Remote Error"),
-                             tr("Could not create a private temporary directory for %1.")
-                                 .arg(remotePath));
+                             UntrustedText::richText(
+                                 tr("Could not create a private temporary directory for %1.")
+                                     .arg(remotePath)));
         return;
     }
 
@@ -67,7 +69,7 @@ void MainWindow::onRemoteFileSelected(
             this, [this, conn, localPath](const QString &err) {
         m_remoteFiles.remove(localPath);
         m_remoteStore->removeLocalCopy(localPath);
-        QMessageBox::warning(this, tr("Remote Error"), err);
+        QMessageBox::warning(this, tr("Remote Error"), UntrustedText::richText(err));
         conn->deleteLater();
     });
 
@@ -185,6 +187,7 @@ void MainWindow::showRemoteUploadError(const QString &localPath, const QString &
            "The document stays marked as modified until an upload succeeds.")
             .arg(QFileInfo(localPath).fileName(), ci.username, ci.host, entry.remotePath, error),
         QMessageBox::Close, this);
+    box->setTextFormat(Qt::PlainText);  // remote name and ssh stderr (ui/untrustedtext.h)
     QPushButton *retry = box->addButton(tr("Retry Upload"), QMessageBox::AcceptRole);
     box->setDefaultButton(retry);
     box->setAttribute(Qt::WA_DeleteOnClose);
@@ -298,6 +301,7 @@ MainWindow::RemoteQuitChoice MainWindow::askAboutUnsyncedRemoteFiles(const QStri
                        "Retry the upload, or quit and keep the local copies in %2.")
                         .arg(targets.join(QLatin1Char('\n')), RemoteFileStore::keptRoot()),
                     QMessageBox::Cancel, this);
+    box.setTextFormat(Qt::PlainText);  // remote names (ui/untrustedtext.h)
     QPushButton *retry = box.addButton(tr("Retry Upload"), QMessageBox::AcceptRole);
     QPushButton *keep = box.addButton(tr("Keep Local Copies and Quit"), QMessageBox::DestructiveRole);
     box.setDefaultButton(retry);
@@ -332,7 +336,8 @@ void MainWindow::keepUnsyncedRemoteCopies()
     if (result.kept.isEmpty() && result.notMoved.isEmpty())
         return;
     QMessageBox::information(this, tr("Local Copies Kept"),
-                             tr("These files were not uploaded. %1").arg(keptCopiesReport(result)));
+                             UntrustedText::richText(
+                                 tr("These files were not uploaded. %1").arg(keptCopiesReport(result))));
 }
 
 void MainWindow::recoverRemoteLeftovers()

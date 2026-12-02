@@ -71,6 +71,7 @@ void LSPBridge::askTrust(const QString &root, const QString &command)
                              .arg(QFileInfo(command).fileName(), QDir::toNativeSeparators(root));
     auto *box = new QMessageBox(QMessageBox::Question, tr("Start Language Server?"), text,
                                 QMessageBox::NoButton, m_mainWindow);
+    box->setTextFormat(Qt::PlainText);  // the folder path (ui/untrustedtext.h)
     box->setInformativeText(tr("The answer covers every language server for this folder. Start "
                                "Server is remembered; Not Now lasts until PrimeEdit restarts. The "
                                "file can be edited either way."));

@@ -1,4 +1,5 @@
 #include "remoteconnectiondialog.h"
+#include "ui/untrustedtext.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -96,7 +97,7 @@ void RemoteConnectionDialog::setupUi()
     auto *actionRow = new QHBoxLayout;
     m_testBtn    = new QPushButton(tr("Test Connection"));
     m_connectBtn = new QPushButton(tr("Connect"));
-    m_statusLabel = new QLabel;
+    m_statusLabel = UntrustedText::plainLabel();  // host, path and ssh errors
     actionRow->addWidget(m_testBtn);
     actionRow->addWidget(m_connectBtn);
     actionRow->addWidget(m_statusLabel, 1);
@@ -256,7 +257,7 @@ void RemoteConnectionDialog::onTestConnection()
     RemoteConnection::ConnectionInfo info = formToInfo();
     const QString invalid = RemoteConnection::validateConnectionInfo(info);
     if (!invalid.isEmpty()) {
-        QMessageBox::warning(this, tr("Invalid Connection"), invalid);
+        QMessageBox::warning(this, tr("Invalid Connection"), UntrustedText::richText(invalid));
         return;
     }
 
@@ -276,7 +277,7 @@ void RemoteConnectionDialog::onConnect()
     RemoteConnection::ConnectionInfo info = formToInfo();
     const QString invalid = RemoteConnection::validateConnectionInfo(info);
     if (!invalid.isEmpty()) {
-        QMessageBox::warning(this, tr("Invalid Connection"), invalid);
+        QMessageBox::warning(this, tr("Invalid Connection"), UntrustedText::richText(invalid));
         return;
     }
 

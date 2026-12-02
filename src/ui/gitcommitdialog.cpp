@@ -1,4 +1,7 @@
 #include "gitcommitdialog.h"
+#include "ui/untrustedtext.h"
+
+#include "core/gitsafe.h"
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -22,7 +25,7 @@ void GitCommitDialog::setupUi()
     auto *mainLayout = new QVBoxLayout(this);
 
     // Branch label
-    m_branchLabel = new QLabel(this);
+    m_branchLabel = UntrustedText::plainLabel(QString(), this);  // a branch name may hold "<"
     m_branchLabel->setStyleSheet("font-weight: bold; padding: 4px;");
     mainLayout->addWidget(m_branchLabel);
 
@@ -117,7 +120,7 @@ void GitCommitDialog::loadFileList()
     m_fileTree->clear();
 
     // Get status -- porcelain for easy parsing
-    QString status = runGit({"status", "--porcelain", "-unormal"});
+    QString status = runInspectingGit({"status", "--porcelain", "-unormal"});
     const QStringList lines = status.split('\n', Qt::SkipEmptyParts);
 
     for (const QString &line : lines) {
@@ -178,15 +181,17 @@ void GitCommitDialog::onFileSelectionChanged()
 
 void GitCommitDialog::showDiffForFile(const QString &filePath, bool staged)
 {
-    QStringList args = {"diff", "--no-color"};
+    // No external diff, diff driver or textconv: the repository names those.
+    const QStringList diff0 = {"diff", "--no-color", "--no-ext-diff", "--no-textconv"};
+    QStringList args = diff0;
     if (staged) args << "--cached";
     args << "HEAD" << "--" << filePath;
 
-    QString diff = runGit(args);
+    QString diff = runInspectingGit(args);
     if (diff.isEmpty()) {
-        // Try without HEAD for untracked files
-        diff = runGit({"diff", "--no-color", "--no-index",
-                       "/dev/null", filePath});
+        // Try without HEAD for untracked files. "--" first: an untracked file
+        // named "--output=README.md" is a path, never an option.
+        diff = runInspectingGit(diff0 + QStringList{"--no-index", "--", "/dev/null", filePath});
     }
     m_diffPreview->setPlainText(diff);
 }
@@ -247,6 +252,8 @@ void GitCommitDialog::onCommitClicked()
     accept();
 }
 
+// Staging and committing are the user running git: their hooks and filters run
+// as they would on the command line.
 QString GitCommitDialog::runGit(const QStringList &args) const
 {
     QProcess proc;
@@ -254,4 +261,18 @@ QString GitCommitDialog::runGit(const QStringList &args) const
     proc.start("git", args);
     proc.waitForFinished(10000);
     return QString::fromUtf8(proc.readAllStandardOutput());
+}
+
+// The status listing and the diff preview run when the dialog merely opens or
+// an entry is clicked, so like the gutter they go through GitSafe: no
+// fsmonitor, no hooks, no filter the repository defines. Empty when those
+// filters cannot be switched off.
+QString GitCommitDialog::runInspectingGit(const QStringList &args) const
+{
+    bool overridable = false;
+    const QStringList noFilters = GitSafe::filterOverrides(m_repoPath, &overridable);
+    if (!overridable) return QString();
+    QByteArray out;
+    GitSafe::run(m_repoPath, noFilters + args, &out, 10000);
+    return QString::fromUtf8(out);
 }
