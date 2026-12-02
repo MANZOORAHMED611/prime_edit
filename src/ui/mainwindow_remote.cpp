@@ -6,7 +6,9 @@
 #include "remoteconnectiondialog.h"
 #include "core/document.h"
 #include "core/remotefilestore.h"
+#include "core/session.h"
 #include "core/textbuffer.h"
+#include "utils/settings.h"
 
 #include <QElapsedTimer>
 #include <QEventLoop>
@@ -340,11 +342,27 @@ void MainWindow::keepUnsyncedRemoteCopies()
                                  tr("These files were not uploaded. %1").arg(keptCopiesReport(result))));
 }
 
-void MainWindow::recoverRemoteLeftovers()
+// The window's own store does not exist yet (it is created on the first remote
+// open), and a live session's store holds its .owner lock, so the sweep only
+// ever touches a crashed session's directory (C1).
+RemoteFileStore::KeepResult MainWindow::restoreStartupState()
 {
-    const RemoteFileStore::KeepResult result = RemoteFileStore::recoverLeftovers();
+    const RemoteFileStore::KeepResult leftovers = RemoteFileStore::recoverLeftovers();
+    Session::instance().restoreDrafts(this);
+    if (Settings::instance().restoreSession())
+        Session::instance().restoreFiles(this);
+    return leftovers;
+}
+
+void MainWindow::reportRemoteLeftovers(const RemoteFileStore::KeepResult &result)
+{
     if (result.kept.isEmpty() && result.notMoved.isEmpty())
         return;
     showNotification(tr("A previous session ended before some remote files were uploaded. %1")
                          .arg(keptCopiesReport(result)));
+}
+
+void MainWindow::recoverRemoteLeftovers()
+{
+    reportRemoteLeftovers(RemoteFileStore::recoverLeftovers());
 }

@@ -148,8 +148,16 @@ public slots:
     // Navigation
     void goToLine(int line);
 
-    // Startup: keeps the unsynced remote copies a crashed session left in
-    // $TMPDIR and tells the user where they are (main.cpp calls it).
+    // Startup, called by main.cpp: sweeps the remote copies a crashed session
+    // left in $TMPDIR (unsynced ones kept, synced ones deleted), then restores
+    // the drafts and, under the preference, the session files. The sweep runs
+    // first so it never removes a copy a restored tab has just opened (spec
+    // 2026-12-02-restore-safety-remote-and-feff.md, R1). Returns the sweep's
+    // result for reportRemoteLeftovers().
+    RemoteFileStore::KeepResult restoreStartupState();
+    // Tells the user where kept copies are; nothing for an empty result.
+    void reportRemoteLeftovers(const RemoteFileStore::KeepResult &result);
+    // Sweep and report in one call (tests invoke it by name).
     void recoverRemoteLeftovers();
 
     // Encoding: decode the current file's bytes again with a chosen encoding

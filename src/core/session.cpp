@@ -381,7 +381,8 @@ QList<QJsonObject> Session::readCacheEntries(const QSet<QString> &skip)
         m_seenEntries.insert(name);
         QFile file(dir.absoluteFilePath(name));
         const QJsonDocument doc = file.open(QIODevice::ReadOnly)
-            ? QJsonDocument::fromJson(file.readAll()) : QJsonDocument();
+            ? QJsonDocument::fromJson(FileUtils::prepareJsonForParse(file.readAll()))
+            : QJsonDocument();
         file.close();
         if (!doc.isObject()) {
             moveToCorruptDir(dir.absoluteFilePath(name));
@@ -550,7 +551,9 @@ bool Session::replaceCacheSet(const QList<QJsonObject> &entries)
         const QString name = QStringLiteral("%1-%2.json")
                                  .arg(i, 6, 10, QLatin1Char('0'))
                                  .arg(QUuid::createUuid().toString(QUuid::Id128));
-        if (!FileUtils::writeFileAtomic(fresh + "/" + name, QJsonDocument(obj).toJson())) {
+        // U+FEFF stored escaped: Qt 6.2 drops a raw one at a string's start.
+        const QByteArray bytes = FileUtils::escapeRawFeff(QJsonDocument(obj).toJson());
+        if (!FileUtils::writeFileAtomic(fresh + "/" + name, bytes)) {
             QDir(fresh).removeRecursively();
             return false;
         }
