@@ -64,7 +64,7 @@
 
 ## 4. Contracts
 
-- **C1.** The sweep never touches a store directory whose `.owner` is locked. That includes the store of the `MainWindow` just constructed, which locks its `.owner` in its constructor. This is unchanged and is re-tested in T2.
+- **C1.** The sweep never touches a store directory whose `.owner` is locked. The `MainWindow`'s own store is created lazily on the first remote open (`mainwindow_remote.cpp:37`), so it does not exist yet when the sweep runs; any store that does exist and is live holds its `.owner` lock from its constructor (`remotefilestore.cpp:143-148`). This is unchanged and is re-tested in T2.
 - **C2.** The sweep deletes exactly what 1.1.6 deletes, and keeps exactly what 1.1.6 keeps. Only the time it runs changes.
 - **C3.** Draft files stay valid JSON with the same keys and values, readable by 1.1.6.
 - **C4.** A draft file that 1.1.6 would read as valid is read as valid, with an identical value except for leading U+FEFF characters, which come back. A file 1.1.6 would move to `corrupt/` is still moved there.
@@ -77,7 +77,7 @@ Test-first. Each test fails on `958edde`, except T2, T4 and T6, which guard beha
 | # | Test | Fails on base? |
 |---|---|---|
 | T1 | **Remote leftover is not under a restored tab.** In the suite's temp `TMPDIR`, build a dead store as in QA `leftover.cpp`: a child process creates a `RemoteFileStore` and a copy, then calls `_exit` without running destructors. Write a draft whose `originalFilePath` is that copy, with text "edited". Run the startup sequence from `main.cpp`, through a test seam or by calling the same functions in the same order. Check: no open tab's `filePath()` is under the dead store directory; an untitled tab holds "edited"; the notice names the path. | Yes |
-| T2 | **Live store untouched.** The `MainWindow`'s own store and its copies exist after the sweep, as does another store whose `.owner` lock is held by the test. | No (guard) |
+| T2 | **Live store untouched.** A store created and held by the test (its `.owner` locked), with a copy, exists unchanged after the startup sequence; and a remote open after startup creates the window's store normally. | No (guard) |
 | T3 | **Unsynced leftover is kept and reported.** Same setup as T1, plus an `<n>.unsynced` marker. The copy is in `unsynced-remote-copies/`, the notice lists it, and the draft text is in an untitled tab. | Yes (today the tab points at the moved path) |
 | T4 | **Draft round trip with U+FEFF**, existing `draftKeepsLeadingFeff`: QEXPECT_FAIL is removed. Add cases for two leading U+FEFF and for U+FEFF mid-text and at the end. | Yes |
 | T5 | **Old raw draft recovered.** Write a draft file by hand with a raw `EF BB BF` at the start of `"text"`, as 1.1.6 does, then restore. The text starts with U+FEFF. Also a draft file that starts with a file BOM: restored normally, not moved to `corrupt/`. | Yes |
@@ -91,7 +91,7 @@ Also: the full Release ctest, and an ASan/UBSan run of `test_restore_safety`, `t
   - startup order, for the leftover sweep only;
   - draft read and write.
   - If the escape were wrong, drafts could fail to parse and be moved to `corrupt/`. They would not be lost, because `corrupt/` keeps them, but the text would not be restored. T5, T6 and C4 guard this.
-  - If the order were wrong for the live store, a live copy could be deleted. C1 and T2 guard this; the owner lock is taken in `RemoteFileStore`'s constructor, which runs before the sweep.
+  - If the order were wrong for the live store, a live copy could be deleted. C1 and T2 guard this; a live store holds its owner lock from its constructor, and the window's own store is only created later, on the first remote open.
 - **Rollback:** revert the merge. Drafts written by 1.1.7 are read by 1.1.6 with the same values, except that a leading U+FEFF is dropped again, as 1.1.6 does today. Nothing to migrate.
 
 ## 7. Open questions
