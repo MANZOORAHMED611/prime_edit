@@ -731,18 +731,21 @@ void ThemeManager::loadThemes()
     emit themesChanged();
 }
 
-// A user file never replaces a built-in theme: one named like a built-in is
-// listed as "<name> (imported)", as Import names it, and its file is left as
-// it is. A reload finds the name it got the first time.
+// A user file never replaces a built-in theme or another file's theme: a
+// name that a built-in or a different file already has is listed as
+// "<name> (imported)", "<name> (imported 2)", ..., as Import names it, and
+// the file is left as it is. A reload finds the name it got the first time.
 QString ThemeManager::loadedThemeName(const QString &name, const QString &filePath) const
 {
-    if (!isBuiltInTheme(name)) {
-        return name;
-    }
     for (auto it = m_themeFiles.cbegin(); it != m_themeFiles.cend(); ++it) {
-        if (it.value() == filePath && it.key().startsWith(name + QStringLiteral(" (imported"))) {
+        if (it.value() == filePath
+            && (it.key() == name || it.key().startsWith(name + QStringLiteral(" (imported")))) {
             return it.key();
         }
+    }
+    const QString owner = m_themeFiles.value(name);
+    if (!isBuiltInTheme(name) && (owner.isEmpty() || owner == filePath)) {
+        return name;
     }
     return unusedImportName(name);
 }
