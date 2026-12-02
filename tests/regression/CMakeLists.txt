@@ -78,6 +78,10 @@ set(REGRESSION_SUITES
     test_s2_fileops
     test_s2_missing
     test_s2_no_permanent_delete
+    test_s2_menu
+    test_s2_rename
+    test_s2_trash
+    test_s2_missing_ui
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -212,3 +216,13 @@ set_tests_properties(test_s2_fileops PROPERTIES
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/home-test_s2_fileops)
 # test_s2_no_permanent_delete reads the sources it checks (C1).
 target_compile_definitions(test_s2_no_permanent_delete PRIVATE PRIMEEDIT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+# The Stage 2 UI suites share test_s2_ui.h. test_s2_rename is split in two
+# files sharing a header and is also the E2 fake language server
+# (--fake-lsp-e2). test_s2_trash moves fixtures to a Trash, so it starts
+# inside its scratch HOME (spec 6, Trash isolation).
+foreach(suite test_s2_menu test_s2_trash test_s2_missing_ui)
+    target_sources(${suite} PRIVATE test_s2_ui.h)
+endforeach()
+target_sources(test_s2_rename PRIVATE test_s2_ui.h test_s2_rename.h test_s2_rename_lsp.cpp test_e2_lsp_server.cpp)
+set_tests_properties(test_s2_trash PROPERTIES
+    WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/home-test_s2_trash)
