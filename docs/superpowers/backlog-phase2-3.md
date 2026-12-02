@@ -35,18 +35,27 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
   - `Document::saveRecovery` (`document.cpp:663`; the spec cites 542, before P1.11 moved it): live writer with no reader: removal candidate. `DocumentManager::saveRecoveryData` calls it on `m_recoveryTimer`; `recoverableDocuments`, `recoverDocuments`, `loadRecovery` and `hasRecoveryFile` have no callers, so a truncated `.recovery` file loses nothing. See also gate f under Phase 3.
 
 - **Found during Batch C reviews (1.1.4):**
-  - Ctrl+V / Edit > Paste on a column selection pastes the whole clipboard into every row instead of routing to `pasteAtColumn()`.
-  - The Window menu lists pane 1 only.
-  - Moving the only pane-1 tab to pane 2 leaves pane 1 empty.
-  - Restored drafts come back in a different order.
-  - `.h` is detected as C, so header edits made before a rename are not seen by the C++ server.
-  - Changing the language from the Language menu leaves the document on the old LSP server.
-  - `workspace/applyEdit` is unsupported.
-  - Remote: F4 in-place upload can truncate the remote file if the connection drops mid-write; F5 non-UTF-8 remote names; F6 non-POSIX remote login shells.
+  - Ctrl+V on a column selection: ruled Notepad++ parity in 1.1.5 (no change). The unreachable `pasteAtColumn` branch in `Editor::handleShortcut` goes to the dead-code spec.
+  - ~~The Window menu lists pane 1 only.~~ Fixed in 1.1.5.
+  - ~~Moving the only pane-1 tab to pane 2 leaves pane 1 empty.~~ Fixed in 1.1.5.
+  - ~~Restored drafts come back in a different order.~~ Fixed in 1.1.5.
+  - ~~`.h` is detected as C.~~ Fixed in 1.1.5 (`.h` → C++, as Notepad++).
+  - ~~Language-menu change leaves the document on the old LSP server.~~ Fixed in 1.1.5.
+  - ~~`workspace/applyEdit` is unsupported.~~ Fixed in 1.1.5.
+  - Remote: ~~F4 in-place upload can truncate~~ (fixed in 1.1.5, except a remote disk-full during the final copy) the remote file if the connection drops mid-write; F5 non-UTF-8 remote names; F6 non-POSIX remote login shells.
   - Cursor movement is slow on very long single lines.
   - A lone CR leaves the UTF-16 position index stale.
   - Function List gaps.
   - About a million replacements in Replace All take several seconds.
+
+- **Found during Batch D reviews (1.1.5):**
+  - Mark All and Find All "in selection" still use the full start-to-end range on a column selection.
+  - Closing pane 1's last tab while pane 2 has documents opens a new Untitled tab in pane 1 instead of collapsing the view.
+  - Multiple carets with a rectangular clipboard use Scintilla's default paste, not Notepad++'s `pasteToMultiSelection`.
+  - Session restore opens every document in the first view; recording the pane needs a `session.json` change (spec).
+  - `LSPManager::clientForDocument` recomputes the project root on each lookup; creating or removing a marker file (e.g. `Cargo.toml`) while a document is open quiets hover and completion until it is reopened.
+  - `.ino` mapping to C++ not checked against Notepad++.
+  - `src/core/session.cpp` is 580 lines (Batch D4 cleanup).
 
 ## Phase 3: performance, features and cleanup
 - **Length rule.** About 78 legacy functions are over 50 lines; split them. The Phase 1 grandfathering ruling lapses here. (gate a)
