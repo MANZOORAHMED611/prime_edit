@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QProcess>
+#include <QDeadlineTimer>
 #include <QElapsedTimer>
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -77,7 +78,14 @@ public:
 
     // Lifecycle
     void initialize(const QString &rootPath);
+    // Asks the server to exit and waits up to kShutdownWaitMs, then kills it.
     void shutdown();
+    // shutdown() in two halves, so several servers can be stopped against
+    // one deadline: beginShutdown sends shutdown and exit, finishShutdown
+    // waits until the deadline and kills a server still running.
+    void beginShutdown();
+    void finishShutdown(const QDeadlineTimer &deadline);
+    static constexpr int kShutdownWaitMs = 2000;
 
     // Document synchronization
     void didOpen(const QString &uri, const QString &languageId, const QString &text);
@@ -178,6 +186,7 @@ private slots:
     void onReadyRead();
     void onProcessError(QProcess::ProcessError error);
     void onProcessFinished(int exitCode);
+    void onReadyReadStderr();
 
 private:
     int sendRequest(const QString &method, const QJsonObject &params);  // the request id
@@ -197,6 +206,7 @@ private:
     int sendPositionRequest(const QString &method, const QString &uri, int line, int character,
                              QJsonObject params = QJsonObject());
     void handleInitializeResult(const QJsonObject &result);
+    void failInitialize(const QString &reason);
     static QVector<CompletionItem> parseCompletionItems(const QJsonValue &result);
     static Location parseLocation(const QJsonObject &location);
 
@@ -215,6 +225,8 @@ private:
 
     int m_nextId;
     bool m_initialized;
+    bool m_initializing = false;  // initialize sent, not yet answered
+    QByteArray m_stderrTail;      // the server's last stderr bytes
     QString m_rootPath;
 
     QByteArray m_buffer;

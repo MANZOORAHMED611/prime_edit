@@ -74,6 +74,7 @@ private:
     QStringList projectFiles(const QString &language) const;
     QString clientKey(const QString &language, const QString &filePath) const;
     void startServerWithKey(const QString &key, const QString &language, const QString &rootPath);
+    void stopClients(const QStringList &keys);
 
     // Keyed by lower-case language, or "<language>\n<project root>" (D3).
     QMap<QString, LSPClient*> m_clients;
