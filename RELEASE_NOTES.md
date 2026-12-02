@@ -1,3 +1,45 @@
+# PrimeEdit 1.1.5 — Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+The remaining fixes from the 1.1.1 QA pass: editing, sessions, language servers and remote editing. Sessions, unsaved drafts, settings and macros carry over unchanged.
+
+## Editing
+- **Line-ending conversion can be undone.** Edit > EOL Conversion is now one undo step, as in Notepad++.
+- **Remove Empty Lines works as in Notepad++.** It also removes an empty last line, so on a whole file the final line break goes too. On selected lines, each removed line goes with its own line break.
+- **Edits refused on a read-only view say so.** UPPERCASE, lowercase, line operations, comments and the Column Editor now show the "read-only, not changed" notice instead of silently doing nothing.
+- **Replace All with "In selection" stays inside a column selection.**
+- **The Window menu lists the documents in both views.**
+- **Moving the only tab out of the first view closes the empty view,** as in Notepad++.
+
+## Sessions and files
+- **A file missing from the session no longer moves its bookmarks to another tab.** Missing files are listed in one notice instead of one message box each.
+- **Unsaved drafts come back in the order of your tabs.** Drafts saved by 1.1.4 or older come back in any order the first time.
+- **A damaged draft no longer replaces a file with empty text.** The file opens from disk and the draft is kept.
+- **Reload keeps the encoding you chose with Reopen with Encoding.**
+- **No crash when a tab closes while its macro is playing.**
+- **The Markdown preview no longer freezes on an image path that is a pipe or device.**
+- **Git change markers are right for non-UTF-8 files and symlinked paths,** and lines deleted at the top of a file are shown.
+
+## Language servers
+- **PrimeEdit asks before starting a language server that can run code from the project** (for example rust-analyzer, which runs a crate's build scripts). It asks once per project folder and remembers "Start" ("Not Now" lasts until you quit). The C/C++ server (clangd) starts as before.
+- **Each project gets its own server,** rooted at that project's folder.
+- **Changing the language from the Language menu moves the file to the new language's server.**
+- **`.h` files open as C++,** as in Notepad++.
+- **Edits sent by a language server (`workspace/applyEdit`) are applied,** with the same safety checks as Rename.
+
+## Remote editing (SSH)
+- **A dropped connection during a save no longer leaves the remote file cut short.** The upload goes to a temporary file next to it first and is checked before it replaces the file's contents; owner, mode and links are kept.
+
+## Single instance
+- **Opening a file from a second launch works with a long home path.** When the normal socket path is too long, PrimeEdit uses a private folder under `/tmp`.
+- **The message when the running window is busy is accurate:** it says whether the files may still open or were not opened.
+
+## Known limits
+- Remote editing needs a POSIX shell (sh, bash, zsh) on the server. If the remote disk fills during the final step of a save, the file can still be left short; your local copy and Retry remain.
+
+---
+
 # PrimeEdit 1.1.4 — Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
