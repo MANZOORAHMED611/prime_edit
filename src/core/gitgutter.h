@@ -22,8 +22,11 @@ public:
 
     /// Re-compute gutter marks for the given file.
     /// Diffs currentContent (the saved file when empty) against HEAD; see
-    /// computeChanges() for why git never reads the working tree.
-    void updateForFile(const QString &filePath, const QString &currentContent);
+    /// computeChanges() for why git never reads the working tree. encoding is
+    /// the document's: the HEAD blob and the saved file are decoded with it,
+    /// so a legacy-encoded file is compared as text, not as bytes.
+    void updateForFile(const QString &filePath, const QString &currentContent,
+                       const QString &encoding = QStringLiteral("UTF-8"));
 
     QVector<GitLineChange> changes() const { return m_changes; }
 
@@ -41,7 +44,8 @@ signals:
     void gutterUpdated();
 
 private:
-    void computeChanges(const QString &filePath, const QString &currentContent);
+    void computeChanges(const QString &filePath, const QString &currentContent,
+                        const QString &encoding);
     void parseDiff(const QString &diffOutput);
     QString repoRootFor(const QString &filePath) const;
 

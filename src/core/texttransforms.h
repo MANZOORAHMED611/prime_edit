@@ -32,6 +32,10 @@ QString joinLines(const SplitText &split);
 // Line operations
 QString removeEmptyLines(const QString &text);            // length 0 only
 QString removeBlankLines(const QString &text);            // empty or whitespace only
+// The same on part of a document: whole lines with their EOLs, unless the
+// text runs to the document's end (then its final empty line goes too).
+QString removeEmptyLinesInRange(const QString &text, bool atDocumentEnd);
+QString removeBlankLinesInRange(const QString &text, bool atDocumentEnd);
 QString removeConsecutiveDuplicateLines(const QString &text);
 
 // Blank operations

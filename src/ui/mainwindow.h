@@ -127,6 +127,9 @@ public slots:
     // Returns the editor showing the file (an existing one if it is already
     // open), or null on failure or a cancelled dialog.
     Editor *openFile(const QString &filePath = QString());
+    // openFile without the dialog or the error box: a failure returns null
+    // and puts the reason in *error. Session restore reports all at once.
+    Editor *openFileQuietly(const QString &path, QString *error);
     void saveFile();
     void saveFileAs();
     void saveAllFiles();
@@ -359,6 +362,9 @@ private:
     void showFileHashes(const QString &name, CodecTransforms::HashAlgorithm algorithm);
     void showHashResult(const QString &title, const QString &result);
     void notifyReadOnly(const Editor *editor);
+    // The current editor when its text may change; on a read-only view it
+    // shows the read-only notice and returns null (D1).
+    Editor *writableEditor();
 
     // Search additions (mainwindow_npp_search.cpp, mainwindow_npp_find.cpp)
     void setupNppSearchMenu();

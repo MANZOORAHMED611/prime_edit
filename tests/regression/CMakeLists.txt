@@ -58,6 +58,8 @@ set(REGRESSION_SUITES
     test_c3_lsp
     test_c4_privacy
     test_d3_lsp_remote
+    test_d2_session_files
+    test_d1_editing_ui
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -109,8 +111,13 @@ target_sources(test_d3_lsp_remote PRIVATE test_d3_lsp_remote.h test_d3_lsp_proje
     test_d3_remote.cpp test_d3_instance.cpp test_c3_lsp_server.cpp)
 # test_s4_views is split in two halves sharing one header (SB5).
 target_sources(test_s4_views PRIVATE test_s4_views.h test_s4_views_mw.cpp)
+# test_d2_session_files is split in three parts sharing one header (500-line limit).
+target_sources(test_d2_session_files PRIVATE test_d2_session_files.h test_d2_files_git.cpp
+    test_d2_git_markers.cpp)
 # test_ui_sweep is split in two halves sharing one header (500-line limit).
 target_sources(test_ui_sweep PRIVATE test_ui_sweep.h test_ui_sweep_large.cpp)
+# test_d1_editing_ui keeps its helpers in a header (500-line limit).
+target_sources(test_d1_editing_ui PRIVATE test_d1_editing_ui.h)
 
 # Vendored Scintilla/Lexilla are unmodified except for the recorded patches
 # (spec section 3.9, spec change SC6). Offline: compares every vendored file

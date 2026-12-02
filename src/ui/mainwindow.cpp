@@ -788,7 +788,16 @@ Editor *MainWindow::openFile(const QString &filePath)
     if (path.isEmpty()) {
         return nullptr;
     }
+    QString error;
+    Editor *editor = openFileQuietly(path, &error);
+    if (!editor) {
+        QMessageBox::warning(this, tr("Error"), error);
+    }
+    return editor;
+}
 
+Editor *MainWindow::openFileQuietly(const QString &path, QString *error)
+{
     if (Editor *existing = activateOpenEditor(path)) {
         return existing;
     }
@@ -798,9 +807,8 @@ Editor *MainWindow::openFile(const QString &filePath)
     QApplication::restoreOverrideCursor();
     if (!doc) {
         const QString reason = DocumentManager::instance().lastOpenError();
-        QMessageBox::warning(this, tr("Error"), reason.isEmpty()
-                                 ? tr("Could not open file: %1").arg(path)
-                                 : tr("Could not open file: %1\n%2").arg(path, reason));
+        *error = reason.isEmpty() ? tr("Could not open file: %1").arg(path)
+                                  : tr("Could not open file: %1\n%2").arg(path, reason);
         return nullptr;
     }
 
@@ -1386,7 +1394,7 @@ void MainWindow::printDocument(QPrinter *printer, Editor *editor)
 
 void MainWindow::duplicateLine()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->duplicateLine();
     }
@@ -1394,7 +1402,7 @@ void MainWindow::duplicateLine()
 
 void MainWindow::deleteLine()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->deleteLine();
     }
@@ -1402,7 +1410,7 @@ void MainWindow::deleteLine()
 
 void MainWindow::moveLineUp()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->moveLineUp();
     }
@@ -1410,7 +1418,7 @@ void MainWindow::moveLineUp()
 
 void MainWindow::moveLineDown()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->moveLineDown();
     }
@@ -1418,7 +1426,7 @@ void MainWindow::moveLineDown()
 
 void MainWindow::toggleComment()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->toggleComment();
     }
@@ -1426,7 +1434,7 @@ void MainWindow::toggleComment()
 
 void MainWindow::removeDuplicateLines()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->removeDuplicateLines();
     }
@@ -1434,7 +1442,7 @@ void MainWindow::removeDuplicateLines()
 
 void MainWindow::joinLines()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->joinLines();
     }
@@ -1442,7 +1450,7 @@ void MainWindow::joinLines()
 
 void MainWindow::toUpperCase()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->toUpperCase();
     }
@@ -1450,7 +1458,7 @@ void MainWindow::toUpperCase()
 
 void MainWindow::toLowerCase()
 {
-    Editor *editor = currentEditor();
+    Editor *editor = writableEditor();
     if (editor) {
         editor->toLowerCase();
     }
@@ -1822,18 +1830,19 @@ void MainWindow::runMacroMultipleTimes()
     MacroDialog dialog(this);
     if (dialog.exec() != QDialog::Accepted) return;
 
-    Editor *editor = currentEditor();
+    // A run can close the editor (playback processes events): stop then.
+    QPointer<Editor> editor = currentEditor();
     if (!editor) return;
 
     if (dialog.runUntilEnd()) {
         int lastLine = editor->lineCount();
-        while (editor->currentLine() < lastLine) {
+        while (editor && editor->currentLine() < lastLine) {
             int prevLine = editor->currentLine();
             MacroRecorder::instance().playback(editor);
-            if (editor->currentLine() == prevLine) break;
+            if (!editor || editor->currentLine() == prevLine) break;
         }
     } else {
-        for (int i = 0; i < dialog.runCount(); ++i) {
+        for (int i = 0; i < dialog.runCount() && editor; ++i) {
             MacroRecorder::instance().playback(editor);
         }
     }
@@ -1974,6 +1983,11 @@ Editor *MainWindow::createEditor(Document *document)
 
     connect(document, &Document::modifiedChanged, this, &MainWindow::onDocumentModified);
     connect(editor, &Editor::cursorPositionChanged, this, &MainWindow::onCursorPositionChanged);
+    // An EOL conversion and its Undo/Redo, from any view: queued, because
+    // Undo reports it from inside Scintilla's step.
+    connect(document, &Document::lineEndingChanged, editor, [this, editor]() {
+        if (currentEditor() == editor) m_statusBar->updateFromEditor(editor);
+    }, Qt::QueuedConnection);
 
     // Forward editor events to plugin system
     connect(editor, &Editor::textChanged, this, []() {

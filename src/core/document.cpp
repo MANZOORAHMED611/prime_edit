@@ -46,6 +46,7 @@ void Document::attachBuffer(std::unique_ptr<TextBuffer> buffer)
     m_buffer = std::move(buffer);
     m_buffer->setReadOnly(m_readOnly);
     connect(m_buffer.get(), &TextBuffer::savePointChanged, this, &Document::refreshModified);
+    connect(m_buffer.get(), &TextBuffer::undoMarker, this, &Document::onUndoMarker);
 }
 
 void Document::refreshModified()

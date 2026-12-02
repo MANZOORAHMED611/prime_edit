@@ -85,6 +85,10 @@ private:
 void TextBuffer::Watcher::NotifyModified(SI::Document *, SI::DocModification mh, void *)
 {
     const ModificationFlags flags = mh.modificationType;
+    if (FlagSet(flags, ModificationFlags::Container)) {
+        emit m_owner->undoMarker(mh.token, FlagSet(flags, ModificationFlags::Undo));
+        return;
+    }
     BufferChange change;
     if (FlagSet(flags, ModificationFlags::BeforeDelete)) {
         change.kind = BufferChange::BeforeDelete;
@@ -258,6 +262,17 @@ void TextBuffer::resetUndoBaseline()
 {
     m_doc->DeleteUndoHistory();
     m_doc->SetUndoSavePoint(-1);
+}
+
+// AddUndoAction sends no save-point notification of its own, so one is
+// sent here when the marker leaves the save point; Document's modified flag
+// follows it as it follows an edit.
+void TextBuffer::addUndoMarker(qint64 token)
+{
+    const bool wasSavePoint = m_doc->IsSavePoint();
+    m_doc->AddUndoAction(token, false);
+    if (wasSavePoint != m_doc->IsSavePoint())
+        emit savePointChanged(m_doc->IsSavePoint());
 }
 
 bool TextBuffer::undo()
