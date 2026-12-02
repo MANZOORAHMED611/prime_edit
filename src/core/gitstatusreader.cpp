@@ -58,7 +58,7 @@ GitStatus statusFromCode(const QByteArray &xy)
         return GitStatus::Conflicted;
     if (xy.contains('A') || xy.contains('C'))
         return GitStatus::Added;
-    if (xy.contains('M'))
+    if (xy.contains('M') || xy.contains('T'))  // T: typechange (file <-> symlink)
         return GitStatus::Modified;
     if (xy.contains('D'))
         return GitStatus::Deleted;
@@ -95,7 +95,7 @@ void recordEntry(StatusMap &map, const QString &root, const QByteArray &prefix,
     const QString full = base + QFile::decodeName(path);
     const GitStatus status = statusFromCode(xy);
     map.insert(full, status);
-    if (status != GitStatus::Ignored)
+    if (status != GitStatus::Ignored && status != GitStatus::Clean)  // Clean: a code not known
         markParents(map, root, full);
 }
 

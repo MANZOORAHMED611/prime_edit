@@ -142,6 +142,7 @@ void DocumentManager::onDocumentSaved(const QString &path, const QByteArray &sha
     if (!m_fileWatcher->files().contains(path)) {
         m_fileWatcher->addPath(path);
     }
+    emit documentSaved(path);
 }
 
 // Cheap checks first; the hash is read only when mtime and size both match.

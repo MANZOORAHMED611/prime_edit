@@ -57,6 +57,7 @@ void GitStatusDelegate::setFileStatus(const QString &filePath, GitStatus status)
 void GitStatusDelegate::clearStatuses()
 {
     m_fileStatuses.clear();
+    emit statusesChanged();
 }
 
 void GitStatusDelegate::updateFromRepository(const QString &root,
@@ -79,6 +80,7 @@ bool GitStatusDelegate::applyResult(const GitStatusResult &result)
     if (result.generation != m_generation)
         return false;
     m_fileStatuses = result.statuses;
+    emit statusesChanged();
     return true;
 }
 

@@ -47,6 +47,10 @@ public:
     // it did (a stale result for an earlier root). Returns whether it applied.
     bool applyResult(const GitStatusResult &result);
 
+signals:
+    // The markers changed (cleared, or a result applied): the view repaints.
+    void statusesChanged();
+
 private:
     QHash<QString, GitStatus> m_fileStatuses;
     quint64 m_generation = 0;

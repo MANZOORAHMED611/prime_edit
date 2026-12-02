@@ -39,6 +39,8 @@ signals:
     void documentClosed(Document *document);
     void documentModifiedChanged(Document *document);
     void recentFilesChanged();
+    // A document was written to path (Save, or Save As to a new path).
+    void documentSaved(const QString &path);
     void fileExternallyModified(const QString &filePath);
 
 private:
