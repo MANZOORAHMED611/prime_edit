@@ -73,6 +73,7 @@ set(REGRESSION_SUITES
     test_f1_folderpane
     test_f2_gitstatus
     test_f2_recent_files
+    test_f2_session_folder
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
