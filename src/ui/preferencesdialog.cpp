@@ -16,6 +16,12 @@ PreferencesDialog::PreferencesDialog(QWidget *parent)
 {
     setupUi();
     loadSettings();
+    // Both this dialog and the Style Configurator are modeless: the theme
+    // list follows themes saved, deleted or applied while this one is open.
+    auto refresh = [this]() { refreshThemes(true); };
+    connect(&ThemeManager::instance(), &ThemeManager::themesChanged, this, refresh);
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, refresh);
+    connect(&Settings::instance(), &Settings::themeChanged, this, refresh);
 }
 
 void PreferencesDialog::setupUi()
@@ -179,15 +185,8 @@ void PreferencesDialog::loadSettings()
 
     // Appearance. Rebuilt on every load: a theme saved or imported in the
     // Style Configurator since the last show is offered, and the active theme
-    // stays selected, so OK never writes back a stale choice (W3 gate M1).
-    m_themeCombo->clear();
-    for (const Theme &t : ThemeManager::instance().themes()) {
-        m_themeCombo->addItem(t.name);
-    }
-    if (m_themeCombo->findText(s.theme()) < 0) {
-        m_themeCombo->addItem(s.theme());
-    }
-    m_themeCombo->setCurrentIndex(m_themeCombo->findText(s.theme()));
+    // is selected (W3 gate M1).
+    refreshThemes(false);
 
     // Files
     int encodingIndex = m_encodingCombo->findText(Encoding::displayName(s.defaultEncoding()));
@@ -216,13 +215,37 @@ void PreferencesDialog::saveSettings()
     s.setShowLineNumbers(m_lineNumbersCheck->isChecked());
     s.setHighlightCurrentLine(m_highlightLineCheck->isChecked());
 
-    // Appearance
-    s.setTheme(m_themeCombo->currentText());
+    // Appearance: only a theme picked here. Writing back the combo's text
+    // would undo a theme the Style Configurator applied meanwhile (E3).
+    if (m_themeCombo->currentText() != m_themeAtLoad) {
+        s.setTheme(m_themeCombo->currentText());
+    }
 
     // Files
     s.setDefaultEncoding(Encoding::codecName(m_encodingCombo->currentText()));
     s.setDefaultLineEnding(m_lineEndingCombo->currentData().toString());
     s.setRestoreSession(m_restoreSessionCheck->isChecked());
+}
+
+// Lists every theme and selects the active one, or, with keepPick, a theme
+// the user picked here and has not applied yet. m_themeAtLoad is the active
+// theme the list was built for: a different selection is the user's pick.
+void PreferencesDialog::refreshThemes(bool keepPick)
+{
+    const QString active = Settings::instance().theme();
+    const QString picked = m_themeCombo->currentText();
+    const bool keep = keepPick && m_themeCombo->count() > 0 && picked != m_themeAtLoad;
+    const QSignalBlocker blocker(m_themeCombo);
+    m_themeCombo->clear();
+    for (const Theme &t : ThemeManager::instance().themes()) {
+        m_themeCombo->addItem(t.name);
+    }
+    if (m_themeCombo->findText(active) < 0) {
+        m_themeCombo->addItem(active);
+    }
+    const int pickedIndex = keep ? m_themeCombo->findText(picked) : -1;
+    m_themeCombo->setCurrentIndex(pickedIndex >= 0 ? pickedIndex : m_themeCombo->findText(active));
+    m_themeAtLoad = active;
 }
 
 void PreferencesDialog::apply()

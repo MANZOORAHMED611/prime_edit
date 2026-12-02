@@ -117,6 +117,8 @@ public:
 
 signals:
     void themeChanged(const Theme &theme);
+    // A theme was loaded, saved (imported) or deleted: lists of themes rebuild.
+    void themesChanged();
 
 private:
     ThemeManager();

@@ -728,6 +728,7 @@ void ThemeManager::loadThemes()
             }
         }
     }
+    emit themesChanged();
 }
 
 // A user file never replaces a built-in theme: one named like a built-in is
@@ -771,6 +772,7 @@ bool ThemeManager::saveTheme(const Theme &theme, QString *error)
     }
     m_themes[theme.name] = theme;
     m_themeFiles[theme.name] = path;
+    emit themesChanged();
     return true;
 }
 
@@ -797,6 +799,7 @@ bool ThemeManager::deleteTheme(const QString &name, QString *error)
     }
     m_themes.remove(name);
     m_themeFiles.remove(name);
+    emit themesChanged();
     return true;
 }
 
