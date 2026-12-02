@@ -119,6 +119,10 @@ void TestW3StyleConfigurator::initTestCase()
 {
     // The umask under which QA saw group-readable files (as in C4).
     ::umask(0002);
+    // ModalScript answers widget dialogs only. A platform theme (CI's runner
+    // has one) would open file dialogs natively, outside its reach, and the
+    // Import/Export cases would wait forever.
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
     // ctest keeps the isolated HOME between runs; every case expects the
     // themes folder of that HOME (never the real profile, support.h) empty.
     ::chmod(QFile::encodeName(themesDir()).constData(), 0700);
