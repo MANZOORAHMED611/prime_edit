@@ -343,9 +343,10 @@ void Editor::dropEvent(QDropEvent *event)
     if (event->mimeData()->hasUrls()) {
         // What MainWindow::dropEvent does, queued: opening the file may close
         // this (empty, untitled) tab, which must not happen inside its handler.
+        // A folder becomes the folder pane's root (openDroppedPath).
         for (const QUrl &url : event->mimeData()->urls()) {
             if (url.isLocalFile())
-                QMetaObject::invokeMethod(window(), "openFile", Qt::QueuedConnection, Q_ARG(QString, url.toLocalFile()));
+                QMetaObject::invokeMethod(window(), "openDroppedPath", Qt::QueuedConnection, Q_ARG(QString, url.toLocalFile()));
         }
         event->acceptProposedAction();
         return;

@@ -60,6 +60,7 @@
         <file>icons/toolbar/printer.svg</file>
         <file>icons/toolbar/record-circle.svg</file>
         <file>icons/toolbar/redo.svg</file>
+        <file>icons/toolbar/refresh.svg</file>
         <file>icons/toolbar/select-all.svg</file>
         <file>icons/toolbar/sort-ascending.svg</file>
         <file>icons/toolbar/sort-descending.svg</file>

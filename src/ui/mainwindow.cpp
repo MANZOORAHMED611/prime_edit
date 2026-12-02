@@ -73,6 +73,7 @@ MainWindow::MainWindow(QWidget *parent)
 {
     setupUi();
     setupMenus();
+    setupFolderPane();  // after the menus: it adds its actions to File and View
     setupEncodingTools();
     setupToolBar();
     setupStatusBar();
@@ -780,6 +781,12 @@ Editor *MainWindow::openFile(const QString &filePath)
 
 Editor *MainWindow::openFileQuietly(const QString &path, QString *error, TabWidget *pane)
 {
+    // C1 (folder pane spec): a folder never reaches DocumentManager, whatever
+    // the route (recent files, plugins, Go to Definition).
+    if (QFileInfo(path).isDir()) {
+        *error = tr("%1 is a folder").arg(path);
+        return nullptr;
+    }
     if (Editor *existing = activateOpenEditor(path)) {
         return existing;
     }
@@ -1257,7 +1264,7 @@ void MainWindow::dropEvent(QDropEvent *event)
     if (mimeData->hasUrls()) {
         for (const QUrl &url : mimeData->urls()) {
             if (url.isLocalFile()) {
-                openFile(url.toLocalFile());
+                openDroppedPath(url.toLocalFile());  // a folder becomes the pane's root
             }
         }
     }

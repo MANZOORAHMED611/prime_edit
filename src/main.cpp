@@ -98,16 +98,12 @@ int forwardToRunningInstance(const LaunchRequest &request)
     return 1;
 }
 
-// The options apply to every file opened. With no file, a line still moves
-// the current editor, as before.
+// The last folder named becomes the folder pane's root; the options apply to
+// every file opened. With no file, a line still moves the current editor, as
+// before (MainWindow::openLaunchPaths).
 void openRequested(MainWindow &window, const QStringList &files, const OpenOptions &options)
 {
-    for (const QString &file : files) {
-        window.applyOpenOptions(window.openFile(file), options);
-    }
-    if (files.isEmpty() && options.line > 0) {
-        window.goToLine(options.line);
-    }
+    window.openLaunchPaths(files, options);
 }
 
 // The crashed sessions' remote copies are swept first, then drafts on every

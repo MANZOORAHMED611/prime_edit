@@ -1,18 +1,22 @@
 #include "fileexplorer.h"
+#include "ui/theme.h"
 #include "ui/untrustedtext.h"
 #include "gitstatusdelegate.h"
-#include <QFileDialog>
 #include <QDir>
+#include <QFileInfo>
 #include <QHeaderView>
 #include <QHBoxLayout>
+#include <QIcon>
 
 FileExplorer::FileExplorer(QWidget *parent)
     : QWidget(parent)
 {
     setupUi();
+    updatePathLabel();  // no root until the window sets one
 
-    // Set default root to home directory
-    setRootPath(QDir::homePath());
+    connect(&ThemeManager::instance(), &ThemeManager::themeChanged, this, &FileExplorer::applyTheme);
+    connect(&ThemeManager::instance(), &ThemeManager::themesChanged, this, &FileExplorer::applyTheme);
+    applyTheme();
 }
 
 FileExplorer::~FileExplorer()
@@ -25,37 +29,12 @@ void FileExplorer::setupUi()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(2);
 
-    // Toolbar
-    QHBoxLayout *toolbarLayout = new QHBoxLayout();
-    toolbarLayout->setContentsMargins(4, 4, 4, 4);
-    toolbarLayout->setSpacing(2);
-
-    m_openFolderBtn = new QToolButton(this);
-    m_openFolderBtn->setText("📁");
-    m_openFolderBtn->setToolTip(tr("Open Folder"));
-    connect(m_openFolderBtn, &QToolButton::clicked, this, &FileExplorer::onOpenFolder);
-
-    m_goUpBtn = new QToolButton(this);
-    m_goUpBtn->setText("⬆");
-    m_goUpBtn->setToolTip(tr("Go Up"));
-    connect(m_goUpBtn, &QToolButton::clicked, this, &FileExplorer::onGoUp);
-
-    m_refreshBtn = new QToolButton(this);
-    m_refreshBtn->setText("🔄");
-    m_refreshBtn->setToolTip(tr("Refresh"));
-    connect(m_refreshBtn, &QToolButton::clicked, this, &FileExplorer::onRefresh);
-
-    toolbarLayout->addWidget(m_openFolderBtn);
-    toolbarLayout->addWidget(m_goUpBtn);
-    toolbarLayout->addWidget(m_refreshBtn);
-    toolbarLayout->addStretch();
-
-    layout->addLayout(toolbarLayout);
+    setupButtons(layout);
 
     // Path label
     m_pathLabel = UntrustedText::plainLabel(QString(), this);  // a folder path
+    m_pathLabel->setObjectName(QStringLiteral("folderPathLabel"));
     m_pathLabel->setWordWrap(true);
-    m_pathLabel->setStyleSheet("QLabel { padding: 4px; background: #2d2d2d; color: #ccc; }");
     layout->addWidget(m_pathLabel);
 
     // Filter
@@ -65,6 +44,15 @@ void FileExplorer::setupUi()
     connect(m_filterEdit, &QLineEdit::textChanged, this, &FileExplorer::onFilterChanged);
     layout->addWidget(m_filterEdit);
 
+    setupTree(layout);
+    connect(m_collapseAllBtn, &QToolButton::clicked, m_treeView, &QTreeView::collapseAll);
+
+    setLayout(layout);
+}
+
+// The tree of the root, hidden until a root that exists is set.
+void FileExplorer::setupTree(QVBoxLayout *layout)
+{
     // Tree view
     m_model = new QFileSystemModel(this);
     m_model->setRootPath("");
@@ -76,6 +64,9 @@ void FileExplorer::setupUi()
     m_treeView->setIndentation(20);
     m_treeView->setSortingEnabled(true);
     m_treeView->sortByColumn(0, Qt::AscendingOrder);
+    // A single click expands a folder (onItemClicked); a double-click on one
+    // must not toggle it a second time.
+    m_treeView->setExpandsOnDoubleClick(false);
 
     // Set Git status delegate
     m_gitDelegate = new GitStatusDelegate(this);
@@ -88,26 +79,68 @@ void FileExplorer::setupUi()
 
     m_treeView->header()->hide();
     m_treeView->setHeaderHidden(true);
+    m_treeView->hide();  // shown once a root that exists is set
 
     connect(m_treeView, &QTreeView::doubleClicked, this, &FileExplorer::onItemDoubleClicked);
     connect(m_treeView, &QTreeView::clicked, this, &FileExplorer::onItemClicked);
 
     layout->addWidget(m_treeView, 1);
+}
 
-    setLayout(layout);
+// Open Folder, Refresh and Collapse All, drawn with the toolbar's icon set.
+// There is no Go Up: the root is fixed (spec §3.1).
+void FileExplorer::setupButtons(QVBoxLayout *layout)
+{
+    QHBoxLayout *row = new QHBoxLayout();
+    row->setContentsMargins(4, 4, 4, 4);
+    row->setSpacing(2);
+
+    m_openFolderBtn = addButton(row, QStringLiteral(":/icons/toolbar/folder-open.svg"), tr("Open Folder"));
+    connect(m_openFolderBtn, &QToolButton::clicked, this, &FileExplorer::openFolderRequested);
+    m_refreshBtn = addButton(row, QStringLiteral(":/icons/toolbar/refresh.svg"), tr("Refresh"));
+    connect(m_refreshBtn, &QToolButton::clicked, this, &FileExplorer::onRefresh);
+    m_collapseAllBtn = addButton(row, QStringLiteral(":/icons/toolbar/unfold-less.svg"), tr("Collapse All"));
+    row->addStretch();
+
+    layout->addLayout(row);
+}
+
+QToolButton *FileExplorer::addButton(QHBoxLayout *row, const QString &icon, const QString &toolTip)
+{
+    QToolButton *button = new QToolButton(this);
+    button->setIcon(QIcon(icon));
+    button->setIconSize(QSize(18, 18));
+    button->setAutoRaise(true);
+    button->setToolTip(toolTip);
+    button->setAccessibleName(toolTip);
+    row->addWidget(button);
+    return button;
 }
 
 void FileExplorer::setRootPath(const QString &path)
 {
     m_rootPath = path;
-    QModelIndex index = m_model->setRootPath(path);
-    m_treeView->setRootIndex(index);
+    const bool exists = QFileInfo(path).isDir();
+    if (exists) {
+        QModelIndex index = m_model->setRootPath(path);
+        m_treeView->setRootIndex(index);
+    }
+    m_treeView->setVisible(exists);
     updatePathLabel();
 
     // Update Git status indicators
     m_gitDelegate->updateFromRepository(path);
 
     emit rootPathChanged(path);
+}
+
+void FileExplorer::clearRoot()
+{
+    m_rootPath.clear();
+    m_treeView->hide();
+    m_gitDelegate->clearStatuses();
+    updatePathLabel();
+    emit rootPathChanged(QString());
 }
 
 QString FileExplorer::rootPath() const
@@ -120,46 +153,34 @@ void FileExplorer::setFilter(const QString &filter)
     m_filterEdit->setText(filter);
 }
 
+// A double-click on a file opens it pinned; on a folder it does nothing more
+// than its clicks did, and never changes the root.
 void FileExplorer::onItemDoubleClicked(const QModelIndex &index)
 {
-    QString filePath = m_model->filePath(index);
-    QFileInfo info(filePath);
-
-    if (info.isDir()) {
-        setRootPath(filePath);
-    } else {
-        emit fileDoubleClicked(filePath);
+    if (!m_model->isDir(index)) {
+        emit fileActivated(m_model->filePath(index), Mode::Pinned);
     }
 }
 
+// A single click expands or collapses a folder, and opens a file.
 void FileExplorer::onItemClicked(const QModelIndex &index)
 {
-    QString filePath = m_model->filePath(index);
-    QFileInfo info(filePath);
-
-    if (!info.isDir()) {
-        emit fileSelected(filePath);
+    if (m_model->isDir(index)) {
+        m_treeView->setExpanded(index, !m_treeView->isExpanded(index));
+        return;
     }
-}
-
-void FileExplorer::onOpenFolder()
-{
-    QString dir = QFileDialog::getExistingDirectory(this, tr("Open Folder"), m_rootPath);
-    if (!dir.isEmpty()) {
-        setRootPath(dir);
-    }
-}
-
-void FileExplorer::onGoUp()
-{
-    QDir dir(m_rootPath);
-    if (dir.cdUp()) {
-        setRootPath(dir.absolutePath());
-    }
+    emit fileActivated(m_model->filePath(index), Mode::Preview);
 }
 
 void FileExplorer::onRefresh()
 {
+    if (m_rootPath.isEmpty()) {
+        return;
+    }
+    if (m_treeView->isHidden()) {  // "Folder not found": look for it again
+        setRootPath(m_rootPath);
+        return;
+    }
     // Re-set root path to refresh
     QString path = m_rootPath;
     m_model->setRootPath("");
@@ -184,13 +205,39 @@ void FileExplorer::onFilterChanged(const QString &text)
     }
 }
 
+// The current theme's colours (§3.6), re-applied on every theme switch and
+// whenever the theme list changes.
+void FileExplorer::applyTheme()
+{
+    const Theme theme = ThemeManager::instance().currentTheme();
+    setStyleSheet(QStringLiteral(
+        "QTreeView { background-color: %1; color: %2; border: none; }"
+        "QTreeView::item:selected { background-color: %3; color: %4; }"
+        "QLineEdit { background-color: %1; color: %2; border: 1px solid %5; padding: 2px; }"
+        "QLabel#folderPathLabel { padding: 4px; background-color: %6; color: %7; }")
+        .arg(theme.background.name(), theme.foreground.name(), theme.selectionBackground.name(),
+             theme.selectionForeground.name(), theme.borderColor.name(),
+             theme.toolbarBackground.name(), theme.menuForeground.name()));
+}
+
 void FileExplorer::updatePathLabel()
 {
+    if (m_rootPath.isEmpty()) {
+        m_pathLabel->setText(tr("No folder open"));
+        m_pathLabel->setToolTip(QString());
+        return;
+    }
+    if (!QFileInfo(m_rootPath).isDir()) {
+        m_pathLabel->setText(tr("Folder not found: %1").arg(m_rootPath));
+        m_pathLabel->setToolTip(UntrustedText::toolTip(m_rootPath));
+        return;
+    }
     QString displayPath = m_rootPath;
     // Shorten home path
-    QString home = QDir::homePath();
-    if (displayPath.startsWith(home)) {
+    const QString home = QDir::homePath();
+    if (displayPath == home || displayPath.startsWith(home + QLatin1Char('/'))) {
         displayPath = "~" + displayPath.mid(home.length());
     }
     m_pathLabel->setText(displayPath);
+    m_pathLabel->setToolTip(UntrustedText::toolTip(m_rootPath));
 }
