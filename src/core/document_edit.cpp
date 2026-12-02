@@ -98,6 +98,49 @@ void Document::setLineEnding(LineEnding ending)
     }
 }
 
+namespace {
+
+// A conversion's undo marker: from and to in one negative token (-1..-9).
+constexpr int kEndingCount = 3;
+
+qint64 eolMarkerToken(Document::LineEnding from, Document::LineEnding to)
+{
+    return -(1 + from * kEndingCount + to);
+}
+
+bool isEolMarkerToken(qint64 token)
+{
+    return token <= -1 && token >= -(kEndingCount * kEndingCount);
+}
+
+} // namespace
+
+// The buffer holds LF text whatever the ending (spec 3.2), so the conversion
+// is a marker in the buffer's undo history, not a text edit.
+void Document::convertLineEnding(LineEnding ending)
+{
+    if (isPartialView() || m_lineEnding == ending)
+        return;
+    const LineEnding from = m_lineEnding;
+    m_lineEnding = ending;
+    m_buffer->addUndoMarker(eolMarkerToken(from, ending));
+    emit lineEndingChanged(m_lineEnding);
+    refreshModified();
+}
+
+// Inside Scintilla's Undo or Redo: switches the ending only. The modified
+// flag follows when the step ends (the save-point notification).
+void Document::onUndoMarker(qint64 token, bool undone)
+{
+    if (!isEolMarkerToken(token))
+        return;
+    const qint64 code = -token - 1;
+    const auto from = static_cast<LineEnding>(code / kEndingCount);
+    const auto to = static_cast<LineEnding>(code % kEndingCount);
+    m_lineEnding = undone ? from : to;
+    emit lineEndingChanged(m_lineEnding);
+}
+
 QString Document::lineEndingString() const
 {
     switch (m_lineEnding) {

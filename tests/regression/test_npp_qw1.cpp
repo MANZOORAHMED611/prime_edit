@@ -106,9 +106,9 @@ private slots:
         QTest::addColumn<QString>("out");
         QTest::newRow("empty") << "" << "";
         QTest::newRow("keeps blanks") << "a\n\n \nb" << "a\n \nb";
-        QTest::newRow("trailing eol kept") << "a\n\nb\n" << "a\nb\n";
+        QTest::newRow("trailing empty line removed (Npp)") << "a\n\nb\n" << "a\nb";
         QTest::newRow("crlf") << "a\r\n\r\nb" << "a\r\nb";
-        QTest::newRow("all empty") << "\n\n" << "\n";
+        QTest::newRow("all empty (Npp)") << "\n\n" << "";
         QTest::newRow("arabic") << kArabic + "\n\n" + kArabic << kArabic + "\n" + kArabic;
     }
     void removeEmptyLines()
@@ -124,7 +124,7 @@ private slots:
         QTest::newRow("empty") << "" << "";
         QTest::newRow("blanks") << "a\n\n \t\nb" << "a\nb";
         QTest::newRow("no trailing eol") << "a\n  " << "a";
-        QTest::newRow("mixed eol") << "a\r\n \nb\rc" << "a\r\nb\r\nc";
+        QTest::newRow("mixed eol kept per line (Npp)") << "a\r\n \nb\rc" << "a\r\nb\rc";
     }
     void removeBlankLines()
     {

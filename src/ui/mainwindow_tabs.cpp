@@ -149,9 +149,9 @@ Editor *MainWindow::untitledTabForDraft(const QString &preferredName)
 void MainWindow::setupWindowMenu()
 {
     m_windowMenu = menuBar()->addMenu(tr("&Window"));
-    connect(m_tabWidget, &QTabWidget::currentChanged, this, &MainWindow::updateWindowMenu);
     // Tab names change without a tab change (an edit adds "*"), so the list is
-    // rebuilt each time the menu opens.
+    // rebuilt each time the menu opens, and only then: a rebuild on a tab
+    // change would delete the item whose triggered() made that change.
     connect(m_windowMenu, &QMenu::aboutToShow, this, &MainWindow::updateWindowMenu);
     updateWindowMenu();
 }

@@ -7,6 +7,8 @@
 #include "core/utf8scan.h"
 #include "syntax/lexercatalog.h"
 
+#include <algorithm>
+
 QString Editor::textInRange(int start, int end) const
 {
     return Utf8Scan::toQString(bytesInRange(bytePos(start), bytePos(end)));
@@ -38,15 +40,42 @@ int Editor::replaceMatches(TransformScope scope, const MatchFinder &find)
     if (scope == TransformScope::Selection && range.first == range.second)
         return 0;
     const QString text = rawText();
-    const QVector<SearchEngine::Replacement> matches = find(text, range.first, range.second);
+    // A column selection (or several carets): only what each row selects.
+    // Scintilla moves those selections with the edits, so they stay.
+    const bool perSelection = scope == TransformScope::Selection && send(SCI_GETSELECTIONS) > 1;
+    const QVector<SearchEngine::Replacement> matches =
+        perSelection ? matchesInSelections(text, find) : find(text, range.first, range.second);
     const QVector<QPair<sptr_t, sptr_t>> spans = byteSpans(text, matches);  // before any edit
     const sptr_t scopeStart = bytePos(range.first);
     const sptr_t scopeEnd = bytePos(range.second);
     const sptr_t lengthBefore = send(SCI_GETLENGTH);
     applyReplacements(text, matches, spans);
-    if (scope == TransformScope::Selection)  // the selection still covers the scope
+    if (scope == TransformScope::Selection && !perSelection)  // the selection still covers the scope
         setSelectionBytes(scopeStart, scopeEnd + send(SCI_GETLENGTH) - lengthBefore);
     return int(matches.size());
+}
+
+// The matches inside each selection, in document order. Selections never
+// overlap, but two may touch, and both then see a zero-length match at their
+// shared edge; it is kept once.
+QVector<SearchEngine::Replacement> Editor::matchesInSelections(const QString &text, const MatchFinder &find) const
+{
+    QVector<QPair<int, int>> rows;
+    for (sptr_t i = 0; i < send(SCI_GETSELECTIONS); ++i)
+        rows.append({utf16Pos(send(SCI_GETSELECTIONNSTART, i)), utf16Pos(send(SCI_GETSELECTIONNEND, i))});
+    std::sort(rows.begin(), rows.end());
+    QVector<SearchEngine::Replacement> matches;
+    for (const QPair<int, int> &row : rows) {
+        if (row.first >= row.second)
+            continue;
+        for (const SearchEngine::Replacement &m : find(text, row.first, row.second)) {
+            const bool repeat = !matches.isEmpty() && matches.constLast().start == m.start
+                                && matches.constLast().length == m.length;
+            if (!repeat)
+                matches.append(m);
+        }
+    }
+    return matches;
 }
 
 namespace {
@@ -133,7 +162,8 @@ QPair<int, int> Editor::scopeRange(TransformScope scope) const
     const bool any = sel.first != sel.second;
     if (scope == TransformScope::Selection)
         return sel;
-    if (scope == TransformScope::Document || (!any && scope == TransformScope::LinesOrDocument))
+    const bool orDocument = scope == TransformScope::LinesOrDocument || scope == TransformScope::WholeLinesOrDocument;
+    if (scope == TransformScope::Document || (!any && orDocument))
         return {0, textLength()};
     const int first = lineFromPosition(sel.first);
     int last = lineFromPosition(sel.second);
@@ -141,7 +171,14 @@ QPair<int, int> Editor::scopeRange(TransformScope scope) const
     // as in Notepad++.
     if (any && last != first && sel.second == positionFromLine(last))
         --last;
+    if (scope == TransformScope::WholeLinesOrDocument && last < lineCount())
+        return {positionFromLine(first), positionFromLine(last + 1)};
     return {positionFromLine(first), positionFromLine(last) + lineLength(last)};
+}
+
+bool Editor::scopeEndsDocument(TransformScope scope) const
+{
+    return scopeRange(scope).second == textLength();
 }
 
 // Notepad++ Insert Blank Line Above/Below Current: an empty line with no
