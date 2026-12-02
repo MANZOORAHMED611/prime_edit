@@ -72,3 +72,7 @@ Spec: `docs/superpowers/specs/2026-12-02-folder-pane-stage2.md`
 | R2-3 | Qt compares the item's device with HOME, not `XDG_DATA_HOME`, and the postcondition should compare canonical paths. | Both fixed, with a T1 case for a symlinked `XDG_DATA_HOME`. |
 
 **Dispatch header:** `spec_verdict: docs/superpowers/specs/2026-12-02-folder-pane-stage2.md — Umar round 2, verdict: approve`
+
+## Spec note from the S1 output gate (2026-12-02)
+
+**G-1:** collecting documents by identity also matches hard links and bind-mount spellings. After a successful call, only **displaced** documents are acted on: those whose own spelled path no longer exists (`DocumentManager::displacedDocuments`). §3.4 and §3.5 are updated. This tightens the R2-1 rule, and Umar recorded it as his own escape at the spec gate.

@@ -104,6 +104,8 @@ An invalid name keeps the dialog open with the reason shown under the field.
 
 **The order is always:** collect, then the FileOps call, then on success the retarget (or the trash rule in §3.5). On failure nothing is touched.
 
+**After the call, only displaced documents are acted on (S1 gate G-1).** Identity also matches other hard links and bind-mount spellings of the same file. So after a successful call, retargeting (§3.4) and the trash tab rule (§3.5) apply only to collected documents whose **own spelled path no longer exists** (`lstat` of `filePath()` fails). The helper is `DocumentManager::displacedDocuments`. A document whose path still exists is left completely untouched: no retarget, no close, no missing mark.
+
 **Retargeting.** `DocumentManager::retargetDocuments(list, newItemPath)` gives each collected document its new path, `newItemPath` + its suffix, and moves **every path-keyed state** (R1-7):
 1. `Document::adoptMovedPath(newPath)`: sets `m_filePath`. The text, undo history, modified state, encoding and cursor are untouched;
 2. the file watcher: removes the old path and adds the new one;
@@ -155,7 +157,7 @@ if (sessionAutosaveActive()) {
 
    If the move back fails, the message names exactly where the item now is, so the user can find it. Nothing is ever deleted.
 
-**Open tabs after a successful trash.** Q1 agreed: Notepad++'s Move to Recycle Bin closes the document. Every view of every collected document is handled, iterating over a snapshot of `QPointer<Editor>` (R1-10):
+**Open tabs after a successful trash** (only displaced documents, see §3.4). Q1 agreed: Notepad++'s Move to Recycle Bin closes the document. Every view of every collected document is handled, iterating over a snapshot of `QPointer<Editor>` (R1-10):
 - **A document without unsaved changes:** all its views close. Its text is in the Trash.
 - **A document with unsaved changes:** its views stay open. It is marked missing on disk (§3.6), which removes its watch (R1-5) and keeps its text and draft. The notification depends on whether the file's folder still exists:
   - if it does: "'%1' was moved to the Trash. Its tab stays open with your unsaved changes; Save writes it back.";
