@@ -131,6 +131,15 @@ QString Document::notRegularFileError(const QString &filePath, mode_t mode)
         .arg(name);
 }
 
+QString Document::notSavableError(const QString &filePath, mode_t mode)
+{
+    const QString name = QFileInfo(filePath).fileName();
+    if (S_ISDIR(mode))
+        return tr("'%1' is a folder, not a file, so it cannot be saved over.").arg(name);
+    return tr("'%1' is not a regular file (a pipe, device or socket), so it cannot be saved over.")
+        .arg(name);
+}
+
 // Opens path for reading only if it is a regular file, without blocking. A
 // FIFO would block open(2) until a writer appears and a device would be read
 // without end, so both are refused; so is a folder. stat() first gives a

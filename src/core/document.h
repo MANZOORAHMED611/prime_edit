@@ -246,6 +246,7 @@ private:
     void applyReadOnly(bool readOnly);
     bool openRegularFile(QFile &file, const QString &filePath);
     static QString notRegularFileError(const QString &filePath, mode_t mode);
+    static QString notSavableError(const QString &filePath, mode_t mode);
     void attachBuffer(std::unique_ptr<TextBuffer> buffer);
     void refreshModified();
     void onUndoMarker(qint64 token, bool undone);

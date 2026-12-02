@@ -1,4 +1,5 @@
 #include "lspmanager.h"
+#include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -119,6 +120,11 @@ void LSPManager::startServerWithKey(const QString &key, const QString &language,
         emit serverDisconnected(lang, message);
     });
 
+    connect(client, &LSPClient::initializeFailed, this,
+            [this, lang, command = config.command](const QString &message) {
+        emit serverInitializeFailed(lang, command, message);
+    });
+
     client->initialize(rootPath);
 }
 
@@ -126,29 +132,41 @@ void LSPManager::startServerWithKey(const QString &key, const QString &language,
 void LSPManager::stopServer(const QString &language)
 {
     const QString lang = language.toLower();
-    bool stopped = false;
+    QStringList keys;
     for (const QString &key : m_clients.keys()) {
-        if (key != lang && !key.startsWith(lang + QLatin1Char('\n')))
-            continue;
-        if (LSPClient *client = m_clients.take(key)) {
-            client->shutdown();
-            client->deleteLater();
-        }
-        stopped = true;
+        if (key == lang || key.startsWith(lang + QLatin1Char('\n')))
+            keys << key;
     }
-    if (stopped)
-        emit serverStopped(lang);
+    stopClients(keys);
 }
 
 void LSPManager::stopAllServers()
 {
+    stopClients(m_clients.keys());
+}
+
+// Each server is asked to exit first, then all are waited for against one
+// shared deadline and the ones still running are killed: an unresponsive
+// server costs kShutdownWaitMs once, not once per server.
+void LSPManager::stopClients(const QStringList &keys)
+{
+    QList<LSPClient *> clients;
     QStringList languages;
-    for (const QString &key : m_clients.keys())
+    for (const QString &key : keys) {
+        if (LSPClient *client = m_clients.take(key))
+            clients << client;
         languages << key.section(QLatin1Char('\n'), 0, 0);
-    languages.removeDuplicates();
-    for (const QString &lang : languages) {
-        stopServer(lang);
     }
+    for (LSPClient *client : clients)
+        client->beginShutdown();
+    const QDeadlineTimer deadline(LSPClient::kShutdownWaitMs);
+    for (LSPClient *client : clients) {
+        client->finishShutdown(deadline);
+        client->deleteLater();
+    }
+    languages.removeDuplicates();
+    for (const QString &lang : languages)
+        emit serverStopped(lang);
 }
 
 // Owner decision (Mohammed, 2026-11-29): a C++ server starts only inside a

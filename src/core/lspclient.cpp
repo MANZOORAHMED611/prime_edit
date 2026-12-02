@@ -56,68 +56,6 @@ LSPClient::~LSPClient()
     shutdown();
 }
 
-void LSPClient::initialize(const QString &rootPath)
-{
-    m_rootPath = rootPath;
-
-    // Start LSP server process
-    m_process = new QProcess(this);
-    m_process->setProcessChannelMode(QProcess::SeparateChannels);
-
-    connect(m_process, &QProcess::readyReadStandardOutput, this, &LSPClient::onReadyRead);
-    connect(m_process, &QProcess::bytesWritten, this, [this] { m_lastWriteProgress.restart(); });
-    connect(m_process, &QProcess::errorOccurred, this, &LSPClient::onProcessError);
-    connect(m_process, QOverload<int, QProcess::ExitStatus>::of(&QProcess::finished),
-            this, &LSPClient::onProcessFinished);
-
-    m_process->start(m_serverCommand, m_serverArgs);
-
-    if (!m_process->waitForStarted(5000)) {
-        emit errorOccurred("Failed to start LSP server: " + m_serverCommand);
-        return;
-    }
-
-    // Send initialize request
-    QJsonObject params;
-    params["processId"] = QCoreApplication::applicationPid();
-    params["rootPath"] = m_rootPath;
-    params["rootUri"] = uriFromPath(m_rootPath);
-
-    QJsonObject capabilities;
-    QJsonObject textDocument;
-    textDocument["synchronization"] = QJsonObject{{"dynamicRegistration", false}};
-    textDocument["completion"] = QJsonObject{{"dynamicRegistration", false}};
-    textDocument["hover"] = QJsonObject{{"dynamicRegistration", false}};
-    textDocument["definition"] = QJsonObject{{"dynamicRegistration", false}};
-    textDocument["references"] = QJsonObject{{"dynamicRegistration", false}};
-    capabilities["textDocument"] = textDocument;
-    capabilities["workspace"] = QJsonObject{{"applyEdit", true}};
-    params["capabilities"] = capabilities;
-
-    sendRequest("initialize", params);
-}
-
-void LSPClient::shutdown()
-{
-    if (m_process && m_process->state() == QProcess::Running) {
-        sendRequest("shutdown", QJsonObject());
-        sendNotification("exit", QJsonObject());
-
-        m_process->waitForFinished(2000);
-        if (m_process->state() == QProcess::Running) {
-            m_process->kill();
-            m_process->waitForFinished(1000);  // reap it; SIGKILL is immediate
-        }
-    }
-
-    if (m_process) {
-        m_process->deleteLater();
-        m_process = nullptr;
-    }
-
-    m_initialized = false;
-}
-
 // The request id, or -1 when nothing was sent.
 int LSPClient::sendPositionRequest(const QString &method, const QString &uri, int line, int character,
                                    QJsonObject params)
@@ -307,31 +245,6 @@ bool LSPClient::takeMessage()
     return true;
 }
 
-void LSPClient::onProcessError(QProcess::ProcessError error)
-{
-    QString errorStr;
-    switch (error) {
-    case QProcess::FailedToStart:
-        errorStr = "LSP server failed to start";
-        break;
-    case QProcess::Crashed:
-        errorStr = "LSP server crashed";
-        break;
-    default:
-        errorStr = "LSP server error";
-        break;
-    }
-
-    emit errorOccurred(errorStr);
-}
-
-void LSPClient::onProcessFinished(int exitCode)
-{
-    Q_UNUSED(exitCode);
-    m_initialized = false;
-    emit shutdownComplete();
-}
-
 QJsonObject LSPClient::parseMessage(const QByteArray &data)
 {
     QJsonParseError error;
@@ -394,15 +307,6 @@ void LSPClient::handleServerRequest(const QJsonValue &id, const QString &method,
     writeMessage(reply);
 }
 
-void LSPClient::handleInitializeResult(const QJsonObject &result)
-{
-    m_syncKind = parseSyncKind(result["capabilities"].toObject());
-    m_saveKind = parseSaveKind(result["capabilities"].toObject());
-    m_initialized = true;
-    sendNotification("initialized", QJsonObject());
-    emit initialized();
-}
-
 QVector<CompletionItem> LSPClient::parseCompletionItems(const QJsonValue &result)
 {
     const QJsonArray array = result.isObject() ? result.toObject()["items"].toArray() : result.toArray();
@@ -435,7 +339,10 @@ void LSPClient::handleResponse(const QJsonObject &response)
     QString method = m_pendingRequests.take(id);
     const QJsonValue result = response["result"];
 
-    if (method == "initialize") {
+    if (method == "initialize" && response.contains("error")) {
+        const QString error = response["error"].toObject()["message"].toString();
+        failInitialize(tr("it answered initialize with an error: %1").arg(error));
+    } else if (method == "initialize") {
         handleInitializeResult(result.toObject());
     } else if (method == "textDocument/completion") {
         emit completionResult(parseCompletionItems(result));

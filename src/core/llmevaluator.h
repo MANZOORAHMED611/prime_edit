@@ -28,6 +28,10 @@ public:
     // setRequestTimeout() overrides both (tests).
     Q_INVOKABLE void setRequestTimeout(int ms) { m_requestTimeoutMs = ms; }
     Q_INVOKABLE int requestTimeoutFor(const QString &url) const;
+    // A reply larger than this is discarded with an error rather than
+    // buffered without end. A positive value overrides the default (tests).
+    static constexpr qint64 kMaxResponseBytes = 8 * 1024 * 1024;
+    Q_INVOKABLE void setResponseLimit(qint64 bytes) { m_responseLimit = bytes > 0 ? bytes : kMaxResponseBytes; }
 
     static EvalEndpoint loadEndpoint();
     // Written atomically at 0600 in a 0700 directory: the file holds the key.
@@ -52,7 +56,10 @@ private slots:
 private:
     QNetworkAccessManager *m_networkManager;
     QNetworkReply *m_currentReply = nullptr;
-    QString m_accumulatedResponse;
+    // Raw bytes, decoded once the reply is complete: a network read can end
+    // inside a UTF-8 sequence.
+    QByteArray m_accumulatedResponse;
+    qint64 m_responseLimit = kMaxResponseBytes;
     EvalEndpoint m_currentEndpoint;
     int m_requestTimeoutMs = 0;     // 0: by endpoint, see requestTimeoutFor()
     int m_activeTimeoutMs = 0;      // the timeout of the request in flight

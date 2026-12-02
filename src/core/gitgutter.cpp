@@ -48,6 +48,15 @@ QByteArray asEditorUtf8(const QByteArray &bytes, const QString &encoding)
     return decoded.text.toUtf8();
 }
 
+// Every line end as LF: CRLF and a lone CR (classic Mac) alike, as Scintilla
+// counts lines. Both sides of the diff get it, so a CR-only blob compares
+// line for line with the editor's text; --ignore-cr-at-eol alone treats a
+// whole CR-only file as one line.
+QByteArray withLfLineEnds(QByteArray text)
+{
+    return text.replace("\r\n", "\n").replace('\r', '\n');
+}
+
 // git reports the repository's real (symlink-free) top level, so the file's
 // path must be resolved the same way or the relative path climbs out of it.
 QString resolvedPath(const QString &filePath)
@@ -62,8 +71,9 @@ QString resolvedPath(const QString &filePath)
 // Diffs the HEAD blob against the text without ever letting git look at the
 // working tree: the blob comes from `git cat-file`, which runs no filter or
 // textconv, and the diff runs outside the repository (GitSafe::diffTexts), so
-// the repository's config and attributes cannot run programs. Empty content
-// means "diff the saved file", as before.
+// the repository's config and attributes cannot run programs. A null
+// content means "diff the saved file"; an empty one is a buffer whose text
+// was all deleted.
 void GitGutter::computeChanges(const QString &rawPath, const QString &currentContent,
                                const QString &encoding)
 {
@@ -82,19 +92,20 @@ void GitGutter::computeChanges(const QString &rawPath, const QString &currentCon
         const bool inHead = GitSafe::run(repoRoot, {"ls-tree", "-z", "--name-only", "HEAD", "--", relPath},
                                          &listed, 3000) == 0 && !listed.isEmpty();
         if (!inHead && !currentContent.isEmpty())
-            m_changes.append({GitLineChange::Added, 1, int(currentContent.count('\n')) + 1});
+            m_changes.append({GitLineChange::Added, 1, int(withLfLineEnds(currentContent.toUtf8()).count('\n')) + 1});
         return;
     }
 
     QByteArray current = currentContent.toUtf8();
-    if (currentContent.isEmpty()) {
+    if (currentContent.isNull()) {
         QFile file(filePath);
         if (!file.open(QIODevice::ReadOnly))
             return;
         current = asEditorUtf8(file.readAll(), encoding);
     }
     QByteArray diff;
-    const int code = GitSafe::diffTexts(asEditorUtf8(head, encoding), current, &diff);
+    const int code = GitSafe::diffTexts(withLfLineEnds(asEditorUtf8(head, encoding)), withLfLineEnds(current),
+                                        &diff);
     if (code == 0 || code == 1)  // 1 means "differences found"
         parseDiff(QString::fromUtf8(diff));
 }

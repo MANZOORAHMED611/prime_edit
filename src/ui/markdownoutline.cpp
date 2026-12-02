@@ -1,4 +1,5 @@
 #include "markdownoutline.h"
+#include "ui/untrustedtext.h"
 
 #include <QHeaderView>
 #include <QRegularExpression>
@@ -86,7 +87,7 @@ void MarkdownOutline::setMarkdown(const QString &markdown)
         auto *item = stack.isEmpty() ? new QTreeWidgetItem(this)
                                      : new QTreeWidgetItem(stack.last());
         item->setText(0, h.title);
-        item->setToolTip(0, h.title);
+        item->setToolTip(0, UntrustedText::toolTip(h.title));  // file content
         item->setData(0, kLineRole, h.line);
         item->setData(0, kIndexRole, i);
         stack.append(item);

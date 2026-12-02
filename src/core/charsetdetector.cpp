@@ -214,8 +214,43 @@ QString CharsetDetector::detectUtf16(const unsigned char *bytes, qsizetype len)
     return QString();
 }
 
+// Valid UTF-8 with NULs that cannot be UTF-16 (E2, Umar G1). In UTF-16 the
+// NULs of ASCII text are high bytes, all at one parity (odd offsets for LE,
+// even for BE). A UTF-8 lead byte (C2 and up) at that parity is the high byte
+// of a code unit from U+C200 up, and the sequence must also cross a code
+// unit boundary (anything but a pair at an even offset, which is exactly one
+// unit, U+C294 in BE). In LE that needs Hangul, a surrogate or private use
+// chained into valid UTF-8 through the next unit, and in BE a private-use
+// unit; Latin, Cyrillic, CJK ideographs and the like can never do it. Any
+// other UTF-8 sequence can be one ordinary code unit (c5 8f is U+8FC5 in LE),
+// so it decides nothing and the UTF-16 test runs.
+bool CharsetDetector::utf8LeadAtNulParity(const unsigned char *bytes, qsizetype len)
+{
+    qsizetype nuls[2] = {0, 0};
+    for (qsizetype i = 0; i < len; ++i)
+        nuls[i % 2] += bytes[i] == 0;
+    if (nuls[0] + nuls[1] == 0 || !isValidUtf8(bytes, len))
+        return false;
+    const qsizetype highParity = nuls[1] >= nuls[0] ? 1 : 0;
+    for (qsizetype i = 0; i < len;) {
+        if (bytes[i] < 0x80) {
+            ++i;
+            continue;
+        }
+        const int length = (bytes[i] & 0xE0) == 0xC0 ? 2 : (bytes[i] & 0xF0) == 0xE0 ? 3 : 4;
+        const bool oneUnit = i % 2 == 0 && length == 2;
+        if (i % 2 == highParity && !oneUnit)
+            return true;
+        i += length;
+    }
+    return false;
+}
+
 QString CharsetDetector::detectWithoutBom(const unsigned char *bytes, qsizetype len)
 {
+    if (utf8LeadAtNulParity(bytes, len)) {
+        return "UTF-8";
+    }
     const QString utf16 = detectUtf16(bytes, len);
     if (!utf16.isEmpty()) {
         return utf16;

@@ -1,4 +1,5 @@
 #include "lspbridge.h"
+#include "ui/untrustedtext.h"
 #include "mainwindow.h"
 #include "editor.h"
 #include "completionpopup.h"
@@ -10,6 +11,7 @@
 #include <QFileInfo>
 #include <QToolTip>
 #include <QCursor>
+#include <QMetaMethod>
 #include <QSet>
 
 namespace {
@@ -22,16 +24,30 @@ QString editorUri(Editor *editor)
     return LSPClient::uriFromPath(path);
 }
 
+// Drops the editor's result handlers on this client, so connectResults can
+// run again for the same pair (a language toggled away and back, a Save As)
+// without each result being handled once more per reconnect.
+void disconnectResults(LSPClient *client, Editor *editor)
+{
+    for (const QMetaMethod &signal : {QMetaMethod::fromSignal(&LSPClient::diagnosticsPublished),
+                                      QMetaMethod::fromSignal(&LSPClient::hoverResult),
+                                      QMetaMethod::fromSignal(&LSPClient::definitionResult),
+                                      QMetaMethod::fromSignal(&LSPClient::referencesResult),
+                                      QMetaMethod::fromSignal(&LSPClient::completionResult)})
+        QObject::disconnect(client, signal, editor, QMetaMethod());
+}
+
 // The client's results for one editor: diagnostics, hover, definition,
-// references and completion. Called once per opened editor, so each
-// connection is made once per editor and dies with it. No
-// Qt::UniqueConnection: from Qt 6.3 it is refused for a lambda and the
+// references and completion. Each attach replaces the editor's previous
+// handlers on the client (disconnectResults), and they die with the editor.
+// No Qt::UniqueConnection: from Qt 6.3 it is refused for a lambda and the
 // connection is never made (Qt 6.2 ignored it). Hover, definition, references
 // and completion results do not name the document that asked, so every editor
 // on the client hears each one; only the current editor, which asked, acts.
 // Diagnostics carry their URI and are filtered by it instead.
 void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
 {
+    disconnectResults(client, editor);
     QObject::connect(client, &LSPClient::diagnosticsPublished,
             editor, [editor](const QString &diagUri,
                              const QVector<Diagnostic> &diagnostics) {
@@ -46,7 +62,8 @@ void connectResults(LSPClient *client, Editor *editor, MainWindow *window)
             editor, [editor, window](const QString &content) {
         if (window->currentEditor() != editor) return;
         if (!content.isEmpty()) {
-            QToolTip::showText(QCursor::pos(), content, editor);
+            // Server text, shown as the plain text it was before (untrustedtext.h).
+            QToolTip::showText(QCursor::pos(), UntrustedText::toolTip(content), editor);
         }
     });
 
@@ -101,8 +118,17 @@ LSPBridge::LSPBridge(MainWindow *mainWindow, QObject *parent)
     m_changeTimer.setInterval(300);
     connect(&m_changeTimer, &QTimer::timeout,
             this, &LSPBridge::onTextChanged);
+    // Neither notice replaces one that asks the user something.
     connect(&LSPManager::instance(), &LSPManager::serverDisconnected, this,
-            [this](const QString &, const QString &message) { m_mainWindow->showNotification(message); });
+            [this](const QString &, const QString &message) { m_mainWindow->showNotificationWhenFree(message); });
+    // Every open of a file of the language starts a failed server again; the
+    // user is told once per server command per session.
+    connect(&LSPManager::instance(), &LSPManager::serverInitializeFailed, this,
+            [this](const QString &, const QString &command, const QString &message) {
+        if (m_reportedInitFailures.contains(command)) return;
+        m_reportedInitFailures.insert(command);
+        m_mainWindow->showNotificationWhenFree(message);
+    });
     connect(&LSPManager::instance(), &LSPManager::serverStarted, this, &LSPBridge::onServerStarted);
 }
 

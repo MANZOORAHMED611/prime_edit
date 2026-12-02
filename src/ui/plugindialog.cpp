@@ -1,4 +1,5 @@
 #include "plugindialog.h"
+#include "ui/untrustedtext.h"
 #include "core/pluginmanager.h"
 
 #include <QTreeWidget>
@@ -43,8 +44,8 @@ void PluginDialog::setupUi()
 
     // Plugin directories label
     const QStringList dirs = PluginManager::instance().pluginDirectories();
-    m_dirLabel = new QLabel(tr("Plugin directories:\n%1").arg(dirs.join("\n")),
-                            this);
+    m_dirLabel = UntrustedText::plainLabel(tr("Plugin directories:\n%1").arg(dirs.join("\n")),
+                                           this);
     m_dirLabel->setWordWrap(true);
     m_dirLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     mainLayout->addWidget(m_dirLabel);
@@ -115,8 +116,8 @@ void PluginDialog::onItemChanged(QTreeWidgetItem *item, int column)
 
     QMessageBox::information(
         this, tr("Plugin State Changed"),
-        tr("Changes to '%1' will take effect after restarting PrimeEdit.")
-            .arg(pluginName));
+        UntrustedText::richText(tr("Changes to '%1' will take effect after restarting PrimeEdit.")
+                                    .arg(pluginName)));
 }
 
 void PluginDialog::onOpenPluginDirectory()

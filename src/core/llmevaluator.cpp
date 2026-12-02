@@ -40,6 +40,11 @@ bool isLoopbackHost(const QString &host)
 LLMEvaluator::LLMEvaluator(QObject *parent) : QObject(parent)
 {
     m_networkManager = new QNetworkAccessManager(this);
+    // Qt keeps the Authorization header across a redirect, even to another
+    // host: a 307 from the endpoint would hand the API key and the selected
+    // text to a host the user never confirmed. Redirects are reported, not
+    // followed (onReplyFinished).
+    m_networkManager->setRedirectPolicy(QNetworkRequest::ManualRedirectPolicy);
 }
 
 void LLMEvaluator::evaluate(const QString &text, const EvalEndpoint &endpoint)
@@ -106,8 +111,13 @@ void LLMEvaluator::cancel()
 void LLMEvaluator::onReadyRead()
 {
     if (!m_currentReply) return;
-    QByteArray data = m_currentReply->readAll();
-    m_accumulatedResponse += QString::fromUtf8(data);
+    m_accumulatedResponse += m_currentReply->readAll();
+    if (m_accumulatedResponse.size() > m_responseLimit) {
+        cancel();
+        m_accumulatedResponse.clear();
+        emit errorOccurred(tr("The endpoint's reply is larger than %1 MB, so it was discarded.")
+                               .arg(m_responseLimit / (1024.0 * 1024.0), 0, 'g', 3));
+    }
 }
 
 void LLMEvaluator::onReplyFinished()
@@ -126,8 +136,19 @@ void LLMEvaluator::onReplyFinished()
         return;
     }
 
-    QByteArray responseData = m_accumulatedResponse.toUtf8();
-    QJsonDocument doc = QJsonDocument::fromJson(responseData);
+    const QUrl redirect = m_currentReply->attribute(QNetworkRequest::RedirectionTargetAttribute).toUrl();
+    if (redirect.isValid()) {
+        emit errorOccurred(tr("The endpoint redirected the request to %1, which PrimeEdit does not "
+                              "follow. Set the endpoint URL to the final address.")
+                               .arg(m_currentReply->url().resolved(redirect).toDisplayString()));
+        m_currentReply->deleteLater();
+        m_currentReply = nullptr;
+        return;
+    }
+
+    onReadyRead();  // anything not yet read, under the same cap
+    if (!m_currentReply) return;
+    QJsonDocument doc = QJsonDocument::fromJson(m_accumulatedResponse);
 
     QString result;
     if (m_currentEndpoint.type == EvalEndpoint::Ollama) {
@@ -140,7 +161,7 @@ void LLMEvaluator::onReplyFinished()
     }
 
     if (result.isEmpty()) {
-        result = m_accumulatedResponse;
+        result = QString::fromUtf8(m_accumulatedResponse);
     }
 
     emit resultReady(result.trimmed());

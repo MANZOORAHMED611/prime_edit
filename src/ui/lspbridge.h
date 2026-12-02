@@ -32,6 +32,8 @@ public:
 
     // Tests only: rename snapshots still waiting for the server's answer.
     Q_INVOKABLE int pendingRenameCountForTest() const { return int(m_renameSnapshots.size()); }
+    // Tests only: the root a server that is not per project would get now.
+    Q_INVOKABLE QString rootPathForTest() const { return rootPath(); }
 
 private slots:
     void onTextChanged();
@@ -91,10 +93,13 @@ private:
     void onTrustAnswered(const QString &root, bool trusted);
     QSet<QString> m_declinedRoots;  // this session only
     QSet<QString> m_askingTrust;    // a box is open for these
+    QSet<QString> m_reportedInitFailures;  // server commands, this session
 
     MainWindow *m_mainWindow;
     QTimer m_changeTimer;
-    Editor *m_activeEditor = nullptr;
+    // Guarded: it is refreshed only on tab changes and opens, so closing
+    // another pane's current tab can delete it while it is still recorded.
+    QPointer<Editor> m_activeEditor;
     QHash<const Document *, QPointer<LSPClient>> m_documentClients;
     // (client, request id). The client as a plain QObject: compared after it
     // is destroyed, never cast.

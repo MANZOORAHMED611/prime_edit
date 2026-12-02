@@ -21,7 +21,8 @@ public:
     explicit GitGutter(QObject *parent = nullptr);
 
     /// Re-compute gutter marks for the given file.
-    /// Diffs currentContent (the saved file when empty) against HEAD; see
+    /// Diffs currentContent (the saved file when null; an empty, non-null
+    /// string is an emptied buffer) against HEAD; see
     /// computeChanges() for why git never reads the working tree. encoding is
     /// the document's: the HEAD blob and the saved file are decoded with it,
     /// so a legacy-encoded file is compared as text, not as bytes.

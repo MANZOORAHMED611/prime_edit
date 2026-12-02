@@ -2,6 +2,7 @@
 // This file contains stub implementations for all the toolbar functions
 
 #include "mainwindow.h"
+#include "ui/untrustedtext.h"
 #include "editor.h"
 #include "tabwidget.h"
 #include "statusbar.h"
@@ -202,8 +203,8 @@ bool MainWindow::reloadEditor(Editor *editor)
 {
     Document *doc = editor->document();
     if (!doc->load(doc->filePath())) {
-        QMessageBox::warning(this, tr("Reload"), tr("Could not reload '%1'.\n%2")
-                                                     .arg(doc->displayName(), doc->lastError()));
+        QMessageBox::warning(this, tr("Reload"), UntrustedText::richText(tr("Could not reload '%1'.\n%2")
+                                                     .arg(doc->displayName(), doc->lastError())));
         return false;
     }
     editor->runSyncedEdit(SyncTarget::Clean, [editor]() { editor->syncFromDocument(); });
@@ -353,8 +354,9 @@ Editor *MainWindow::reopenableEditor()
     }
     if (doc->isModified()
         && QMessageBox::question(this, tr("Reopen with Encoding"),
-                                 tr("Reopening '%1' discards your unsaved changes. Continue?")
-                                     .arg(doc->displayName()),
+                                 UntrustedText::richText(
+                                     tr("Reopening '%1' discards your unsaved changes. Continue?")
+                                         .arg(doc->displayName())),
                                  QMessageBox::Discard | QMessageBox::Cancel,
                                  QMessageBox::Cancel) != QMessageBox::Discard) {
         return nullptr;
@@ -370,7 +372,7 @@ void MainWindow::reopenWithEncoding()
     const QStringList names = reopenEncodingNames();
     bool ok = false;
     const QString name = QInputDialog::getItem(
-        this, tr("Reopen with Encoding"), tr("Decode '%1' as:").arg(doc->displayName()),
+        this, tr("Reopen with Encoding"), UntrustedText::richText(tr("Decode '%1' as:").arg(doc->displayName())),
         names, qMax(0, names.indexOf(doc->encoding())), false, &ok);
     if (ok) reopenEditorWithEncoding(e, name);
 }
@@ -382,7 +384,8 @@ void MainWindow::reopenEditorWithEncoding(Editor *editor, const QString &name)
     Document *doc = editor->document();
     if (!doc->reloadWithEncoding(name)) {
         QMessageBox::warning(this, tr("Reopen with Encoding"),
-                             tr("Could not reopen '%1' as %2.").arg(doc->displayName(), name));
+                             UntrustedText::richText(
+                                 tr("Could not reopen '%1' as %2.").arg(doc->displayName(), name)));
         return;
     }
     editor->runSyncedEdit(SyncTarget::Clean, [editor]() { editor->syncFromDocument(); });
@@ -853,7 +856,7 @@ bool approveEvaluationTarget(QWidget *parent, const EvalEndpoint &endpoint)
 {
     const QString urlError = LLMEvaluator::endpointUrlError(endpoint.url);
     if (!urlError.isEmpty()) {
-        QMessageBox::warning(parent, MainWindow::tr("Evaluate Selection"), urlError);
+        QMessageBox::warning(parent, MainWindow::tr("Evaluate Selection"), UntrustedText::richText(urlError));
         return false;
     }
     if (LLMEvaluator::isEndpointConfirmed(endpoint)) return true;
@@ -861,7 +864,7 @@ bool approveEvaluationTarget(QWidget *parent, const EvalEndpoint &endpoint)
         "The selected text will be sent to %1 (%2) for evaluation.\n\n"
         "Send it? You will not be asked again for this endpoint.")
         .arg(QUrl(endpoint.url).host(), endpoint.url);
-    if (QMessageBox::question(parent, MainWindow::tr("Send Selection?"), question,
+    if (QMessageBox::question(parent, MainWindow::tr("Send Selection?"), UntrustedText::richText(question),
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No)
         != QMessageBox::Yes) {
         return false;
@@ -954,7 +957,7 @@ void MainWindow::configureEndpoint()
     if (dialog.exec() != QDialog::Accepted) return;
     const QString urlError = LLMEvaluator::endpointUrlError(dialog.endpoint().url);
     if (!urlError.isEmpty()) {
-        QMessageBox::warning(this, tr("Endpoint Not Saved"), urlError);
+        QMessageBox::warning(this, tr("Endpoint Not Saved"), UntrustedText::richText(urlError));
         return;
     }
     LLMEvaluator::saveEndpoint(dialog.endpoint());
@@ -1001,6 +1004,10 @@ void MainWindow::gitCommit()
     dialog->deleteLater();
 }
 
+// "git checkout <name>" read a local branch named "-f" as --force and
+// discarded uncommitted work. git switch (2.23+) takes only a branch after
+// "--", so every listed name, even "-f", is a branch; --no-guess: only the
+// local branches listed, never a new one tracking a remote.
 void MainWindow::gitBranchSwitch()
 {
     // Determine repo path
@@ -1052,13 +1059,13 @@ void MainWindow::gitBranchSwitch()
     if (!ok || selected.isEmpty() || selected == currentBranch)
         return;
 
-    proc.start("git", {"checkout", selected});
+    proc.start("git", {"switch", "--no-guess", "--", selected});
     proc.waitForFinished(10000);
 
     if (proc.exitCode() != 0) {
         QString err = QString::fromUtf8(proc.readAllStandardError());
         QMessageBox::warning(this, tr("Git"),
-                             tr("Failed to switch branch:\n%1").arg(err));
+                             UntrustedText::richText(tr("Failed to switch branch:\n%1").arg(err)));
     } else {
         statusBar()->showMessage(
             tr("Switched to branch: %1").arg(selected), 5000);
@@ -1086,7 +1093,7 @@ void MainWindow::updateGitBranch()
     if (GitSafe::run(repoPath, {"rev-parse", "--abbrev-ref", "HEAD"}, &out, 3000) == 0) {
         QString branch = QString::fromUtf8(out).trimmed();
         m_gitBranchLabel->setText(branch);
-        m_gitBranchLabel->setToolTip(tr("Git branch: %1").arg(branch));
+        m_gitBranchLabel->setToolTip(UntrustedText::toolTip(tr("Git branch: %1").arg(branch)));
         m_gitBranchLabel->show();
     } else {
         m_gitBranchLabel->hide();

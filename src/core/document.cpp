@@ -178,6 +178,12 @@ SaveResult Document::writeBuffer(const QString &filePath, WriteMode mode, QByteA
 
     struct stat st {};
     const bool exists = targetExists(filePath, &st);
+    // A FIFO, device or socket would be replaced by a regular file (or block
+    // the write); a symlink is followed, so one to a regular file still saves.
+    if (exists && !S_ISREG(st.st_mode)) {
+        m_lastError = notSavableError(filePath, st.st_mode);
+        return SaveResult::IoError;
+    }
     if (exists && !targetWritable(filePath)) {
         m_lastError = tr("File is read-only.");
         return SaveResult::IoError;

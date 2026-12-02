@@ -13,8 +13,9 @@
 // diff.external, diff drivers, textconv and clean filters. The user never asked
 // for any of that, so these helpers switch every such hook off.
 //
-// User-initiated git actions (the commit dialog, branch switch) keep plain git
-// behaviour on purpose: they are the user running git.
+// The commit dialog's status listing and diff preview use these too: they run
+// when the dialog merely opens. Staging, committing and switching branch keep
+// plain git behaviour on purpose (hooks, filters): they are the user running git.
 namespace GitSafe {
 
 /// Global options that go before every automatic git command: no fsmonitor

@@ -1,4 +1,5 @@
 #include "mainwindow.h"
+#include "ui/untrustedtext.h"
 #include "markdownmode.h"
 #include "tabwidget.h"
 #include "editor.h"
@@ -657,7 +658,7 @@ void MainWindow::setupStatusBar()
     setStatusBar(m_statusBar);
 
     // Git branch indicator in status bar
-    m_gitBranchLabel = new QLabel(this);
+    m_gitBranchLabel = UntrustedText::plainLabel(QString(), this);  // a branch name may hold "<"
     m_gitBranchLabel->setStyleSheet(
         "QLabel { padding: 0 8px; color: #999; }");
     m_statusBar->addPermanentWidget(m_gitBranchLabel);
@@ -722,6 +723,11 @@ void MainWindow::showNotification(const QString &message)
     m_notificationBar->showInfo(message);
 }
 
+void MainWindow::showNotificationWhenFree(const QString &message)
+{
+    m_notificationBar->showInfoWhenFree(message);
+}
+
 // Brings an editor already showing path to the front in whichever pane holds it,
 // so opening a file twice never creates a second editor for it.
 Editor *MainWindow::activateOpenEditor(const QString &path)
@@ -766,7 +772,7 @@ Editor *MainWindow::openFile(const QString &filePath)
     QString error;
     Editor *editor = openFileQuietly(path, &error);
     if (!editor) {
-        QMessageBox::warning(this, tr("Error"), error);
+        QMessageBox::warning(this, tr("Error"), UntrustedText::richText(error));
     }
     return editor;
 }
@@ -930,6 +936,7 @@ bool MainWindow::confirmDirectWrite(Document *doc)
                        "if the write is interrupted, the file can be left incomplete.")
                         .arg(doc->displayName(), doc->lastError()),
                     QMessageBox::Cancel, this);
+    box.setTextFormat(Qt::PlainText);  // names the file (ui/untrustedtext.h)
     QPushButton *direct = box.addButton(tr("Save Directly (Not Atomic)"), QMessageBox::AcceptRole);
     box.setDefaultButton(QMessageBox::Cancel);
     box.exec();
@@ -971,8 +978,8 @@ void MainWindow::reportSaveFailure(Document *doc, SaveResult result)
     case SaveResult::EncodeLossy:
     case SaveResult::IoError:
         QMessageBox::warning(this, tr("Save Failed"),
-                             saveFailureMessage({name, doc->lastSaveDiskState(),
-                                                 doc->recoveryCopyPath(), doc->lastError()}));
+                             UntrustedText::richText(saveFailureMessage({name, doc->lastSaveDiskState(),
+                                                 doc->recoveryCopyPath(), doc->lastError()})));
         break;
     case SaveResult::Ok:
         break;
@@ -987,8 +994,9 @@ void MainWindow::reloadFromDisk()
     }
     if (editor->document()->isModified()
         && QMessageBox::question(this, tr("Reload"),
-                                 tr("Reload '%1' from disk? Your unsaved changes will be lost.")
-                                     .arg(editor->document()->displayName()),
+                                 UntrustedText::richText(
+                                     tr("Reload '%1' from disk? Your unsaved changes will be lost.")
+                                         .arg(editor->document()->displayName())),
                                  QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         return;
     }
@@ -1025,13 +1033,14 @@ bool MainWindow::confirmCloseEditor(Editor *editor)
         // Save would be refused, so offer only Discard or Cancel.
         return QMessageBox::question(
                    this, tr("Unsaved Changes"),
-                   tr("'%1' is read-only, so its changes cannot be saved. Discard them?")
-                       .arg(doc->displayName()),
+                   UntrustedText::richText(
+                       tr("'%1' is read-only, so its changes cannot be saved. Discard them?")
+                           .arg(doc->displayName())),
                    QMessageBox::Discard | QMessageBox::Cancel) == QMessageBox::Discard;
     }
     const QMessageBox::StandardButton result = QMessageBox::question(
         this, tr("Save Changes"),
-        tr("Do you want to save changes to '%1'?").arg(doc->displayName()),
+        UntrustedText::richText(tr("Do you want to save changes to '%1'?").arg(doc->displayName())),
         QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
     if (result == QMessageBox::Cancel) {
         return false;
@@ -1844,7 +1853,7 @@ void MainWindow::updateRecentFilesMenu()
     for (const QString &file : recentFiles) {
         QAction *action = m_recentFilesMenu->addAction(FileUtils::fileName(file));
         action->setData(file);
-        action->setToolTip(file);
+        action->setToolTip(UntrustedText::toolTip(file));
         connect(action, &QAction::triggered, this, &MainWindow::openRecentFile);
     }
 

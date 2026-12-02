@@ -58,6 +58,9 @@ signals:
     void serverError(const QString &language, const QString &error);
     // A running server stopped reading and was dropped; message is for the user.
     void serverDisconnected(const QString &language, const QString &message);
+    // A server failed its initialize (LSPClient::initializeFailed); command
+    // is the one configured for it.
+    void serverInitializeFailed(const QString &language, const QString &command, const QString &message);
 
 private:
     LSPManager();
@@ -74,6 +77,7 @@ private:
     QStringList projectFiles(const QString &language) const;
     QString clientKey(const QString &language, const QString &filePath) const;
     void startServerWithKey(const QString &key, const QString &language, const QString &rootPath);
+    void stopClients(const QStringList &keys);
 
     // Keyed by lower-case language, or "<language>\n<project root>" (D3).
     QMap<QString, LSPClient*> m_clients;

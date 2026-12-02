@@ -1,6 +1,8 @@
 #include "notificationbar.h"
+#include "ui/untrustedtext.h"
 #include <QHBoxLayout>
 #include <QResizeEvent>
+#include <QTimer>
 
 NotificationBar::NotificationBar(QWidget *parent)
     : QWidget(parent)
@@ -19,7 +21,7 @@ NotificationBar::NotificationBar(QWidget *parent)
     auto *layout = new QHBoxLayout(this);
     layout->setContentsMargins(8, 4, 8, 4);
 
-    m_messageLabel = new QLabel(this);
+    m_messageLabel = UntrustedText::plainLabel(QString(), this);  // notices name files
     m_messageLabel->setWordWrap(true);  // a long notice grows the bar, not the window
     m_yesButton = new QPushButton(tr("Yes"), this);
     m_noButton = new QPushButton(tr("No"), this);
@@ -34,17 +36,17 @@ NotificationBar::NotificationBar(QWidget *parent)
 
     connect(m_yesButton, &QPushButton::clicked, this, [this]() {
         emit accepted();
-        hide();
+        hideAndShowWaiting();
     });
     connect(m_noButton, &QPushButton::clicked, this, [this]() {
         emit rejected();
-        hide();
+        hideAndShowWaiting();
     });
     // Dismissing an informational message answers no question, so it emits
     // neither accepted() nor rejected(): a pending reload must not be triggered.
-    connect(m_dismissButton, &QPushButton::clicked, this, &QWidget::hide);
+    connect(m_dismissButton, &QPushButton::clicked, this, &NotificationBar::hideAndShowWaiting);
     connect(m_actionButton, &QPushButton::clicked, this, [this]() {
-        hide();
+        hideAndShowWaiting();
         emit actionTriggered();
     });
 
@@ -116,6 +118,33 @@ void NotificationBar::showAction(const QString &message, const QString &actionLa
     m_actionButton->setText(actionLabel);
     m_messageLabel->setText(message);
     show();
+}
+
+void NotificationBar::showInfoWhenFree(const QString &message)
+{
+    if (isAsking())
+        m_waiting.append(message);
+    else
+        showInfo(message);
+}
+
+bool NotificationBar::isAsking() const
+{
+    return !isHidden() && (m_yesButton->isVisibleTo(this) || m_actionButton->isVisibleTo(this));
+}
+
+// After the user answers or dismisses: the next waiting message, on the next
+// turn of the event loop, so a notice the answer's own handler shows (and
+// the hide that follows it) comes first.
+void NotificationBar::hideAndShowWaiting()
+{
+    hide();
+    if (m_waiting.isEmpty())
+        return;
+    QTimer::singleShot(0, this, [this]() {
+        if (!m_waiting.isEmpty() && !isAsking())
+            showInfo(m_waiting.takeFirst());
+    });
 }
 
 void NotificationBar::setQuestionMode(bool question)

@@ -29,6 +29,7 @@ private:
     static QString detectWestern(const unsigned char *bytes, qsizetype len);
     static bool looksLikeShiftJis(const unsigned char *bytes, qsizetype len);
     static bool isValidUtf8(const unsigned char *data, qsizetype length);
+    static bool utf8LeadAtNulParity(const unsigned char *bytes, qsizetype len);
     static qsizetype countHighBytes(
         const unsigned char *data, qsizetype length,
         int rangeStart, int rangeEnd);

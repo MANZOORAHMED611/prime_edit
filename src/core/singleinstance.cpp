@@ -4,6 +4,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -13,6 +14,7 @@
 #include <QMetaMethod>
 #include <QStandardPaths>
 
+#include <cstdlib>
 #include <utility>
 
 #include <sys/stat.h>
@@ -49,21 +51,96 @@ bool fitsSunPath(const QString &path)
     return size_t(QFile::encodeName(path).size()) < sizeof(sockaddr_un::sun_path);
 }
 
-// <base>/prime-edit-<uid>, made 0700 if missing. Used only when it is a real
-// directory (not a symlink) owned by this user; a group or other bit, on a
-// directory we own, is cleared. Empty when it cannot be made safe: a shared
-// /tmp is sticky, so no one else can swap a directory we own.
-QString privateShortDir()
+// A real directory (not a symlink) owned by this user; a group or other bit
+// is cleared. A shared /tmp is sticky, so no one else can swap a directory we
+// own.
+bool isOwnPrivateDir(const QByteArray &path)
 {
-    const QString dir = fallbackBase() + QStringLiteral("/prime-edit-") + QString::number(::geteuid());
-    const QByteArray path = QFile::encodeName(dir);
-    ::mkdir(path.constData(), 0700);
     struct stat st {};
     if (::lstat(path.constData(), &st) != 0 || !S_ISDIR(st.st_mode) || st.st_uid != ::geteuid())
+        return false;
+    return (st.st_mode & 077) == 0 || ::chmod(path.constData(), 0700) == 0;
+}
+
+// <base>/prime-edit-<uid>: the predictable short fallback directory.
+QString shortDirName()
+{
+    return fallbackBase() + QStringLiteral("/prime-edit-") + QString::number(::geteuid());
+}
+
+// Our <dir>-XXXXXX directories (real, owned by us, 0700), by name.
+QStringList randomisedDirs(const QString &dir)
+{
+    const QDir base(fallbackBase());
+    const QStringList names = base.entryList({QFileInfo(dir).fileName() + QStringLiteral("-??????")},
+                                             QDir::Dirs | QDir::NoSymLinks | QDir::NoDotAndDotDot, QDir::Name);
+    QStringList dirs;
+    for (const QString &name : names) {
+        const QString candidate = base.absoluteFilePath(name);
+        if (isOwnPrivateDir(QFile::encodeName(candidate)))
+            dirs << candidate;
+    }
+    return dirs;
+}
+
+// The first of them, the one a holder listens in. Empty if there is none.
+QString firstRandomisedDir(const QString &dir)
+{
+    const QStringList dirs = randomisedDirs(dir);
+    return dirs.isEmpty() ? QString() : dirs.first();
+}
+
+// <base>/prime-edit-<uid>, made 0700 if missing and used when it is our own
+// private directory. Anyone can take that predictable name first on a shared
+// /tmp (another user's directory, a symlink), which turned single instance
+// off. Then a mkdtemp directory beside it is used, which no one can take
+// first; launches agree on the first of ours by name. Empty if none can be made.
+QString privateShortDir()
+{
+    const QString dir = shortDirName();
+    const QByteArray path = QFile::encodeName(dir);
+    ::mkdir(path.constData(), 0700);
+    if (isOwnPrivateDir(path))
+        return dir;
+    const QString found = firstRandomisedDir(dir);
+    if (!found.isEmpty())
+        return found;
+    QByteArray randomised = path + "-XXXXXX";
+    if (!::mkdtemp(randomised.data()))
         return QString();
-    if ((st.st_mode & 077) != 0 && ::chmod(path.constData(), 0700) != 0)
-        return QString();
-    return dir;
+    return firstRandomisedDir(dir);  // a concurrent launch may have made an earlier one
+}
+
+// The sockets a forward tries, in order: serverName(), then, when that lies in
+// a randomised directory, the same socket in each other one of ours. Two
+// launches racing past a squatted fallback can each make a directory; the
+// holder then listens in its own, which need not sort first.
+QStringList forwardTargets()
+{
+    const QString name = SingleInstance::serverName();
+    QStringList targets{name};
+    const QString dir = shortDirName();
+    if (!name.startsWith(dir + QLatin1Char('-')))
+        return targets;
+    const QString socketFile = QFileInfo(name).fileName();
+    for (const QString &other : randomisedDirs(dir)) {
+        const QString target = other + QLatin1Char('/') + socketFile;
+        if (target != name)
+            targets << target;
+    }
+    return targets;
+}
+
+// Connects to the first target that answers. A missing socket fails at once.
+bool connectToHolder(QLocalSocket &socket, int connectMs)
+{
+    for (const QString &target : forwardTargets()) {
+        socket.connectToServer(target);
+        if (socket.waitForConnected(connectMs))
+            return true;
+        socket.abort();
+    }
+    return false;
 }
 
 QByteArray requestLine(const QStringList &files, const OpenOptions &options)
@@ -242,8 +319,7 @@ SingleInstance::ForwardResult SingleInstance::forwardRequest(const QStringList &
                                                              int connectMs, int ackMs)
 {
     QLocalSocket socket;
-    socket.connectToServer(serverName());
-    if (!socket.waitForConnected(connectMs)) {
+    if (!connectToHolder(socket, connectMs)) {
         return ForwardResult::Unreachable;
     }
     QElapsedTimer timer;

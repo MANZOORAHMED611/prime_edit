@@ -36,6 +36,7 @@ private:
     void loadBranchName();
     void showDiffForFile(const QString &filePath, bool staged);
     QString runGit(const QStringList &args) const;
+    QString runInspectingGit(const QStringList &args) const;
 
     QString m_repoPath;
 
