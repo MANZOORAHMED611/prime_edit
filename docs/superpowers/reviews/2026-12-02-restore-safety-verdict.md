@@ -14,3 +14,11 @@ Spec at ec0c1e6 (sha256 8d18393c…3973f). Rubric: direction, simplicity, tier p
 | R1-4 | minor | QEXPECT_FAIL is at line 244 | S5 cites 218-226 and 244 |
 | R1-5 | minor | remove-or-wrapper left open; test_c2_remote invokes it by name | kept as thin wrapper |
 | R1-6 | minor | no owner, no commands | owner Uthman; exact ctest commands in §5 |
+
+## Round 2 (scoped re-check): Umar, 2026-12-02, verdict: approve
+
+Spec at 272ae4a (sha256 07dc5894…bcc15). Umar read only the fixes. R1-1 through R1-6 are closed, and a grep finds no literal U+FEFF in the spec.
+
+One new minor finding, R2-1: the §5 intro contradicted the revised test table. Applied as a note, with no re-submit.
+
+`spec_verdict: docs/superpowers/specs/2026-12-02-restore-safety-remote-and-feff.md — Umar round 2, verdict: approve`
