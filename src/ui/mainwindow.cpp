@@ -581,7 +581,7 @@ void MainWindow::setupMenus()
     // ============================================================
     m_runMenu = menuBar()->addMenu(tr("&Run"));
     m_runMenu->addAction(tr("&Launch in Terminal"), this, &MainWindow::launchInTerminal);
-    m_runMenu->addAction(tr("Open Containing &Folder"), this, &MainWindow::openContainingFolder);
+    m_runMenu->addAction(tr("Open Containing &Folder"), this, qOverload<>(&MainWindow::openContainingFolder));
 
     // ============================================================
     // Git menu
@@ -751,7 +751,7 @@ Editor *MainWindow::activateOpenEditor(const QString &path)
 
 // B4: file name, extension, then shebang, as Language > Auto-detect does
 // (without its content guesses). Reads only the first line's bytes.
-static QString detectedLanguage(Document *doc, const QString &path)
+QString detectedLanguage(Document *doc, const QString &path)
 {
     QString firstLine;
     if (TextBuffer *buffer = doc->buffer()) {
@@ -2230,6 +2230,7 @@ void MainWindow::onTab2Changed(int index)
             m_markdownMode->setActiveEditor(currentEditor());
         }
         showPendingReloadBar();
+        noteTabActivated();
         revealInFolderPane();
     }
 }

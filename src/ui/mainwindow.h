@@ -50,6 +50,11 @@ class FileExplorer;
 struct Location;
 
 
+// Language > Auto-detect without its content guesses: file name, extension,
+// then shebang (mainwindow.cpp). A rename that changes the extension uses it
+// too (folder pane Stage 2, mainwindow_fileops.cpp).
+QString detectedLanguage(Document *doc, const QString &path);
+
 // Everything the save-failure message depends on, so its wording can be
 // tested without a Document that really failed.
 struct SaveFailureInfo {
@@ -121,6 +126,9 @@ public:
     // Command-line and forwarded launches (main.cpp): the last folder becomes
     // the root and is shown; the files open as before, with the options.
     void openLaunchPaths(const QStringList &paths, const OpenOptions &options);
+    // Opens path's folder in the file manager (Run > Open Containing Folder
+    // passes the current document; the folder pane passes its item).
+    void openContainingFolder(const QString &path);
 
 public slots:
     // Encoding operations
@@ -552,6 +560,34 @@ private:
     FileExplorer *m_folderExplorer = nullptr;
     QAction *m_folderPaneAction = nullptr;
     QAction *m_closeFolderAction = nullptr;
+
+    // Folder pane Stage 2 (spec 2026-12-02-folder-pane-stage2): the pane's
+    // file operations (mainwindow_fileops.cpp) and files that disappear
+    // outside PrimeEdit (mainwindow_missing.cpp).
+    void setupFileOperations();
+    void createFromFolderPane(bool folder, const QString &path);
+    void renameFromFolderPane(const QString &from, const QString &to);
+    void trashFromFolderPane(const QString &path);
+    bool confirmTrash(const QString &path, int unsavedCount);
+    void followRename(Document *doc, const QString &oldPath);
+    void reopenAfterRename(Document *doc, const QString &oldPath);
+    void applyTrashTabRule(const QList<QPointer<Document>> &displaced);
+    bool closeViewsOf(Document *doc);
+    void saveSessionAndDraftsNow();
+    bool refuseOutsideRoot(const QString &title, const QString &path);
+    void showFileOpError(const QString &title, const QString &message);
+    void noteChangedItem(const QString &path, bool expand);
+    void openInFileManager(const QString &folder);
+    void findInFilesIn(const QString &folder);
+    void setupMissingFiles();
+    void onFileMissing(const QString &path);
+    void showMissingBar(Document *doc);
+    void showPendingMissingBar();
+    bool answerMissingBar(bool keep);
+    void checkOpenDocumentsMissing();
+    void noteTabActivated();
+    QSet<QString> m_pendingMissing;  // paths whose missing bar is still owed
+    QString m_missingBarMessage;     // the missing bar's text while it shows
 
     // Menus
     QMenu *m_fileMenu = nullptr;

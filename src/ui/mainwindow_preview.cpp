@@ -125,7 +125,9 @@ void MainWindow::pinPreviewTab(Editor *editor)
     if (!editor || !editor->isPreviewTab()) return;
     editor->setPreviewTab(false);
     refreshTabOf(editor);
-    const QString path = editor->document() ? editor->document()->filePath() : QString();
+    // Keep on a file gone from disk pins too; it is never added (Stage 2 R1-13).
+    const Document *doc = editor->document();
+    const QString path = doc && !doc->isMissingOnDisk() ? doc->filePath() : QString();
     if (!path.isEmpty()) DocumentManager::instance().addRecentFile(path);
 }
 

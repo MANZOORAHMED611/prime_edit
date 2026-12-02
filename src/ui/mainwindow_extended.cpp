@@ -179,6 +179,7 @@ void MainWindow::showReloadBar(Document *doc)
 
 void MainWindow::onReloadAccepted()
 {
+    if (answerMissingBar(true)) return;  // the bar was the missing bar: Keep
     const QString path = m_notificationBar->property("reloadPath").toString();
     m_pendingReloads.remove(path);
     Document *doc = DocumentManager::instance().findDocument(path);
@@ -193,6 +194,7 @@ void MainWindow::onReloadAccepted()
 
 void MainWindow::onReloadRejected()
 {
+    if (answerMissingBar(false)) return;  // the missing bar: Close
     // "Keep mine": the edits stay, and the next external change asks again
     m_pendingReloads.remove(m_notificationBar->property("reloadPath").toString());
 }
@@ -741,8 +743,13 @@ void MainWindow::launchInTerminal()
 void MainWindow::openContainingFolder()
 {
     Editor *editor = currentEditor();
-    if (!editor || !editor->document()) return;
-    QString dir = QFileInfo(editor->document()->filePath()).absolutePath();
+    if (!editor || !editor->document() || editor->document()->isUntitled()) return;
+    openContainingFolder(editor->document()->filePath());
+}
+
+void MainWindow::openContainingFolder(const QString &path)
+{
+    const QString dir = QFileInfo(path).absolutePath();
     if (!dir.isEmpty()) {
         QDesktopServices::openUrl(QUrl::fromLocalFile(dir));
     }

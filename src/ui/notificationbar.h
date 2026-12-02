@@ -27,6 +27,8 @@ public:
     void showInfoWhenFree(const QString &message);
     // Showing a question (Yes/No or custom labels) or an action button.
     bool isAsking() const;
+    // The message on the bar now, shown or not.
+    QString message() const;
 
     // The wrapped message's height at the bar's current width, so the Fixed
     // vertical policy holds the bar at exactly the lines the text needs.

@@ -478,6 +478,47 @@ make -j$(nproc)
             </table>
             <p>The marks are read in the background, so a large or slow repository never freezes the window. They refresh when you open the folder, when you save a file inside it, and when you click <strong>Refresh</strong>. With no folder open, the pane runs no Git command at all.</p>
 
+            <h3>Folder pane: right-click menu</h3>
+            <p>Right-click a file, a folder, or the empty space below the tree (which stands for the open folder itself). The item you right-click is selected first, so the menu always acts on what you see selected.</p>
+            <table>
+                <thead><tr><th>You right-click</th><th>Entries</th></tr></thead>
+                <tbody>
+                    <tr><td>A file</td><td>Open · New File... · New Folder... · Rename... · Move to Trash... · Copy Path · Copy Relative Path · Open Containing Folder · Find in Files...</td></tr>
+                    <tr><td>A folder</td><td>New File... · New Folder... · Rename... · Move to Trash... · Copy Path · Copy Relative Path · Open in File Manager · Find in Files...</td></tr>
+                    <tr><td>The empty space</td><td>New File... · New Folder... · Copy Path · Open in File Manager · Find in Files... · Refresh</td></tr>
+                </tbody>
+            </table>
+            <ul>
+                <li><strong>New File...</strong> and <strong>New Folder...</strong> ask for a name. On a file, the new item goes in that file's folder; on a folder, inside it. A new file opens as a normal, pinned tab; a new folder is selected and expanded. If the filter box or a leading dot hides the new name, the status bar says so.</li>
+                <li><strong>Rename...</strong> starts with the current name, with the part before the extension selected. A name that is empty, only spaces, <code>.</code> or <code>..</code>, contains <code>/</code>, or is longer than 255 bytes is refused, and the reason appears under the field while the dialog stays open.</li>
+                <li>New and Rename never replace anything: if the name is already taken, PrimeEdit says <em>'name' already exists.</em> and changes nothing. A file system that cannot rename without that risk is refused too, with a suggestion to use your file manager.</li>
+                <li><strong>Copy Path</strong> copies the full path; <strong>Copy Relative Path</strong> copies the path inside the open folder, such as <code>src/main.cpp</code>.</li>
+                <li><strong>Open Containing Folder</strong> (on a file) and <strong>Open in File Manager</strong> (on a folder) open your file manager there. <strong>Find in Files...</strong> opens the Find in Files tab with its folder set; your search text is kept.</li>
+                <li>The open folder itself is never renamed or moved to the Trash from the pane.</li>
+            </ul>
+            <p>With the tree focused, <kbd>F2</kbd> renames the selected item and <kbd>Delete</kbd> moves it to the Trash. In the editor these keys do what they always did: <kbd>F2</kbd> is Rename Symbol and <kbd>Delete</kbd> deletes text.</p>
+
+            <h4>Move to Trash</h4>
+            <p>PrimeEdit never deletes a file permanently. <strong>Move to Trash...</strong> asks first, naming the item; for a folder it also says how many items are inside (dot files included), and for a link it says that only the link moves and its target is not touched. If any open file under the item has unsaved changes, the question says so. <strong>Move to Trash</strong> is the default button.</p>
+            <p>The item goes to your desktop Trash, where your file manager can restore it. If there is no usable Trash for that location (for example a drive with no Trash folder PrimeEdit may use), nothing moves and PrimeEdit tells you that it never deletes files permanently, so you can use your file manager if you really want to delete it.</p>
+            <p>What happens to open tabs, after a rename or a trash:</p>
+            <table>
+                <thead><tr><th>Operation</th><th>Open tab without unsaved changes</th><th>Open tab with unsaved changes</th></tr></thead>
+                <tbody>
+                    <tr><td>Rename (a file, or a folder above it)</td><td colspan="2">The tab stays, in both views, and follows the new name: title, path, text, undo history and cursor are kept. The language is detected again only if the extension changed.</td></tr>
+                    <tr><td>Move to Trash</td><td>The tab closes; the text is in the Trash.</td><td>The tab stays open with your text and is marked as modified. Save writes the file back; if its folder went to the Trash too, use Save As.</td></tr>
+                </tbody>
+            </table>
+            <p>A tab for the same file reached through another hard link keeps its file and is left alone.</p>
+
+            <h4>A file that no longer exists on disk</h4>
+            <p>If an open file is deleted or moved by another program, or its folder is renamed, PrimeEdit notices (when the file changes, when the window regains focus, or when you switch to its tab) and shows a bar: <em>'name' no longer exists on disk.</em> with two buttons.</p>
+            <ul>
+                <li><strong>Keep</strong> keeps the tab and its text, marked as modified, so your text is protected like any unsaved change and closing the tab asks first. Save writes the file back to the same path. Keeping a file does not add it to Open Recent.</li>
+                <li><strong>Close</strong> closes the tab; if it has unsaved changes, you are asked first.</li>
+            </ul>
+            <p>A large file shown in a partial view, or a read-only document, cannot be saved back, so its bar says <em>This view cannot be saved back</em>, and suggests Save As where Save As is allowed. A program that saves by writing a new file and renaming it over the old one is treated as a change, with the usual reload bar, not as a missing file.</p>
+
             <h3>Remembered Folder</h3>
             <p>PrimeEdit remembers the open folder, and whether the pane was showing, with your session. It comes back on the next start when <strong>Settings &gt; Preferences &gt; Files &gt; Restore previous session on startup</strong> is on. A folder that is missing at startup, such as a drive that is not mounted yet, is not forgotten: the pane says <em>Folder not found</em>, and <strong>Refresh</strong> shows the folder once it is back.</p>
         </section>

@@ -170,8 +170,11 @@ void TestS2NoPermanentDelete::uiFilesHaveNoDeletingCall_data()
     QTest::addColumn<QString>("relative");
     QTest::addColumn<bool>("required");
     QTest::newRow("fileexplorer") << QStringLiteral("src/ui/fileexplorer.cpp") << true;
-    // Added by the UI task (S2); checked as soon as it exists.
-    QTest::newRow("mainwindow_fileops") << QStringLiteral("src/ui/mainwindow_fileops.cpp") << false;
+    // The UI task (S2): the pane's menu and the window's operations (G-3:
+    // required, never skipped).
+    QTest::newRow("fileexplorer_menu") << QStringLiteral("src/ui/fileexplorer_menu.cpp") << true;
+    QTest::newRow("mainwindow_fileops") << QStringLiteral("src/ui/mainwindow_fileops.cpp") << true;
+    QTest::newRow("mainwindow_missing") << QStringLiteral("src/ui/mainwindow_missing.cpp") << true;
 }
 
 // No permitted call lives here: any hit, tagged or not, fails.

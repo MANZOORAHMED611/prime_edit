@@ -40,6 +40,7 @@ void MainWindow::onTabChanged(int index)
 
     updateGitBranch();
     showPendingReloadBar();
+    noteTabActivated();  // folder pane Stage 2 §3.6: the missing check and bar
     revealInFolderPane();
     if (activeTabWidget() == m_tabWidget) focusCurrentEditorIn(m_tabWidget);
 }
