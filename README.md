@@ -138,7 +138,7 @@ Run the tests with `cd build && ctest`. More detail, including other distributio
 ### Markdown
 - Markdown Preview (Ctrl+Shift+M) cycles each `.md` tab through source, side-by-side live preview, and rendered only (Esc returns to source)
 - GitHub dialect: tables, task lists, fenced code, strikethrough. Web links open in your browser; links to local files open in PrimeEdit; documents never reach the network
-- Outline panel (Ctrl+Shift+H): a heading tree that jumps to each section
+- Outline panel (Ctrl+Shift+H, off by default): a heading tree that jumps to each section
 
 ### Plugins
 - C++ shared-library API (`EditorAPI`): buffer, file, UI and settings access
