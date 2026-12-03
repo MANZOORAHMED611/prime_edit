@@ -61,6 +61,7 @@ set(CORE_SOURCES
     src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
+    src/core/pluginmanager_broadcast.cpp
     src/core/remoteconnection.cpp
     src/core/remotefilestore.cpp
     src/core/largefile.cpp
