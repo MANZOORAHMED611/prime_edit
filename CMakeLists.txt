@@ -52,6 +52,7 @@ set(CORE_SOURCES
     src/core/fileops.cpp
     src/core/encoding.cpp
     src/core/session.cpp
+    src/core/session_drafts.cpp
     src/core/session_folder.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
@@ -60,10 +61,12 @@ set(CORE_SOURCES
     src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
+    src/core/pluginmanager_broadcast.cpp
     src/core/remoteconnection.cpp
     src/core/remotefilestore.cpp
     src/core/largefile.cpp
     src/core/searchengine.cpp
+    src/core/searchengine_files.cpp
     src/core/charsetdetector.cpp
     src/core/gitgutter.cpp
     src/core/gitsafe.cpp
@@ -120,6 +123,7 @@ set(UI_SOURCES
     src/ui/terminalwidget.cpp
     src/ui/completionpopup.cpp
     src/ui/theme.cpp
+    src/ui/theme_presets.cpp
     src/ui/themeeditor.cpp
     src/ui/markdownpreview.cpp
     src/ui/markdownmode.cpp

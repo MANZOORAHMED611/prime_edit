@@ -1548,12 +1548,12 @@ void MainWindow::onFindInFiles()
         engine->deleteLater();
     });
 
-    engine->findInFiles(m_searchDialog->directory(),
-                        m_searchDialog->searchText(),
-                        m_searchDialog->fileFilter(),
-                        m_searchDialog->searchOptions(),
-                        m_searchDialog->recursive(),
-                        m_searchDialog->includeHidden());
+    engine->findInFiles({m_searchDialog->directory(),
+                         m_searchDialog->searchText(),
+                         m_searchDialog->fileFilter(),
+                         m_searchDialog->searchOptions(),
+                         m_searchDialog->recursive(),
+                         m_searchDialog->includeHidden()});
 }
 
 void MainWindow::onCountRequested()
