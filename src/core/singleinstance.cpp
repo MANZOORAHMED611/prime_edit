@@ -269,8 +269,10 @@ bool SingleInstance::listen()
     return listening;
 }
 
-// Closes the server on its thread and waits, so no request is acked after
-// this returns. Later forwards cannot connect and report Unreachable.
+// Closes the server on its thread and waits: forwards that connect after this
+// returns report Unreachable. A client already connected that sends its line
+// in the same few milliseconds can still be acked (and the open lost); the
+// window is narrowed, not closed.
 void SingleInstance::stopListening()
 {
     if (!m_serverContext || !m_serverThread->isRunning())
