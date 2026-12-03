@@ -46,29 +46,31 @@ StatusBarWidget::StatusBarWidget(MainWindow *parent)
     setupEncodingMenu();
 
     // Apply theme-aware styles (initial + on theme change)
-    auto applyThemeStyle = [this]() {
-        Theme theme = ThemeManager::instance().currentTheme();
-        QString statusStyle = QString(
-            "QStatusBar { border-top: 1px solid %1; background: %2; } "
-            "QLabel { padding: 2px 6px; color: %3; font-size: 11px; }")
-            .arg(theme.borderColor.name(),
-                 theme.statusBarBackground.name(),
-                 theme.statusBarForeground.name());
-        setStyleSheet(statusStyle);
-
-        QString btnStyle = QString(
-            "QPushButton { border: 1px solid %1; padding: 2px 8px; "
-            "background: transparent; color: %2; } "
-            "QPushButton:hover { background: %3; }")
-            .arg(theme.borderColor.name(),
-                 theme.statusBarForeground.name(),
-                 theme.accentPrimary.name());
-        m_eolButton->setStyleSheet(btnStyle);
-        m_encodingButton->setStyleSheet(btnStyle);
-    };
     applyThemeStyle();
     connect(&ThemeManager::instance(), &ThemeManager::themeChanged,
-            this, applyThemeStyle);
+            this, [this]() { applyThemeStyle(); });
+}
+
+void StatusBarWidget::applyThemeStyle()
+{
+    Theme theme = ThemeManager::instance().currentTheme();
+    QString statusStyle = QString(
+        "QStatusBar { border-top: 1px solid %1; background: %2; } "
+        "QLabel { padding: 2px 6px; color: %3; font-size: 11px; }")
+        .arg(theme.borderColor.name(),
+             theme.statusBarBackground.name(),
+             theme.statusBarForeground.name());
+    setStyleSheet(statusStyle);
+
+    QString btnStyle = QString(
+        "QPushButton { border: 1px solid %1; padding: 2px 8px; "
+        "background: transparent; color: %2; } "
+        "QPushButton:hover { background: %3; }")
+        .arg(theme.borderColor.name(),
+             theme.statusBarForeground.name(),
+             theme.accentPrimary.name());
+    m_eolButton->setStyleSheet(btnStyle);
+    m_encodingButton->setStyleSheet(btnStyle);
 }
 
 void StatusBarWidget::setupEolMenu()

@@ -28,6 +28,7 @@ public:
     void setInsertMode(bool insert);
 
 private:
+    void applyThemeStyle();
     void setupEolMenu();
     void setupEncodingMenu();
 
