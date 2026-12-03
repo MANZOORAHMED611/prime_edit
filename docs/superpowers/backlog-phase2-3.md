@@ -103,3 +103,6 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 - **Message boxes are not themed.** `Theme::toStyleSheet` styles the main window, menus, toolbars, status bar and tabs, but not `QDialog` or `QMessageBox`, so every dialog stays light in the dark theme.
 - **Folder pane: still deferred.** Selecting several items at once; drag-and-drop or cut-and-paste moves; undo inside PrimeEdit; notifying plugins of renames and deletions (a plugin API change).
 - **The trash dialog's unsaved-changes count** includes a modified tab reached through another hard link, which the operation then leaves alone (G-1). The sentence stays true but can overcount.
+
+## Found during the 1.2.2 (Outline default) work
+- **Outline dock's own toggle (Umar #70 m3, minor, pre-existing):** the Outline dock's `toggleViewAction()` still appears in Qt's right-click dock menu. Showing the panel from there bypasses View > Markdown Outline, and the next tab switch hides it again. Hide it the way the Folder pane does (`mainwindow_folder.cpp`).

@@ -85,6 +85,7 @@ set(REGRESSION_SUITES
     test_d4b_tables
     test_d4b_search
     test_d4b_session
+    test_outline_default
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
