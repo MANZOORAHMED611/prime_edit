@@ -1,0 +1,140 @@
+File: New  (Ctrl+N)
+File: Open...  (Ctrl+O)
+File: Open Recent
+File: Open Folder...
+File: Close Folder
+File: Open Remote...  (Ctrl+Shift+O)
+File: Save  (Ctrl+S)
+File: Save As...  (Ctrl+Alt+S)
+File: Save All  (Ctrl+Shift+S)
+File: Reload from Disk  (Ctrl+Shift+R)
+File: Close  (Ctrl+F4)
+File: Close All
+File: Close Multiple Documents
+File: Print...  (Ctrl+P)
+File: Exit
+Edit: Undo  (Ctrl+Z)
+Edit: Redo  (Ctrl+Y)
+Edit: Cut  (Ctrl+X)
+Edit: Copy  (Ctrl+C)
+Edit: Paste  (Ctrl+V)
+Edit: Select All  (Ctrl+A)
+Edit: Column Editor...  (Alt+C)
+Edit: Begin/End Select
+Edit: Duplicate Line  (Ctrl+Shift+D)
+Edit: Delete Line  (Ctrl+Shift+K)
+Edit: Move Line Up  (Alt+Up)
+Edit: Move Line Down  (Alt+Down)
+Edit: Remove Duplicate Lines
+Edit: Remove Consecutive Duplicate Lines
+Edit: Join Lines
+Edit: Remove Empty Lines
+Edit: Remove Empty Lines (Containing Blank characters)
+Edit: Insert Blank Line Above Current  (Ctrl+Alt+Return)
+Edit: Insert Blank Line Below Current  (Ctrl+Alt+Shift+Return)
+Edit: Sort Lines Lexicographically Ascending
+Edit: Sort Lines Lexicographically Descending
+Edit: Sort Lines Lex. Ascending Ignoring Case
+Edit: Sort Lines Lex. Descending Ignoring Case
+Edit: Sort Lines In Locale Order Ascending
+Edit: Sort Lines In Locale Order Descending
+Edit: Sort Lines As Integers Ascending
+Edit: Sort Lines As Integers Descending
+Edit: Sort Lines As Decimals (Comma) Ascending
+Edit: Sort Lines As Decimals (Comma) Descending
+Edit: Sort Lines As Decimals (Dot) Ascending
+Edit: Sort Lines As Decimals (Dot) Descending
+Edit: Sort Lines By Length Ascending
+Edit: Sort Lines By Length Descending
+Edit: Reverse Line Order
+Edit: Randomize Line Order
+Edit: UPPERCASE
+Edit: lowercase
+Edit: Proper Case  (Alt+U)
+Edit: Proper Case (blend)  (Alt+Shift+U)
+Edit: Sentence case  (Ctrl+Alt+U)
+Edit: Sentence case (blend)  (Ctrl+Alt+Shift+U)
+Edit: iNVERT cASE  (Ctrl+Alt+I)
+Edit: ranDOM cASE  (Ctrl+Alt+Shift+I)
+Edit: Trim Trailing Space
+Edit: Trim Leading Space
+Edit: Trim Leading and Trailing Space
+Edit: EOL to Space
+Edit: Remove Unnecessary Blank and EOL
+Edit: TAB to Space
+Edit: Space to TAB (All)
+Edit: Space to TAB (Leading)
+Edit: Windows (CR LF)
+Edit: Unix (LF)
+Edit: Macintosh (CR)
+Edit: Single Line Comment  (Ctrl+K)
+Edit: Single Line Uncomment
+Edit: Block Comment  (Ctrl+Shift+Q)
+Edit: Block Uncomment
+Edit: Increase Line Indent
+Edit: Decrease Line Indent
+Edit: Date Time (short)
+Edit: Date Time (long)
+Edit: Current Full File Path to Clipboard
+Edit: Current Filename to Clipboard
+Edit: Current Dir. Path to Clipboard
+Edit: Toggle Comment  (Ctrl+/)
+Edit: Preferences...
+Search: Find...  (Ctrl+F)
+Search: Find Next  (F3)
+Search: Find Previous  (Shift+F3)
+Search: Replace...  (Ctrl+H)
+Search: Find in Files...  (Ctrl+Shift+F)
+Search: Incremental Search  (Ctrl+I)
+Search: Go to Line...
+Search: Toggle Bookmark  (Ctrl+F2)
+Search: Next Bookmark  (Ctrl+Shift+F2)
+Search: Previous Bookmark  (Ctrl+Alt+F2)
+Search: Clear All Bookmarks
+Search: Select and Find Next  (Ctrl+F3)
+Search: Select and Find Previous  (Ctrl+Shift+F3)
+Search: Go to Matching Brace  (Ctrl+B)
+Search: Select All between Matching Braces  (Ctrl+Alt+B)
+Search: Bookmark
+View: Word Wrap
+View: Line Numbers
+View: Terminal  (Ctrl+')
+View: Zoom In  (Ctrl++)
+View: Zoom Out  (Ctrl+-)
+View: Reset Zoom  (Ctrl+0)
+View: Always on Top
+View: Show Whitespace
+View: Show End of Line
+View: Show Indent Guide
+View: Show Wrap Symbol
+View: Fold All
+View: Unfold All
+View: Fold Current Level  (Ctrl+Alt+F)
+View: Unfold Current Level  (Ctrl+Alt+Shift+F)
+View: Toggle Current Fold
+View: Summary...
+View: Folder Pane
+View: Document Map
+View: Function List
+View: Markdown Preview  (Ctrl+Shift+M)
+View: Markdown Outline  (Ctrl+Shift+H)
+View: Full Screen  (F11)
+View: Split Vertical  (Ctrl+\)
+View: Split Horizontal  (Ctrl+Shift+\)
+View: Move to Other View
+View: Close Split  (Ctrl+Alt+\)
+View: Focus Other Split  (F6)
+View: Synchronize Vertical Scrolling
+View: Synchronize Horizontal Scrolling
+Tools: Command Palette...  (Ctrl+Shift+P)
+Tools: Evaluate Selection  (Ctrl+Shift+E)
+Tools: Configure Endpoint...
+Tools: Plugins...
+Tools: MD5
+Tools: SHA-1
+Tools: SHA-256
+Tools: SHA-512
+Tools: MIME Tools
+Tools: Converter
+Help: About PrimeEdit
+Help: About Qt

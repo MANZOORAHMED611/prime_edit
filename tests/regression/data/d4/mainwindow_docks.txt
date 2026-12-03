@@ -1,0 +1,7 @@
+DOCK obj="" title="Search Results" area=8 allowed=8 hidden=1
+DOCK obj="" title="Terminal" area=8 allowed=12 hidden=1
+DOCK obj="" title="Document Map" area=2 allowed=2 hidden=1
+DOCK obj="" title="Function List" area=2 allowed=3 hidden=1
+DOCK obj="markdownPreviewDock" title="Markdown Preview" area=2 allowed=3 hidden=1
+DOCK obj="markdownOutlineDock" title="Outline" area=1 allowed=3 hidden=1
+DOCK obj="folderPaneDock" title="Folder" area=1 allowed=3 hidden=1

@@ -62,14 +62,14 @@ void MainWindow::setupShowSymbolActions()
 // when the current editor folds (updateMenuState).
 void MainWindow::setupFoldActions()
 {
-    m_foldAllAction = m_viewMenu->addAction(tr("Fold All"), this, &MainWindow::foldAll);
-    m_unfoldAllAction = m_viewMenu->addAction(tr("Unfold All"), this, &MainWindow::unfoldAll);
+    QAction *foldAll = m_viewMenu->addAction(tr("Fold All"), this, &MainWindow::foldAll);
+    QAction *unfoldAll = m_viewMenu->addAction(tr("Unfold All"), this, &MainWindow::unfoldAll);
     QAction *fold = m_viewMenu->addAction(tr("Fold Current Level"), this, &MainWindow::foldCurrentLevel);
     fold->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::Key_F));
     QAction *unfold = m_viewMenu->addAction(tr("Unfold Current Level"), this, &MainWindow::unfoldCurrentLevel);
     unfold->setShortcut(QKeySequence(Qt::CTRL | Qt::ALT | Qt::SHIFT | Qt::Key_F));
     QAction *toggle = m_viewMenu->addAction(tr("Toggle Current Fold"), this, &MainWindow::toggleFold);
-    m_foldActions = {m_foldAllAction, m_unfoldAllAction, fold, unfold, toggle};
+    m_foldActions = {foldAll, unfoldAll, fold, unfold, toggle};
 }
 
 // Greyed until the window is split (syncScrollActionsToSplit).
