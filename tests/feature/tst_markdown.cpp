@@ -208,6 +208,7 @@ void TestMarkdown::outlineFollowsMarkdownTabsOnly()
 {
     MainWindow mw;
     mw.show();
+    mw.findChild<MarkdownModeController *>()->outlineAction()->setChecked(true);  // off by default
     auto *outlineDock = mw.findChild<QDockWidget *>("markdownOutlineDock");
     mw.openFile(writeFile("o.md", "# A\n## B\n"));
     QApplication::processEvents();
@@ -225,6 +226,7 @@ void TestMarkdown::outlineClickGoesToHeadingLine()
 {
     MainWindow mw;
     mw.show();
+    mw.findChild<MarkdownModeController *>()->outlineAction()->setChecked(true);  // off by default
     mw.openFile(writeFile("nav.md", "# A\none\ntwo\n## B\nthree\n"));
     QApplication::processEvents();
     auto *outline = qobject_cast<MarkdownOutline *>(

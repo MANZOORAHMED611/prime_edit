@@ -118,6 +118,7 @@ void TestS4Views::wholeTextConsumersOffForLargeView()
 
     QVERIFY(mw.openFile(smallCpp));
     QVERIFY2(functionRows(mw) > 0, "control: the function list found nothing in a small file");
+    mw.findChild<MarkdownModeController *>()->outlineAction()->setChecked(true);  // off by default
     QVERIFY(mw.openFile(smallMd));
     QTRY_VERIFY2(outline->isVisible(), "control: no outline for a small Markdown file");
 

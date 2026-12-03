@@ -217,7 +217,7 @@ void MarkdownModeController::setupOutline(QMainWindow *window)
 
     m_outlineAction = new QAction(tr("Markdown &Outline"), this);
     m_outlineAction->setCheckable(true);
-    m_outlineAction->setChecked(true); // shown automatically for Markdown tabs
+    m_outlineAction->setChecked(false); // off until asked for, as Notepad++ keeps its Function List
     m_outlineAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_H));
     connect(m_outlineAction, &QAction::toggled, this, [this]() {
         updateOutlineVisibility();
