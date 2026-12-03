@@ -74,7 +74,7 @@ int MainWindow::replaceAllIn(Editor *e, TransformScope scope)
     const QString replacement = m_searchDialog->replaceText();
     const SearchEngine::Options options = m_searchDialog->searchOptions();
     return e->replaceMatches(scope, [&](const QString &text, int from, int to) {
-        return SearchEngine().replacements(text, from, to, pattern, replacement, options);
+        return SearchEngine().replacements(text, from, to, {pattern, replacement, options});
     });
 }
 
@@ -133,7 +133,7 @@ void MainWindow::replaceOneFromDialog()
     const QPair<int, int> selection = e->selectionRange();
     SearchEngine engine;
     const std::optional<QString> with = engine.replacementAt(e->rawText(), selection.first, selection.second,
-                                                             pattern, m_searchDialog->replaceText(), options);
+                                                             {pattern, m_searchDialog->replaceText(), options});
     if (with && e->isReadOnly()) {
         notifyReadOnly(e);
         return;

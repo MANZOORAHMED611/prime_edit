@@ -1,0 +1,430 @@
+MENU "&File" obj="" enabled=1 visible=1
+  ACTION "&New" obj="" keys="Ctrl+N" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Open..." obj="" keys="Ctrl+O" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Open &Recent" obj="" enabled=0 visible=1
+  ACTION "Open Fol&der..." obj="openFolderAction" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Close Folder" obj="closeFolderAction" keys="" checkable=0 checked=0 enabled=0 visible=1 data=""
+  ACTION "Open Re&mote..." obj="" keys="Ctrl+Shift+O" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Save" obj="" keys="Ctrl+S" checkable=0 checked=0 enabled=0 visible=1 data=""
+  ACTION "Save &As..." obj="" keys="Ctrl+Alt+S" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Save A&ll" obj="" keys="Ctrl+Shift+S" checkable=0 checked=0 enabled=0 visible=1 data=""
+  ACTION "Reload from Disk" obj="" keys="Ctrl+Shift+R" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Close" obj="" keys="Ctrl+F4" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Close All" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Close &Multiple Documents" obj="" enabled=1 visible=1
+    ACTION "Close All but This" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Close All to the Left" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Close All to the Right" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Print..." obj="" keys="Ctrl+P" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "E&xit" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Edit" obj="" enabled=1 visible=1
+  ACTION "&Undo" obj="" keys="Ctrl+Z" checkable=0 checked=0 enabled=0 visible=1 data=""
+  ACTION "&Redo" obj="" keys="Ctrl+Y" checkable=0 checked=0 enabled=0 visible=1 data=""
+  SEPARATOR
+  ACTION "Cu&t" obj="" keys="Ctrl+X" checkable=0 checked=0 enabled=0 visible=1 data=""
+  ACTION "&Copy" obj="" keys="Ctrl+C" checkable=0 checked=0 enabled=0 visible=1 data=""
+  ACTION "&Paste" obj="" keys="Ctrl+V" checkable=0 checked=0 enabled=0 visible=1 data=""
+  SEPARATOR
+  ACTION "Select &All" obj="" keys="Ctrl+A" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Column Editor..." obj="" keys="Alt+C" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Begin/End Select" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  MENU "&Line Operations" obj="" enabled=1 visible=1
+    ACTION "&Duplicate Line" obj="" keys="Ctrl+Shift+D" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "De&lete Line" obj="" keys="Ctrl+Shift+K" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Move Line &Up" obj="" keys="Alt+Up" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Move Line &Down" obj="" keys="Alt+Down" checkable=0 checked=0 enabled=1 visible=1 data=""
+    SEPARATOR
+    ACTION "&Remove Duplicate Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Remove Consecutive Duplicate Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "&Join Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Remove Empty Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Remove Empty Lines (Containing Blank characters)" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Insert Blank Line Above Current" obj="" keys="Ctrl+Alt+Return" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Insert Blank Line Below Current" obj="" keys="Ctrl+Alt+Shift+Return" checkable=0 checked=0 enabled=1 visible=1 data=""
+    SEPARATOR
+    ACTION "Sort Lines Lexicographically Ascending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines Lexicographically Descending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines Lex. Ascending Ignoring Case" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines Lex. Descending Ignoring Case" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines In Locale Order Ascending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines In Locale Order Descending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines As Integers Ascending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines As Integers Descending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines As Decimals (Comma) Ascending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines As Decimals (Comma) Descending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines As Decimals (Dot) Ascending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines As Decimals (Dot) Descending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines By Length Ascending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sort Lines By Length Descending" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    SEPARATOR
+    ACTION "Reverse Line Order" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Randomize Line Order" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "&Convert Case" obj="" enabled=1 visible=1
+    ACTION "&UPPERCASE" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "&lowercase" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "&Proper Case" obj="" keys="Alt+U" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Proper Case (blend)" obj="" keys="Alt+Shift+U" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "&Sentence case" obj="" keys="Ctrl+Alt+U" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Sentence case (blend)" obj="" keys="Ctrl+Alt+Shift+U" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "&iNVERT cASE" obj="" keys="Ctrl+Alt+I" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "ran&DOM cASE" obj="" keys="Ctrl+Alt+Shift+I" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "&Blank Operations" obj="" enabled=1 visible=1
+    ACTION "Trim Trailing Space" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Trim Leading Space" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Trim Leading and Trailing Space" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "EOL to Space" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Remove Unnecessary Blank and EOL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    SEPARATOR
+    ACTION "TAB to Space" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Space to TAB (All)" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Space to TAB (Leading)" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "EOL Conversion" obj="" enabled=1 visible=1
+    ACTION "Windows (CR LF)" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data="1"
+    ACTION "Unix (LF)" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data="0"
+    ACTION "Macintosh (CR)" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data="2"
+  MENU "Comment/Uncomment" obj="" enabled=1 visible=1
+    ACTION "Single Line Comment" obj="" keys="Ctrl+K" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Single Line Uncomment" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Block Comment" obj="" keys="Ctrl+Shift+Q" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Block Uncomment" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "&Indent" obj="" enabled=1 visible=1
+    ACTION "Increase Line Indent" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Decrease Line Indent" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Insert" obj="" enabled=1 visible=1
+    ACTION "Date Time (short)" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Date Time (long)" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Copy to Clipboard" obj="" enabled=1 visible=1
+    ACTION "Current Full File Path to Clipboard" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Current Filename to Clipboard" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Current Dir. Path to Clipboard" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Toggle &Comment" obj="" keys="Ctrl+/" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Preferences..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Search" obj="" enabled=1 visible=1
+  ACTION "&Find..." obj="" keys="Ctrl+F" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Find &Next" obj="" keys="F3" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Find &Previous" obj="" keys="Shift+F3" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Replace..." obj="" keys="Ctrl+H" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Find in &Files..." obj="" keys="Ctrl+Shift+F" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Incremental Search" obj="" keys="Ctrl+I" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Go to Line..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Toggle &Bookmark" obj="" keys="Ctrl+F2" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Next Bookmark" obj="" keys="Ctrl+Shift+F2" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Previous Bookmark" obj="" keys="Ctrl+Alt+F2" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Clear All Book&marks" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Select and Find Next" obj="" keys="Ctrl+F3" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Select and Find Previous" obj="" keys="Ctrl+Shift+F3" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Go to Matching Brace" obj="" keys="Ctrl+B" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Select All between Matching Braces" obj="" keys="Ctrl+Alt+B" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Bookmark" obj="" enabled=1 visible=1
+    ACTION "Cut Bookmarked Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Copy Bookmarked Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Paste to (Replace) Bookmarked Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Remove Bookmarked Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Remove Unmarked Lines" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Inverse Bookmark" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&View" obj="" enabled=1 visible=1
+  ACTION "&Word Wrap" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Line Numbers" obj="" keys="" checkable=1 checked=1 enabled=1 visible=1 data=""
+  ACTION "&Terminal" obj="" keys="Ctrl+'" checkable=1 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Zoom &In" obj="" keys="Ctrl++" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Zoom &Out" obj="" keys="Ctrl+-" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Reset Zoom" obj="" keys="Ctrl+0" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Always on &Top" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "Show &Whitespace" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "Show &End of Line" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "Show Indent &Guide" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "Show Wrap &Symbol" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Fold All" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Unfold All" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Fold Current Level" obj="" keys="Ctrl+Alt+F" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Unfold Current Level" obj="" keys="Ctrl+Alt+Shift+F" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Toggle Current Fold" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Summary..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Folder &Pane" obj="folderPaneAction" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "Document &Map" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "Functio&n List" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data=""
+  ACTION "Mar&kdown Preview" obj="" keys="Ctrl+Shift+M" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Markdown &Outline" obj="" keys="Ctrl+Shift+H" checkable=1 checked=? enabled=1 visible=1 data=""
+  ACTION "&Full Screen" obj="" keys="F11" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Split &Vertical" obj="" keys="Ctrl+\\" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Split &Horizontal" obj="" keys="Ctrl+Shift+\\" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Move to Other View" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Close S&plit" obj="" keys="Ctrl+Alt+\\" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Focus &Other Split" obj="" keys="F6" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Synchronize Vertical Scrolling" obj="" keys="" checkable=1 checked=0 enabled=0 visible=1 data=""
+  ACTION "Synchronize Horizontal Scrolling" obj="" keys="" checkable=1 checked=0 enabled=0 visible=1 data=""
+MENU "&Encoding" obj="" enabled=1 visible=1
+  ACTION "Reopen with Encoding..." obj="" keys="" checkable=0 checked=0 enabled=0 visible=1 data=""
+  SEPARATOR
+  ACTION "Encode in UTF-8" obj="" keys="" checkable=1 checked=1 enabled=1 visible=1 data="UTF-8"
+  ACTION "Encode in UTF-8-BOM" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data="UTF-8-BOM"
+  ACTION "Encode in ANSI" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data="ISO-8859-1"
+  ACTION "Encode in UCS-2 BE BOM" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data="UTF-16BE-BOM"
+  ACTION "Encode in UCS-2 LE BOM" obj="" keys="" checkable=1 checked=0 enabled=1 visible=1 data="UTF-16LE-BOM"
+  SEPARATOR
+  MENU "Character Sets" obj="" enabled=1 visible=1
+    MENU "Arabic" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-6" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 720" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1256" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Baltic" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-4" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "ISO 8859-13" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 775" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1257" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Celtic" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-14" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Cyrillic" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-5" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "KOI8-R" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "KOI8-U" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Macintosh" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 855" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 866" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1251" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Central European" obj="" enabled=1 visible=1
+      ACTION "OEM 852" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1250" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Chinese" obj="" enabled=1 visible=1
+      ACTION "Big5 (Traditional)" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "GB2312 (Simplified)" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Eastern European" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-2" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Greek" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-7" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 737" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 869" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1253" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Hebrew" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-8" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 862" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1255" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Japanese" obj="" enabled=1 visible=1
+      ACTION "Shift-JIS" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Korean" obj="" enabled=1 visible=1
+      ACTION "Windows 949" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "EUC-KR" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "North European" obj="" enabled=1 visible=1
+      ACTION "OEM 861 : Icelandic" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 865 : Nordic" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Thai" obj="" enabled=1 visible=1
+      ACTION "TIS-620" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Turkish" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-3" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "ISO 8859-9" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 857" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1254" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Western European" obj="" enabled=1 visible=1
+      ACTION "ISO 8859-1" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "ISO 8859-15" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 850" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 858" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 860" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM 863" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "OEM-US" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+      ACTION "Windows-1252" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    MENU "Vietnamese" obj="" enabled=1 visible=1
+      ACTION "Windows-1258" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Language" obj="" enabled=1 visible=1
+  ACTION "Auto-detect" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  MENU "A..." obj="" enabled=1 visible=1
+    ACTION "Ada" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Apache" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Assembly" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Awk" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "B..." obj="" enabled=1 visible=1
+    ACTION "Bash" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Batch" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "C..." obj="" enabled=1 visible=1
+    ACTION "C" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "C#" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "C++" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "CMake" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "COBOL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "CSS" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "CSV" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "CUDA" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Clojure" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "CoffeeScript" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Crystal" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "D..." obj="" enabled=1 visible=1
+    ACTION "D" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Dart" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Diff" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Dockerfile" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Dotenv" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "E..." obj="" enabled=1 visible=1
+    ACTION "EditorConfig" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Elixir" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Erlang" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "F..." obj="" enabled=1 visible=1
+    ACTION "F#" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Fish" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Fortran" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "G..." obj="" enabled=1 visible=1
+    ACTION "GLSL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Git" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Go" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "GraphQL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Groovy" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "H..." obj="" enabled=1 visible=1
+    ACTION "HCL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "HTML" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Haskell" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "I..." obj="" enabled=1 visible=1
+    ACTION "INI" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "J..." obj="" enabled=1 visible=1
+    ACTION "JSON" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Java" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "JavaScript" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Jsonnet" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Julia" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "K..." obj="" enabled=1 visible=1
+    ACTION "Kotlin" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "L..." obj="" enabled=1 visible=1
+    ACTION "LESS" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "LaTeX" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Lisp" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Lua" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "M..." obj="" enabled=1 visible=1
+    ACTION "MATLAB" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Makefile" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Markdown" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Meson" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "MySQL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "N..." obj="" enabled=1 visible=1
+    ACTION "Nginx" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Nim" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Nix" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "O..." obj="" enabled=1 visible=1
+    ACTION "OCaml" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Objective-C" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Objective-C++" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "P..." obj="" enabled=1 visible=1
+    ACTION "PHP" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Pascal" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Perl" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Pkl" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Plain Text" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "PostgreSQL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "PowerShell" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Prolog" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Protocol Buffers" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Python" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "R..." obj="" enabled=1 visible=1
+    ACTION "R" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Ruby" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Rust" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "reStructuredText" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "S..." obj="" enabled=1 visible=1
+    ACTION "SASS" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "SCSS" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "SQL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Scala" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Scheme" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Solidity" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Starlark" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Svelte" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Swift" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Systemd" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "T..." obj="" enabled=1 visible=1
+    ACTION "TOML" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Tcl" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Terraform" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "TypeScript" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "V..." obj="" enabled=1 visible=1
+    ACTION "V" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "VHDL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Verilog" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Vim" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Visual Basic" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Vue" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "W..." obj="" enabled=1 visible=1
+    ACTION "WGSL" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "WebAssembly" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "X..." obj="" enabled=1 visible=1
+    ACTION "XML" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Y..." obj="" enabled=1 visible=1
+    ACTION "YAML" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Z..." obj="" enabled=1 visible=1
+    ACTION "Zig" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Settings" obj="" enabled=1 visible=1
+  ACTION "&Preferences..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Style Configurator..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Shortcut Mapper..." obj="" keys="" checkable=0 checked=0 enabled=0 visible=0 data=""
+MENU "&Tools" obj="" enabled=1 visible=1
+  ACTION "Command &Palette..." obj="" keys="Ctrl+Shift+P" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Evaluate Selection" obj="" keys="Ctrl+Shift+E" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Configure &Endpoint..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Plugins..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  MENU "MD5" obj="" enabled=1 visible=1
+    ACTION "Generate from Selection or Document..." obj="hashText MD5" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Generate from Files..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "SHA-1" obj="" enabled=1 visible=1
+    ACTION "Generate from Selection or Document..." obj="hashText SHA-1" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Generate from Files..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "SHA-256" obj="" enabled=1 visible=1
+    ACTION "Generate from Selection or Document..." obj="hashText SHA-256" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Generate from Files..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "SHA-512" obj="" enabled=1 visible=1
+    ACTION "Generate from Selection or Document..." obj="hashText SHA-512" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Generate from Files..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "MIME Tools" obj="" enabled=1 visible=1
+    ACTION "Base64 Encode" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "Base64 Decode" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "URL Encode" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "URL Decode" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  MENU "Converter" obj="" enabled=1 visible=1
+    ACTION "ASCII -> HEX" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+    ACTION "HEX -> ASCII" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Macro" obj="" enabled=1 visible=1
+  ACTION "Start &Recording" obj="" keys="F9" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Stop Recording" obj="" keys="Shift+F9" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "&Playback" obj="" keys="F10" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Run &Multiple Times..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "Save Macro..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Load Macro..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Run" obj="" enabled=1 visible=1
+  ACTION "&Launch in Terminal" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Open Containing &Folder" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Git" obj="" enabled=1 visible=1
+  ACTION "&Commit..." obj="" keys="Ctrl+Shift+G" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "Switch &Branch..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  SEPARATOR
+  ACTION "&Refresh Branch" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Plugins" obj="" enabled=1 visible=1
+  ACTION "(No plugins loaded)" obj="" keys="" checkable=0 checked=0 enabled=0 visible=1 data=""
+  SEPARATOR
+  ACTION "Open Plugin &Directory..." obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+MENU "&Window" obj="" enabled=1 visible=1
+MENU "?" obj="" enabled=1 visible=1
+  ACTION "&About PrimeEdit" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+  ACTION "About &Qt" obj="" keys="" checkable=0 checked=0 enabled=1 visible=1 data=""
+SHORTCUT "F12"
+SHORTCUT "Shift+F12"
+SHORTCUT "F2"
+SHORTCUT "Ctrl+G"
+SHORTCUT "Ctrl+PgDown"
+SHORTCUT "Ctrl+PgUp"
+SHORTCUT "Ctrl+Shift+F11"

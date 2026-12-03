@@ -52,6 +52,7 @@ set(CORE_SOURCES
     src/core/fileops.cpp
     src/core/encoding.cpp
     src/core/session.cpp
+    src/core/session_drafts.cpp
     src/core/session_folder.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
@@ -60,10 +61,12 @@ set(CORE_SOURCES
     src/core/lspchangetracker.cpp
     src/core/lspmanager.cpp
     src/core/pluginmanager.cpp
+    src/core/pluginmanager_broadcast.cpp
     src/core/remoteconnection.cpp
     src/core/remotefilestore.cpp
     src/core/largefile.cpp
     src/core/searchengine.cpp
+    src/core/searchengine_files.cpp
     src/core/charsetdetector.cpp
     src/core/gitgutter.cpp
     src/core/gitsafe.cpp
@@ -93,6 +96,16 @@ set(UI_SOURCES
     src/ui/mainwindow_npp_search.cpp
     src/ui/mainwindow_npp_find.cpp
     src/ui/mainwindow_npp_view.cpp
+    src/ui/mainwindow_files.cpp
+    src/ui/mainwindow_session.cpp
+    src/ui/mainwindow_edit.cpp
+    src/ui/mainwindow_menus.cpp
+    src/ui/mainwindow_menus_tools.cpp
+    src/ui/mainwindow_panes.cpp
+    src/ui/mainwindow_plugins.cpp
+    src/ui/mainwindow_encoding.cpp
+    src/ui/mainwindow_eval.cpp
+    src/ui/mainwindow_git.cpp
     src/ui/tabwidget.cpp
     src/ui/tabbar_preview.cpp
     src/ui/editor.cpp
@@ -120,6 +133,7 @@ set(UI_SOURCES
     src/ui/terminalwidget.cpp
     src/ui/completionpopup.cpp
     src/ui/theme.cpp
+    src/ui/theme_presets.cpp
     src/ui/themeeditor.cpp
     src/ui/themeeditor_colorbutton.cpp
     src/ui/markdownpreview.cpp
@@ -188,6 +202,9 @@ set(HEADERS
     src/core/openoptions.h
     src/ui/transformscope.h
     src/ui/mainwindow.h
+    src/ui/mainwindow_actions.h
+    src/ui/mainwindow_eval.h
+    src/ui/mainwindow_remote.h
     src/ui/tabwidget.h
     src/ui/editor.h
     src/ui/editorids.h

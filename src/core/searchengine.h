@@ -31,6 +31,25 @@ public:
         bool searchBackward = false;
     };
 
+    // What a replace looks for and puts in its place: the replacement is
+    // expanded per options.mode (see replacementFor).
+    struct ReplaceRequest {
+        QString pattern;
+        QString replacement;
+        Options options;
+    };
+
+    // Find in Files: the folder searched, the pattern, and the file name
+    // filter ("*.cpp;*.h"; empty means every file).
+    struct FileSearch {
+        QString directory;
+        QString pattern;
+        QString fileFilter;
+        Options options;
+        bool recursive = false;
+        bool includeHidden = false;
+    };
+
     // A match as UTF-16 offsets into the searched text; start < 0 when none.
     struct Match {
         int start = -1;
@@ -54,13 +73,12 @@ public:
     // the whole text so ^, $ and lookarounds see what surrounds the range.
     int matchCountIn(const QString &text, int from, int to, const QString &pattern, const Options &opts) const;
     // text[from, to) with those matches replaced.
-    QString replaceInRange(const QString &text, int from, int to, const QString &pattern,
-                           const QString &replacement, const Options &opts) const;
+    QString replaceInRange(const QString &text, int from, int to, const ReplaceRequest &request) const;
     // Single Replace: when text[start, end) is exactly a match (searched in
     // place, so ^ and lookbehind see the text around it), what it is
     // replaced with; nullopt when it is not a match.
-    std::optional<QString> replacementAt(const QString &text, int start, int end, const QString &pattern,
-                                         const QString &replacement, const Options &opts) const;
+    std::optional<QString> replacementAt(const QString &text, int start, int end,
+                                         const ReplaceRequest &request) const;
 
     // Replace All, match by match: the matches replaceInRange replaces, each
     // as its UTF-16 range in text and the text that replaces it, in order.
@@ -70,13 +88,11 @@ public:
         int length = 0;
         QString text;
     };
-    QVector<Replacement> replacements(const QString &text, int from, int to, const QString &pattern,
-                                      const QString &replacement, const Options &opts) const;
+    QVector<Replacement> replacements(const QString &text, int from, int to,
+                                      const ReplaceRequest &request) const;
 
     // Find in files
-    void findInFiles(const QString &directory, const QString &pattern,
-                     const QString &fileFilter, const Options &opts,
-                     bool recursive, bool includeHidden);
+    void findInFiles(const FileSearch &search);
 
     // Large file search (runs on memory-mapped data)
     void searchLargeFile(const QString &filePath, const QString &pattern,
@@ -106,6 +122,10 @@ signals:
 
 private:
     static QRegularExpression buildRegex(const QString &pattern, const Options &opts);
+    // Emits every match of the mapped file, chunk by chunk, with progress;
+    // returns the number of matches.
+    int scanMappedFile(const uchar *data, qint64 fileSize, const QString &filePath,
+                       const QRegularExpression &regex);
 };
 
 #endif

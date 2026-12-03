@@ -1,0 +1,133 @@
+== session.json
+{
+    "activeTab": 1,
+    "files": [
+        {
+            "bookmarks": [
+                2,
+                5
+            ],
+            "foldedRegions": [
+                3
+            ],
+            "path": "$ROOT/a.cpp"
+        },
+        {
+            "bookmarks": [
+                1
+            ],
+            "foldedRegions": [
+            ],
+            "path": "$ROOT/b.txt"
+        }
+    ],
+    "folderPane": {
+        "root": "$ROOT",
+        "visible": true
+    },
+    "geometry": {
+        "height": 700,
+        "maximized": false,
+        "width": 900,
+        "x": 98,
+        "y": 118
+    }
+}
+== sessions/d4b.json
+{
+    "activeTab": 1,
+    "files": [
+        {
+            "bookmarks": [
+                2,
+                5
+            ],
+            "foldedRegions": [
+                3
+            ],
+            "path": "$ROOT/a.cpp"
+        },
+        {
+            "bookmarks": [
+                1
+            ],
+            "foldedRegions": [
+            ],
+            "path": "$ROOT/b.txt"
+        }
+    ],
+    "folderPane": {
+        "root": "$ROOT",
+        "visible": true
+    },
+    "geometry": {
+        "height": 700,
+        "maximized": false,
+        "width": 900,
+        "x": 98,
+        "y": 118
+    }
+}
+== drafts
+-- 000000-$UUID.json
+{
+    "cursorPosition": 18,
+    "encoding": "UTF-8",
+    "language": "Plain Text",
+    "lineEnding": "LF",
+    "originalFilePath": "$ROOT/b.txt",
+    "scrollPosition": 0,
+    "text": "one\ntwo\nthree\nfour",
+    "title": "b.txt"
+}
+-- 000001-$UUID.json
+{
+    "cursorPosition": 16,
+    "encoding": "UTF-8",
+    "language": "",
+    "lineEnding": "LF",
+    "originalFilePath": "",
+    "scrollPosition": 0,
+    "text": "scratch ال   end",
+    "title": "Untitled 1"
+}
+== restored
+activeTab 1
+editor a.cpp | $ROOT/a.cpp | modified=0 | bookmarks=2,5 | folds=3 | text=int foo() {\n  foo();\n}\nint bar() {\n  bar();\n}\n
+editor b.txt | $ROOT/b.txt | modified=1 | bookmarks=1 | folds= | text=one\ntwo\nthree\nfour
+editor Untitled 1 |  | modified=1 | bookmarks= | folds= | text=scratch ال   end
+== sessions/again.json
+{
+    "activeTab": 1,
+    "files": [
+        {
+            "bookmarks": [
+                2,
+                5
+            ],
+            "foldedRegions": [
+                3
+            ],
+            "path": "$ROOT/a.cpp"
+        },
+        {
+            "bookmarks": [
+                1
+            ],
+            "foldedRegions": [
+            ],
+            "path": "$ROOT/b.txt"
+        }
+    ],
+    "folderPane": {
+        "root": "$ROOT",
+        "visible": true
+    },
+    "geometry": {
+        "height": 700,
+        "maximized": false,
+        "width": 900,
+        "x": 98,
+        "y": 118
+    }
+}

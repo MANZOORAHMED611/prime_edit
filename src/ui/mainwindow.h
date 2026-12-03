@@ -20,6 +20,9 @@
 #include <memory>
 #include "../core/document.h"
 #include "transformscope.h"
+#include "mainwindow_actions.h"
+#include "mainwindow_eval.h"
+#include "mainwindow_remote.h"
 #include "../core/openoptions.h"
 #include <optional>
 
@@ -49,9 +52,8 @@ class PluginDialog;
 class FileExplorer;
 struct Location;
 
-
 // Language > Auto-detect without its content guesses: file name, extension,
-// then shebang (mainwindow.cpp). A rename that changes the extension uses it
+// then shebang (mainwindow_files.cpp). A rename that changes the extension uses it
 // too (folder pane Stage 2, mainwindow_fileops.cpp).
 QString detectedLanguage(Document *doc, const QString &path);
 
@@ -75,12 +77,10 @@ public:
     static QString aboutText();
     ~MainWindow() override;
 
-    // Navigation
     int currentTabIndex() const;
     void setCurrentTabIndex(int index);
     Editor *currentEditor() const;
 
-    // Tab access
     TabWidget *tabWidget() const { return m_tabWidget; }
     bool isSplit() const { return m_tabWidget2 != nullptr; }
     // The plugin-facing editor API (spec 3.8.7), reachable for tests.
@@ -131,19 +131,16 @@ public:
     void openContainingFolder(const QString &path);
 
 public slots:
-    // Encoding operations
     void convertToANSI();
     void convertToUTF8();
     void convertToUTF8BOM();
     void convertToUCS2BE();
     void convertToUCS2LE();
 
-    // Line ending operations
     void convertToWindows();
     void convertToUnix();
     void convertToMac();
 
-    // File operations
     void newFile();
     // A new untitled tab named preferredName when that is a free "Untitled N",
     // otherwise the lowest free "Untitled N" (mainwindow_tabs.cpp), in pane
@@ -170,11 +167,9 @@ public slots:
     void printFile();
     void reloadFromDisk();
 
-    // Indentation
     void increaseIndent();
     void decreaseIndent();
 
-    // Navigation
     void goToLine(int line);
 
     // Startup, called by main.cpp: sweeps the remote copies a crashed session
@@ -189,7 +184,6 @@ public slots:
     // Sweep and report in one call (tests invoke it by name).
     void recoverRemoteLeftovers();
 
-    // Encoding: decode the current file's bytes again with a chosen encoding
     void reopenWithEncoding();
 
     // Folder pane (mainwindow_folder.cpp). A dropped folder becomes the root,
@@ -209,7 +203,6 @@ private slots:
     void onDocumentModified(bool modified);
     void onCursorPositionChanged();
 
-    // Edit menu
     void undo();
     void redo();
     void cut();
@@ -217,7 +210,6 @@ private slots:
     void paste();
     void selectAll();
 
-    // Line operations
     void duplicateLine();
     void deleteLine();
     void moveLineUp();
@@ -247,11 +239,9 @@ private slots:
     void spaceToTabAll();
     void spaceToTabLeading();
 
-    // Text case operations
     void toUpperCase();
     void toLowerCase();
 
-    // Search menu
     void find();
     void findNext();
     void findPrevious();
@@ -266,7 +256,6 @@ private slots:
     void onCountRequested();
     void onIncrementalSearchChanged(const QString &text);
 
-    // View menu
     void toggleWordWrap();
     void toggleLineNumbers();
     void toggleWhitespace();
@@ -282,15 +271,12 @@ private slots:
     void zoomOut();
     void resetZoom();
 
-    // Help
     void showAbout();
     void showPreferences();
     void showStyleConfigurator();
 
-    // Command palette
     void showCommandPalette();
 
-    // Macro recording
     void startRecordingMacro();
     void stopRecordingMacro();
     void playbackMacro();
@@ -298,25 +284,21 @@ private slots:
     void loadMacro();
     void runMacroMultipleTimes();
 
-    // Recent files
     void openRecentFile();
     void clearRecentFiles();
     void updateRecentFilesMenu();
 
-    // Bookmark operations
     void toggleBookmark();
     void nextBookmark();
     void previousBookmark();
     void clearAllBookmarks();
 
-    // Folding operations
     void foldAll();
     void unfoldAll();
     void toggleFold();
     void foldCurrentLevel();
     void unfoldCurrentLevel();
 
-    // Document/Tab operations
     void closeOtherTabs();
     void closeTabsToRight();
     void closeTabsToLeft();
@@ -324,55 +306,64 @@ private slots:
     void previousTab();
     void nextTab();
 
-    // Split view operations
     void splitVertical();
     void splitHorizontal();
     void closeSplit();
     void focusOtherSplit();
 
-    // Column/Selection operations
     void columnEditor();
     void beginEndSelect();
 
-    // Run menu
     void launchInTerminal();
     void openContainingFolder();
 
-    // Window menu
     void updateWindowMenu();
 
-    // View
     void toggleAlwaysOnTop();
     void showSummary();
 
-    // LSP operations
     void gotoDefinition();
     void findReferences();
     void renameSymbol();
 
-    // LLM evaluation
     void evaluateSelection();
     void onEvalResult(const QString &result);
     void onEvalAccepted(const QString &result);
     void onEvalRejected();
     void configureEndpoint();
 
-    // Plugin operations
     void showPluginDialog();
 
-    // Remote file operations
     void openRemoteFile();
     void onRemoteFileSelected(const RemoteConnection::ConnectionInfo &info,
                               const QString &remotePath);
 
-    // Git operations
     void gitCommit();
     void gitBranchSwitch();
     void updateGitBranch();
 
 private:
     void setupUi();
+    void setupCentralWidget();
+    void setupDocks();
+    void connectSettingsSignals();
+    // The menu bar, one menu each (mainwindow_menus.cpp, mainwindow_menus_tools.cpp)
     void setupMenus();
+    void setupFileMenu();
+    void setupEditMenu();
+    void setupEditLineOperations();
+    void setupSearchMenu();
+    void setupViewMenu();
+    void setupViewWindowActions();
+    void setupEncodingMenu();
+    void setupLanguageMenu();
+    void setupSettingsMenu();
+    void setupToolsMenu();
+    void setupMacroMenu();
+    void setupRunMenu();
+    void setupGitMenu();
+    void setupPluginsMenu();
+    void setupHelpMenu();
     void setupToolBar();
     void setupStatusBar();
     void setupShortcuts();
@@ -487,8 +478,7 @@ private:
     QStringList reopenEncodingNames() const;
     void reopenEditorWithEncoding(Editor *editor, const QString &name);
     Editor *reopenableEditor();
-    // Encoding > Character Sets: reopen the file in a legacy code page
-    void setupCharacterSetsMenu();
+    void setupCharacterSetsMenu();  // mainwindow_npp_tools.cpp
     void showOpenNotices(Document *doc);
     void showReopenNotice(Document *doc);
     UnmappableChoice askUnmappable(Editor *editor, const QString &encoding,
@@ -497,7 +487,6 @@ private:
     void convertEncoding(const QString &name, const QString &label);
     bool resolveEncodeLossy(Editor *editor, const QString &path);
     void noteMixedLineEndings(Document *doc);
-    QAction *m_reopenEncodingAction = nullptr;
     bool isConvertible(const Document *doc) const;
 
     // Reload bar (spec D8). Paths changed on disk whose bar is still owed;
@@ -510,7 +499,6 @@ private:
     bool reloadEditor(Editor *editor);
     QSet<QString> m_pendingReloads;
 
-    // Split view
     QSplitter *m_splitter = nullptr;
     TabWidget *m_tabWidget2 = nullptr;
     TabWidget *m_lastActiveTabWidget = nullptr;
@@ -525,7 +513,6 @@ private:
     CommandPalette *m_commandPalette = nullptr;
     NotificationBar *m_notificationBar = nullptr;
 
-    // Dock widgets
     QDockWidget *m_terminalDock = nullptr;
     TerminalWidget *m_terminal = nullptr;
     DocumentMapWidget *m_documentMap = nullptr;
@@ -589,7 +576,6 @@ private:
     QSet<QString> m_pendingMissing;  // paths whose missing bar is still owed
     QString m_missingBarMessage;     // the missing bar's text while it shows
 
-    // Menus
     QMenu *m_fileMenu = nullptr;
     QMenu *m_editMenu = nullptr;
     QMenu *m_searchMenu = nullptr;
@@ -599,89 +585,28 @@ private:
     QMenu *m_recentFilesMenu = nullptr;
     QMenu *m_encodingMenu = nullptr;
     QMenu *m_languageMenu = nullptr;
-    QMenu *m_settingsMenu = nullptr;
-    QMenu *m_macroMenu = nullptr;
-    QMenu *m_runMenu = nullptr;
     QMenu *m_windowMenu = nullptr;
 
-    // Toolbar
     QToolBar *m_mainToolBar = nullptr;
 
-    // Actions for toolbar
-    QAction *m_newAction = nullptr;
-    QAction *m_openAction = nullptr;
-    QAction *m_saveAction = nullptr;
-    QAction *m_saveAsAction = nullptr;
-    QAction *m_saveAllAction = nullptr;
-    QAction *m_closeAction = nullptr;
-    QAction *m_printAction = nullptr;
-    QAction *m_cutAction = nullptr;
-    QAction *m_copyAction = nullptr;
-    QAction *m_pasteAction = nullptr;
-    QAction *m_toolbarPasteAction = nullptr;
-    QAction *m_undoAction = nullptr;
-    QAction *m_redoAction = nullptr;
-    QAction *m_findAction = nullptr;
-    QAction *m_replaceAction = nullptr;
-    QAction *m_findNextAction = nullptr;
-    QAction *m_findPrevAction = nullptr;
-    QAction *m_zoomInAction = nullptr;
-    QAction *m_zoomOutAction = nullptr;
-    QAction *m_wordWrapAction = nullptr;
+    MainWindowActions m_actions;
     QAction *m_showWhitespaceAction = nullptr;
     QAction *m_showEOLAction = nullptr;
     QAction *m_showIndentGuideAction = nullptr;
-    QAction *m_toggleBookmarkAction = nullptr;
-    QAction *m_nextBookmarkAction = nullptr;
-    QAction *m_prevBookmarkAction = nullptr;
-    QAction *m_clearBookmarksAction = nullptr;
-    QAction *m_startRecordingAction = nullptr;
-    QAction *m_stopRecordingAction = nullptr;
-    QAction *m_playbackAction = nullptr;
-    QAction *m_foldAllAction = nullptr;
-    QAction *m_unfoldAllAction = nullptr;
-    QAction *m_toggleCommentAction = nullptr;
-    QAction *m_duplicateLineAction = nullptr;
-    QAction *m_deleteLineAction = nullptr;
 
-    // LSP
     LSPBridge *m_lspBridge = nullptr;
 
-    // LLM evaluation
     LLMEvaluator *m_evaluator = nullptr;
-    // A child of the evaluated editor, so it dies with that tab: guarded.
-    QPointer<EvalResultWidget> m_evalResult;
-    // The editor whose selection is being evaluated. A result is shown and
-    // accepted only there; it is null once that editor closes.
-    QPointer<Editor> m_evalEditor;
-    // Cancels the pending request when m_evalEditor is destroyed.
-    QMetaObject::Connection m_evalEditorClosed;
-    QString m_evalOriginalText;
-    // The evaluated range [start, end) and its text, as textInRange gave it:
-    // an accepted result replaces that range only while it is unchanged.
-    QPair<int, int> m_evalRange;
-    QString m_evalRangeText;
+    MainWindowEvaluation m_eval;
 
-    // Git integration
     QLabel *m_gitBranchLabel = nullptr;
     QMenu *m_gitMenu = nullptr;
 
-    // Plugin system
     EditorAPI *m_editorAPI = nullptr;
     PluginDialog *m_pluginDialog = nullptr;
     void initPluginSystem();
 
-    // Remote file tracking: local temp path -> (ConnectionInfo, remotePath)
-    struct RemoteFileEntry {
-        RemoteConnection::ConnectionInfo connInfo;
-        QString remotePath;
-        bool reuploadAfter = false;   // saved again while uploading: upload once more
-        bool uploadPending = false;
-        bool uploadFailed = false;    // the local copy holds data not on the host
-        bool tabClosed = false;       // copy kept only for a pending or failed upload
-        QPointer<QWidget> uploadErrorBox;
-    };
-    QMap<QString, RemoteFileEntry> m_remoteFiles;
+    QMap<QString, RemoteFileEntry> m_remoteFiles;  // keyed by the local copy's path
     // Private directory of the local copies; created on the first remote open
     // and removed, with every copy, when the window is destroyed.
     std::unique_ptr<RemoteFileStore> m_remoteStore;
@@ -704,7 +629,6 @@ private:
     void keepUnsyncedRemoteCopies();
     QString remoteTarget(const RemoteFileEntry &entry) const;
 
-    // State
     bool m_closingAll = false;
     bool m_distractionFree = false;
 

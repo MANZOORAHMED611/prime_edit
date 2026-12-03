@@ -211,8 +211,8 @@ void TestD1EditingUi::replaceAllInTouchingSelectionsReplacesEdgeOnce()
     SearchEngine::Options options;
     options.mode = SearchEngine::Regex;
     const int count = editor.replaceMatches(TransformScope::Selection, [&](const QString &t, int from, int to) {
-        return SearchEngine().replacements(t, from, to, QStringLiteral("(?=b)|(?<=a)"), QStringLiteral("X"),
-                                           options);
+        return SearchEngine().replacements(t, from, to, {QStringLiteral("(?=b)|(?<=a)"), QStringLiteral("X"),
+                                                         options});
     });
     QCOMPARE(editor.toPlainText(), QStringLiteral("aXbcd\n"));
     QCOMPARE(count, 1);

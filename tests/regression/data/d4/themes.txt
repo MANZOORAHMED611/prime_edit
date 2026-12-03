@@ -1,0 +1,563 @@
+== defaultDark
+{
+    "accentPrimary": "#3574f0",
+    "accentSecondary": "#00a0ff",
+    "author": "PrimeEdit",
+    "background": "#1e1f22",
+    "bookmarkMarginBackground": "#1b1c1f",
+    "borderColor": "#3e3e3e",
+    "bracketErrorBackground": "#5e2b2b",
+    "bracketMatchBackground": "#3b514d",
+    "comment": "#7a7e85",
+    "currentLineBackground": "#26282e",
+    "errorForeground": "#f48771",
+    "foldMarginBackground": "#1b1c1f",
+    "foreground": "#bcbec4",
+    "function": "#56a8f5",
+    "hintForeground": "#eeeeee",
+    "indentGuideColor": "#313438",
+    "infoForeground": "#75beff",
+    "isDark": true,
+    "keyword": "#cf8e6d",
+    "lineNumberBackground": "#1b1c1f",
+    "lineNumberForeground": "#5f636a",
+    "markHighlightColor": "#5c4b16",
+    "menuBackground": "#2d2d2d",
+    "menuForeground": "#cccccc",
+    "name": "Default Dark",
+    "number": "#2aacb8",
+    "operator": "#bcbec4",
+    "selectionBackground": "#214283",
+    "selectionForeground": "#ffffff",
+    "statusBarBackground": "#007acc",
+    "statusBarForeground": "#ffffff",
+    "string": "#6aab73",
+    "tabActiveBackground": "#1e1e1e",
+    "tabForeground": "#cccccc",
+    "tabInactiveBackground": "#2d2d2d",
+    "toolbarBackground": "#2d2d2d",
+    "type": "#16baac",
+    "variable": "#c77dbb",
+    "warningForeground": "#cca700",
+    "whitespaceColor": "#3c3f44"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #1e1f22; }
+QMenuBar { background-color: #2d2d2d; color: #cccccc; }
+QMenuBar::item:selected { background-color: #3574f0; color: #cccccc; }
+QMenu { background-color: #2d2d2d; color: #cccccc; }
+QMenu::item:selected { background-color: #3574f0; color: #cccccc; }
+QToolBar { background-color: #2d2d2d; border: none; }
+QStatusBar { background-color: #007acc; color: #ffffff; }
+QTabBar::tab { background-color: #2d2d2d; color: #cccccc; }
+QTabBar::tab:selected { background-color: #1e1e1e; }
+== defaultLight
+{
+    "accentPrimary": "#0969da",
+    "accentSecondary": "#0098ff",
+    "author": "PrimeEdit",
+    "background": "#ffffff",
+    "bookmarkMarginBackground": "#f7f8fa",
+    "borderColor": "#d4d4d4",
+    "bracketErrorBackground": "#ffd8d6",
+    "bracketMatchBackground": "#d6e8fb",
+    "comment": "#8c8c8c",
+    "currentLineBackground": "#f4f7fb",
+    "errorForeground": "#e51400",
+    "foldMarginBackground": "#f7f8fa",
+    "foreground": "#1f2328",
+    "function": "#00627a",
+    "hintForeground": "#6c6c6c",
+    "indentGuideColor": "#e6e9ed",
+    "infoForeground": "#1a85ff",
+    "isDark": false,
+    "keyword": "#0033b3",
+    "lineNumberBackground": "#f7f8fa",
+    "lineNumberForeground": "#9aa2ab",
+    "markHighlightColor": "#fff1a8",
+    "menuBackground": "#f3f3f3",
+    "menuForeground": "#000000",
+    "name": "Default Light",
+    "number": "#1750eb",
+    "operator": "#3a3f44",
+    "selectionBackground": "#cce0fa",
+    "selectionForeground": "#1f2328",
+    "statusBarBackground": "#007acc",
+    "statusBarForeground": "#ffffff",
+    "string": "#067d17",
+    "tabActiveBackground": "#ffffff",
+    "tabForeground": "#333333",
+    "tabInactiveBackground": "#ececec",
+    "toolbarBackground": "#f3f3f3",
+    "type": "#008080",
+    "variable": "#871094",
+    "warningForeground": "#bf8803",
+    "whitespaceColor": "#d0d7de"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #ffffff; }
+QMenuBar { background-color: #f3f3f3; color: #000000; }
+QMenuBar::item:selected { background-color: #0969da; color: #000000; }
+QMenu { background-color: #f3f3f3; color: #000000; }
+QMenu::item:selected { background-color: #0969da; color: #000000; }
+QToolBar { background-color: #f3f3f3; border: none; }
+QStatusBar { background-color: #007acc; color: #ffffff; }
+QTabBar::tab { background-color: #ececec; color: #333333; }
+QTabBar::tab:selected { background-color: #ffffff; }
+== olive
+{
+    "accentPrimary": "#6b8e23",
+    "accentSecondary": "#8fbc8f",
+    "author": "PrimeEdit",
+    "background": "#f8f9f5",
+    "bookmarkMarginBackground": "#f3f6ec",
+    "borderColor": "#b8c89f",
+    "bracketErrorBackground": "#d4765b",
+    "bracketMatchBackground": "#a8d98a",
+    "comment": "#7a8f5c",
+    "currentLineBackground": "#eef2e6",
+    "errorForeground": "#a0522d",
+    "foldMarginBackground": "#eef2e6",
+    "foreground": "#3d4a2c",
+    "function": "#8b7355",
+    "hintForeground": "#7a8f5c",
+    "indentGuideColor": "#c8d5a8",
+    "infoForeground": "#6b8e23",
+    "isDark": false,
+    "keyword": "#556b2f",
+    "lineNumberBackground": "#f3f6ec",
+    "lineNumberForeground": "#7a8f5c",
+    "markHighlightColor": "#e6db74",
+    "menuBackground": "#eef2e6",
+    "menuForeground": "#3d4a2c",
+    "name": "Olive",
+    "number": "#6b8e23",
+    "operator": "#3d4a2c",
+    "selectionBackground": "#c8d5a8",
+    "selectionForeground": "#2a3518",
+    "statusBarBackground": "#6b8e23",
+    "statusBarForeground": "#ffffff",
+    "string": "#9b6b3f",
+    "tabActiveBackground": "#f8f9f5",
+    "tabForeground": "#3d4a2c",
+    "tabInactiveBackground": "#e5e9dc",
+    "toolbarBackground": "#dce5c8",
+    "type": "#6b7c58",
+    "variable": "#4a5a3a",
+    "warningForeground": "#cd853f",
+    "whitespaceColor": "#b8c89f"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #f8f9f5; }
+QMenuBar { background-color: #eef2e6; color: #3d4a2c; }
+QMenuBar::item:selected { background-color: #6b8e23; color: #3d4a2c; }
+QMenu { background-color: #eef2e6; color: #3d4a2c; }
+QMenu::item:selected { background-color: #6b8e23; color: #3d4a2c; }
+QToolBar { background-color: #dce5c8; border: none; }
+QStatusBar { background-color: #6b8e23; color: #ffffff; }
+QTabBar::tab { background-color: #e5e9dc; color: #3d4a2c; }
+QTabBar::tab:selected { background-color: #f8f9f5; }
+== monokai
+{
+    "accentPrimary": "#f92672",
+    "accentSecondary": "#a6e22e",
+    "author": "Wimer Hazenberg",
+    "background": "#272822",
+    "bookmarkMarginBackground": "#272822",
+    "borderColor": "#49483e",
+    "bracketErrorBackground": "#6e1a1a",
+    "bracketMatchBackground": "#2e5e1a",
+    "comment": "#75715e",
+    "currentLineBackground": "#3e3d32",
+    "errorForeground": "#f92672",
+    "foldMarginBackground": "#2d2d2d",
+    "foreground": "#f8f8f2",
+    "function": "#a6e22e",
+    "hintForeground": "#75715e",
+    "indentGuideColor": "#464741",
+    "infoForeground": "#66d9ef",
+    "isDark": true,
+    "keyword": "#f92672",
+    "lineNumberBackground": "#272822",
+    "lineNumberForeground": "#90908a",
+    "markHighlightColor": "#544f19",
+    "menuBackground": "#2d2d2d",
+    "menuForeground": "#f8f8f2",
+    "name": "Monokai",
+    "number": "#ae81ff",
+    "operator": "#f92672",
+    "selectionBackground": "#49483e",
+    "selectionForeground": "#f8f8f2",
+    "statusBarBackground": "#1e1f1c",
+    "statusBarForeground": "#f8f8f2",
+    "string": "#e6db74",
+    "tabActiveBackground": "#272822",
+    "tabForeground": "#f8f8f2",
+    "tabInactiveBackground": "#3e3d32",
+    "toolbarBackground": "#2d2d2d",
+    "type": "#66d9ef",
+    "variable": "#f8f8f2",
+    "warningForeground": "#e6db74",
+    "whitespaceColor": "#3e3d32"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #272822; }
+QMenuBar { background-color: #2d2d2d; color: #f8f8f2; }
+QMenuBar::item:selected { background-color: #f92672; color: #f8f8f2; }
+QMenu { background-color: #2d2d2d; color: #f8f8f2; }
+QMenu::item:selected { background-color: #f92672; color: #f8f8f2; }
+QToolBar { background-color: #2d2d2d; border: none; }
+QStatusBar { background-color: #1e1f1c; color: #f8f8f2; }
+QTabBar::tab { background-color: #3e3d32; color: #f8f8f2; }
+QTabBar::tab:selected { background-color: #272822; }
+== dracula
+{
+    "accentPrimary": "#ff79c6",
+    "accentSecondary": "#bd93f9",
+    "author": "Zeno Rocha",
+    "background": "#282a36",
+    "bookmarkMarginBackground": "#282a36",
+    "borderColor": "#44475a",
+    "bracketErrorBackground": "#5e1a1a",
+    "bracketMatchBackground": "#1a5e2a",
+    "comment": "#6272a4",
+    "currentLineBackground": "#44475a",
+    "errorForeground": "#ff5555",
+    "foldMarginBackground": "#21222c",
+    "foreground": "#f8f8f2",
+    "function": "#50fa7b",
+    "hintForeground": "#6272a4",
+    "indentGuideColor": "#44475a",
+    "infoForeground": "#8be9fd",
+    "isDark": true,
+    "keyword": "#ff79c6",
+    "lineNumberBackground": "#282a36",
+    "lineNumberForeground": "#6272a4",
+    "markHighlightColor": "#4a4520",
+    "menuBackground": "#21222c",
+    "menuForeground": "#f8f8f2",
+    "name": "Dracula",
+    "number": "#bd93f9",
+    "operator": "#ff79c6",
+    "selectionBackground": "#44475a",
+    "selectionForeground": "#f8f8f2",
+    "statusBarBackground": "#191a21",
+    "statusBarForeground": "#f8f8f2",
+    "string": "#f1fa8c",
+    "tabActiveBackground": "#282a36",
+    "tabForeground": "#f8f8f2",
+    "tabInactiveBackground": "#21222c",
+    "toolbarBackground": "#21222c",
+    "type": "#8be9fd",
+    "variable": "#f8f8f2",
+    "warningForeground": "#ffb86c",
+    "whitespaceColor": "#3b3e50"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #282a36; }
+QMenuBar { background-color: #21222c; color: #f8f8f2; }
+QMenuBar::item:selected { background-color: #ff79c6; color: #f8f8f2; }
+QMenu { background-color: #21222c; color: #f8f8f2; }
+QMenu::item:selected { background-color: #ff79c6; color: #f8f8f2; }
+QToolBar { background-color: #21222c; border: none; }
+QStatusBar { background-color: #191a21; color: #f8f8f2; }
+QTabBar::tab { background-color: #21222c; color: #f8f8f2; }
+QTabBar::tab:selected { background-color: #282a36; }
+== nord
+{
+    "accentPrimary": "#88c0d0",
+    "accentSecondary": "#81a1c1",
+    "author": "Arctic Ice Studio",
+    "background": "#2e3440",
+    "bookmarkMarginBackground": "#2e3440",
+    "borderColor": "#434c5e",
+    "bracketErrorBackground": "#5e2a2a",
+    "bracketMatchBackground": "#1a5e3a",
+    "comment": "#616e88",
+    "currentLineBackground": "#3b4252",
+    "errorForeground": "#bf616a",
+    "foldMarginBackground": "#3b4252",
+    "foreground": "#d8dee9",
+    "function": "#88c0d0",
+    "hintForeground": "#4c566a",
+    "indentGuideColor": "#434c5e",
+    "infoForeground": "#88c0d0",
+    "isDark": true,
+    "keyword": "#81a1c1",
+    "lineNumberBackground": "#2e3440",
+    "lineNumberForeground": "#4c566a",
+    "markHighlightColor": "#4a4520",
+    "menuBackground": "#3b4252",
+    "menuForeground": "#d8dee9",
+    "name": "Nord",
+    "number": "#b48ead",
+    "operator": "#81a1c1",
+    "selectionBackground": "#434c5e",
+    "selectionForeground": "#d8dee9",
+    "statusBarBackground": "#434c5e",
+    "statusBarForeground": "#eceff4",
+    "string": "#a3be8c",
+    "tabActiveBackground": "#2e3440",
+    "tabForeground": "#d8dee9",
+    "tabInactiveBackground": "#3b4252",
+    "toolbarBackground": "#3b4252",
+    "type": "#8fbcbb",
+    "variable": "#d8dee9",
+    "warningForeground": "#ebcb8b",
+    "whitespaceColor": "#3b4252"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #2e3440; }
+QMenuBar { background-color: #3b4252; color: #d8dee9; }
+QMenuBar::item:selected { background-color: #88c0d0; color: #d8dee9; }
+QMenu { background-color: #3b4252; color: #d8dee9; }
+QMenu::item:selected { background-color: #88c0d0; color: #d8dee9; }
+QToolBar { background-color: #3b4252; border: none; }
+QStatusBar { background-color: #434c5e; color: #eceff4; }
+QTabBar::tab { background-color: #3b4252; color: #d8dee9; }
+QTabBar::tab:selected { background-color: #2e3440; }
+== solarizedDark
+{
+    "accentPrimary": "#268bd2",
+    "accentSecondary": "#2aa198",
+    "author": "Ethan Schoonover",
+    "background": "#002b36",
+    "bookmarkMarginBackground": "#002b36",
+    "borderColor": "#073642",
+    "bracketErrorBackground": "#5e1a1a",
+    "bracketMatchBackground": "#0a4a2a",
+    "comment": "#586e75",
+    "currentLineBackground": "#073642",
+    "errorForeground": "#dc322f",
+    "foldMarginBackground": "#073642",
+    "foreground": "#839496",
+    "function": "#268bd2",
+    "hintForeground": "#586e75",
+    "indentGuideColor": "#0a4a5a",
+    "infoForeground": "#268bd2",
+    "isDark": true,
+    "keyword": "#859900",
+    "lineNumberBackground": "#002b36",
+    "lineNumberForeground": "#586e75",
+    "markHighlightColor": "#3a4a00",
+    "menuBackground": "#073642",
+    "menuForeground": "#839496",
+    "name": "Solarized Dark",
+    "number": "#d33682",
+    "operator": "#859900",
+    "selectionBackground": "#073642",
+    "selectionForeground": "#93a1a1",
+    "statusBarBackground": "#073642",
+    "statusBarForeground": "#93a1a1",
+    "string": "#2aa198",
+    "tabActiveBackground": "#002b36",
+    "tabForeground": "#839496",
+    "tabInactiveBackground": "#073642",
+    "toolbarBackground": "#073642",
+    "type": "#b58900",
+    "variable": "#839496",
+    "warningForeground": "#b58900",
+    "whitespaceColor": "#073642"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #002b36; }
+QMenuBar { background-color: #073642; color: #839496; }
+QMenuBar::item:selected { background-color: #268bd2; color: #839496; }
+QMenu { background-color: #073642; color: #839496; }
+QMenu::item:selected { background-color: #268bd2; color: #839496; }
+QToolBar { background-color: #073642; border: none; }
+QStatusBar { background-color: #073642; color: #93a1a1; }
+QTabBar::tab { background-color: #073642; color: #839496; }
+QTabBar::tab:selected { background-color: #002b36; }
+== solarizedLight
+{
+    "accentPrimary": "#268bd2",
+    "accentSecondary": "#2aa198",
+    "author": "Ethan Schoonover",
+    "background": "#fdf6e3",
+    "bookmarkMarginBackground": "#fdf6e3",
+    "borderColor": "#eee8d5",
+    "bracketErrorBackground": "#e8a0a0",
+    "bracketMatchBackground": "#b4deb4",
+    "comment": "#93a1a1",
+    "currentLineBackground": "#eee8d5",
+    "errorForeground": "#dc322f",
+    "foldMarginBackground": "#eee8d5",
+    "foreground": "#657b83",
+    "function": "#268bd2",
+    "hintForeground": "#93a1a1",
+    "indentGuideColor": "#d6cdb5",
+    "infoForeground": "#268bd2",
+    "isDark": false,
+    "keyword": "#859900",
+    "lineNumberBackground": "#fdf6e3",
+    "lineNumberForeground": "#93a1a1",
+    "markHighlightColor": "#e6db74",
+    "menuBackground": "#eee8d5",
+    "menuForeground": "#657b83",
+    "name": "Solarized Light",
+    "number": "#d33682",
+    "operator": "#859900",
+    "selectionBackground": "#eee8d5",
+    "selectionForeground": "#586e75",
+    "statusBarBackground": "#eee8d5",
+    "statusBarForeground": "#586e75",
+    "string": "#2aa198",
+    "tabActiveBackground": "#fdf6e3",
+    "tabForeground": "#657b83",
+    "tabInactiveBackground": "#eee8d5",
+    "toolbarBackground": "#eee8d5",
+    "type": "#b58900",
+    "variable": "#657b83",
+    "warningForeground": "#b58900",
+    "whitespaceColor": "#d6cdb5"
+}
+selectionForeground valid: 1
+QMainWindow { background-color: #fdf6e3; }
+QMenuBar { background-color: #eee8d5; color: #657b83; }
+QMenuBar::item:selected { background-color: #268bd2; color: #657b83; }
+QMenu { background-color: #eee8d5; color: #657b83; }
+QMenu::item:selected { background-color: #268bd2; color: #657b83; }
+QToolBar { background-color: #eee8d5; border: none; }
+QStatusBar { background-color: #eee8d5; color: #586e75; }
+QTabBar::tab { background-color: #eee8d5; color: #657b83; }
+QTabBar::tab:selected { background-color: #fdf6e3; }
+== notepadpp
+{
+    "accentPrimary": "#0078d7",
+    "accentSecondary": "#005a9e",
+    "author": "Classic",
+    "background": "#ffffff",
+    "bookmarkMarginBackground": "#f5f6f8",
+    "borderColor": "#c0c0c0",
+    "bracketErrorBackground": "#ff6666",
+    "bracketMatchBackground": "#90ee90",
+    "comment": "#008000",
+    "currentLineBackground": "#f1f4f9",
+    "errorForeground": "#ff0000",
+    "foldMarginBackground": "#f5f6f8",
+    "foreground": "#000000",
+    "function": "#000080",
+    "hintForeground": "#808080",
+    "indentGuideColor": "#e1e4e8",
+    "infoForeground": "#0000ff",
+    "isDark": false,
+    "keyword": "#0000ff",
+    "lineNumberBackground": "#f5f6f8",
+    "lineNumberForeground": "#8a9099",
+    "markHighlightColor": "#ffff00",
+    "menuBackground": "#f0f0f0",
+    "menuForeground": "#000000",
+    "name": "Notepad++",
+    "number": "#ff8000",
+    "operator": "#000080",
+    "selectionBackground": "#c0c0c0",
+    "selectionForeground": "",
+    "statusBarBackground": "#f0f0f0",
+    "statusBarForeground": "#000000",
+    "string": "#808080",
+    "tabActiveBackground": "#ffffff",
+    "tabForeground": "#000000",
+    "tabInactiveBackground": "#e8e8e8",
+    "toolbarBackground": "#f0f0f0",
+    "type": "#0000ff",
+    "variable": "#000000",
+    "warningForeground": "#ff8000",
+    "whitespaceColor": "#c8ccd2"
+}
+selectionForeground valid: 0
+QMainWindow { background-color: #ffffff; }
+QMenuBar { background-color: #f0f0f0; color: #000000; }
+QMenuBar::item:selected { background-color: #0078d7; color: #000000; }
+QMenu { background-color: #f0f0f0; color: #000000; }
+QMenu::item:selected { background-color: #0078d7; color: #000000; }
+QToolBar { background-color: #f0f0f0; border: none; }
+QStatusBar { background-color: #f0f0f0; color: #000000; }
+QTabBar::tab { background-color: #e8e8e8; color: #000000; }
+QTabBar::tab:selected { background-color: #ffffff; }
+== fromJson({})
+{
+    "accentPrimary": "#000000",
+    "accentSecondary": "#000000",
+    "author": "",
+    "background": "#000000",
+    "bookmarkMarginBackground": "#000000",
+    "borderColor": "#000000",
+    "bracketErrorBackground": "#000000",
+    "bracketMatchBackground": "#000000",
+    "comment": "#000000",
+    "currentLineBackground": "#000000",
+    "errorForeground": "#000000",
+    "foldMarginBackground": "#000000",
+    "foreground": "#000000",
+    "function": "#000000",
+    "hintForeground": "#000000",
+    "indentGuideColor": "#000000",
+    "infoForeground": "#000000",
+    "isDark": false,
+    "keyword": "#000000",
+    "lineNumberBackground": "#000000",
+    "lineNumberForeground": "#000000",
+    "markHighlightColor": "#000000",
+    "menuBackground": "#000000",
+    "menuForeground": "#000000",
+    "name": "",
+    "number": "#000000",
+    "operator": "#000000",
+    "selectionBackground": "#000000",
+    "selectionForeground": "",
+    "statusBarBackground": "#000000",
+    "statusBarForeground": "#000000",
+    "string": "#000000",
+    "tabActiveBackground": "#000000",
+    "tabForeground": "#000000",
+    "tabInactiveBackground": "#000000",
+    "toolbarBackground": "#000000",
+    "type": "#000000",
+    "variable": "#000000",
+    "warningForeground": "#000000",
+    "whitespaceColor": "#000000"
+}
+== fromJson(odd)
+{
+    "accentPrimary": "#000000",
+    "accentSecondary": "#000000",
+    "author": "",
+    "background": "#ff0000",
+    "bookmarkMarginBackground": "#000000",
+    "borderColor": "#000000",
+    "bracketErrorBackground": "#000000",
+    "bracketMatchBackground": "#000000",
+    "comment": "#000000",
+    "currentLineBackground": "#000000",
+    "errorForeground": "#000000",
+    "foldMarginBackground": "#000000",
+    "foreground": "#aabbcc",
+    "function": "#000000",
+    "hintForeground": "#000000",
+    "indentGuideColor": "#000000",
+    "infoForeground": "#000000",
+    "isDark": false,
+    "keyword": "#000000",
+    "lineNumberBackground": "#000000",
+    "lineNumberForeground": "#000000",
+    "markHighlightColor": "#000000",
+    "menuBackground": "#000000",
+    "menuForeground": "#000000",
+    "name": "",
+    "number": "#000000",
+    "operator": "#ff0000",
+    "selectionBackground": "#000000",
+    "selectionForeground": "",
+    "statusBarBackground": "#000000",
+    "statusBarForeground": "#000000",
+    "string": "#000000",
+    "tabActiveBackground": "#000000",
+    "tabForeground": "#000000",
+    "tabInactiveBackground": "#000000",
+    "toolbarBackground": "#000000",
+    "type": "#000000",
+    "variable": "#000000",
+    "warningForeground": "#000000",
+    "whitespaceColor": "#000000"
+}
