@@ -302,6 +302,10 @@ bool MainWindow::resolveEncodeLossy(Editor *editor, const QString &path)
 {
     Document *doc = editor->document();
     const EncodeResult encoded = TextCodec::encode(editor->rawText(), doc->encoding());
+    if (encoded.converterFailed) {  // never offer to replace the whole document
+        reportSaveFailure(doc, SaveResult::UnknownEncoding);
+        return false;
+    }
     if (encoded.unmappable.isEmpty()) {
         reportSaveFailure(doc, SaveResult::EncodeLossy);
         return false;
@@ -319,7 +323,7 @@ bool MainWindow::resolveEncodeLossy(Editor *editor, const QString &path)
     // still offers Save Directly, and a failure is reported once.
     if (writeDocument(editor, path)) return true;
     if (choice == UnmappableChoice::SaveUtf8) {
-        doc->restoreEncodingChoice(before);  // nothing was written as UTF-8
+        doc->restoreEncodingChoice(before);  // the save did not complete; keep the old choice
     }
     return false;
 }

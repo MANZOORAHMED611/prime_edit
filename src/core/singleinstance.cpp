@@ -1,5 +1,6 @@
 #include "singleinstance.h"
 
+#include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QElapsedTimer>
@@ -246,6 +247,7 @@ bool SingleInstance::listen()
     m_serverThread = std::make_unique<QThread>();
     m_serverThread->setObjectName(QStringLiteral("SingleInstanceServer"));
     auto *context = new QObject;
+    m_serverContext = context;
     context->moveToThread(m_serverThread.get());
     connect(m_serverThread.get(), &QThread::finished, context, &QObject::deleteLater);
     m_serverThread->start();
@@ -259,7 +261,25 @@ bool SingleInstance::listen()
         });
         listening = server->listen(name);
     }, Qt::BlockingQueuedConnection);
+    // After the event loop ends nothing would open an acked request, so a
+    // launch from then on must get Unreachable instead of an ack.
+    if (QCoreApplication *app = QCoreApplication::instance()) {
+        connect(app, &QCoreApplication::aboutToQuit, this, &SingleInstance::stopListening);
+    }
     return listening;
+}
+
+// Closes the server on its thread and waits, so no request is acked after
+// this returns. Later forwards cannot connect and report Unreachable.
+void SingleInstance::stopListening()
+{
+    if (!m_serverContext || !m_serverThread->isRunning())
+        return;
+    QObject *context = m_serverContext;
+    QMetaObject::invokeMethod(context, [context]() {
+        for (QLocalServer *server : context->findChildren<QLocalServer *>())
+            server->close();
+    }, Qt::BlockingQueuedConnection);
 }
 
 // Runs on the server thread.
@@ -304,7 +324,9 @@ void SingleInstance::handleRequest(QLocalSocket *socket)
 
 void SingleInstance::deliver(const QStringList &files, const OpenOptions &options)
 {
-    if (isSignalConnected(QMetaMethod::fromSignal(&SingleInstance::openRequested))) {
+    // While earlier requests are still held, a newer one waits behind them
+    // (their flush is queued), so launches open in the order they came.
+    if (m_pending.isEmpty() && isSignalConnected(QMetaMethod::fromSignal(&SingleInstance::openRequested))) {
         emit openRequested(files, options);
         return;
     }

@@ -43,8 +43,12 @@ public:
     // Takes the profile lock without waiting. False means another instance
     // holds it (a crashed holder's lock is recovered by QLockFile).
     bool acquire();
-    // Removes a stale socket left by a crashed holder, then listens.
+    // Removes a stale socket left by a crashed holder, then listens on a
+    // server thread of its own. Call once.
     bool listen();
+    // Stops acking: called on aboutToQuit, so a launch made while the app
+    // shuts down is told it could not reach this instance.
+    void stopListening();
 
     // Client side, before any event loop: blocks at most connectMs to connect
     // and ackMs for the ack. A line < 1 is sent as null. True on ack.
@@ -83,6 +87,7 @@ private:
 
     std::unique_ptr<QLockFile> m_lock;
     std::unique_ptr<QThread> m_serverThread;
+    QObject *m_serverContext = nullptr;  // lives on m_serverThread
 };
 
 #endif // SINGLEINSTANCE_H

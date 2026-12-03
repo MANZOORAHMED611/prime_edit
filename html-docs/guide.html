@@ -814,6 +814,7 @@ make -j$(nproc)
 
             <h3>Characters the encoding cannot hold</h3>
             <p>If you type text the file's encoding cannot hold, Save does not write the file. A dialog names the count and positions and offers <strong>Save as UTF-8</strong>, <strong>Replace N characters with ?</strong>, or <strong>Cancel</strong>.</p>
+            <p>If <strong>Save as UTF-8</strong> cannot complete (for example, the folder does not allow a temporary file and you cancel <strong>Save Directly</strong>), the document keeps the encoding it had. If PrimeEdit cannot use the document's encoding at all, Save shows an error naming the encoding and writes nothing; choose another encoding from the <strong>Encoding</strong> menu and save again.</p>
 
             <h3>Line endings</h3>
             <p>A new file, and a file with no line break at all, uses the default line ending from Preferences (LF unless you change it).</p>
@@ -860,7 +861,7 @@ make -j$(nproc)
             </ul>
 
             <h3>Opening files while PrimeEdit is running</h3>
-            <p>Only one PrimeEdit runs per user profile. Launching it again, for example from a file manager, opens the files in the running window and brings it to the front. If the running window is busy and does not confirm within 5 seconds, the second launch says so and that the files may still open there once it responds; if it cannot reach the running window at all, it says the files were not opened. Either way it exits without touching your unsaved work. When the usual socket path would be too long for the system (a very long home folder and no <code>XDG_RUNTIME_DIR</code>), PrimeEdit uses a private folder, <code>/tmp/prime-edit-&lt;user id&gt;</code>, instead.</p>
+            <p>Only one PrimeEdit runs per user profile. Launching it again, for example from a file manager, opens the files in the running window and brings it to the front. The running window confirms at once, even while it is still restoring a large session; the files open as soon as the restore finishes. If it does not confirm within 5 seconds (for example, it has stopped responding), the second launch says so and that the files may still open there once it responds; if it cannot reach the running window at all, it says the files were not opened. Either way it exits without touching your unsaved work. When the usual socket path would be too long for the system (a very long home folder and no <code>XDG_RUNTIME_DIR</code>), PrimeEdit uses a private folder, <code>/tmp/prime-edit-&lt;user id&gt;</code>, instead.</p>
 
             <h3>Damaged settings and session files</h3>
             <p>Settings, sessions and macros are written atomically, so an interrupted write leaves the previous file intact. If <code>settings.json</code>, <code>session.json</code>, a named session or <code>macros.json</code> cannot be read, PrimeEdit copies it to <code>&lt;name&gt;.corrupt-&lt;yyyyMMdd-hhmmss&gt;</code>, leaves the original as it is, and uses defaults in memory. Nothing is written to that file until you change something; for <code>session.json</code>, until you open or close a file, or change a bookmark, a fold or the active tab. Moving or resizing the window alone does not count.</p>
