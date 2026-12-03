@@ -7,6 +7,7 @@
 #include <QMap>
 
 class MainWindow;
+struct ToolbarButtonSpec;
 
 class ToolbarManager : public QObject
 {
@@ -24,9 +25,7 @@ public:
     QAction* action(const QString &name) const;
 
 private:
-    QAction* createAction(const QString &name, const QString &text,
-                         const QString &tooltip, const QString &shortcut,
-                         const char *slot, const QString &iconName = QString());
+    QAction* createAction(const ToolbarButtonSpec &spec);
 
     MainWindow *m_mainWindow;
     QToolBar *m_toolbar;

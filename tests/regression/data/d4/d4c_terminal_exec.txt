@@ -1,0 +1,88 @@
+run "printf '%s|%s|%s|%s\\n' \"${0##*/}\" \"$PWD\" \"$HOME\" \"$D4C_PROBE\"": wd="<TMP>" inputEnabled=0 state=1 program="bash" args="-c|printf '%s|%s|%s|%s\\n' \"${0##*/}\" \"$PWD\" \"$HOME\" \"$D4C_PROBE\"" procWd="<TMP>"
+  finished=1 exit=0 inputEnabled=1
+run "echo to-stderr >&2": wd="<TMP>" inputEnabled=0 state=1 program="bash" args="-c|echo to-stderr >&2" procWd="<TMP>"
+  finished=1 exit=0 inputEnabled=1
+run "exit 3": wd="<TMP>" inputEnabled=0 state=1 program="bash" args="-c|exit 3" procWd="<TMP>"
+  finished=1 exit=3 inputEnabled=1
+run "sleep 1": wd="<TMP>" inputEnabled=0 state=1 program="bash" args="-c|sleep 1" procWd="<TMP>"
+run "echo while-running": wd="<TMP>" inputEnabled=0 state=1 program="bash" args="-c|sleep 1" procWd="<TMP>"
+run "cd sub": wd="<TMP>/sub" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<TMP>/sub"
+run "cd ..": wd="<TMP>" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<TMP>"
+run "  cd 'sub dir'  ": wd="<TMP>/sub dir" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<TMP>/sub dir"
+run "cd \"<TMP>/sub\"": wd="<TMP>/sub" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<TMP>/sub"
+run "cd ~": wd="<HOME>" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<HOME>"
+run "cd ~/d4c-home-dir": wd="<HOME>/d4c-home-dir" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<HOME>/d4c-home-dir"
+run "cd missing": wd="<HOME>/d4c-home-dir" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<HOME>/d4c-home-dir"
+run "cd <TMP>": wd="<TMP>" inputEnabled=1 state=0 program="bash" args="-c|sleep 1" procWd="<TMP>"
+run "pwd": wd="<TMP>" inputEnabled=0 state=1 program="bash" args="-c|pwd" procWd="<TMP>"
+  finished=1 exit=0 inputEnabled=1
+output before clear:
+  #6496ff "PrimeEdit Terminal"
+  <block end>
+  #969696 "Working Directory: <CWD>"
+  <block end>
+  #969696 "Shell: bash"
+  <block end>
+  <block end>
+  #4ec9b0 "$ printf '%s|%s|%s|%s\\n' \"${0##*/}\" \"$PWD\" \"$HOME\" \"$D4C_PROBE\""
+  <block end>
+  #d4d4d4 "bash|<TMP>|<HOME>|probe-value"
+  <block end>
+  #4ec9b0 "$ echo to-stderr >&2"
+  <block end>
+  #ff6464 "to-stderr"
+  <block end>
+  #4ec9b0 "$ exit 3"
+  <block end>
+  <block end>
+  #ffc864 "Process exited with code 3"
+  <block end>
+  #4ec9b0 "$ sleep 1"
+  <block end>
+  #4ec9b0 "$ echo while-running"
+  <block end>
+  #4ec9b0 "$ cd sub"
+  <block end>
+  #969696 "Changed directory to: <TMP>/sub"
+  <block end>
+  #4ec9b0 "$ cd .."
+  <block end>
+  #969696 "Changed directory to: <TMP>"
+  <block end>
+  #4ec9b0 "$   cd 'sub dir'  "
+  <block end>
+  #969696 "Changed directory to: <TMP>/sub dir"
+  <block end>
+  #4ec9b0 "$ cd \"<TMP>/sub\""
+  <block end>
+  #969696 "Changed directory to: <TMP>/sub"
+  <block end>
+  #4ec9b0 "$ cd ~"
+  <block end>
+  #969696 "Changed directory to: <HOME>"
+  <block end>
+  #4ec9b0 "$ cd ~/d4c-home-dir"
+  <block end>
+  #969696 "Changed directory to: <HOME>/d4c-home-dir"
+  <block end>
+  #4ec9b0 "$ cd missing"
+  <block end>
+  #ff6464 "cd: <HOME>/d4c-home-dir/missing: No such file or directory"
+  <block end>
+  #4ec9b0 "$ cd <TMP>"
+  <block end>
+  #969696 "Changed directory to: <TMP>"
+  <block end>
+  #4ec9b0 "$ pwd"
+  <block end>
+  #d4d4d4 "<TMP>"
+  <block end>
+  <block end>
+commandExecuted=1 input=""
+output after clear:
+  <block end>
+run "echo again": wd="<TMP>" inputEnabled=0 state=1 program="bash" args="-c|echo again" procWd="<TMP>"
+  finished=1 exit=0 inputEnabled=1
+run "cls": wd="<TMP>" inputEnabled=1 state=0 program="bash" args="-c|echo again" procWd="<TMP>"
+output after cls:
+  <block end>

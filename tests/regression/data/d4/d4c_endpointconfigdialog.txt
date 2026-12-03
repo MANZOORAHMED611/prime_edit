@@ -1,0 +1,355 @@
+size: 640x480
+#0 EndpointConfigDialog ""
+  hidden=1 visibleToTop=1
+  windowTitle: "Configure LLM Endpoint"
+  modal: false
+  windowModality: NonModal
+  toolTip: ""
+  statusTip: ""
+  whatsThis: ""
+  enabled: true
+  sizeGripEnabled: false
+  focusPolicy: NoFocus
+  contextMenuPolicy: DefaultContextMenu
+  minimumSize: 450x0
+  maximumSize: 16777215x16777215
+  sizePolicy: Preferred/Preferred stretch 0/0
+  styleSheet: ""
+  layout QVBoxLayout margins 11,11,11,11 spacing 6 constraint=0
+    stretch 0 align 0 layout QFormLayout margins 0,0,0,0 spacing 6/6 constraint=0
+      row 0 role 0 align 0 widget #7
+      row 0 role 1 align 0 widget #1
+      row 1 role 0 align 0 widget #8
+      row 1 role 1 align 0 widget #2
+      row 2 role 0 align 0 widget #9
+      row 2 role 1 align 0 widget #3
+      row 3 role 0 align 0 widget #10
+      row 3 role 1 align 0 widget #4
+      row 4 role 0 align 0 widget #11
+      row 4 role 1 align 0 widget #5
+      row 5 role 0 align 0 widget #12
+      row 5 role 1 align 0 widget #6
+    stretch 0 align 0 widget #13
+  #1 QLineEdit ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: ""
+    placeholderText: "Profile name"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    readOnly: false
+    echoMode: Normal
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Expanding/Fixed stretch 0/0
+    styleSheet: ""
+  #2 QComboBox ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    placeholderText: ""
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    editable: false
+    currentIndex: 0
+    currentText: "Ollama"
+    duplicatesEnabled: false
+    insertPolicy: InsertAtBottom
+    maxCount: 2147483647
+    focusPolicy: WheelFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Fixed stretch 0/0
+    styleSheet: ""
+    item 0: "Ollama" data=0
+    item 1: "OpenAI Compatible" data=1
+    receivers: currentIndexChanged(int)=1
+  #3 QLineEdit ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: ""
+    placeholderText: "http://localhost:11434/api/generate"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    readOnly: false
+    echoMode: Normal
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Expanding/Fixed stretch 0/0
+    styleSheet: ""
+  #4 QLineEdit ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: ""
+    placeholderText: "llama3"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    readOnly: false
+    echoMode: Normal
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Expanding/Fixed stretch 0/0
+    styleSheet: ""
+  #5 QLineEdit ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: ""
+    placeholderText: "Optional for Ollama"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    readOnly: false
+    echoMode: Password
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Expanding/Fixed stretch 0/0
+    styleSheet: ""
+  #6 QTextEdit ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    plainText: ""
+    placeholderText: "System prompt for the model"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    readOnly: false
+    frameShape: StyledPanel
+    frameShadow: Sunken
+    horizontalScrollBarPolicy: ScrollBarAsNeeded
+    verticalScrollBarPolicy: ScrollBarAsNeeded
+    undoRedoEnabled: true
+    lineWrapMode: WidgetWidth
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x100
+    sizePolicy: Expanding/Expanding stretch 0/0
+    styleSheet: ""
+  #7 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "&Name:"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #8 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "&Type:"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #9 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "&URL:"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #10 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "&Model:"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #11 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "API &Key:"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #12 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "System &Prompt:"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #13 QDialogButtonBox ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    orientation: Horizontal
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Expanding/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: accepted()=1 rejected()=1
+    layout QHBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+      stretch 0 align 0 spacer 0x0 Expanding/Minimum stretch 0/0
+      stretch 0 align 0 widget #14
+      stretch 0 align 0 widget #15
+    #14 QPushButton ""
+      hidden=0 visibleToTop=1
+      windowTitle: ""
+      modal: false
+      windowModality: NonModal
+      text: "OK"
+      toolTip: ""
+      statusTip: ""
+      whatsThis: ""
+      shortcut: ""
+      checkable: false
+      checked: false
+      enabled: true
+      flat: false
+      default: false
+      autoDefault: true
+      focusPolicy: StrongFocus
+      contextMenuPolicy: DefaultContextMenu
+      minimumSize: 0x0
+      maximumSize: 16777215x16777215
+      sizePolicy: Minimum/Fixed stretch 0/0
+      styleSheet: ""
+      receivers: clicked(bool)=1 clicked()=1
+    #15 QPushButton ""
+      hidden=0 visibleToTop=1
+      windowTitle: ""
+      modal: false
+      windowModality: NonModal
+      text: "Cancel"
+      toolTip: ""
+      statusTip: ""
+      whatsThis: ""
+      shortcut: ""
+      checkable: false
+      checked: false
+      enabled: true
+      flat: false
+      default: false
+      autoDefault: true
+      focusPolicy: StrongFocus
+      contextMenuPolicy: DefaultContextMenu
+      minimumSize: 0x0
+      maximumSize: 16777215x16777215
+      sizePolicy: Minimum/Fixed stretch 0/0
+      styleSheet: ""
+      receivers: clicked(bool)=1 clicked()=1
+focus chain: #1 #2 #3 #4 #5 #6 #14 #15

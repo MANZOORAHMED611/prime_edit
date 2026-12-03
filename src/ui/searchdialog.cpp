@@ -47,6 +47,29 @@ SearchDialog::SearchDialog(QWidget *parent)
     });
 }
 
+namespace {
+
+// An editable search box that keeps the search history.
+QComboBox *createHistoryCombo(QWidget *tab)
+{
+    auto *combo = new QComboBox(tab);
+    combo->setEditable(true);
+    combo->setMinimumWidth(300);
+    combo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    return combo;
+}
+
+} // namespace
+
+void SearchDialog::connectHistoryButton(QPushButton *button, QComboBox *combo,
+                                        void (SearchDialog::*signal)())
+{
+    connect(button, &QPushButton::clicked, this, [this, combo, signal]() {
+        addToHistory(combo->currentText());
+        emit (this->*signal)();
+    });
+}
+
 void SearchDialog::setupFindTab()
 {
     QWidget *findTab = new QWidget();
@@ -54,14 +77,23 @@ void SearchDialog::setupFindTab()
 
     // Row 0: Find what
     grid->addWidget(new QLabel(tr("Find what:"), findTab), 0, 0);
-    m_findCombo = new QComboBox(findTab);
-    m_findCombo->setEditable(true);
-    m_findCombo->setMinimumWidth(300);
-    m_findCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_findCombo = createHistoryCombo(findTab);
     grid->addWidget(m_findCombo, 0, 1, 1, 2);
 
-    // Row 1: Options group and search mode group
-    QGroupBox *optionsGroup = new QGroupBox(tr("Options"), findTab);
+    // Rows 1-2: Options group, search mode and direction groups
+    grid->addWidget(createFindOptionsGroup(findTab), 1, 0, 2, 1);
+    grid->addWidget(createSearchModeGroup(findTab), 1, 1);
+    grid->addWidget(createDirectionGroup(findTab), 2, 1);
+
+    // Row 3: Buttons
+    grid->addLayout(createFindButtonRow(findTab), 3, 0, 1, 3);
+
+    m_tabWidget->addTab(findTab, tr("Find"));
+}
+
+QGroupBox *SearchDialog::createFindOptionsGroup(QWidget *tab)
+{
+    QGroupBox *optionsGroup = new QGroupBox(tr("Options"), tab);
     QVBoxLayout *optLay = new QVBoxLayout(optionsGroup);
     m_matchCase = new QCheckBox(tr("Match &case"), optionsGroup);
     m_wholeWord = new QCheckBox(tr("Match &whole word only"), optionsGroup);
@@ -72,9 +104,12 @@ void SearchDialog::setupFindTab()
     optLay->addWidget(m_wholeWord);
     optLay->addWidget(m_wrapAround);
     optLay->addWidget(m_dotMatchesNewline);
-    grid->addWidget(optionsGroup, 1, 0, 2, 1);
+    return optionsGroup;
+}
 
-    QGroupBox *modeGroup = new QGroupBox(tr("Search Mode"), findTab);
+QGroupBox *SearchDialog::createSearchModeGroup(QWidget *tab)
+{
+    QGroupBox *modeGroup = new QGroupBox(tr("Search Mode"), tab);
     QVBoxLayout *modeLay = new QVBoxLayout(modeGroup);
     m_normalMode = new QRadioButton(tr("&Normal"), modeGroup);
     m_extendedMode = new QRadioButton(tr("&Extended (\\n, \\r, \\t, \\0, \\x...)"), modeGroup);
@@ -87,9 +122,12 @@ void SearchDialog::setupFindTab()
     modeLay->addWidget(m_normalMode);
     modeLay->addWidget(m_extendedMode);
     modeLay->addWidget(m_regexMode);
-    grid->addWidget(modeGroup, 1, 1);
+    return modeGroup;
+}
 
-    QGroupBox *dirGroup = new QGroupBox(tr("Direction"), findTab);
+QGroupBox *SearchDialog::createDirectionGroup(QWidget *tab)
+{
+    QGroupBox *dirGroup = new QGroupBox(tr("Direction"), tab);
     QHBoxLayout *dirLay = new QHBoxLayout(dirGroup);
     m_directionUp = new QRadioButton(tr("&Up"), dirGroup);
     m_directionDown = new QRadioButton(tr("&Down"), dirGroup);
@@ -99,17 +137,19 @@ void SearchDialog::setupFindTab()
     dirBtnGroup->addButton(m_directionDown);
     dirLay->addWidget(m_directionUp);
     dirLay->addWidget(m_directionDown);
-    grid->addWidget(dirGroup, 2, 1);
+    return dirGroup;
+}
 
-    // Row 3: Buttons
+QHBoxLayout *SearchDialog::createFindButtonRow(QWidget *tab)
+{
     QHBoxLayout *btnLayout = new QHBoxLayout();
-    QPushButton *findNextBtn = new QPushButton(tr("Find &Next"), findTab);
+    QPushButton *findNextBtn = new QPushButton(tr("Find &Next"), tab);
     findNextBtn->setDefault(true);
-    QPushButton *findPrevBtn = new QPushButton(tr("Find &Previous"), findTab);
-    QPushButton *countBtn = new QPushButton(tr("Coun&t"), findTab);
-    QPushButton *findAllCurrentBtn = new QPushButton(tr("Find All in Current"), findTab);
-    QPushButton *findAllOpenBtn = new QPushButton(tr("Find All in All Open"), findTab);
-    QPushButton *closeBtn = new QPushButton(tr("Close"), findTab);
+    QPushButton *findPrevBtn = new QPushButton(tr("Find &Previous"), tab);
+    QPushButton *countBtn = new QPushButton(tr("Coun&t"), tab);
+    QPushButton *findAllCurrentBtn = new QPushButton(tr("Find All in Current"), tab);
+    QPushButton *findAllOpenBtn = new QPushButton(tr("Find All in All Open"), tab);
+    QPushButton *closeBtn = new QPushButton(tr("Close"), tab);
 
     btnLayout->addWidget(findNextBtn);
     btnLayout->addWidget(findPrevBtn);
@@ -118,31 +158,14 @@ void SearchDialog::setupFindTab()
     btnLayout->addWidget(findAllOpenBtn);
     btnLayout->addStretch();
     btnLayout->addWidget(closeBtn);
-    grid->addLayout(btnLayout, 3, 0, 1, 3);
 
-    connect(findNextBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_findCombo->currentText());
-        emit findNext();
-    });
-    connect(findPrevBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_findCombo->currentText());
-        emit findPrevious();
-    });
-    connect(countBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_findCombo->currentText());
-        emit countRequested();
-    });
-    connect(findAllCurrentBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_findCombo->currentText());
-        emit findAllInCurrent();
-    });
-    connect(findAllOpenBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_findCombo->currentText());
-        emit findAllInAllOpen();
-    });
+    connectHistoryButton(findNextBtn, m_findCombo, &SearchDialog::findNext);
+    connectHistoryButton(findPrevBtn, m_findCombo, &SearchDialog::findPrevious);
+    connectHistoryButton(countBtn, m_findCombo, &SearchDialog::countRequested);
+    connectHistoryButton(findAllCurrentBtn, m_findCombo, &SearchDialog::findAllInCurrent);
+    connectHistoryButton(findAllOpenBtn, m_findCombo, &SearchDialog::findAllInAllOpen);
     connect(closeBtn, &QPushButton::clicked, this, &QDialog::close);
-
-    m_tabWidget->addTab(findTab, tr("Find"));
+    return btnLayout;
 }
 
 void SearchDialog::setupReplaceTab()
@@ -152,10 +175,7 @@ void SearchDialog::setupReplaceTab()
 
     // Row 0: Find what
     grid->addWidget(new QLabel(tr("Find what:"), replaceTab), 0, 0);
-    m_replaceFindCombo = new QComboBox(replaceTab);
-    m_replaceFindCombo->setEditable(true);
-    m_replaceFindCombo->setMinimumWidth(300);
-    m_replaceFindCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_replaceFindCombo = createHistoryCombo(replaceTab);
     grid->addWidget(m_replaceFindCombo, 0, 1, 1, 2);
 
     // Row 1: Replace with
@@ -179,18 +199,9 @@ void SearchDialog::setupReplaceTab()
     btnLayout->addWidget(closeBtn);
     grid->addLayout(btnLayout, 2, 0, 1, 3);
 
-    connect(findNextBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_replaceFindCombo->currentText());
-        emit findNext();
-    });
-    connect(replaceBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_replaceFindCombo->currentText());
-        emit replaceOne();
-    });
-    connect(replaceAllBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_replaceFindCombo->currentText());
-        emit replaceAll();
-    });
+    connectHistoryButton(findNextBtn, m_replaceFindCombo, &SearchDialog::findNext);
+    connectHistoryButton(replaceBtn, m_replaceFindCombo, &SearchDialog::replaceOne);
+    connectHistoryButton(replaceAllBtn, m_replaceFindCombo, &SearchDialog::replaceAll);
     connect(closeBtn, &QPushButton::clicked, this, &QDialog::close);
 
     m_tabWidget->addTab(replaceTab, tr("Replace"));
@@ -203,10 +214,7 @@ void SearchDialog::setupFindInFilesTab()
 
     // Row 0: Find what
     grid->addWidget(new QLabel(tr("Find what:"), filesTab), 0, 0);
-    m_filesFindCombo = new QComboBox(filesTab);
-    m_filesFindCombo->setEditable(true);
-    m_filesFindCombo->setMinimumWidth(300);
-    m_filesFindCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_filesFindCombo = createHistoryCombo(filesTab);
     grid->addWidget(m_filesFindCombo, 0, 1, 1, 2);
 
     // Row 1: Directory
@@ -234,15 +242,7 @@ void SearchDialog::setupFindInFilesTab()
     grid->addLayout(optLayout, 3, 0, 1, 3);
 
     // Row 4: Buttons
-    QHBoxLayout *btnLayout = new QHBoxLayout();
-    QPushButton *findAllBtn = new QPushButton(tr("Find All"), filesTab);
-    QPushButton *replaceInFilesBtn = new QPushButton(tr("Replace in Files"), filesTab);
-    QPushButton *closeBtn = new QPushButton(tr("Close"), filesTab);
-    btnLayout->addWidget(findAllBtn);
-    btnLayout->addWidget(replaceInFilesBtn);
-    btnLayout->addStretch();
-    btnLayout->addWidget(closeBtn);
-    grid->addLayout(btnLayout, 4, 0, 1, 3);
+    grid->addLayout(createFilesButtonRow(filesTab), 4, 0, 1, 3);
 
     connect(browseBtn, &QPushButton::clicked, this, [this]() {
         QString dir = QFileDialog::getExistingDirectory(this, tr("Select Directory"),
@@ -251,17 +251,25 @@ void SearchDialog::setupFindInFilesTab()
             m_directoryEdit->setText(dir);
         }
     });
-    connect(findAllBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_filesFindCombo->currentText());
-        emit findInFiles();
-    });
-    connect(replaceInFilesBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_filesFindCombo->currentText());
-        emit replaceInFiles();
-    });
-    connect(closeBtn, &QPushButton::clicked, this, &QDialog::close);
 
     m_tabWidget->addTab(filesTab, tr("Find in Files"));
+}
+
+QHBoxLayout *SearchDialog::createFilesButtonRow(QWidget *tab)
+{
+    QHBoxLayout *btnLayout = new QHBoxLayout();
+    QPushButton *findAllBtn = new QPushButton(tr("Find All"), tab);
+    QPushButton *replaceInFilesBtn = new QPushButton(tr("Replace in Files"), tab);
+    QPushButton *closeBtn = new QPushButton(tr("Close"), tab);
+    btnLayout->addWidget(findAllBtn);
+    btnLayout->addWidget(replaceInFilesBtn);
+    btnLayout->addStretch();
+    btnLayout->addWidget(closeBtn);
+
+    connectHistoryButton(findAllBtn, m_filesFindCombo, &SearchDialog::findInFiles);
+    connectHistoryButton(replaceInFilesBtn, m_filesFindCombo, &SearchDialog::replaceInFiles);
+    connect(closeBtn, &QPushButton::clicked, this, &QDialog::close);
+    return btnLayout;
 }
 
 void SearchDialog::setupMarkTab()
@@ -271,10 +279,7 @@ void SearchDialog::setupMarkTab()
 
     // Row 0: Find what
     grid->addWidget(new QLabel(tr("Find what:"), markTab), 0, 0);
-    m_markFindCombo = new QComboBox(markTab);
-    m_markFindCombo->setEditable(true);
-    m_markFindCombo->setMinimumWidth(300);
-    m_markFindCombo->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    m_markFindCombo = createHistoryCombo(markTab);
     grid->addWidget(m_markFindCombo, 0, 1, 1, 2);
 
     // Row 1: Options
@@ -292,10 +297,7 @@ void SearchDialog::setupMarkTab()
     btnLayout->addWidget(closeBtn);
     grid->addLayout(btnLayout, 2, 0, 1, 3);
 
-    connect(markAllBtn, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_markFindCombo->currentText());
-        emit markAll();
-    });
+    connectHistoryButton(markAllBtn, m_markFindCombo, &SearchDialog::markAll);
     connect(clearMarksBtn, &QPushButton::clicked, this, &SearchDialog::clearMarks);
     connect(closeBtn, &QPushButton::clicked, this, &QDialog::close);
 
@@ -328,10 +330,7 @@ void SearchDialog::setupNppOptions()
     QPushButton *allOpen = new QPushButton(tr("Replace All in All &Opened Documents"),
                                            m_replaceCombo->parentWidget());
     buttons->insertWidget(3, allOpen);
-    connect(allOpen, &QPushButton::clicked, this, [this]() {
-        addToHistory(m_replaceFindCombo->currentText());
-        emit replaceAllInAllOpen();
-    });
+    connectHistoryButton(allOpen, m_replaceFindCombo, &SearchDialog::replaceAllInAllOpen);
 }
 
 bool SearchDialog::bookmarkLine() const

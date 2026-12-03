@@ -41,6 +41,22 @@ void RemoteConnectionDialog::setupUi()
 
     // ---------- left panel: saved connections ----------
     auto *leftPanel = new QVBoxLayout;
+    leftPanel->addWidget(createSavedGroup());
+    root->addLayout(leftPanel, 1);
+
+    // ---------- right panel ----------
+    auto *rightPanel = new QVBoxLayout;
+    rightPanel->addWidget(createFormGroup());
+    rightPanel->addLayout(createActionRow());
+    rightPanel->addWidget(createBrowserGroup(), 1);
+    root->addLayout(rightPanel, 2);
+
+    setBrowserEnabled(false);
+    connectSignals();
+}
+
+QGroupBox *RemoteConnectionDialog::createSavedGroup()
+{
     auto *savedGroup = new QGroupBox(tr("Saved Connections"));
     auto *savedLayout = new QVBoxLayout(savedGroup);
 
@@ -55,14 +71,12 @@ void RemoteConnectionDialog::setupUi()
     listBtns->addWidget(m_editBtn);
     listBtns->addWidget(m_removeBtn);
     savedLayout->addLayout(listBtns);
+    return savedGroup;
+}
 
-    leftPanel->addWidget(savedGroup);
-    root->addLayout(leftPanel, 1);
-
-    // ---------- right panel ----------
-    auto *rightPanel = new QVBoxLayout;
-
-    // -- connection form --
+// The connection form: name, host, port, user, auth method and key file.
+QGroupBox *RemoteConnectionDialog::createFormGroup()
+{
     auto *formGroup = new QGroupBox(tr("Connection"));
     auto *form = new QFormLayout(formGroup);
 
@@ -90,10 +104,12 @@ void RemoteConnectionDialog::setupUi()
     form->addRow(tr("Username:"), m_usernameEdit);
     form->addRow(tr("Auth:"),     m_authCombo);
     form->addRow(tr("Key:"),      keyRow);
+    return formGroup;
+}
 
-    rightPanel->addWidget(formGroup);
-
-    // -- action buttons --
+// Test and Connect, and the status line beside them.
+QHBoxLayout *RemoteConnectionDialog::createActionRow()
+{
     auto *actionRow = new QHBoxLayout;
     m_testBtn    = new QPushButton(tr("Test Connection"));
     m_connectBtn = new QPushButton(tr("Connect"));
@@ -101,9 +117,12 @@ void RemoteConnectionDialog::setupUi()
     actionRow->addWidget(m_testBtn);
     actionRow->addWidget(m_connectBtn);
     actionRow->addWidget(m_statusLabel, 1);
-    rightPanel->addLayout(actionRow);
+    return actionRow;
+}
 
-    // -- remote file browser --
+// The remote file browser: path row, listing and Open.
+QGroupBox *RemoteConnectionDialog::createBrowserGroup()
+{
     auto *browserGroup = new QGroupBox(tr("Remote Files"));
     auto *browserLayout = new QVBoxLayout(browserGroup);
 
@@ -123,14 +142,11 @@ void RemoteConnectionDialog::setupUi()
 
     m_openBtn = new QPushButton(tr("Open Selected File"));
     browserLayout->addWidget(m_openBtn);
+    return browserGroup;
+}
 
-    rightPanel->addWidget(browserGroup, 1);
-
-    root->addLayout(rightPanel, 2);
-
-    setBrowserEnabled(false);
-
-    // ---------- signals ----------
+void RemoteConnectionDialog::connectSignals()
+{
     connect(m_addBtn, &QPushButton::clicked,
             this, &RemoteConnectionDialog::onAddConnection);
     connect(m_editBtn, &QPushButton::clicked,

@@ -10,6 +10,8 @@
 #include <QToolButton>
 #include <QStringList>
 
+class QHBoxLayout;
+
 class TerminalWidget : public QWidget
 {
     Q_OBJECT
@@ -47,6 +49,9 @@ private slots:
 
 private:
     void setupUi();
+    QHBoxLayout *createToolbarRow();
+    QTextEdit *createOutputEdit(const QFont &font);
+    QHBoxLayout *createInputRow(const QFont &font);
     void appendOutput(const QString &text, const QColor &color = QColor());
     void executeInShell(const QString &command);
     void addToHistory(const QString &command);

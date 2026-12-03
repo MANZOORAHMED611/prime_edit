@@ -11,6 +11,8 @@
 #include <QProcess>
 #include <QSplitter>
 
+class QBoxLayout;
+
 class GitCommitDialog : public QDialog
 {
     Q_OBJECT
@@ -32,6 +34,9 @@ private slots:
 
 private:
     void setupUi();
+    void setupFilePanes(QBoxLayout *mainLayout);
+    void setupMessageArea(QBoxLayout *mainLayout);
+    void setupButtonRow(QBoxLayout *mainLayout);
     void loadFileList();
     void loadBranchName();
     void showDiffForFile(const QString &filePath, bool staged);

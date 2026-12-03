@@ -29,10 +29,16 @@ void GitCommitDialog::setupUi()
     m_branchLabel->setStyleSheet("font-weight: bold; padding: 4px;");
     mainLayout->addWidget(m_branchLabel);
 
-    // Splitter: file tree + diff preview
+    setupFilePanes(mainLayout);
+    setupMessageArea(mainLayout);
+    setupButtonRow(mainLayout);
+}
+
+// Splitter: file tree with checkboxes + diff preview.
+void GitCommitDialog::setupFilePanes(QBoxLayout *mainLayout)
+{
     m_splitter = new QSplitter(Qt::Horizontal, this);
 
-    // File tree with checkboxes
     m_fileTree = new QTreeWidget(this);
     m_fileTree->setHeaderLabels({tr("Status"), tr("File")});
     m_fileTree->header()->setStretchLastSection(true);
@@ -42,7 +48,6 @@ void GitCommitDialog::setupUi()
             this, &GitCommitDialog::onFileSelectionChanged);
     m_splitter->addWidget(m_fileTree);
 
-    // Diff preview
     m_diffPreview = new QPlainTextEdit(this);
     m_diffPreview->setReadOnly(true);
     QFont monoFont("Monospace", 9);
@@ -52,8 +57,10 @@ void GitCommitDialog::setupUi()
     m_splitter->setSizes({250, 450});
 
     mainLayout->addWidget(m_splitter, 1);
+}
 
-    // Commit message area
+void GitCommitDialog::setupMessageArea(QBoxLayout *mainLayout)
+{
     auto *msgLayout = new QVBoxLayout;
     auto *msgHeader = new QHBoxLayout;
     msgHeader->addWidget(new QLabel(tr("Commit Message:"), this));
@@ -81,8 +88,11 @@ void GitCommitDialog::setupUi()
     });
     msgLayout->addWidget(m_commitMessage);
     mainLayout->addLayout(msgLayout);
+}
 
-    // Bottom row: amend checkbox + buttons
+// Bottom row: amend checkbox + buttons.
+void GitCommitDialog::setupButtonRow(QBoxLayout *mainLayout)
+{
     auto *bottomLayout = new QHBoxLayout;
     m_amendCheck = new QCheckBox(tr("Amend last commit"), this);
     connect(m_amendCheck, &QCheckBox::toggled,
@@ -115,6 +125,39 @@ void GitCommitDialog::loadBranchName()
     m_branchLabel->setText(tr("Branch: %1").arg(branch));
 }
 
+namespace {
+
+// The status column for one "git status --porcelain" entry, and whether the
+// entry is staged (it starts checked). A rename's path becomes the new name.
+QString describeStatus(QChar indexStatus, QChar workStatus, QString *filePath, bool *staged)
+{
+    *staged = true;
+    if (indexStatus == 'A')
+        return GitCommitDialog::tr("Added");
+    if (indexStatus == 'M')
+        return GitCommitDialog::tr("Modified (staged)");
+    if (indexStatus == 'D')
+        return GitCommitDialog::tr("Deleted (staged)");
+    if (indexStatus == 'R') {
+        // Renamed entries use "old -> new" format; extract the new name
+        int arrowIdx = filePath->indexOf(" -> ");
+        if (arrowIdx >= 0) {
+            *filePath = filePath->mid(arrowIdx + 4);
+        }
+        return GitCommitDialog::tr("Renamed");
+    }
+    *staged = false;
+    if (workStatus == 'M')
+        return GitCommitDialog::tr("Modified");
+    if (workStatus == 'D')
+        return GitCommitDialog::tr("Deleted");
+    if (indexStatus == '?' && workStatus == '?')
+        return GitCommitDialog::tr("Untracked");
+    return QString(indexStatus) + QString(workStatus);
+}
+
+} // namespace
+
 void GitCommitDialog::loadFileList()
 {
     m_fileTree->clear();
@@ -126,39 +169,9 @@ void GitCommitDialog::loadFileList()
     for (const QString &line : lines) {
         if (line.length() < 4) continue;
 
-        QChar indexStatus = line.at(0);
-        QChar workStatus = line.at(1);
         QString filePath = line.mid(3).trimmed();
-
-        // Determine display status
-        QString statusText;
         bool staged = false;
-        if (indexStatus == 'A') {
-            statusText = tr("Added");
-            staged = true;
-        } else if (indexStatus == 'M') {
-            statusText = tr("Modified (staged)");
-            staged = true;
-        } else if (indexStatus == 'D') {
-            statusText = tr("Deleted (staged)");
-            staged = true;
-        } else if (indexStatus == 'R') {
-            statusText = tr("Renamed");
-            staged = true;
-            // Renamed entries use "old -> new" format; extract the new name
-            int arrowIdx = filePath.indexOf(" -> ");
-            if (arrowIdx >= 0) {
-                filePath = filePath.mid(arrowIdx + 4);
-            }
-        } else if (workStatus == 'M') {
-            statusText = tr("Modified");
-        } else if (workStatus == 'D') {
-            statusText = tr("Deleted");
-        } else if (indexStatus == '?' && workStatus == '?') {
-            statusText = tr("Untracked");
-        } else {
-            statusText = QString(indexStatus) + QString(workStatus);
-        }
+        const QString statusText = describeStatus(line.at(0), line.at(1), &filePath, &staged);
 
         auto *item = new QTreeWidgetItem(m_fileTree);
         item->setCheckState(0, staged ? Qt::Checked : Qt::Unchecked);

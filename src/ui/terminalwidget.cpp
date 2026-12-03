@@ -36,7 +36,21 @@ void TerminalWidget::setupUi()
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(2);
 
-    // Toolbar
+    layout->addLayout(createToolbarRow());
+
+    // Set monospace font
+    QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
+    font.setPointSize(10);
+
+    layout->addWidget(createOutputEdit(font), 1);
+    layout->addLayout(createInputRow(font));
+
+    setLayout(layout);
+}
+
+// Shell picker, Clear and Stop.
+QHBoxLayout *TerminalWidget::createToolbarRow()
+{
     QHBoxLayout *toolbarLayout = new QHBoxLayout();
     toolbarLayout->setContentsMargins(4, 4, 4, 4);
     toolbarLayout->setSpacing(4);
@@ -66,17 +80,14 @@ void TerminalWidget::setupUi()
     m_stopBtn->setToolTip(tr("Stop current process"));
     connect(m_stopBtn, &QToolButton::clicked, this, &TerminalWidget::onStopClicked);
     toolbarLayout->addWidget(m_stopBtn);
+    return toolbarLayout;
+}
 
-    layout->addLayout(toolbarLayout);
-
-    // Output area
+QTextEdit *TerminalWidget::createOutputEdit(const QFont &font)
+{
     m_outputEdit = new QTextEdit(this);
     m_outputEdit->setReadOnly(true);
     m_outputEdit->setUndoRedoEnabled(false);
-
-    // Set monospace font
-    QFont font = QFontDatabase::systemFont(QFontDatabase::FixedFont);
-    font.setPointSize(10);
     m_outputEdit->setFont(font);
 
     // Dark terminal theme
@@ -87,10 +98,12 @@ void TerminalWidget::setupUi()
         "    border: none;"
         "}"
     );
+    return m_outputEdit;
+}
 
-    layout->addWidget(m_outputEdit, 1);
-
-    // Input area
+// The "$" prompt and the command line.
+QHBoxLayout *TerminalWidget::createInputRow(const QFont &font)
+{
     QHBoxLayout *inputLayout = new QHBoxLayout();
     inputLayout->setContentsMargins(4, 4, 4, 4);
     inputLayout->setSpacing(4);
@@ -112,10 +125,7 @@ void TerminalWidget::setupUi()
     m_inputEdit->installEventFilter(this);
     connect(m_inputEdit, &QLineEdit::returnPressed, this, &TerminalWidget::onInputReturnPressed);
     inputLayout->addWidget(m_inputEdit);
-
-    layout->addLayout(inputLayout);
-
-    setLayout(layout);
+    return inputLayout;
 }
 
 void TerminalWidget::startShell(const QString &shell)
@@ -163,6 +173,33 @@ void TerminalWidget::executeCommand(const QString &command)
     executeInShell(command);
 }
 
+namespace {
+
+// The folder a "cd" argument names: surrounding quotes removed, a leading
+// "~" expanded, and a relative path taken from workingDir.
+QString cdTarget(QString newDir, const QString &workingDir)
+{
+    // Remove quotes if present
+    if (newDir.startsWith('"') && newDir.endsWith('"')) {
+        newDir = newDir.mid(1, newDir.length() - 2);
+    } else if (newDir.startsWith('\'') && newDir.endsWith('\'')) {
+        newDir = newDir.mid(1, newDir.length() - 2);
+    }
+
+    // Expand ~ to home directory
+    if (newDir == "~" || newDir.startsWith("~/")) {
+        newDir.replace(0, 1, QDir::homePath());
+    }
+
+    // Handle relative paths
+    if (!QDir::isAbsolutePath(newDir)) {
+        newDir = QDir(workingDir).absoluteFilePath(newDir);
+    }
+    return newDir;
+}
+
+} // namespace
+
 void TerminalWidget::executeInShell(const QString &command)
 {
     if (!m_process) {
@@ -179,25 +216,7 @@ void TerminalWidget::executeInShell(const QString &command)
     // Check for cd command (need to handle specially)
     QString trimmed = command.trimmed();
     if (trimmed.startsWith("cd ")) {
-        QString newDir = trimmed.mid(3).trimmed();
-
-        // Remove quotes if present
-        if (newDir.startsWith('"') && newDir.endsWith('"')) {
-            newDir = newDir.mid(1, newDir.length() - 2);
-        } else if (newDir.startsWith('\'') && newDir.endsWith('\'')) {
-            newDir = newDir.mid(1, newDir.length() - 2);
-        }
-
-        // Expand ~ to home directory
-        if (newDir == "~" || newDir.startsWith("~/")) {
-            newDir.replace(0, 1, QDir::homePath());
-        }
-
-        // Handle relative paths
-        if (!QDir::isAbsolutePath(newDir)) {
-            newDir = QDir(m_workingDir).absoluteFilePath(newDir);
-        }
-
+        QString newDir = cdTarget(trimmed.mid(3).trimmed(), m_workingDir);
         QDir dir(newDir);
         if (dir.exists()) {
             m_workingDir = dir.absolutePath();

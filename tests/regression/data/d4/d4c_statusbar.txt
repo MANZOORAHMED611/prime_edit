@@ -1,0 +1,234 @@
+size: 100x30
+#0 StatusBarWidget ""
+  hidden=0 visibleToTop=1
+  windowTitle: ""
+  modal: false
+  windowModality: NonModal
+  toolTip: ""
+  statusTip: ""
+  whatsThis: ""
+  enabled: true
+  sizeGripEnabled: true
+  focusPolicy: NoFocus
+  contextMenuPolicy: DefaultContextMenu
+  minimumSize: 0x0
+  maximumSize: 16777215x16777215
+  sizePolicy: Preferred/Preferred stretch 0/0
+  styleSheet: "QStatusBar { border-top: 1px solid #c0c0c0; background: #f0f0f0; } QLabel { padding: 2px 6px; color: #000000; font-size: 11px; }"
+  layout QHBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+    stretch 0 align 0 layout QVBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+      stretch 0 align 0 spacer 0x3 Minimum/Fixed stretch 0/0
+      stretch 0 align 0 layout QHBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+        stretch 0 align 0 spacer 2x0 Fixed/Minimum stretch 0/0
+        stretch 1 align 0 widget #1
+        stretch 0 align 0 spacer 0x0 Expanding/Minimum stretch 0/0
+        stretch 0 align 0 widget #2
+        stretch 0 align 0 widget #3
+        stretch 0 align 0 widget #4
+        stretch 0 align 0 widget #5
+        stretch 0 align 0 widget #6
+        stretch 0 align 0 widget #7
+        stretch 0 align 0 spacer 0x20 Fixed/Minimum stretch 0/0
+      stretch 0 align 0 spacer 0x2 Minimum/Fixed stretch 0/0
+    stretch 0 align 0 spacer 1x0 Fixed/Minimum stretch 0/0
+    stretch 0 align 64 widget internal QSizeGrip
+  #1 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Plain Text"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: Panel
+    frameShadow: Sunken
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #2 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Length : 0    Lines : 1"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: Panel
+    frameShadow: Sunken
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #3 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Ln : 1    Col : 1    Sel : 0    Pos : 0"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: Panel
+    frameShadow: Sunken
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #4 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Unix (LF)"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: true
+    default: false
+    autoDefault: false
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: "QPushButton { border: 1px solid #c0c0c0; padding: 2px 8px; background: transparent; color: #000000; } QPushButton:hover { background: #0078d7; }"
+    menu:
+      menu ""
+        action "Windows (CR LF)" shortcut="" tip="Windows (CR LF)" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "Unix (LF)" shortcut="" tip="Unix (LF)" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "Mac (CR)" shortcut="" tip="Mac (CR)" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+    action "" shortcut="" tip="" checkable=0 checked=0 enabled=1
+      receivers: changed()=1
+      menu ""
+        action "Windows (CR LF)" shortcut="" tip="Windows (CR LF)" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "Unix (LF)" shortcut="" tip="Unix (LF)" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "Mac (CR)" shortcut="" tip="Mac (CR)" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+    receivers: pressed()=1
+  #5 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "UTF-8"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: true
+    default: false
+    autoDefault: false
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: "QPushButton { border: 1px solid #c0c0c0; padding: 2px 8px; background: transparent; color: #000000; } QPushButton:hover { background: #0078d7; }"
+    menu:
+      menu ""
+        action "Reopen with Encoding..." shortcut="" tip="Reopen with Encoding" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        ----
+        action "UTF-8" shortcut="" tip="UTF-8" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "UTF-8-BOM" shortcut="" tip="UTF-8-BOM" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "ANSI" shortcut="" tip="ANSI" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "UCS-2 Big Endian BOM" shortcut="" tip="UCS-2 Big Endian BOM" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "UCS-2 Little Endian BOM" shortcut="" tip="UCS-2 Little Endian BOM" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+    action "" shortcut="" tip="" checkable=0 checked=0 enabled=1
+      receivers: changed()=1
+      menu ""
+        action "Reopen with Encoding..." shortcut="" tip="Reopen with Encoding" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        ----
+        action "UTF-8" shortcut="" tip="UTF-8" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "UTF-8-BOM" shortcut="" tip="UTF-8-BOM" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "ANSI" shortcut="" tip="ANSI" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "UCS-2 Big Endian BOM" shortcut="" tip="UCS-2 Big Endian BOM" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+        action "UCS-2 Little Endian BOM" shortcut="" tip="UCS-2 Little Endian BOM" checkable=0 checked=0 enabled=1
+          receivers: triggered(bool)=2 triggered()=2 hovered()=1
+    receivers: pressed()=1
+  #6 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "INS"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: Panel
+    frameShadow: Sunken
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #7 QLabel ""
+    hidden=1 visibleToTop=0
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: ""
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: PlainText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: "QLabel { padding: 0 8px; color: #999; }"
+focus chain: #4 #5

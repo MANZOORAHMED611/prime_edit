@@ -10,6 +10,85 @@ ToolbarManager::ToolbarManager(MainWindow *mainWindow, QObject *parent)
 {
 }
 
+// One toolbar button; a null name is a separator. Shortcuts stay on the menu
+// actions: the same key on a toolbar action makes Qt's shortcut ambiguous.
+struct ToolbarButtonSpec {
+    const char *name;     // key for ToolbarManager::action()
+    const char *text;
+    const char *tooltip;
+    const char *slot;     // MainWindow slot, as SLOT() spells it
+    const char *icon;
+    bool checkable;
+    bool enabled;
+};
+
+namespace {
+
+#define TR(text) QT_TRANSLATE_NOOP("ToolbarManager", text)
+
+const ToolbarButtonSpec kSeparator = {nullptr, nullptr, nullptr, nullptr, nullptr, false, true};
+
+const ToolbarButtonSpec kButtons[] = {
+    // Group 1 — File
+    {"new", TR("New"), TR("New File (Ctrl+N)"), SLOT(newFile()), ":/icons/toolbar/file-new.svg", false, true},
+    {"open", TR("Open"), TR("Open File (Ctrl+O)"), SLOT(openFile()),
+     ":/icons/toolbar/folder-open.svg", false, true},
+    {"save", TR("Save"), TR("Save (Ctrl+S)"), SLOT(saveFile()),
+     ":/icons/toolbar/content-save.svg", false, true},
+    {"saveAll", TR("Save All"), TR("Save All (Ctrl+Shift+S)"), SLOT(saveAllFiles()),
+     ":/icons/toolbar/content-save-all.svg", false, true},
+    {"close", TR("Close"), TR("Close (Ctrl+W)"), SLOT(closeFile()), ":/icons/toolbar/close.svg", false, true},
+    {"closeAll", TR("Close All"), TR("Close All Files"), SLOT(closeAllFiles()),
+     ":/icons/toolbar/close-all.svg", false, true},
+    kSeparator,
+    // Group 2 — Edit
+    {"cut", TR("Cut"), TR("Cut (Ctrl+X)"), SLOT(cut()), ":/icons/toolbar/content-cut.svg", false, true},
+    {"copy", TR("Copy"), TR("Copy (Ctrl+C)"), SLOT(copy()), ":/icons/toolbar/content-copy.svg", false, true},
+    {"paste", TR("Paste"), TR("Paste (Ctrl+V)"), SLOT(paste()),
+     ":/icons/toolbar/content-paste.svg", false, true},
+    {"undo", TR("Undo"), TR("Undo (Ctrl+Z)"), SLOT(undo()), ":/icons/toolbar/undo.svg", false, true},
+    {"redo", TR("Redo"), TR("Redo (Ctrl+Y)"), SLOT(redo()), ":/icons/toolbar/redo.svg", false, true},
+    kSeparator,
+    // Group 3 — Search
+    {"find", TR("Find"), TR("Find (Ctrl+F)"), SLOT(find()), ":/icons/toolbar/magnify.svg", false, true},
+    {"replace", TR("Replace"), TR("Replace (Ctrl+H)"), SLOT(replace()),
+     ":/icons/toolbar/find-replace.svg", false, true},
+    kSeparator,
+    // Group 4 — View
+    {"zoomIn", TR("Zoom In"), TR("Zoom In (Ctrl++)"), SLOT(zoomIn()),
+     ":/icons/toolbar/magnify-plus.svg", false, true},
+    {"zoomOut", TR("Zoom Out"), TR("Zoom Out (Ctrl+-)"), SLOT(zoomOut()),
+     ":/icons/toolbar/magnify-minus.svg", false, true},
+    {"wordWrap", TR("Wrap"), TR("Toggle Word Wrap"), SLOT(toggleWordWrap()),
+     ":/icons/toolbar/wrap.svg", true, true},
+    {"showWhitespace", TR("Whitespace"), TR("Show Whitespace Characters"), SLOT(toggleWhitespace()),
+     ":/icons/toolbar/keyboard-space.svg", true, true},
+    {"showEOL", TR("EOL"), TR("Show End of Line"), SLOT(toggleEndOfLine()),
+     ":/icons/toolbar/format-pilcrow.svg", true, true},
+    {"showIndent", TR("Indent Guide"), TR("Show Indent Guides"), SLOT(toggleIndentGuide()),
+     ":/icons/toolbar/format-line-weight.svg", true, true},
+    kSeparator,
+    // Group 5 — Macro; Stop is enabled once recording starts
+    {"startRecording", TR("Record"), TR("Start Recording Macro (F9)"), SLOT(startRecordingMacro()),
+     ":/icons/toolbar/record-circle.svg", false, true},
+    {"stopRecording", TR("Stop"), TR("Stop Recording Macro"), SLOT(stopRecordingMacro()),
+     ":/icons/toolbar/stop-circle.svg", false, false},
+    {"playback", TR("Play"), TR("Play Macro (F10)"), SLOT(playbackMacro()),
+     ":/icons/toolbar/play-circle.svg", false, true},
+    kSeparator,
+    // Group 6 — Format
+    {"toggleComment", TR("Comment"), TR("Toggle Comment (Ctrl+/)"), SLOT(toggleComment()),
+     ":/icons/toolbar/comment-outline.svg", false, true},
+    {"increaseIndent", TR("Indent"), TR("Increase Indent (Tab)"), SLOT(increaseIndent()),
+     ":/icons/toolbar/format-indent-increase.svg", false, true},
+    {"decreaseIndent", TR("Outdent"), TR("Decrease Indent (Shift+Tab)"), SLOT(decreaseIndent()),
+     ":/icons/toolbar/format-indent-decrease.svg", false, true},
+};
+
+#undef TR
+
+} // namespace
+
 void ToolbarManager::createToolbars()
 {
     m_toolbar = m_mainWindow->addToolBar(tr("Main"));
@@ -17,161 +96,35 @@ void ToolbarManager::createToolbars()
     m_toolbar->setIconSize(QSize(24, 24));
     m_toolbar->setMovable(false);
 
-    // Group 1 — File (shortcuts on menu actions, not toolbar — avoids Qt ambiguous shortcut)
-    QAction *newAction = createAction("new", tr("New"), tr("New File (Ctrl+N)"),
-                                     "", SLOT(newFile()), ":/icons/toolbar/file-new.svg");
-    m_toolbar->addAction(newAction);
-
-    QAction *openAction = createAction("open", tr("Open"), tr("Open File (Ctrl+O)"),
-                                      "", SLOT(openFile()), ":/icons/toolbar/folder-open.svg");
-    m_toolbar->addAction(openAction);
-
-    QAction *saveAction = createAction("save", tr("Save"), tr("Save (Ctrl+S)"),
-                                      "", SLOT(saveFile()), ":/icons/toolbar/content-save.svg");
-    m_toolbar->addAction(saveAction);
-
-    QAction *saveAllAction = createAction("saveAll", tr("Save All"), tr("Save All (Ctrl+Shift+S)"),
-                                         "", SLOT(saveAllFiles()), ":/icons/toolbar/content-save-all.svg");
-    m_toolbar->addAction(saveAllAction);
-
-    QAction *closeAction = createAction("close", tr("Close"), tr("Close (Ctrl+W)"),
-                                       "", SLOT(closeFile()), ":/icons/toolbar/close.svg");
-    m_toolbar->addAction(closeAction);
-
-    QAction *closeAllAction = createAction("closeAll", tr("Close All"), tr("Close All Files"),
-                                          "", SLOT(closeAllFiles()), ":/icons/toolbar/close-all.svg");
-    m_toolbar->addAction(closeAllAction);
-
-    m_toolbar->addSeparator();
-
-    // Group 2 — Edit
-    QAction *cutAction = createAction("cut", tr("Cut"), tr("Cut (Ctrl+X)"),
-                                     "", SLOT(cut()), ":/icons/toolbar/content-cut.svg");
-    m_toolbar->addAction(cutAction);
-
-    QAction *copyAction = createAction("copy", tr("Copy"), tr("Copy (Ctrl+C)"),
-                                      "", SLOT(copy()), ":/icons/toolbar/content-copy.svg");
-    m_toolbar->addAction(copyAction);
-
-    QAction *pasteAction = createAction("paste", tr("Paste"), tr("Paste (Ctrl+V)"),
-                                       "", SLOT(paste()), ":/icons/toolbar/content-paste.svg");
-    m_toolbar->addAction(pasteAction);
-
-    QAction *undoAction = createAction("undo", tr("Undo"), tr("Undo (Ctrl+Z)"),
-                                      "", SLOT(undo()), ":/icons/toolbar/undo.svg");
-    m_toolbar->addAction(undoAction);
-
-    QAction *redoAction = createAction("redo", tr("Redo"), tr("Redo (Ctrl+Y)"),
-                                      "", SLOT(redo()), ":/icons/toolbar/redo.svg");
-    m_toolbar->addAction(redoAction);
-
-    m_toolbar->addSeparator();
-
-    // Group 3 — Search
-    QAction *findAction = createAction("find", tr("Find"), tr("Find (Ctrl+F)"),
-                                      "", SLOT(find()), ":/icons/toolbar/magnify.svg");
-    m_toolbar->addAction(findAction);
-
-    QAction *replaceAction = createAction("replace", tr("Replace"), tr("Replace (Ctrl+H)"),
-                                         "", SLOT(replace()), ":/icons/toolbar/find-replace.svg");
-    m_toolbar->addAction(replaceAction);
-
-    m_toolbar->addSeparator();
-
-    // Group 4 — View
-    QAction *zoomInAction = createAction("zoomIn", tr("Zoom In"), tr("Zoom In (Ctrl++)"),
-                                        "", SLOT(zoomIn()), ":/icons/toolbar/magnify-plus.svg");
-    m_toolbar->addAction(zoomInAction);
-
-    QAction *zoomOutAction = createAction("zoomOut", tr("Zoom Out"), tr("Zoom Out (Ctrl+-)"),
-                                         "", SLOT(zoomOut()), ":/icons/toolbar/magnify-minus.svg");
-    m_toolbar->addAction(zoomOutAction);
-
-    QAction *wordWrapAction = createAction("wordWrap", tr("Wrap"), tr("Toggle Word Wrap"),
-                                          "", SLOT(toggleWordWrap()), ":/icons/toolbar/wrap.svg");
-    wordWrapAction->setCheckable(true);
-    m_toolbar->addAction(wordWrapAction);
-
-    QAction *whitespaceAction = createAction("showWhitespace", tr("Whitespace"),
-                                            tr("Show Whitespace Characters"),
-                                            "", SLOT(toggleWhitespace()), ":/icons/toolbar/keyboard-space.svg");
-    whitespaceAction->setCheckable(true);
-    m_toolbar->addAction(whitespaceAction);
-
-    QAction *eolAction = createAction("showEOL", tr("EOL"), tr("Show End of Line"),
-                                     "", SLOT(toggleEndOfLine()), ":/icons/toolbar/format-pilcrow.svg");
-    eolAction->setCheckable(true);
-    m_toolbar->addAction(eolAction);
-
-    QAction *indentGuideAction = createAction("showIndent", tr("Indent Guide"),
-                                             tr("Show Indent Guides"),
-                                             "", SLOT(toggleIndentGuide()), ":/icons/toolbar/format-line-weight.svg");
-    indentGuideAction->setCheckable(true);
-    m_toolbar->addAction(indentGuideAction);
-
-    m_toolbar->addSeparator();
-
-    // Group 5 — Macro
-    QAction *startRecAction = createAction("startRecording", tr("Record"),
-                                          tr("Start Recording Macro (F9)"),
-                                          "", SLOT(startRecordingMacro()), ":/icons/toolbar/record-circle.svg");
-    m_toolbar->addAction(startRecAction);
-
-    QAction *stopRecAction = createAction("stopRecording", tr("Stop"),
-                                         tr("Stop Recording Macro"),
-                                         "", SLOT(stopRecordingMacro()), ":/icons/toolbar/stop-circle.svg");
-    stopRecAction->setEnabled(false);
-    m_toolbar->addAction(stopRecAction);
-
-    QAction *playbackAction = createAction("playback", tr("Play"),
-                                          tr("Play Macro (F10)"),
-                                          "", SLOT(playbackMacro()), ":/icons/toolbar/play-circle.svg");
-    m_toolbar->addAction(playbackAction);
-
-    m_toolbar->addSeparator();
-
-    // Group 6 — Format
-    QAction *commentAction = createAction("toggleComment", tr("Comment"),
-                                         tr("Toggle Comment (Ctrl+/)"),
-                                         "", SLOT(toggleComment()), ":/icons/toolbar/comment-outline.svg");
-    m_toolbar->addAction(commentAction);
-
-    QAction *indentAction = createAction("increaseIndent", tr("Indent"),
-                                        tr("Increase Indent (Tab)"),
-                                        "", SLOT(increaseIndent()), ":/icons/toolbar/format-indent-increase.svg");
-    m_toolbar->addAction(indentAction);
-
-    QAction *outdentAction = createAction("decreaseIndent", tr("Outdent"),
-                                         tr("Decrease Indent (Shift+Tab)"),
-                                         "", SLOT(decreaseIndent()), ":/icons/toolbar/format-indent-decrease.svg");
-    m_toolbar->addAction(outdentAction);
+    for (const ToolbarButtonSpec &spec : kButtons) {
+        if (spec.name)
+            m_toolbar->addAction(createAction(spec));
+        else
+            m_toolbar->addSeparator();
+    }
 }
 
-QAction* ToolbarManager::createAction(const QString &name, const QString &text,
-                                     const QString &tooltip, const QString &shortcut,
-                                     const char *slot, const QString &iconName)
+QAction* ToolbarManager::createAction(const ToolbarButtonSpec &spec)
 {
-    QAction *action = new QAction(text, m_mainWindow);
-    action->setToolTip(tooltip);
+    QAction *action = new QAction(tr(spec.text), m_mainWindow);
+    action->setToolTip(tr(spec.tooltip));
 
-    if (!shortcut.isEmpty()) {
-        action->setShortcut(QKeySequence(shortcut));
+    QIcon icon(QString::fromLatin1(spec.icon));
+    if (!icon.isNull()) {
+        action->setIcon(icon);
+    } else {
+        action->setIcon(m_mainWindow->style()->standardIcon(QStyle::SP_FileIcon));
     }
 
-    if (!iconName.isEmpty()) {
-        QIcon icon(iconName);
-        if (!icon.isNull()) {
-            action->setIcon(icon);
-        } else {
-            action->setIcon(m_mainWindow->style()->standardIcon(QStyle::SP_FileIcon));
-        }
-    }
+    connect(action, SIGNAL(triggered()), m_mainWindow, spec.slot);
+    // Only the calls the buttons need: setEnabled(true) would also mark the
+    // action explicitly enabled.
+    if (spec.checkable)
+        action->setCheckable(true);
+    if (!spec.enabled)
+        action->setEnabled(false);
 
-    if (slot) {
-        connect(action, SIGNAL(triggered()), m_mainWindow, slot);
-    }
-
-    m_actions[name] = action;
+    m_actions[QString::fromLatin1(spec.name)] = action;
     return action;
 }
 

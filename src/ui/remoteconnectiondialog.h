@@ -11,6 +11,9 @@
 #include <QLabel>
 #include "../core/remoteconnection.h"
 
+class QGroupBox;
+class QHBoxLayout;
+
 /**
  * Dialog for managing SSH connections and browsing/opening remote files.
  *
@@ -51,6 +54,11 @@ private slots:
 
 private:
     void setupUi();
+    QGroupBox *createSavedGroup();
+    QGroupBox *createFormGroup();
+    QHBoxLayout *createActionRow();
+    QGroupBox *createBrowserGroup();
+    void connectSignals();
     void loadSavedConnections();
     void populateForm(const RemoteConnection::ConnectionInfo &info);
     RemoteConnection::ConnectionInfo formToInfo() const;
