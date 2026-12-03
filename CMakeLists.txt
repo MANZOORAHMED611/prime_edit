@@ -52,6 +52,7 @@ set(CORE_SOURCES
     src/core/fileops.cpp
     src/core/encoding.cpp
     src/core/session.cpp
+    src/core/session_drafts.cpp
     src/core/session_folder.cpp
     src/core/macrorecorder.cpp
     src/core/lspclient.cpp
