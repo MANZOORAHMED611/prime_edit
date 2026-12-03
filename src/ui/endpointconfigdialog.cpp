@@ -4,6 +4,20 @@
 #include <QDialogButtonBox>
 #include <QLabel>
 
+namespace {
+
+// OK and Cancel at the bottom of dialog's layout.
+void addOkCancel(QDialog *dialog, QVBoxLayout *layout)
+{
+    auto *buttonBox = new QDialogButtonBox(
+        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, dialog);
+    QObject::connect(buttonBox, &QDialogButtonBox::accepted, dialog, &QDialog::accept);
+    QObject::connect(buttonBox, &QDialogButtonBox::rejected, dialog, &QDialog::reject);
+    layout->addWidget(buttonBox);
+}
+
+} // namespace
+
 EndpointConfigDialog::EndpointConfigDialog(QWidget *parent) : QDialog(parent)
 {
     setWindowTitle(tr("Configure LLM Endpoint"));
@@ -46,18 +60,12 @@ EndpointConfigDialog::EndpointConfigDialog(QWidget *parent) : QDialog(parent)
     connect(m_typeCombo, QOverload<int>::of(&QComboBox::currentIndexChanged),
             this, [this](int index) {
         auto type = static_cast<EvalEndpoint::Type>(m_typeCombo->itemData(index).toInt());
-        if (type == EvalEndpoint::Ollama) {
-            m_urlEdit->setPlaceholderText("http://localhost:11434/api/generate");
-        } else {
-            m_urlEdit->setPlaceholderText("https://api.openai.com/v1/chat/completions");
-        }
+        m_urlEdit->setPlaceholderText(type == EvalEndpoint::Ollama
+                                          ? "http://localhost:11434/api/generate"
+                                          : "https://api.openai.com/v1/chat/completions");
     });
 
-    auto *buttonBox = new QDialogButtonBox(
-        QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-    connect(buttonBox, &QDialogButtonBox::accepted, this, &QDialog::accept);
-    connect(buttonBox, &QDialogButtonBox::rejected, this, &QDialog::reject);
-    mainLayout->addWidget(buttonBox);
+    addOkCancel(this, mainLayout);
 }
 
 EvalEndpoint EndpointConfigDialog::endpoint() const

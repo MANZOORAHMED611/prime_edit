@@ -11,6 +11,18 @@
 #include <QDialogButtonBox>
 #include <QShowEvent>
 
+namespace {
+
+// A check box owned by layout's group box, appended to the layout.
+QCheckBox *addCheckBox(QVBoxLayout *layout, const QString &text)
+{
+    auto *box = new QCheckBox(text, layout->parentWidget());
+    layout->addWidget(box);
+    return box;
+}
+
+} // namespace
+
 PreferencesDialog::PreferencesDialog(QWidget *parent)
     : QDialog(parent)
 {
@@ -100,14 +112,9 @@ QWidget *PreferencesDialog::createEditorPage()
     // Display group
     QGroupBox *displayGroup = new QGroupBox(tr("Display"), page);
     QVBoxLayout *displayLayout = new QVBoxLayout(displayGroup);
-
-    m_wordWrapCheck = new QCheckBox(tr("Word wrap"), displayGroup);
-    m_lineNumbersCheck = new QCheckBox(tr("Show line numbers"), displayGroup);
-    m_highlightLineCheck = new QCheckBox(tr("Highlight current line"), displayGroup);
-
-    displayLayout->addWidget(m_wordWrapCheck);
-    displayLayout->addWidget(m_lineNumbersCheck);
-    displayLayout->addWidget(m_highlightLineCheck);
+    m_wordWrapCheck = addCheckBox(displayLayout, tr("Word wrap"));
+    m_lineNumbersCheck = addCheckBox(displayLayout, tr("Show line numbers"));
+    m_highlightLineCheck = addCheckBox(displayLayout, tr("Highlight current line"));
 
     layout->addWidget(displayGroup);
     layout->addStretch();

@@ -4,27 +4,13 @@
 #include <QFont>
 #include <QApplication>
 
-CommandPalette::CommandPalette(QWidget *parent)
-    : QDialog(parent)
+namespace {
+
+QLineEdit *createSearchEdit(QWidget *parent)
 {
-    setupUI();
-}
-
-void CommandPalette::setupUI()
-{
-    setWindowTitle(tr("Command Palette"));
-    setModal(true);
-    setMinimumSize(600, 400);
-
-    // Main layout
-    QVBoxLayout *layout = new QVBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
-
-    // Search input
-    m_searchEdit = new QLineEdit(this);
-    m_searchEdit->setPlaceholderText(tr("Type a command..."));
-    m_searchEdit->setStyleSheet(
+    auto *edit = new QLineEdit(parent);
+    edit->setPlaceholderText(CommandPalette::tr("Type a command..."));
+    edit->setStyleSheet(
         "QLineEdit {"
         "    padding: 10px;"
         "    font-size: 14px;"
@@ -34,11 +20,13 @@ void CommandPalette::setupUI()
         "    color: #cccccc;"
         "}"
     );
-    layout->addWidget(m_searchEdit);
+    return edit;
+}
 
-    // Command list
-    m_commandList = new QListWidget(this);
-    m_commandList->setStyleSheet(
+QListWidget *createCommandList(QWidget *parent)
+{
+    auto *list = new QListWidget(parent);
+    list->setStyleSheet(
         "QListWidget {"
         "    border: none;"
         "    background: #1e1e1e;"
@@ -57,12 +45,14 @@ void CommandPalette::setupUI()
         "    background: #2a2a2a;"
         "}"
     );
-    m_commandList->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    layout->addWidget(m_commandList);
+    list->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    return list;
+}
 
-    // Info label
-    m_infoLabel = new QLabel(this);
-    m_infoLabel->setStyleSheet(
+QLabel *createInfoLabel(QWidget *parent)
+{
+    auto *label = new QLabel(parent);
+    label->setStyleSheet(
         "QLabel {"
         "    padding: 5px 10px;"
         "    background: #2b2b2b;"
@@ -71,7 +61,34 @@ void CommandPalette::setupUI()
         "    border-top: 1px solid #3a3a3a;"
         "}"
     );
-    m_infoLabel->setText(tr("↑↓ Navigate  ↵ Execute  Esc Close"));
+    label->setText(CommandPalette::tr("↑↓ Navigate  ↵ Execute  Esc Close"));
+    return label;
+}
+
+} // namespace
+
+CommandPalette::CommandPalette(QWidget *parent)
+    : QDialog(parent)
+{
+    setupUI();
+}
+
+void CommandPalette::setupUI()
+{
+    setWindowTitle(tr("Command Palette"));
+    setModal(true);
+    setMinimumSize(600, 400);
+
+    // Main layout
+    QVBoxLayout *layout = new QVBoxLayout(this);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(0);
+
+    m_searchEdit = createSearchEdit(this);
+    layout->addWidget(m_searchEdit);
+    m_commandList = createCommandList(this);
+    layout->addWidget(m_commandList);
+    m_infoLabel = createInfoLabel(this);
     layout->addWidget(m_infoLabel);
 
     // Connections
