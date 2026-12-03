@@ -1,8 +1,10 @@
 // D4b characterization: the language mapping tables (LanguageManager) and the
 // nine built-in themes (Theme), as master produced them before the D4 refactor
-// turned initMappings into a data table and moved the presets to their own file.
+// turned initMappings into a data table and moved the presets to their own file,
+// and what LargeFileReader::open reports for each byte-order mark.
 #include "test_d4b.h"
 
+#include "core/largefile.h"
 #include "syntax/languagemanager.h"
 #include "ui/theme.h"
 
@@ -118,6 +120,34 @@ private slots:
             QCOMPARE(back.selectionForeground.isValid(), theme.selectionForeground.isValid());
             QCOMPARE(back.toStyleSheet(), theme.toStyleSheet());
         }
+    }
+
+    void largeFileOpenReportsEncodingFromBom()
+    {
+        regression::TempDir dir;
+        const QPair<const char *, QByteArray> files[] = {
+            {"utf8bom", QByteArray("\xEF\xBB\xBFline one\nline two\n")},
+            {"utf16le", QByteArray("\xFF\xFEl\0i\0\n\0", 8)},
+            {"utf16be", QByteArray("\xFE\xFF\0l\0i\0\n", 8)},
+            {"plain", QByteArray("plain\ntext\n")},
+            {"short", QByteArray("\xEF\xBB")},
+            {"empty", QByteArray()},
+        };
+        QStringList out;
+        for (const auto &[name, bytes] : files) {
+            const QString path = dir.filePath(QLatin1String(name));
+            QVERIFY(regression::writeBytes(path, bytes));
+            LargeFileReader reader;
+            const bool opened = reader.open(path);
+            const bool indexed = opened && reader.waitForIndex();
+            out << QStringLiteral("%1 open=%2 open?=%3 size=%4 encoding=%5 indexed=%6 lines=%7 first=[%8]")
+                       .arg(QLatin1String(name)).arg(opened).arg(reader.isOpen()).arg(reader.fileSize())
+                       .arg(reader.encoding()).arg(indexed).arg(reader.lineCount())
+                       .arg(opened ? reader.line(0).toUtf8().toHex() : QByteArray());
+        }
+        LargeFileReader missing;
+        out << QStringLiteral("missing open=%1 open?=%2").arg(missing.open(dir.filePath("nope"))).arg(missing.isOpen());
+        D4B_COMPARE_SNAPSHOT(out.join(QLatin1Char('\n')) + QLatin1Char('\n'), QStringLiteral("largefile_open.txt"));
     }
 };
 
