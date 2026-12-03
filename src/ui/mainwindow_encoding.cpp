@@ -277,6 +277,12 @@ void MainWindow::convertEncoding(const QString &name, const QString &label)
     if (!e) return;
     const QString encoding = TextCodec::canonicalName(name);
     const EncodeResult encoded = TextCodec::encode(e->rawText(), encoding);
+    if (encoded.converterFailed) {
+        QMessageBox::warning(this, tr("Convert Encoding"),
+                             tr("PrimeEdit cannot convert to %1. The document is unchanged.").arg(label));
+        updateMenuState();  // the click checked the item; put the check back
+        return;
+    }
     if (!encoded.unmappable.isEmpty()) {
         if (askUnmappable(e, encoding, encoded.unmappable, false) != UnmappableChoice::Replace) {
             updateMenuState();  // the click checked the item; put the check back
@@ -296,24 +302,30 @@ bool MainWindow::resolveEncodeLossy(Editor *editor, const QString &path)
 {
     Document *doc = editor->document();
     const EncodeResult encoded = TextCodec::encode(editor->rawText(), doc->encoding());
+    if (encoded.converterFailed) {  // never offer to replace the whole document
+        reportSaveFailure(doc, SaveResult::UnknownEncoding);
+        return false;
+    }
     if (encoded.unmappable.isEmpty()) {
         reportSaveFailure(doc, SaveResult::EncodeLossy);
         return false;
     }
     const UnmappableChoice choice = askUnmappable(editor, doc->encoding(), encoded.unmappable, true);
     if (choice == UnmappableChoice::Cancel) return false;
+    const Document::EncodingChoice before = doc->encodingChoice();
     if (choice == UnmappableChoice::SaveUtf8) {
         doc->setEncoding(TextCodec::canonicalName(QStringLiteral("UTF-8")));
     } else {
         replaceUnmappable(editor, encoded.unmappable);
     }
     editor->syncToDocument();
-    const SaveResult retry = doc->saveAs(path);
-    if (retry != SaveResult::Ok) {
-        reportSaveFailure(doc, retry);
-        return false;
+    // The retry is an ordinary save, so a folder that refuses the temp file
+    // still offers Save Directly, and a failure is reported once.
+    if (writeDocument(editor, path)) return true;
+    if (choice == UnmappableChoice::SaveUtf8) {
+        doc->restoreEncodingChoice(before);  // the save did not complete; keep the old choice
     }
-    return true;
+    return false;
 }
 
 // D11: a file loaded with mixed line endings is saved with its majority

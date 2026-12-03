@@ -281,6 +281,16 @@ void Document::setModified(bool modified)
     }
 }
 
+void Document::restoreEncodingChoice(const EncodingChoice &choice)
+{
+    const bool changed = m_encoding != choice.encoding;
+    m_encoding = choice.encoding;
+    m_forcedEncoding = choice.forced;
+    setFormatDirty(choice.formatDirty);
+    if (changed)
+        emit encodingChanged(m_encoding);
+}
+
 void Document::setFormatDirty(bool dirty)
 {
     m_formatDirty = dirty;

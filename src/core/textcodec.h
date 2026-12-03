@@ -14,9 +14,12 @@ struct DecodeResult {
 
 // unmappable holds QString (UTF-16) indices of characters the target encoding
 // cannot represent. A non-empty list means writing bytes would lose text.
+// converterFailed means the encoding could not be used at all (an unknown
+// name, or the converter failed): bytes is empty and nothing may be written.
 struct EncodeResult {
     QByteArray bytes;
     QList<int> unmappable;
+    bool converterFailed = false;
 };
 
 // The single byte/text converter for the load and save paths. Stateless, so it

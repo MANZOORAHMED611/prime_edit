@@ -14,11 +14,13 @@
 #include <QLocalSocket>
 #include <QLockFile>
 #include <QProcess>
+
 #include <QTemporaryDir>
 
 #include "core/singleinstance.h"
 
 #include <atomic>
+#include <chrono>
 #include <thread>
 
 #include <sys/stat.h>
@@ -137,6 +139,9 @@ private slots:
     void corruptSessionJsonStillRestoresDrafts();
     void realHolderAcceptsForwardedLaunch();
     void forwardAckedDuringStartupIsDelivered();
+    void forwardAckedWhileMainThreadIsBusy();
+    void launchAfterStopListeningIsUnreachable();
+    void heldOpensKeepLaunchOrder();
 
 private:
     QString m_bin;
@@ -309,6 +314,86 @@ void TestT16Instance::forwardAckedDuringStartupIsDelivered()
                      });
     QTRY_COMPARE_WITH_TIMEOUT(received, QStringList{file}, 3000);
     QCOMPARE(line, 3);
+}
+
+// 1.2.4 (#1): restore runs on the main thread before the event loop starts,
+// and a large session can take longer than the 5 s ack timeout. The ack must
+// not wait for the main thread, or the second launch reports "not responding"
+// for a file that then opens anyway.
+void TestT16Instance::forwardAckedWhileMainThreadIsBusy()
+{
+    qputenv("XDG_RUNTIME_DIR", g_runtimeDir.toUtf8());
+    QVERIFY2(SingleInstance::lockPath().contains(kScratchMarker),
+             qPrintable(SingleInstance::lockPath()));
+    SingleInstance holder;
+    QVERIFY(holder.acquire());
+    QVERIFY(holder.listen());
+
+    const QString file = QStringLiteral("/tmp/forwarded-while-busy.txt");
+    SingleInstance::ForwardResult result = SingleInstance::ForwardResult::Unreachable;
+    std::thread client([&] {
+        result = SingleInstance::forwardRequest({file}, OpenOptions{}, 2000, 1500);
+    });
+    // The main thread is busy (as in restoreAndOpen) for longer than the
+    // client's ack timeout, and runs no events meanwhile.
+    std::this_thread::sleep_for(std::chrono::milliseconds(2500));
+    client.join();
+    QVERIFY(result == SingleInstance::ForwardResult::Acked);
+
+    QStringList received;
+    QObject::connect(&holder, &SingleInstance::openRequested, &holder,
+                     [&](const QStringList &files, const OpenOptions &) { received = files; });
+    QTRY_COMPARE_WITH_TIMEOUT(received, QStringList{file}, 3000);
+}
+
+// 1.2.4: once the app is quitting nothing would open an acked request, so a
+// launch then must be told it could not reach the instance, not acked.
+void TestT16Instance::launchAfterStopListeningIsUnreachable()
+{
+    qputenv("XDG_RUNTIME_DIR", g_runtimeDir.toUtf8());
+    QVERIFY2(SingleInstance::lockPath().contains(kScratchMarker),
+             qPrintable(SingleInstance::lockPath()));
+    SingleInstance holder;
+    QVERIFY(holder.acquire());
+    QVERIFY(holder.listen());
+    holder.stopListening();
+
+    SingleInstance::ForwardResult result = SingleInstance::ForwardResult::Acked;
+    std::thread client([&] {
+        result = SingleInstance::forwardRequest({QStringLiteral("/tmp/after-quit.txt")},
+                                                OpenOptions{}, 500, 1000);
+    });
+    client.join();
+    QVERIFY(result == SingleInstance::ForwardResult::Unreachable);
+}
+
+// 1.2.4: a launch held during restore (A) opens before a later one (B) whose
+// request was still queued when the receiver connected.
+void TestT16Instance::heldOpensKeepLaunchOrder()
+{
+    qputenv("XDG_RUNTIME_DIR", g_runtimeDir.toUtf8());
+    QVERIFY2(SingleInstance::lockPath().contains(kScratchMarker),
+             qPrintable(SingleInstance::lockPath()));
+    SingleInstance holder;
+    QVERIFY(holder.acquire());
+    QVERIFY(holder.listen());
+    const auto forwardFrom = [](const QString &file) {
+        bool acked = false;
+        std::thread client([&] { acked = SingleInstance::forward({file}, 0); });
+        client.join();
+        return acked;
+    };
+    const QString first = QStringLiteral("/tmp/launch-a.txt");
+    const QString second = QStringLiteral("/tmp/launch-b.txt");
+    QVERIFY(forwardFrom(first));
+    QCoreApplication::processEvents();  // A reaches the held list
+    QVERIFY(forwardFrom(second));       // B is acked, its delivery still queued
+
+    QStringList received;
+    QObject::connect(&holder, &SingleInstance::openRequested, &holder,
+                     [&](const QStringList &files, const OpenOptions &) { received += files; });
+    QTRY_COMPARE_WITH_TIMEOUT(received.size(), 2, 3000);
+    QCOMPARE(received, (QStringList{first, second}));
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestT16Instance)

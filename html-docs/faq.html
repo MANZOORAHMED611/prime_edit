@@ -322,7 +322,7 @@
             <div class="faq-item">
                 <div class="faq-question">Does saving ever change characters I did not edit?</div>
                 <div class="faq-answer">
-                    <p>No. Saves are atomic and write either the whole file or nothing. No-break spaces and line separators are kept, and a byte order mark is kept. If your text cannot be written in the file's encoding, Save asks first (Save as UTF-8, Replace, or Cancel). The one documented change is mixed line endings, which are saved with the majority ending and announced in the notification bar.</p>
+                    <p>No. Saves are atomic and write either the whole file or nothing. No-break spaces and line separators are kept, and a byte order mark is kept. If your text cannot be written in the file's encoding, Save asks first (Save as UTF-8, Replace, or Cancel). If the encoding itself cannot be used, Save reports an error and writes nothing. The one documented change is mixed line endings, which are saved with the majority ending and announced in the notification bar.</p>
                 </div>
             </div>
 
