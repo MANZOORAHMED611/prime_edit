@@ -1,3 +1,21 @@
+# PrimeEdit 1.2.4: Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+**Three fixes to saving and launching.** Sessions, unsaved drafts, settings, macros and your themes carry over unchanged.
+
+## An encoding PrimeEdit cannot use no longer offers to replace your text
+- **Before:** if a document's encoding was one PrimeEdit could not use (for example, from an old or hand-edited unsaved draft), Save said every character could not be written and offered **Replace N characters with ?**. Accepting it saved a file made entirely of question marks.
+- **Now:** Save shows an error that names the encoding and writes nothing. Choose another encoding from the **Encoding** menu and save again. An unsaved draft with an unknown encoding is restored with the file's own encoding instead.
+
+## A failed "Save as UTF-8" keeps the old encoding
+- **Before:** when you chose **Save as UTF-8** and the save then failed, the document was left marked as UTF-8, and the **Save Directly** offer for folders that refuse temporary files was skipped.
+- **Now:** that save is handled like any other, so **Save Directly** is offered when it applies. If the save does not complete, the document keeps the encoding it had, including a **Reopen with Encoding** choice.
+
+## Opening a file while PrimeEdit is still starting
+- **Before:** launching PrimeEdit again (for example, double-clicking a file) while the first window was still restoring a large session could show "PrimeEdit is already running but did not confirm this request", even though the file then opened.
+- **Now:** the running window confirms at once, and the file opens as soon as the restore finishes. Files sent this way open in the order you launched them. A launch made while PrimeEdit is closing is told it could not reach the running window, instead of being confirmed and then lost.
+
 # PrimeEdit 1.2.3: Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
