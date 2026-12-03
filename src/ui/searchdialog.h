@@ -13,6 +13,9 @@
 #include <QSlider>
 #include "core/searchengine.h"
 
+class QGroupBox;
+class QHBoxLayout;
+
 class SearchDialog : public QDialog
 {
     Q_OBJECT
@@ -61,8 +64,15 @@ signals:
 
 private:
     void setupFindTab();
+    QGroupBox *createFindOptionsGroup(QWidget *tab);
+    QGroupBox *createSearchModeGroup(QWidget *tab);
+    QGroupBox *createDirectionGroup(QWidget *tab);
+    QHBoxLayout *createFindButtonRow(QWidget *tab);
     void setupReplaceTab();
     void setupFindInFilesTab();
+    QHBoxLayout *createFilesButtonRow(QWidget *tab);
+    // button adds combo's text to the history, then emits signal.
+    void connectHistoryButton(QPushButton *button, QComboBox *combo, void (SearchDialog::*signal)());
     void setupMarkTab();
     void setupNppOptions();
     void addToHistory(const QString &text);
