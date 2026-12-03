@@ -14,11 +14,15 @@
 #include <QAbstractButton>
 #include <QAction>
 #include <QComboBox>
+#include <QDir>
+#include <QFile>
 #include <QInputDialog>
 #include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QTimer>
+
+#include <sys/stat.h>
 
 namespace {
 
@@ -75,6 +79,61 @@ private:
     int m_answered = 0;
     int m_missed = 0;
     QStringList m_texts;
+};
+
+// Answers the Nth QMessageBox with the button whose text contains labels[N],
+// keeping every box's text and button labels. A box with no such button is a
+// miss and is closed with its escape button, so a test fails instead of hanging.
+class SequenceAnswerer
+{
+public:
+    explicit SequenceAnswerer(const QStringList &labels) : m_labels(labels)
+    {
+        QObject::connect(&m_timer, &QTimer::timeout, [this]() { answer(); });
+        m_timer.start(20);
+    }
+    int missed() const { return m_missed; }
+    int shown() const { return int(m_texts.size()); }
+    QStringList texts() const { return m_texts; }
+    QStringList buttons() const { return m_buttons; }
+
+private:
+    void answer()
+    {
+        auto *box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+        if (!box || box->property("answered").toBool()) return;
+        box->setProperty("answered", true);
+        const QString wanted = m_labels.value(int(m_texts.size()));
+        m_texts << box->text();
+        QAbstractButton *chosen = nullptr;
+        for (QAbstractButton *b : box->buttons()) {
+            const QString label = b->text().remove(QLatin1Char('&'));
+            m_buttons << label;
+            if (!wanted.isEmpty() && !chosen && label.contains(wanted, Qt::CaseInsensitive)) chosen = b;
+        }
+        if (!chosen) {
+            ++m_missed;
+            chosen = box->escapeButton() ? box->escapeButton() : box->buttons().value(0);
+        }
+        if (chosen) chosen->click();
+    }
+
+    QTimer m_timer;
+    QStringList m_labels;
+    QStringList m_texts;
+    QStringList m_buttons;
+    int m_missed = 0;
+};
+
+// Makes a folder refuse new files (so an atomic save cannot make its temp
+// file) for the life of the guard; the file inside stays writable.
+class LockedFolder
+{
+public:
+    explicit LockedFolder(const QString &path) : m_path(QFile::encodeName(path)) { ::chmod(m_path.constData(), 0555); }
+    ~LockedFolder() { ::chmod(m_path.constData(), 0700); }
+private:
+    QByteArray m_path;
 };
 
 // Picks one item in the next QInputDialog that opens, then accepts it.
@@ -181,6 +240,9 @@ private slots:
     void reopenWithEncodingFromMenuRecoversWindows1252();
     void reopenWithEncodingRecoversMisdetectedWindows1256();
     void saveTimeEncodeLossyOffersSaveAsUtf8();
+    void unknownEncodingSaveNeverOffersReplace();
+    void saveAsUtf8RetryOffersSaveDirectly();
+    void failedSaveAsUtf8KeepsTheOldEncoding();
     void mixedEndingNoticeShownOncePerDocument();
     void replaceAllKeepsNoBreakSpaceAndLineSeparator();
     void encodingMenuAndStatusBarUseTheTableNames();
@@ -376,6 +438,88 @@ void TestT33EncodingUi::saveTimeEncodeLossyOffersSaveAsUtf8()
     QCOMPARE(regression::readBytes(file), QStringLiteral("plain café\nم").toUtf8());
     QCOMPARE(editor->document()->encoding(), QStringLiteral("UTF-8"));
     QVERIFY(!editor->document()->isModified());
+}
+
+// 1.2.4 (#4): an encoding the converter cannot open gives a plain error; the
+// Replace-with-? choice, which would turn every character into ?, is not shown.
+void TestT33EncodingUi::unknownEncodingSaveNeverOffersReplace()
+{
+    regression::TempDir tmp;
+    const QString file = path(tmp, "plain.txt");
+    const QByteArray bytes("plain\n");
+    QVERIFY(regression::writeBytes(file, bytes));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = mw.openFile(file);
+    QVERIFY(editor);
+    editor->document()->setEncoding(QStringLiteral("x-no-such-encoding"));
+    typeAtEnd(editor, QStringLiteral("more"));
+    const QString typed = editor->rawText();
+
+    SequenceAnswerer answer({QStringLiteral("OK")});
+    mw.saveFile();
+    QCOMPARE(answer.shown(), 1);
+    QCOMPARE(answer.missed(), 0);
+    QVERIFY2(answer.texts().value(0).contains(QStringLiteral("x-no-such-encoding")), qPrintable(answer.texts().value(0)));
+    for (const QString &button : answer.buttons())
+        QVERIFY2(!button.contains(QStringLiteral("Replace")), qPrintable(button));
+    QCOMPARE(editor->rawText(), typed);
+    QCOMPARE(regression::readBytes(file), bytes);
+    QVERIFY(editor->document()->isModified());
+}
+
+// 1.2.4 (#6): the save after "Save as UTF-8" gets the same handling as any
+// save, so a folder that refuses the temp file still offers Save Directly.
+void TestT33EncodingUi::saveAsUtf8RetryOffersSaveDirectly()
+{
+    regression::TempDir tmp;
+    const QString folder = path(tmp, "locked");
+    QVERIFY(QDir().mkpath(folder));
+    const QString file = folder + QStringLiteral("/latin1.txt");
+    QVERIFY(regression::writeBytes(file, QByteArray("plain caf\xE9\n")));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = mw.openFile(file);
+    QVERIFY(editor);
+    QCOMPARE(editor->document()->encoding(), QStringLiteral("ISO-8859-1"));
+    moveTo(editor, editor->textLength());
+    editor->insertText(QStringLiteral("م"));
+
+    LockedFolder locked(folder);
+    SequenceAnswerer answer({QStringLiteral("Save as UTF-8"), QStringLiteral("Save Directly")});
+    mw.saveFile();
+    QCOMPARE(answer.missed(), 0);
+    QCOMPARE(answer.shown(), 2);
+    QCOMPARE(regression::readBytes(file), QStringLiteral("plain café\nم").toUtf8());
+    QCOMPARE(editor->document()->encoding(), QStringLiteral("UTF-8"));
+    QVERIFY(!editor->document()->isModified());
+}
+
+// 1.2.4 (#6): when the UTF-8 save does not happen, the document keeps the
+// encoding it had, so nothing changed behind the user's back.
+void TestT33EncodingUi::failedSaveAsUtf8KeepsTheOldEncoding()
+{
+    regression::TempDir tmp;
+    const QString folder = path(tmp, "locked");
+    QVERIFY(QDir().mkpath(folder));
+    const QString file = folder + QStringLiteral("/latin1.txt");
+    const QByteArray bytes("plain caf\xE9\n");
+    QVERIFY(regression::writeBytes(file, bytes));
+    MainWindow mw;
+    QVERIFY(showActive(mw));
+    Editor *editor = mw.openFile(file);
+    QVERIFY(editor);
+    moveTo(editor, editor->textLength());
+    editor->insertText(QStringLiteral("م"));
+
+    LockedFolder locked(folder);
+    SequenceAnswerer answer({QStringLiteral("Save as UTF-8"), QStringLiteral("Cancel")});
+    mw.saveFile();
+    QCOMPARE(answer.missed(), 0);
+    QCOMPARE(answer.shown(), 2);
+    QCOMPARE(regression::readBytes(file), bytes);
+    QCOMPARE(editor->document()->encoding(), QStringLiteral("ISO-8859-1"));
+    QVERIFY(editor->document()->isModified());
 }
 
 // D11: a file with mixed line endings is normalised at save, and the

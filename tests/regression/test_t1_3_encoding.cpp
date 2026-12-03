@@ -42,6 +42,7 @@ private slots:
     void bomKeptOnSave();
     void cp932ManyToOneOpensReadOnly();
     void encodeLossyLeavesFileUntouched();
+    void unknownEncodingIsNotEncodeLossy();
     void nulBesideLineBreakOpensReadOnlyUnnormalised();
 };
 
@@ -229,6 +230,29 @@ void TestT13Encoding::encodeLossyLeavesFileUntouched()
     doc.insert(0, QString::fromUtf8("ب"));
     QCOMPARE(doc.save(), SaveResult::EncodeLossy);
     QVERIFY(!doc.lastError().isEmpty());
+    QVERIFY(doc.isModified());
+    QCOMPARE(regression::readBytes(path), bytes);
+}
+
+// 1.2.4 (#4): a converter that cannot open is not "every character is
+// unmappable". Reporting it that way offered to replace the whole document
+// with ? and save it.
+void TestT13Encoding::unknownEncodingIsNotEncodeLossy()
+{
+    const EncodeResult encoded = TextCodec::encode(QStringLiteral("abc"), QStringLiteral("x-no-such-encoding"));
+    QVERIFY(encoded.converterFailed);
+    QVERIFY(encoded.bytes.isEmpty());
+
+    regression::TempDir dir;
+    const QString path = dir.filePath("plain.txt");
+    const QByteArray bytes("plain\n");
+    QVERIFY(regression::writeBytes(path, bytes));
+    Document doc;
+    QVERIFY(doc.load(path));
+    doc.setEncoding(QStringLiteral("x-no-such-encoding"));
+    doc.insert(0, QStringLiteral("more "));
+    QCOMPARE(doc.save(), SaveResult::UnknownEncoding);
+    QVERIFY(doc.lastError().contains(QStringLiteral("x-no-such-encoding")));
     QVERIFY(doc.isModified());
     QCOMPARE(regression::readBytes(path), bytes);
 }

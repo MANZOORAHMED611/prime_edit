@@ -169,6 +169,11 @@ SaveResult Document::writeBuffer(const QString &filePath, WriteMode mode, QByteA
 {
     [[maybe_unused]] const quint64 changesBefore = m_buffer->changeCount();
     const EncodeResult encoded = encodeForSave();
+    if (encoded.converterFailed) {
+        m_lastError = tr("PrimeEdit cannot write the encoding \"%1\". Choose another encoding "
+                         "from the Encoding menu, then save again.").arg(m_encoding);
+        return SaveResult::UnknownEncoding;
+    }
     if (!encoded.unmappable.isEmpty()) {
         m_lastError = tr("%n character(s) cannot be encoded in %1.", nullptr,
                          int(encoded.unmappable.size())).arg(m_encoding);

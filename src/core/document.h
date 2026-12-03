@@ -16,7 +16,7 @@ struct EncodeResult;
 // Outcome of a save. Callers branch on this instead of a bool so that a refused
 // save (partial view, read-only, unencodable text) is never mistaken for an I/O
 // error, and so the modified flags are cleared only on Ok.
-enum class SaveResult { Ok, PartialView, EncodeLossy, ReadOnly, IoError };
+enum class SaveResult { Ok, PartialView, EncodeLossy, ReadOnly, IoError, UnknownEncoding };
 
 // Atomic is the default. AllowDirect is passed only after the user confirms a
 // non-atomic write: a direct write restores the original when it fails, but a
@@ -127,6 +127,16 @@ public:
     // Encoding
     QString encoding() const { return m_encoding; }
     void setEncoding(const QString &encoding);
+    // Taken before a setEncoding whose save may not happen (Save as UTF-8);
+    // restoring it brings back the encoding, a Reopen with Encoding choice
+    // and the format-dirty flag as they were.
+    struct EncodingChoice {
+        QString encoding;
+        QString forced;
+        bool formatDirty = false;
+    };
+    EncodingChoice encodingChoice() const { return {m_encoding, m_forcedEncoding, m_formatDirty}; }
+    void restoreEncodingChoice(const EncodingChoice &choice);
     // A new untitled document's encoding (Preferences > New Document): its
     // starting state, not a conversion, so it marks nothing modified. Ignored
     // once the document has a file or any change.

@@ -279,6 +279,7 @@ void MainWindow::reportSaveFailure(Document *doc, SaveResult result)
         break;
     case SaveResult::EncodeLossy:
     case SaveResult::IoError:
+    case SaveResult::UnknownEncoding:
         QMessageBox::warning(this, tr("Save Failed"),
                              UntrustedText::richText(saveFailureMessage({name, doc->lastSaveDiskState(),
                                                  doc->recoveryCopyPath(), doc->lastError()})));

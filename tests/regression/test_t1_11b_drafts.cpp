@@ -6,6 +6,7 @@
 
 #include "core/document.h"
 #include "core/session.h"
+#include "core/textcodec.h"
 #include "editor_driver.h"
 #include "ui/editor.h"
 #include "ui/mainwindow.h"
@@ -190,6 +191,7 @@ private slots:
     void saveDuringRestoreModalKeepsEveryDraft();
     void draftTimerStartsOnlyWithAutosave();
     void draftForReadOnlyFileGoesToNewTab();
+    void draftWithUnknownEncodingKeepsAWritableEncoding();
 };
 
 void TestT111bDrafts::initTestCase()
@@ -395,6 +397,28 @@ void TestT111bDrafts::draftForReadOnlyFileGoesToNewTab()
     const QString target = dir.filePath(QStringLiteral("saved-draft.txt"));
     QCOMPARE(draftEditor->document()->saveAs(target), SaveResult::Ok);
     QCOMPARE(regression::readBytes(target), draftText.toUtf8());
+}
+
+// 1.2.4 (#4): a cache entry naming an encoding ICU does not know must not reach
+// the document, or every save would fail on a converter that cannot open.
+void TestT111bDrafts::draftWithUnknownEncodingKeepsAWritableEncoding()
+{
+    regression::TempDir dir;
+    const QString path = dir.filePath(QStringLiteral("plain.txt"));
+    QVERIFY(regression::writeBytes(path, "on disk\n"));
+    const QString draftText = QStringLiteral("draft text\n");
+    QJsonObject draft = draftEntry(draftText, path);
+    draft["encoding"] = QStringLiteral("x-no-such-encoding");
+    writeEntry(QStringLiteral("a.json"), draft);
+
+    MainWindow window;
+    Session::instance().restoreDrafts(&window);
+
+    Editor *editor = editorWithText(window, draftText);
+    QVERIFY2(editor, "the draft text is in no tab");
+    QVERIFY(!TextCodec::canonicalName(editor->document()->encoding()).isEmpty());
+    QCOMPARE(editor->document()->saveAs(path), SaveResult::Ok);
+    QCOMPARE(regression::readBytes(path), draftText.toUtf8());
 }
 
 PRIMEEDIT_REGRESSION_MAIN(TestT111bDrafts)

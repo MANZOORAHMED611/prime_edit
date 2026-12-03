@@ -120,11 +120,14 @@ DecodeResult decodeIcu(const QByteArray &bytes, const QString &name)
     return {text, !error};
 }
 
-// Used when the converter cannot run at all: report every character, so the
-// caller refuses the write instead of saving partial or empty bytes.
+// Used when the converter cannot run at all. converterFailed tells callers to
+// report an error rather than offer to replace characters; every position is
+// still listed, so a caller that checks only unmappable refuses the write
+// instead of saving the empty bytes.
 EncodeResult refuseAll(const QString &text)
 {
     EncodeResult result;
+    result.converterFailed = true;
     for (int i = 0; i < text.size(); ++i)
         result.unmappable.append(i);
     return result;

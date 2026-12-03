@@ -13,6 +13,7 @@
 #include <QLockFile>
 #include <QMetaMethod>
 #include <QStandardPaths>
+#include <QThread>
 
 #include <cstdlib>
 #include <utility>
@@ -189,7 +190,15 @@ SingleInstance::SingleInstance(QObject *parent)
 {
 }
 
-SingleInstance::~SingleInstance() = default;
+// The server thread is stopped first: its handlers post to this object, and
+// its finished signal deletes the server's context in that thread.
+SingleInstance::~SingleInstance()
+{
+    if (m_serverThread) {
+        m_serverThread->quit();
+        m_serverThread->wait();
+    }
+}
 
 QString SingleInstance::serverName()
 {
@@ -226,26 +235,46 @@ bool SingleInstance::acquire()
     return m_lock->tryLock(0);
 }
 
+// The server runs on its own thread so a forwarded launch is acked even while
+// the main thread is busy restoring the session (restore runs before the event
+// loop starts and can outlast the client's 5 s ack timeout). Requests are
+// posted to this object's thread, where deliver() holds them until a receiver
+// connects.
 bool SingleInstance::listen()
 {
     const QString name = serverName();
-    QLocalServer::removeServer(name);
-    m_server = new QLocalServer(this);
-    m_server->setSocketOptions(QLocalServer::UserAccessOption);
-    connect(m_server, &QLocalServer::newConnection, this, &SingleInstance::onNewConnection);
-    return m_server->listen(name);
+    m_serverThread = std::make_unique<QThread>();
+    m_serverThread->setObjectName(QStringLiteral("SingleInstanceServer"));
+    auto *context = new QObject;
+    context->moveToThread(m_serverThread.get());
+    connect(m_serverThread.get(), &QThread::finished, context, &QObject::deleteLater);
+    m_serverThread->start();
+    bool listening = false;
+    QMetaObject::invokeMethod(context, [this, context, name, &listening]() {
+        QLocalServer::removeServer(name);
+        auto *server = new QLocalServer(context);
+        server->setSocketOptions(QLocalServer::UserAccessOption);
+        connect(server, &QLocalServer::newConnection, context, [this, server]() {
+            acceptConnections(server);
+        });
+        listening = server->listen(name);
+    }, Qt::BlockingQueuedConnection);
+    return listening;
 }
 
-void SingleInstance::onNewConnection()
+// Runs on the server thread.
+void SingleInstance::acceptConnections(QLocalServer *server)
 {
-    while (QLocalSocket *socket = m_server->nextPendingConnection()) {
+    while (QLocalSocket *socket = server->nextPendingConnection()) {
         connect(socket, &QLocalSocket::disconnected, socket, &QObject::deleteLater);
-        connect(socket, &QLocalSocket::readyRead, this, [this, socket]() {
+        connect(socket, &QLocalSocket::readyRead, socket, [this, socket]() {
             handleRequest(socket);
         });
     }
 }
 
+// Runs on the server thread: it reads and acks, and touches no state of this
+// object; the open is posted to this object's own thread.
 void SingleInstance::handleRequest(QLocalSocket *socket)
 {
     if (!socket->canReadLine()) {
@@ -265,9 +294,9 @@ void SingleInstance::handleRequest(QLocalSocket *socket)
             files.append(value.toString());
         }
     }
-    // Receivers connect with Qt::QueuedConnection, so the opens are queued and
-    // the ack is not held up by a dialog an open might show.
-    deliver(files, optionsFrom(message));
+    const OpenOptions options = optionsFrom(message);
+    QMetaObject::invokeMethod(this, [this, files, options]() { deliver(files, options); },
+                              Qt::QueuedConnection);
     socket->write("{\"ack\":true}\n");
     socket->flush();
     socket->disconnectFromServer();

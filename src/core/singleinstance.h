@@ -9,6 +9,7 @@
 #include "openoptions.h"
 
 class QLocalServer;
+class QThread;
 class QLocalSocket;
 class QLockFile;
 
@@ -77,11 +78,11 @@ private:
 
     void deliver(const QStringList &files, const OpenOptions &options);
     void flushPending();
-    void onNewConnection();
+    void acceptConnections(QLocalServer *server);
     void handleRequest(QLocalSocket *socket);
 
     std::unique_ptr<QLockFile> m_lock;
-    QLocalServer *m_server = nullptr;
+    std::unique_ptr<QThread> m_serverThread;
 };
 
 #endif // SINGLEINSTANCE_H

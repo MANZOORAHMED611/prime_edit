@@ -6,6 +6,7 @@
 #include "ui/mainwindow.h"
 #include "ui/editor.h"
 #include "core/document.h"
+#include "core/textcodec.h"
 #include "utils/fileutils.h"
 #include <QFile>
 #include <QDir>
@@ -215,8 +216,11 @@ bool Session::placeDraft(MainWindow *window, const QJsonObject &draft, QSet<Edit
     }
     placed->insert(editor);
     Document *doc = editor->document();
-    if (!draft["encoding"].toString().isEmpty()) {
-        doc->setEncoding(draft["encoding"].toString());
+    // An unknown name (a hand-edited or old cache entry) would make every save
+    // fail, so the document then keeps the encoding it opened with.
+    const QString encoding = TextCodec::canonicalName(draft["encoding"].toString());
+    if (!encoding.isEmpty()) {
+        doc->setEncoding(encoding);
     }
     if (draft.contains("lineEnding")) {
         doc->setLineEnding(lineEndingFromName(draft["lineEnding"].toString()));
