@@ -121,6 +121,7 @@ set(UI_SOURCES
     src/ui/completionpopup.cpp
     src/ui/theme.cpp
     src/ui/themeeditor.cpp
+    src/ui/themeeditor_colorbutton.cpp
     src/ui/markdownpreview.cpp
     src/ui/markdownmode.cpp
     src/ui/markdownoutline.cpp
