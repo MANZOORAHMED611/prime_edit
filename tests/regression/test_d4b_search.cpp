@@ -119,15 +119,15 @@ void dumpReplaceCase(const ReplaceCase &c, QStringList *out)
     const QPair<int, int> ranges[] = {{0, int(kText.size())}, {6, 30}, {12, 12}, {13, 17}};
     for (const auto &[from, to] : ranges) {
         *out << QStringLiteral("range %1-%2: %3").arg(from).arg(to)
-                    .arg(escaped(engine.replaceInRange(kText, from, to, pattern, with, o)));
+                    .arg(escaped(engine.replaceInRange(kText, from, to, {pattern, with, o})));
         *out << QStringLiteral("list %1-%2: %3").arg(from).arg(to)
-                    .arg(replacementsText(engine.replacements(kText, from, to, pattern, with, o)));
+                    .arg(replacementsText(engine.replacements(kText, from, to, {pattern, with, o})));
         *out << QStringLiteral("count %1-%2: %3").arg(from).arg(to).arg(engine.matchCountIn(kText, from, to, pattern, o));
     }
     const QPair<int, int> spans[] = {{0, 5}, {0, 1}, {4, 6}, {6, 11}, {7, 9}, {12, 12}, {-1, 2}, {3, 2}, {60, 999}};
     QStringList at;
     for (const auto &[start, end] : spans) {
-        const std::optional<QString> r = engine.replacementAt(kText, start, end, pattern, with, o);
+        const std::optional<QString> r = engine.replacementAt(kText, start, end, {pattern, with, o});
         at << QStringLiteral("%1-%2=%3").arg(start).arg(end).arg(r ? escaped(*r) : QStringLiteral("none"));
     }
     *out << QStringLiteral("at: %1").arg(at.join(QLatin1Char(',')));
@@ -141,8 +141,7 @@ struct FileRun {
     QString finished;
 };
 
-FileRun runFindInFiles(const QString &root, const QString &dir, const QString &pattern, const QString &filter,
-                       const Opts &o, bool recursive, bool hidden)
+FileRun runFindInFiles(const QString &root, const SearchEngine::FileSearch &search)
 {
     FileRun run;
     SearchEngine engine;
@@ -156,7 +155,7 @@ FileRun runFindInFiles(const QString &root, const QString &dir, const QString &p
     QObject::connect(&engine, &SearchEngine::fileSearchFinished, [&](int hits, int files) {
         run.finished += QStringLiteral("finished %1 hits in %2 files;").arg(hits).arg(files);
     });
-    engine.findInFiles(dir, pattern, filter, o, recursive, hidden);
+    engine.findInFiles(search);
     run.progress.sort();
     run.results.sort();
     return run;
@@ -229,20 +228,20 @@ private slots:
         exact.wholeWord = true;
         Opts regex;
         regex.mode = SearchEngine::Regex;
-        struct Call { QString label, dir, pattern, filter; Opts o; bool recursive, hidden; };
+        struct Call { QString label; SearchEngine::FileSearch search; };
         const Call calls[] = {
-            {"txt recursive", root, "needle", "*.txt", plain, true, false},
-            {"all top level", root, "needle", "", plain, false, false},
-            {"two filters hidden", root, "needle", " *.txt ; *.cpp ;", plain, true, true},
-            {"exact word", root, "Needle", "*", exact, true, true},
-            {"regex", root, "ne+dle\\s\\w+", "*.*", regex, true, false},
-            {"empty pattern", root, "", "*", plain, true, false},
-            {"invalid regex", root, "(", "*", regex, true, false},
-            {"missing dir", root + "/nope", "needle", "*", plain, true, false},
+            {"txt recursive", {root, "needle", "*.txt", plain, true, false}},
+            {"all top level", {root, "needle", "", plain, false, false}},
+            {"two filters hidden", {root, "needle", " *.txt ; *.cpp ;", plain, true, true}},
+            {"exact word", {root, "Needle", "*", exact, true, true}},
+            {"regex", {root, "ne+dle\\s\\w+", "*.*", regex, true, false}},
+            {"empty pattern", {root, "", "*", plain, true, false}},
+            {"invalid regex", {root, "(", "*", regex, true, false}},
+            {"missing dir", {root + "/nope", "needle", "*", plain, true, false}},
         };
         QStringList out;
         for (const Call &c : calls) {
-            const FileRun run = runFindInFiles(root, c.dir, c.pattern, c.filter, c.o, c.recursive, c.hidden);
+            const FileRun run = runFindInFiles(root, c.search);
             out << "== " + c.label << run.progress << run.results << run.finished;
         }
         D4B_COMPARE_SNAPSHOT(out.join(QLatin1Char('\n')) + QLatin1Char('\n'), QStringLiteral("search_files.txt"));

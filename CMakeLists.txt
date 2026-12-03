@@ -64,6 +64,7 @@ set(CORE_SOURCES
     src/core/remotefilestore.cpp
     src/core/largefile.cpp
     src/core/searchengine.cpp
+    src/core/searchengine_files.cpp
     src/core/charsetdetector.cpp
     src/core/gitgutter.cpp
     src/core/gitsafe.cpp
