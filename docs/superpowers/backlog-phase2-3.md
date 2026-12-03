@@ -106,3 +106,10 @@ Sources: the 2026-11-26 full review, the Phase 1 integration check (Abu Bakr) an
 
 ## Found during the 1.2.2 (Outline default) work
 - **Outline dock's own toggle (Umar #70 m3, minor, pre-existing):** the Outline dock's `toggleViewAction()` still appears in Qt's right-click dock menu. Showing the panel from there bypasses View > Markdown Outline, and the next tab switch hides it again. Hide it the way the Folder pane does (`mainwindow_folder.cpp`).
+
+## Found during the 1.2.3 (D4 code-standards refactor) work
+- **D4b snapshot gaps (Umar #73 minor 1):** no 2-byte `FF FE` file in the LargeFileReader BOM cases, and no large-file final match line without a trailing newline (the `lineEnd < 0` branch). Both pieces of code were moved unchanged.
+- **Session snapshot depends on Qt's hash order (Umar #73 minor 2):** `test_d4b_session` pins bookmark order via `QHashSeed::setDeterministicGlobalSeed()`, so a Qt upgrade may need the expected data refreshed. The underlying problem: session.json writes bookmarks in QSet order, which is nondeterministic in production.
+- **MainWindow decomposition (mainwindow.h 673 > 500; Umar #74 ruling (a), residual accepted):** extract RemoteFiles (~20 declarations), FolderPane/Preview/FileOps (~50) and NppSearch (~30) into helper classes. This changes class boundaries and touches mainwindow_remote/_folder/_preview/_fileops/_npp*, so it needs its own brief. Cheap trim for whoever next touches the header: drop the unused includes QTabWidget, QMenuBar and QStatusBar.
+- **D4a snapshot limits (Umar #74 M4):** no no-editor menu state, no loaded settings, no toolbar or status-bar dump. Umar covered these with a function-level static comparison for this PR.
+- **D4c snapshot gaps (Umar #71 minor 2):** the SearchDialog button test cannot tell which history combo a button reads, because setSearchText fills all four. The status-bar `themeChanged` connect is not dumped. Code was verified correct by reading. Hardening: give each combo distinct text before clicking; dump ThemeManager receivers.

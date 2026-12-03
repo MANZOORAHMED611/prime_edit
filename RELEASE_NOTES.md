@@ -1,3 +1,21 @@
+# PrimeEdit 1.2.3: Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+**No visible changes.** This release is an internal cleanup of the source code. Menus, shortcuts, toolbars, dialogs, sessions, unsaved drafts, settings, macros and your themes all behave exactly as in 1.2.2.
+
+## What was cleaned up
+- **Long functions split:** 33 functions longer than 50 lines are now within the project's limit. The largest, the menu setup, went from 397 lines to one short builder per menu.
+- **Large files split:** the main window source (2,401 lines), the theme presets, the search engine, the session code and the plugin manager were split into smaller files, each under 500 lines.
+- **Simpler calls:** five functions that took six parameters now take one small structure.
+
+## How "no change" was checked
+- **Snapshots first:** before any code moved, new tests recorded the current menus, shortcuts, command palette, toolbars, every dialog's layout, the language table, every built-in theme, search results and the exact session file. After the cleanup, all of them match byte for byte.
+- **Full test runs:** the full test suite and a memory-error (sanitizer) build both passed on the combined code.
+
+## Known limits
+- **One file over the limit:** `mainwindow.h` is still 673 lines. Bringing it under 500 means splitting the main window into helper classes, which is planned as separate work.
+
 # PrimeEdit 1.2.2: Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
