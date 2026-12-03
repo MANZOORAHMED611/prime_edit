@@ -6,7 +6,7 @@ PrimeEdit is a C++ editor built on Qt 6, with the Scintilla editing engine and L
 
 ![PrimeEdit 1.1.0 editing a C++ file in the Notepad++ theme](docs/images/screenshot.png)
 
-**Latest release: [1.2.1](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.2.1)** — see the [release notes](RELEASE_NOTES.md).
+**Latest release: [1.2.2](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.2.2)** — see the [release notes](RELEASE_NOTES.md).
 
 ---
 
@@ -20,10 +20,10 @@ Linux has no native equivalent of Notepad++. VS Code is an Electron IDE, gedit i
 
 ### .deb (Ubuntu 22.04, x86_64)
 
-Download `prime-edit_1.2.1_amd64.deb` from the [1.2.1 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.2.1), then:
+Download `prime-edit_1.2.2_amd64.deb` from the [1.2.2 release](https://github.com/MANZOORAHMED611/prime_edit/releases/tag/v1.2.2), then:
 
 ```bash
-sudo apt install ./prime-edit_1.2.1_amd64.deb
+sudo apt install ./prime-edit_1.2.2_amd64.deb
 ```
 
 The package is built for Ubuntu 22.04 (it depends on `libicu70`). On other distributions, build from source.
@@ -138,7 +138,7 @@ Run the tests with `cd build && ctest`. More detail, including other distributio
 ### Markdown
 - Markdown Preview (Ctrl+Shift+M) cycles each `.md` tab through source, side-by-side live preview, and rendered only (Esc returns to source)
 - GitHub dialect: tables, task lists, fenced code, strikethrough. Web links open in your browser; links to local files open in PrimeEdit; documents never reach the network
-- Outline panel (Ctrl+Shift+H): a heading tree that jumps to each section
+- Outline panel (Ctrl+Shift+H, off by default): a heading tree that jumps to each section
 
 ### Plugins
 - C++ shared-library API (`EditorAPI`): buffer, file, UI and settings access

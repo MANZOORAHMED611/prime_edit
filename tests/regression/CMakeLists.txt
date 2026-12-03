@@ -82,6 +82,7 @@ set(REGRESSION_SUITES
     test_s2_rename
     test_s2_trash
     test_s2_missing_ui
+    test_outline_default
     test_d4c_dialogs
 )
 
