@@ -1,0 +1,39 @@
+== plain
+big.log 1:0+6 [NEEDLE-axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxneedle-b xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 1:50+6 [NEEDLE-axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxneedle-b xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 10486:1048572+6 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-cxxxxxxxxxxxxxxxxxxx]
+big.log 10487:100+6 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-dxxxxxxxxxxxxxxx]
+big.log 10527:4090+6 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-exxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 20972:1+6 [�NEEDLE-fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 23000:202839+6 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-g]
+finished 7
+progress 0,45,91
+== regex
+big.log 1:0+56 [NEEDLE-axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxneedle-b xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 10486:1048572+27 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-cxxxxxxxxxxxxxxxxxxx]
+big.log 10487:100+23 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-dxxxxxxxxxxxxxxx]
+big.log 10527:4090+33 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-exxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 20972:1+46 [�NEEDLE-fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 23000:202839+8 [xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxNEEDLE-g]
+finished 6
+progress 0,45,91
+== exact word
+big.log 1:0+6 [NEEDLE-axxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxneedle-b xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+big.log 20972:1+6 [�NEEDLE-fxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx]
+finished 2
+progress 0,45,91
+== no hit
+finished 0
+progress 0,45,91
+== empty pattern
+finished 0
+progress 
+== invalid regex
+finished 0
+progress 
+== empty file
+finished 0
+progress 
+== missing file
+finished 0
+progress 

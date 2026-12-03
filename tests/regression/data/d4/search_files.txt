@@ -1,0 +1,60 @@
+== txt recursive
+a.txt
+sub/c.txt
+sub/deep/f.TXT
+a.txt 1:0+6 [needle one]
+a.txt 3:0+6 [Needle two]
+sub/c.txt 1:0+6 [needle]
+sub/deep/f.TXT 1:2+6 [x needle]
+finished 4 hits in 3 files;
+== all top level
+a.txt
+b.cpp
+e.md
+a.txt 1:0+6 [needle one]
+a.txt 3:0+6 [Needle two]
+b.cpp 1:4+6 [int needle = 1;]
+b.cpp 2:0+6 [needles]
+e.md 2:0+6 [needle]
+finished 5 hits in 3 files;
+== two filters hidden
+.hid/d.txt
+a.txt
+b.cpp
+sub/.hidden.txt
+sub/c.txt
+sub/deep/f.TXT
+.hid/d.txt 1:0+6 [needle in hidden dir]
+a.txt 1:0+6 [needle one]
+a.txt 3:0+6 [Needle two]
+b.cpp 1:4+6 [int needle = 1;]
+b.cpp 2:0+6 [needles]
+sub/.hidden.txt 1:0+6 [needle hidden]
+sub/c.txt 1:0+6 [needle]
+sub/deep/f.TXT 1:2+6 [x needle]
+finished 8 hits in 6 files;
+== exact word
+.hid/d.txt
+a.txt
+b.cpp
+e.md
+sub/.hidden.txt
+sub/c.txt
+sub/deep/f.TXT
+a.txt 3:0+6 [Needle two]
+finished 1 hits in 1 files;
+== regex
+a.txt
+b.cpp
+e.md
+sub/c.txt
+sub/deep/f.TXT
+a.txt 1:0+10 [needle one]
+a.txt 3:0+10 [Needle two]
+finished 2 hits in 1 files;
+== empty pattern
+finished 0 hits in 0 files;
+== invalid regex
+finished 0 hits in 0 files;
+== missing dir
+finished 0 hits in 0 files;
