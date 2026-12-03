@@ -82,6 +82,7 @@ set(REGRESSION_SUITES
     test_s2_rename
     test_s2_trash
     test_s2_missing_ui
+    test_d4c_dialogs
 )
 
 foreach(suite IN LISTS REGRESSION_SUITES)
@@ -226,3 +227,9 @@ endforeach()
 target_sources(test_s2_rename PRIVATE test_s2_ui.h test_s2_rename.h test_s2_rename_lsp.cpp test_e2_lsp_server.cpp)
 set_tests_properties(test_s2_trash PROPERTIES
     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/home-test_s2_trash)
+# D4c characterization (D4 code-standards refactor): dialog and widget dumps
+# compared against tests/regression/data/d4/, split over three files sharing
+# one header (500-line limit), with the dumper in its own file.
+target_sources(test_d4c_dialogs PRIVATE test_d4c_dialogs.h test_d4c_dump.h test_d4c_dump.cpp
+    test_d4c_window.cpp test_d4c_terminal.cpp)
+target_compile_definitions(test_d4c_dialogs PRIVATE PRIMEEDIT_SOURCE_DIR="${PROJECT_SOURCE_DIR}")

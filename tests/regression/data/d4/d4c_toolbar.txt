@@ -1,0 +1,111 @@
+toolbar "MainToolBar" title="Main" iconSize=24x24 movable=0 visible=1
+[0]
+  action "New" shortcut="" tip="New File (Ctrl+N)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/file-new.svg
+  connection: triggered(bool) -> MainWindow::unnamed newFile()
+[1]
+  action "Open" shortcut="" tip="Open File (Ctrl+O)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/folder-open.svg
+  connection: triggered(bool) -> MainWindow::unnamed openFile()
+[2]
+  action "Save" shortcut="" tip="Save (Ctrl+S)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/content-save.svg
+  connection: triggered(bool) -> MainWindow::unnamed saveFile()
+[3]
+  action "Save All" shortcut="" tip="Save All (Ctrl+Shift+S)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/content-save-all.svg
+  connection: triggered(bool) -> MainWindow::unnamed saveAllFiles()
+[4]
+  action "Close" shortcut="" tip="Close (Ctrl+W)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/close.svg
+  connection: triggered(bool) -> MainWindow::unnamed closeFile()
+[5]
+  action "Close All" shortcut="" tip="Close All Files" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/close-all.svg
+  connection: triggered(bool) -> MainWindow::unnamed closeAllFiles()
+[6]
+  ----
+[7]
+  action "Cut" shortcut="" tip="Cut (Ctrl+X)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/content-cut.svg
+  connection: triggered(bool) -> MainWindow::unnamed cut()
+[8]
+  action "Copy" shortcut="" tip="Copy (Ctrl+C)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/content-copy.svg
+  connection: triggered(bool) -> MainWindow::unnamed copy()
+[9]
+  action "Paste" shortcut="" tip="Paste (Ctrl+V)" checkable=0 checked=0 enabled=0
+  icon: :/icons/toolbar/content-paste.svg
+  connection: triggered(bool) -> MainWindow::unnamed paste()
+[10]
+  action "Undo" shortcut="" tip="Undo (Ctrl+Z)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/undo.svg
+  connection: triggered(bool) -> MainWindow::unnamed undo()
+[11]
+  action "Redo" shortcut="" tip="Redo (Ctrl+Y)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/redo.svg
+  connection: triggered(bool) -> MainWindow::unnamed redo()
+[12]
+  ----
+[13]
+  action "Find" shortcut="" tip="Find (Ctrl+F)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/magnify.svg
+  connection: triggered(bool) -> MainWindow::unnamed find()
+[14]
+  action "Replace" shortcut="" tip="Replace (Ctrl+H)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/find-replace.svg
+  connection: triggered(bool) -> MainWindow::unnamed replace()
+[15]
+  ----
+[16]
+  action "Zoom In" shortcut="" tip="Zoom In (Ctrl++)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/magnify-plus.svg
+  connection: triggered(bool) -> MainWindow::unnamed zoomIn()
+[17]
+  action "Zoom Out" shortcut="" tip="Zoom Out (Ctrl+-)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/magnify-minus.svg
+  connection: triggered(bool) -> MainWindow::unnamed zoomOut()
+[18]
+  action "Wrap" shortcut="" tip="Toggle Word Wrap" checkable=1 checked=0 enabled=1
+  icon: :/icons/toolbar/wrap.svg
+  connection: triggered(bool) -> MainWindow::unnamed toggleWordWrap()
+[19]
+  action "Whitespace" shortcut="" tip="Show Whitespace Characters" checkable=1 checked=0 enabled=1
+  icon: :/icons/toolbar/keyboard-space.svg
+  connection: triggered(bool) -> MainWindow::unnamed toggleWhitespace()
+[20]
+  action "EOL" shortcut="" tip="Show End of Line" checkable=1 checked=0 enabled=1
+  icon: :/icons/toolbar/format-pilcrow.svg
+  connection: triggered(bool) -> MainWindow::unnamed toggleEndOfLine()
+[21]
+  action "Indent Guide" shortcut="" tip="Show Indent Guides" checkable=1 checked=0 enabled=1
+  icon: :/icons/toolbar/format-line-weight.svg
+  connection: triggered(bool) -> MainWindow::unnamed toggleIndentGuide()
+[22]
+  ----
+[23]
+  action "Record" shortcut="" tip="Start Recording Macro (F9)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/record-circle.svg
+  connection: triggered(bool) -> MainWindow::unnamed startRecordingMacro()
+[24]
+  action "Stop" shortcut="" tip="Stop Recording Macro" checkable=0 checked=0 enabled=0
+  icon: :/icons/toolbar/stop-circle.svg
+  connection: triggered(bool) -> MainWindow::unnamed stopRecordingMacro()
+[25]
+  action "Play" shortcut="" tip="Play Macro (F10)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/play-circle.svg
+  connection: triggered(bool) -> MainWindow::unnamed playbackMacro()
+[26]
+  ----
+[27]
+  action "Comment" shortcut="" tip="Toggle Comment (Ctrl+/)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/comment-outline.svg
+  connection: triggered(bool) -> MainWindow::unnamed toggleComment()
+[28]
+  action "Indent" shortcut="" tip="Increase Indent (Tab)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/format-indent-increase.svg
+  connection: triggered(bool) -> MainWindow::unnamed increaseIndent()
+[29]
+  action "Outdent" shortcut="" tip="Decrease Indent (Shift+Tab)" checkable=0 checked=0 enabled=1
+  icon: :/icons/toolbar/format-indent-decrease.svg
+  connection: triggered(bool) -> MainWindow::unnamed decreaseIndent()

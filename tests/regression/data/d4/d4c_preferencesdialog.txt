@@ -1,0 +1,720 @@
+size: 500x400
+#0 PreferencesDialog ""
+  hidden=1 visibleToTop=1
+  windowTitle: "Preferences"
+  modal: false
+  windowModality: NonModal
+  toolTip: ""
+  statusTip: ""
+  whatsThis: ""
+  enabled: true
+  sizeGripEnabled: false
+  focusPolicy: NoFocus
+  contextMenuPolicy: DefaultContextMenu
+  minimumSize: 0x0
+  maximumSize: 16777215x16777215
+  sizePolicy: Preferred/Preferred stretch 0/0
+  styleSheet: ""
+  layout QVBoxLayout margins 11,11,11,11 spacing 6 constraint=0
+    stretch 0 align 0 widget #1
+    stretch 0 align 0 layout QHBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+      stretch 0 align 0 widget #28
+      stretch 0 align 0 spacer 0x0 Expanding/Minimum stretch 0/0
+      stretch 0 align 0 widget #29
+      stretch 0 align 0 widget #30
+      stretch 0 align 0 widget #31
+  #1 QTabWidget ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    currentIndex: 0
+    tabPosition: North
+    documentMode: false
+    tabsClosable: false
+    movable: false
+    focusPolicy: TabFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Expanding/Expanding stretch 0/0
+    styleSheet: ""
+    tab 0: "Editor" tip="" enabled=1
+    tab 1: "Appearance" tip="" enabled=1
+    tab 2: "Files" tip="" enabled=1
+    #2 QWidget ""
+      hidden=0 visibleToTop=1
+      windowTitle: ""
+      modal: false
+      windowModality: NonModal
+      toolTip: ""
+      statusTip: ""
+      whatsThis: ""
+      enabled: true
+      focusPolicy: NoFocus
+      contextMenuPolicy: DefaultContextMenu
+      minimumSize: 0x0
+      maximumSize: 16777215x16777215
+      sizePolicy: Preferred/Preferred stretch 0/0
+      styleSheet: ""
+      layout QVBoxLayout margins 9,9,9,9 spacing 6 constraint=0
+        stretch 0 align 0 widget #3
+        stretch 0 align 0 widget #8
+        stretch 0 align 0 widget #12
+        stretch 0 align 0 spacer 0x0 Minimum/Expanding stretch 0/0
+      #3 QGroupBox ""
+        hidden=0 visibleToTop=1
+        windowTitle: ""
+        modal: false
+        windowModality: NonModal
+        title: "Font"
+        toolTip: ""
+        statusTip: ""
+        whatsThis: ""
+        checkable: false
+        checked: false
+        enabled: true
+        flat: false
+        alignment: AlignLeft|AlignLeading
+        focusPolicy: NoFocus
+        contextMenuPolicy: DefaultContextMenu
+        minimumSize: 0x0
+        maximumSize: 16777215x16777215
+        sizePolicy: Preferred/Preferred stretch 0/0
+        styleSheet: ""
+        layout QFormLayout margins 9,9,9,9 spacing 6/6 constraint=0
+          row 0 role 0 align 0 widget #6
+          row 0 role 1 align 0 widget #4
+          row 1 role 0 align 0 widget #7
+          row 1 role 1 align 0 widget #5
+        #4 QFontComboBox ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          placeholderText: ""
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          editable: true
+          fontFilters: AllFonts
+          duplicatesEnabled: false
+          insertPolicy: InsertAtBottom
+          maxCount: 2147483647
+          focusPolicy: WheelFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Fixed stretch 0/0
+          styleSheet: ""
+          items: (system fonts, not recorded)
+          receivers: currentTextChanged(QString)=1
+        #5 QSpinBox ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "10 pt"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          readOnly: false
+          minimum: 6
+          maximum: 72
+          value: 10
+          singleStep: 1
+          prefix: ""
+          suffix: " pt"
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: WheelFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Minimum/Fixed stretch 0/0
+          styleSheet: ""
+        #6 QLabel ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Font family:"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          frameShape: NoFrame
+          frameShadow: Plain
+          wordWrap: false
+          textFormat: AutoText
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: NoFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Preferred stretch 0/0
+          styleSheet: ""
+        #7 QLabel ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Font size:"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          frameShape: NoFrame
+          frameShadow: Plain
+          wordWrap: false
+          textFormat: AutoText
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: NoFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Preferred stretch 0/0
+          styleSheet: ""
+      #8 QGroupBox ""
+        hidden=0 visibleToTop=1
+        windowTitle: ""
+        modal: false
+        windowModality: NonModal
+        title: "Indentation"
+        toolTip: ""
+        statusTip: ""
+        whatsThis: ""
+        checkable: false
+        checked: false
+        enabled: true
+        flat: false
+        alignment: AlignLeft|AlignLeading
+        focusPolicy: NoFocus
+        contextMenuPolicy: DefaultContextMenu
+        minimumSize: 0x0
+        maximumSize: 16777215x16777215
+        sizePolicy: Preferred/Preferred stretch 0/0
+        styleSheet: ""
+        layout QFormLayout margins 9,9,9,9 spacing 6/6 constraint=0
+          row 0 role 0 align 0 widget #11
+          row 0 role 1 align 0 widget #9
+          row 1 role 1 align 0 widget #10
+        #9 QSpinBox ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "4"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          readOnly: false
+          minimum: 1
+          maximum: 16
+          value: 4
+          singleStep: 1
+          prefix: ""
+          suffix: ""
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: WheelFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Minimum/Fixed stretch 0/0
+          styleSheet: ""
+        #10 QCheckBox ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Insert spaces instead of tabs"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          shortcut: ""
+          checkable: true
+          checked: true
+          enabled: true
+          focusPolicy: StrongFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Minimum/Fixed stretch 0/0
+          styleSheet: ""
+        #11 QLabel ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Tab width:"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          frameShape: NoFrame
+          frameShadow: Plain
+          wordWrap: false
+          textFormat: AutoText
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: NoFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Preferred stretch 0/0
+          styleSheet: ""
+      #12 QGroupBox ""
+        hidden=0 visibleToTop=1
+        windowTitle: ""
+        modal: false
+        windowModality: NonModal
+        title: "Display"
+        toolTip: ""
+        statusTip: ""
+        whatsThis: ""
+        checkable: false
+        checked: false
+        enabled: true
+        flat: false
+        alignment: AlignLeft|AlignLeading
+        focusPolicy: NoFocus
+        contextMenuPolicy: DefaultContextMenu
+        minimumSize: 0x0
+        maximumSize: 16777215x16777215
+        sizePolicy: Preferred/Preferred stretch 0/0
+        styleSheet: ""
+        layout QVBoxLayout margins 9,9,9,9 spacing 6 constraint=0
+          stretch 0 align 0 widget #13
+          stretch 0 align 0 widget #14
+          stretch 0 align 0 widget #15
+        #13 QCheckBox ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Word wrap"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          shortcut: ""
+          checkable: true
+          checked: false
+          enabled: true
+          focusPolicy: StrongFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Minimum/Fixed stretch 0/0
+          styleSheet: ""
+        #14 QCheckBox ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Show line numbers"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          shortcut: ""
+          checkable: true
+          checked: true
+          enabled: true
+          focusPolicy: StrongFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Minimum/Fixed stretch 0/0
+          styleSheet: ""
+        #15 QCheckBox ""
+          hidden=0 visibleToTop=1
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Highlight current line"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          shortcut: ""
+          checkable: true
+          checked: true
+          enabled: true
+          focusPolicy: StrongFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Minimum/Fixed stretch 0/0
+          styleSheet: ""
+    #16 QWidget ""
+      hidden=1 visibleToTop=0
+      windowTitle: ""
+      modal: false
+      windowModality: NonModal
+      toolTip: ""
+      statusTip: ""
+      whatsThis: ""
+      enabled: true
+      focusPolicy: NoFocus
+      contextMenuPolicy: DefaultContextMenu
+      minimumSize: 0x0
+      maximumSize: 16777215x16777215
+      sizePolicy: Preferred/Preferred stretch 0/0
+      styleSheet: ""
+      layout QVBoxLayout margins 9,9,9,9 spacing 6 constraint=0
+        stretch 0 align 0 widget #17
+        stretch 0 align 0 spacer 0x0 Minimum/Expanding stretch 0/0
+      #17 QGroupBox ""
+        hidden=0 visibleToTop=0
+        windowTitle: ""
+        modal: false
+        windowModality: NonModal
+        title: "Theme"
+        toolTip: ""
+        statusTip: ""
+        whatsThis: ""
+        checkable: false
+        checked: false
+        enabled: true
+        flat: false
+        alignment: AlignLeft|AlignLeading
+        focusPolicy: NoFocus
+        contextMenuPolicy: DefaultContextMenu
+        minimumSize: 0x0
+        maximumSize: 16777215x16777215
+        sizePolicy: Preferred/Preferred stretch 0/0
+        styleSheet: ""
+        layout QFormLayout margins 9,9,9,9 spacing 6/6 constraint=0
+          row 0 role 0 align 0 widget #19
+          row 0 role 1 align 0 widget #18
+        #18 QComboBox ""
+          hidden=0 visibleToTop=0
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          placeholderText: ""
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          editable: false
+          currentIndex: 5
+          currentText: "Notepad++"
+          duplicatesEnabled: false
+          insertPolicy: InsertAtBottom
+          maxCount: 2147483647
+          focusPolicy: WheelFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Fixed stretch 0/0
+          styleSheet: ""
+          item 0: "Default Dark" data=
+          item 1: "Default Light" data=
+          item 2: "Dracula" data=
+          item 3: "Monokai" data=
+          item 4: "Nord" data=
+          item 5: "Notepad++" data=
+          item 6: "Olive" data=
+          item 7: "Solarized Dark" data=
+          item 8: "Solarized Light" data=
+        #19 QLabel ""
+          hidden=0 visibleToTop=0
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Color theme:"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          frameShape: NoFrame
+          frameShadow: Plain
+          wordWrap: false
+          textFormat: AutoText
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: NoFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Preferred stretch 0/0
+          styleSheet: ""
+    #20 QWidget ""
+      hidden=1 visibleToTop=0
+      windowTitle: ""
+      modal: false
+      windowModality: NonModal
+      toolTip: ""
+      statusTip: ""
+      whatsThis: ""
+      enabled: true
+      focusPolicy: NoFocus
+      contextMenuPolicy: DefaultContextMenu
+      minimumSize: 0x0
+      maximumSize: 16777215x16777215
+      sizePolicy: Preferred/Preferred stretch 0/0
+      styleSheet: ""
+      layout QVBoxLayout margins 9,9,9,9 spacing 6 constraint=0
+        stretch 0 align 0 widget #21
+        stretch 0 align 0 widget #26
+        stretch 0 align 0 spacer 0x0 Minimum/Expanding stretch 0/0
+      #21 QGroupBox ""
+        hidden=0 visibleToTop=0
+        windowTitle: ""
+        modal: false
+        windowModality: NonModal
+        title: "Encoding"
+        toolTip: ""
+        statusTip: ""
+        whatsThis: ""
+        checkable: false
+        checked: false
+        enabled: true
+        flat: false
+        alignment: AlignLeft|AlignLeading
+        focusPolicy: NoFocus
+        contextMenuPolicy: DefaultContextMenu
+        minimumSize: 0x0
+        maximumSize: 16777215x16777215
+        sizePolicy: Preferred/Preferred stretch 0/0
+        styleSheet: ""
+        layout QFormLayout margins 9,9,9,9 spacing 6/6 constraint=0
+          row 0 role 0 align 0 widget #24
+          row 0 role 1 align 0 widget #22
+          row 1 role 0 align 0 widget #25
+          row 1 role 1 align 0 widget #23
+        #22 QComboBox ""
+          hidden=0 visibleToTop=0
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          placeholderText: ""
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          editable: false
+          currentIndex: 6
+          currentText: "UTF-8"
+          duplicatesEnabled: false
+          insertPolicy: InsertAtBottom
+          maxCount: 2147483647
+          focusPolicy: WheelFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Fixed stretch 0/0
+          styleSheet: ""
+          item 0: "ASCII" data=
+          item 1: "ISO-8859-1 (Latin-1)" data=
+          item 2: "ISO-8859-15 (Latin-9)" data=
+          item 3: "ISO-8859-2 (Latin-2)" data=
+          item 4: "UTF-16 BE" data=
+          item 5: "UTF-16 LE" data=
+          item 6: "UTF-8" data=
+          item 7: "UTF-8 with BOM" data=
+          item 8: "Windows-1252" data=
+        #23 QComboBox ""
+          hidden=0 visibleToTop=0
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          placeholderText: ""
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          editable: false
+          currentIndex: 0
+          currentText: "Unix (LF)"
+          duplicatesEnabled: false
+          insertPolicy: InsertAtBottom
+          maxCount: 2147483647
+          focusPolicy: WheelFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Fixed stretch 0/0
+          styleSheet: ""
+          item 0: "Unix (LF)" data=LF
+          item 1: "Windows (CRLF)" data=CRLF
+          item 2: "Classic Mac (CR)" data=CR
+        #24 QLabel ""
+          hidden=0 visibleToTop=0
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Default encoding:"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          frameShape: NoFrame
+          frameShadow: Plain
+          wordWrap: false
+          textFormat: AutoText
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: NoFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Preferred stretch 0/0
+          styleSheet: ""
+        #25 QLabel ""
+          hidden=0 visibleToTop=0
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Default line ending:"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          enabled: true
+          frameShape: NoFrame
+          frameShadow: Plain
+          wordWrap: false
+          textFormat: AutoText
+          alignment: AlignLeading|AlignVCenter
+          focusPolicy: NoFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Preferred/Preferred stretch 0/0
+          styleSheet: ""
+      #26 QGroupBox ""
+        hidden=0 visibleToTop=0
+        windowTitle: ""
+        modal: false
+        windowModality: NonModal
+        title: "Session"
+        toolTip: ""
+        statusTip: ""
+        whatsThis: ""
+        checkable: false
+        checked: false
+        enabled: true
+        flat: false
+        alignment: AlignLeft|AlignLeading
+        focusPolicy: NoFocus
+        contextMenuPolicy: DefaultContextMenu
+        minimumSize: 0x0
+        maximumSize: 16777215x16777215
+        sizePolicy: Preferred/Preferred stretch 0/0
+        styleSheet: ""
+        layout QVBoxLayout margins 9,9,9,9 spacing 6 constraint=0
+          stretch 0 align 0 widget #27
+        #27 QCheckBox ""
+          hidden=0 visibleToTop=0
+          windowTitle: ""
+          modal: false
+          windowModality: NonModal
+          text: "Restore previous session on startup"
+          toolTip: ""
+          statusTip: ""
+          whatsThis: ""
+          shortcut: ""
+          checkable: true
+          checked: true
+          enabled: true
+          focusPolicy: StrongFocus
+          contextMenuPolicy: DefaultContextMenu
+          minimumSize: 0x0
+          maximumSize: 16777215x16777215
+          sizePolicy: Minimum/Fixed stretch 0/0
+          styleSheet: ""
+  #28 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Reset to Defaults"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: false
+    default: false
+    autoDefault: true
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: clicked(bool)=1 clicked()=1
+  #29 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Apply"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: false
+    default: false
+    autoDefault: true
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: clicked(bool)=1 clicked()=1
+  #30 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "OK"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: false
+    default: true
+    autoDefault: true
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: clicked(bool)=1 clicked()=1
+  #31 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Cancel"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: false
+    default: false
+    autoDefault: true
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: clicked(bool)=1 clicked()=1
+focus chain: #1 #4 #5 #9 #10 #13 #14 #15 #18 #22 #23 #27 #28 #29 #30 #31

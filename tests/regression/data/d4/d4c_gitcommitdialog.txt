@@ -1,0 +1,275 @@
+size: 700x500
+#0 GitCommitDialog ""
+  hidden=1 visibleToTop=1
+  windowTitle: "Git Commit"
+  modal: false
+  windowModality: NonModal
+  toolTip: ""
+  statusTip: ""
+  whatsThis: ""
+  enabled: true
+  sizeGripEnabled: false
+  focusPolicy: NoFocus
+  contextMenuPolicy: DefaultContextMenu
+  minimumSize: 700x500
+  maximumSize: 16777215x16777215
+  sizePolicy: Preferred/Preferred stretch 0/0
+  styleSheet: ""
+  layout QVBoxLayout margins 11,11,11,11 spacing 6 constraint=0
+    stretch 0 align 0 widget #1
+    stretch 1 align 0 widget #2
+    stretch 0 align 0 layout QVBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+      stretch 0 align 0 layout QHBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+        stretch 0 align 0 widget #5
+        stretch 0 align 0 spacer 0x0 Expanding/Minimum stretch 0/0
+        stretch 0 align 0 widget #6
+      stretch 0 align 0 widget #7
+    stretch 0 align 0 layout QHBoxLayout margins 0,0,0,0 spacing 6 constraint=0
+      stretch 0 align 0 widget #8
+      stretch 0 align 0 spacer 0x0 Expanding/Minimum stretch 0/0
+      stretch 0 align 0 widget #9
+      stretch 0 align 0 widget #10
+  #1 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Branch: main"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: PlainText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: "font-weight: bold; padding: 4px;"
+  #2 QSplitter ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    orientation: Horizontal
+    frameShape: NoFrame
+    frameShadow: Plain
+    childrenCollapsible: true
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Expanding/Preferred stretch 0/0
+    styleSheet: ""
+    sizes: 48,48
+    #3 QTreeWidget ""
+      hidden=0 visibleToTop=1
+      windowTitle: ""
+      modal: false
+      windowModality: NonModal
+      toolTip: ""
+      statusTip: ""
+      whatsThis: ""
+      enabled: true
+      frameShape: StyledPanel
+      frameShadow: Sunken
+      wordWrap: false
+      horizontalScrollBarPolicy: ScrollBarAsNeeded
+      verticalScrollBarPolicy: ScrollBarAsNeeded
+      rootIsDecorated: false
+      selectionMode: SingleSelection
+      headerHidden: false
+      columnCount: 2
+      focusPolicy: StrongFocus
+      contextMenuPolicy: DefaultContextMenu
+      minimumSize: 0x0
+      maximumSize: 16777215x16777215
+      sizePolicy: Expanding/Expanding stretch 0/0
+      styleSheet: ""
+      stretchLastSection: 1
+      header 0: "Status"
+      header 1: "File"
+      item 0.0: "Modified" user=false check=0
+      item 0.1: "a.txt" user=a.txt check=-
+      item 1.0: "Added" user=true check=2
+      item 1.1: "added.txt" user=added.txt check=-
+      item 2.0: "Modified (staged)" user=true check=2
+      item 2.1: "b.txt" user=b.txt check=-
+      item 3.0: "Deleted (staged)" user=true check=2
+      item 3.1: "c.txt" user=c.txt check=-
+      item 4.0: "Deleted" user=false check=0
+      item 4.1: "d.txt" user=d.txt check=-
+      item 5.0: "Renamed" user=true check=2
+      item 5.1: "r2.txt" user=r2.txt check=-
+      item 6.0: " T" user=false check=0
+      item 6.1: "t.txt" user=t.txt check=-
+      item 7.0: "Untracked" user=false check=0
+      item 7.1: "u.txt" user=u.txt check=-
+      receivers: pressed(QModelIndex)=1 clicked(QModelIndex)=1 doubleClicked(QModelIndex)=1 activated(QModelIndex)=1 entered(QModelIndex)=1 expanded(QModelIndex)=1 collapsed(QModelIndex)=1 currentItemChanged(QTreeWidgetItem*,QTreeWidgetItem*)=1
+    #4 QPlainTextEdit ""
+      hidden=0 visibleToTop=1
+      windowTitle: ""
+      modal: false
+      windowModality: NonModal
+      plainText: ""
+      placeholderText: ""
+      toolTip: ""
+      statusTip: ""
+      whatsThis: ""
+      enabled: true
+      readOnly: true
+      frameShape: StyledPanel
+      frameShadow: Sunken
+      horizontalScrollBarPolicy: ScrollBarAsNeeded
+      verticalScrollBarPolicy: ScrollBarAsNeeded
+      undoRedoEnabled: true
+      lineWrapMode: WidgetWidth
+      focusPolicy: StrongFocus
+      contextMenuPolicy: DefaultContextMenu
+      minimumSize: 0x0
+      maximumSize: 16777215x16777215
+      sizePolicy: Expanding/Expanding stretch 0/0
+      styleSheet: ""
+      font: family="Monospace" pointSize=9 styleHint=7 weight=400
+  #5 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Commit Message:"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: ""
+  #6 QLabel ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "0"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    frameShape: NoFrame
+    frameShadow: Plain
+    wordWrap: false
+    textFormat: AutoText
+    alignment: AlignLeading|AlignVCenter
+    focusPolicy: NoFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Preferred/Preferred stretch 0/0
+    styleSheet: "color: gray;"
+  #7 QTextEdit ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    plainText: ""
+    placeholderText: "Enter commit message..."
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    enabled: true
+    readOnly: false
+    frameShape: StyledPanel
+    frameShadow: Sunken
+    horizontalScrollBarPolicy: ScrollBarAsNeeded
+    verticalScrollBarPolicy: ScrollBarAsNeeded
+    undoRedoEnabled: true
+    lineWrapMode: WidgetWidth
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x100
+    sizePolicy: Expanding/Expanding stretch 0/0
+    styleSheet: ""
+    receivers: textChanged()=1
+  #8 QCheckBox ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Amend last commit"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: true
+    checked: false
+    enabled: true
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: toggled(bool)=1
+  #9 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Cancel"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: false
+    default: false
+    autoDefault: true
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: clicked(bool)=1 clicked()=1
+  #10 QPushButton ""
+    hidden=0 visibleToTop=1
+    windowTitle: ""
+    modal: false
+    windowModality: NonModal
+    text: "Commit"
+    toolTip: ""
+    statusTip: ""
+    whatsThis: ""
+    shortcut: ""
+    checkable: false
+    checked: false
+    enabled: true
+    flat: false
+    default: true
+    autoDefault: true
+    focusPolicy: StrongFocus
+    contextMenuPolicy: DefaultContextMenu
+    minimumSize: 0x0
+    maximumSize: 16777215x16777215
+    sizePolicy: Minimum/Fixed stretch 0/0
+    styleSheet: ""
+    receivers: clicked(bool)=1 clicked()=1
+focus chain: #3 #4 #7 #8 #9 #10
