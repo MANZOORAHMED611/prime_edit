@@ -93,6 +93,16 @@ set(UI_SOURCES
     src/ui/mainwindow_npp_search.cpp
     src/ui/mainwindow_npp_find.cpp
     src/ui/mainwindow_npp_view.cpp
+    src/ui/mainwindow_files.cpp
+    src/ui/mainwindow_session.cpp
+    src/ui/mainwindow_edit.cpp
+    src/ui/mainwindow_menus.cpp
+    src/ui/mainwindow_menus_tools.cpp
+    src/ui/mainwindow_panes.cpp
+    src/ui/mainwindow_plugins.cpp
+    src/ui/mainwindow_encoding.cpp
+    src/ui/mainwindow_eval.cpp
+    src/ui/mainwindow_git.cpp
     src/ui/tabwidget.cpp
     src/ui/tabbar_preview.cpp
     src/ui/editor.cpp
@@ -187,6 +197,7 @@ set(HEADERS
     src/core/openoptions.h
     src/ui/transformscope.h
     src/ui/mainwindow.h
+    src/ui/mainwindow_actions.h
     src/ui/tabwidget.h
     src/ui/editor.h
     src/ui/editorids.h

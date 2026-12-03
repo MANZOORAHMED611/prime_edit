@@ -20,6 +20,7 @@
 #include <memory>
 #include "../core/document.h"
 #include "transformscope.h"
+#include "mainwindow_actions.h"
 #include "../core/openoptions.h"
 #include <optional>
 
@@ -372,7 +373,26 @@ private slots:
 
 private:
     void setupUi();
+    void setupCentralWidget();
+    void setupDocks();
+    void connectSettingsSignals();
+    // The menu bar, one menu each (mainwindow_menus.cpp, mainwindow_menus_tools.cpp)
     void setupMenus();
+    void setupFileMenu();
+    void setupEditMenu();
+    void setupEditLineOperations();
+    void setupSearchMenu();
+    void setupViewMenu();
+    void setupViewWindowActions();
+    void setupEncodingMenu();
+    void setupLanguageMenu();
+    void setupSettingsMenu();
+    void setupToolsMenu();
+    void setupMacroMenu();
+    void setupRunMenu();
+    void setupGitMenu();
+    void setupPluginsMenu();
+    void setupHelpMenu();
     void setupToolBar();
     void setupStatusBar();
     void setupShortcuts();
@@ -497,7 +517,6 @@ private:
     void convertEncoding(const QString &name, const QString &label);
     bool resolveEncodeLossy(Editor *editor, const QString &path);
     void noteMixedLineEndings(Document *doc);
-    QAction *m_reopenEncodingAction = nullptr;
     bool isConvertible(const Document *doc) const;
 
     // Reload bar (spec D8). Paths changed on disk whose bar is still owed;
@@ -599,50 +618,15 @@ private:
     QMenu *m_recentFilesMenu = nullptr;
     QMenu *m_encodingMenu = nullptr;
     QMenu *m_languageMenu = nullptr;
-    QMenu *m_settingsMenu = nullptr;
-    QMenu *m_macroMenu = nullptr;
-    QMenu *m_runMenu = nullptr;
     QMenu *m_windowMenu = nullptr;
 
     // Toolbar
     QToolBar *m_mainToolBar = nullptr;
 
-    // Actions for toolbar
-    QAction *m_newAction = nullptr;
-    QAction *m_openAction = nullptr;
-    QAction *m_saveAction = nullptr;
-    QAction *m_saveAsAction = nullptr;
-    QAction *m_saveAllAction = nullptr;
-    QAction *m_closeAction = nullptr;
-    QAction *m_printAction = nullptr;
-    QAction *m_cutAction = nullptr;
-    QAction *m_copyAction = nullptr;
-    QAction *m_pasteAction = nullptr;
-    QAction *m_toolbarPasteAction = nullptr;
-    QAction *m_undoAction = nullptr;
-    QAction *m_redoAction = nullptr;
-    QAction *m_findAction = nullptr;
-    QAction *m_replaceAction = nullptr;
-    QAction *m_findNextAction = nullptr;
-    QAction *m_findPrevAction = nullptr;
-    QAction *m_zoomInAction = nullptr;
-    QAction *m_zoomOutAction = nullptr;
-    QAction *m_wordWrapAction = nullptr;
+    MainWindowActions m_actions;
     QAction *m_showWhitespaceAction = nullptr;
     QAction *m_showEOLAction = nullptr;
     QAction *m_showIndentGuideAction = nullptr;
-    QAction *m_toggleBookmarkAction = nullptr;
-    QAction *m_nextBookmarkAction = nullptr;
-    QAction *m_prevBookmarkAction = nullptr;
-    QAction *m_clearBookmarksAction = nullptr;
-    QAction *m_startRecordingAction = nullptr;
-    QAction *m_stopRecordingAction = nullptr;
-    QAction *m_playbackAction = nullptr;
-    QAction *m_foldAllAction = nullptr;
-    QAction *m_unfoldAllAction = nullptr;
-    QAction *m_toggleCommentAction = nullptr;
-    QAction *m_duplicateLineAction = nullptr;
-    QAction *m_deleteLineAction = nullptr;
 
     // LSP
     LSPBridge *m_lspBridge = nullptr;
