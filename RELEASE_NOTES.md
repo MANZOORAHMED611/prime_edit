@@ -1,3 +1,14 @@
+# PrimeEdit 1.2.2: Release Notes
+
+**Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies
+
+**One change: the Markdown Outline panel no longer opens by itself.** Sessions, unsaved drafts, settings, macros and your themes carry over unchanged.
+
+## Markdown Outline is off until you turn it on
+- **Before:** the Outline panel opened on the left for every Markdown file. Closing it lasted only until the next launch.
+- **Now:** it stays closed. Turn it on with **View > Markdown Outline** (Ctrl+Shift+H) when you want the heading tree; turn it off the same way. This matches how Notepad++ keeps its Function List.
+
+
 # PrimeEdit 1.2.1: Release Notes
 
 **Platform:** Linux (x86_64), Ubuntu 22.04 package · no new package dependencies

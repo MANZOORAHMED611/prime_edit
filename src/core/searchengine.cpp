@@ -1,8 +1,4 @@
 #include "searchengine.h"
-#include <QDirIterator>
-#include <QFile>
-#include <QTextStream>
-#include <QFileInfo>
 
 SearchEngine::SearchEngine(QObject *parent)
     : QObject(parent)
@@ -157,43 +153,43 @@ QVector<SearchResult> SearchEngine::findAll(
     return results;
 }
 
-SearchResult SearchEngine::findNext(
-    const QString &text, int fromPos,
-    const QString &pattern, const Options &opts)
+namespace {
+
+// Find Next's match: the first at or after fromPos; backwards, the last one
+// starting before it (or, wrapping, the last in the text).
+QRegularExpressionMatch nextMatch(const QRegularExpression &regex, const QString &text, int fromPos,
+                                  const SearchEngine::Options &opts)
 {
-    SearchResult result;
-    if (pattern.isEmpty()) return result;
-
-    QRegularExpression regex = buildRegex(pattern, opts);
-    if (!regex.isValid()) return result;
-
     QRegularExpressionMatch match;
-
-    if (opts.searchBackward) {
-        QRegularExpressionMatchIterator it = regex.globalMatch(text);
-        int bestPos = -1;
-        while (it.hasNext()) {
-            QRegularExpressionMatch m = it.next();
-            if (m.capturedStart() < fromPos) {
-                bestPos = m.capturedStart();
-                match = m;
-            }
-        }
-        if (bestPos < 0 && opts.wrapAround) {
-            it = regex.globalMatch(text);
-            while (it.hasNext()) {
-                match = it.next();
-            }
-        }
-        if (!match.hasMatch()) return result;
-    } else {
+    if (!opts.searchBackward) {
         match = regex.match(text, fromPos);
         if (!match.hasMatch() && opts.wrapAround) {
             match = regex.match(text, 0);
         }
-        if (!match.hasMatch()) return result;
+        return match;
     }
+    QRegularExpressionMatchIterator it = regex.globalMatch(text);
+    int bestPos = -1;
+    while (it.hasNext()) {
+        QRegularExpressionMatch m = it.next();
+        if (m.capturedStart() < fromPos) {
+            bestPos = m.capturedStart();
+            match = m;
+        }
+    }
+    if (bestPos < 0 && opts.wrapAround) {
+        it = regex.globalMatch(text);
+        while (it.hasNext()) {
+            match = it.next();
+        }
+    }
+    return match;
+}
 
+// The match as a SearchResult: its 1-based line, column and line text.
+SearchResult resultFor(const QString &text, const QRegularExpressionMatch &match)
+{
+    SearchResult result;
     int pos = match.capturedStart();
     int lineNum = 1;
     int lineStart = 0;
@@ -211,8 +207,22 @@ SearchResult SearchEngine::findNext(
     result.lineText = (lineNum - 1 < lines.size())
                           ? lines.at(lineNum - 1)
                           : QString();
-
     return result;
+}
+
+} // namespace
+
+SearchResult SearchEngine::findNext(
+    const QString &text, int fromPos,
+    const QString &pattern, const Options &opts)
+{
+    if (pattern.isEmpty()) return SearchResult();
+
+    QRegularExpression regex = buildRegex(pattern, opts);
+    if (!regex.isValid()) return SearchResult();
+
+    const QRegularExpressionMatch match = nextMatch(regex, text, fromPos, opts);
+    return match.hasMatch() ? resultFor(text, match) : SearchResult();
 }
 
 namespace {
@@ -295,7 +305,7 @@ QString SearchEngine::replaceInText(
     const QString &text, const QString &pattern,
     const QString &replacement, const Options &opts)
 {
-    return replaceInRange(text, 0, int(text.size()), pattern, replacement, opts);
+    return replaceInRange(text, 0, int(text.size()), {pattern, replacement, opts});
 }
 
 namespace {
@@ -327,18 +337,17 @@ int SearchEngine::matchCountIn(const QString &text, int from, int to, const QStr
     return count;
 }
 
-QString SearchEngine::replaceInRange(const QString &text, int from, int to, const QString &pattern,
-                                     const QString &replacement, const Options &opts) const
+QString SearchEngine::replaceInRange(const QString &text, int from, int to, const ReplaceRequest &request) const
 {
     const QStringView range = QStringView(text).mid(from, to - from);
-    const QRegularExpression regex = buildRegex(pattern, opts);
-    if (pattern.isEmpty() || !regex.isValid())
+    const QRegularExpression regex = buildRegex(request.pattern, request.options);
+    if (request.pattern.isEmpty() || !regex.isValid())
         return range.toString();
     QString result;
     qsizetype copied = from;
     forEachMatchIn(regex, text, from, to, [&](const QRegularExpressionMatch &match) {
         result += QStringView(text).mid(copied, match.capturedStart() - copied);
-        result += replacementFor(match, replacement, opts.mode);
+        result += replacementFor(match, request.replacement, request.options.mode);
         copied = match.capturedEnd();
     });
     result += QStringView(text).mid(copied, to - copied);
@@ -346,31 +355,30 @@ QString SearchEngine::replaceInRange(const QString &text, int from, int to, cons
 }
 
 QVector<SearchEngine::Replacement> SearchEngine::replacements(const QString &text, int from, int to,
-                                                             const QString &pattern, const QString &replacement,
-                                                             const Options &opts) const
+                                                             const ReplaceRequest &request) const
 {
     QVector<Replacement> out;
-    const QRegularExpression regex = buildRegex(pattern, opts);
-    if (pattern.isEmpty() || !regex.isValid())
+    const QRegularExpression regex = buildRegex(request.pattern, request.options);
+    if (request.pattern.isEmpty() || !regex.isValid())
         return out;
     forEachMatchIn(regex, text, from, to, [&](const QRegularExpressionMatch &match) {
         out.append({int(match.capturedStart()), int(match.capturedLength()),
-                    replacementFor(match, replacement, opts.mode)});
+                    replacementFor(match, request.replacement, request.options.mode)});
     });
     return out;
 }
 
-std::optional<QString> SearchEngine::replacementAt(const QString &text, int start, int end, const QString &pattern,
-                                                   const QString &replacement, const Options &opts) const
+std::optional<QString> SearchEngine::replacementAt(const QString &text, int start, int end,
+                                                   const ReplaceRequest &request) const
 {
-    const QRegularExpression regex = buildRegex(pattern, opts);
-    if (pattern.isEmpty() || !regex.isValid() || start < 0 || end < start || end > text.size())
+    const QRegularExpression regex = buildRegex(request.pattern, request.options);
+    if (request.pattern.isEmpty() || !regex.isValid() || start < 0 || end < start || end > text.size())
         return std::nullopt;
     const QRegularExpressionMatch match =
         regex.match(text, start, QRegularExpression::NormalMatch, QRegularExpression::AnchorAtOffsetMatchOption);
     if (!match.hasMatch() || match.capturedEnd() != end)
         return std::nullopt;
-    return replacementFor(match, replacement, opts.mode);
+    return replacementFor(match, request.replacement, request.options.mode);
 }
 
 QString SearchEngine::replacementFor(const QRegularExpressionMatch &match, const QString &replacement, Mode mode)
@@ -440,153 +448,4 @@ QString SearchEngine::expandReplacement(const QRegularExpressionMatch &match, co
         }
     }
     return out;
-}
-
-void SearchEngine::findInFiles(
-    const QString &directory, const QString &pattern,
-    const QString &fileFilter, const Options &opts,
-    bool recursive, bool includeHidden)
-{
-    if (pattern.isEmpty()) {
-        emit fileSearchFinished(0, 0);
-        return;
-    }
-
-    QRegularExpression regex = buildRegex(pattern, opts);
-    if (!regex.isValid()) {
-        emit fileSearchFinished(0, 0);
-        return;
-    }
-
-    QStringList filters = fileFilter.split(';', Qt::SkipEmptyParts);
-    for (QString &f : filters) {
-        f = f.trimmed();
-    }
-    if (filters.isEmpty()) {
-        filters << "*";
-    }
-
-    QDirIterator::IteratorFlags flags = QDirIterator::NoIteratorFlags;
-    if (recursive) flags |= QDirIterator::Subdirectories;
-
-    QDir::Filters dirFilters = QDir::Files | QDir::Readable;
-    if (includeHidden) dirFilters |= QDir::Hidden;
-
-    int totalHits = 0;
-    int totalFiles = 0;
-
-    QDirIterator dirIt(directory, filters, dirFilters, flags);
-
-    while (dirIt.hasNext()) {
-        QString filePath = dirIt.next();
-        emit fileSearchProgress(filePath);
-
-        QFile file(filePath);
-        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) continue;
-
-        QTextStream stream(&file);
-        QString content = stream.readAll();
-        file.close();
-
-        QVector<SearchResult> results = findAll(content, pattern, opts);
-        if (!results.isEmpty()) {
-            totalFiles++;
-            for (SearchResult &r : results) {
-                r.filePath = filePath;
-                emit fileSearchResult(r);
-                totalHits++;
-            }
-        }
-    }
-
-    emit fileSearchFinished(totalHits, totalFiles);
-}
-
-void SearchEngine::searchLargeFile(
-    const QString &filePath, const QString &pattern, const Options &opts)
-{
-    if (pattern.isEmpty()) {
-        emit largeFileSearchFinished(0);
-        return;
-    }
-
-    QRegularExpression regex = buildRegex(pattern, opts);
-    if (!regex.isValid()) {
-        emit largeFileSearchFinished(0);
-        return;
-    }
-
-    QFile file(filePath);
-    if (!file.open(QIODevice::ReadOnly)) {
-        emit largeFileSearchFinished(0);
-        return;
-    }
-
-    qint64 fileSize = file.size();
-    uchar *data = file.map(0, fileSize);
-    if (!data) {
-        file.close();
-        emit largeFileSearchFinished(0);
-        return;
-    }
-
-    int totalHits = 0;
-    qint64 lineNum = 1;
-    constexpr qint64 CHUNK_SIZE = 1024 * 1024; // 1MB chunks
-
-    qint64 lastMatchEnd = 0;
-    for (qint64 offset = 0; offset < fileSize; ) {
-        qint64 chunkEnd = qMin(offset + CHUNK_SIZE + 4096, fileSize);
-        qint64 chunkLen = chunkEnd - offset;
-
-        QString chunk = QString::fromUtf8(
-            reinterpret_cast<const char *>(data + offset),
-            static_cast<int>(chunkLen));
-
-        QRegularExpressionMatchIterator it = regex.globalMatch(chunk);
-        while (it.hasNext()) {
-            QRegularExpressionMatch match = it.next();
-            qint64 absolutePos = offset + match.capturedStart();
-
-            // Skip if this match was already reported in previous chunk's overlap
-            if (absolutePos < lastMatchEnd) continue;
-            // Skip matches that start in the overlap zone of next chunk
-            if (match.capturedStart() >= CHUNK_SIZE && offset + CHUNK_SIZE < fileSize) continue;
-
-            lastMatchEnd = absolutePos + match.capturedLength();
-
-            int matchPos = match.capturedStart();
-            int localLine = chunk.left(matchPos).count('\n');
-
-            SearchResult result;
-            result.filePath = filePath;
-            result.line = static_cast<int>(lineNum + localLine);
-            result.column = matchPos;
-            result.length = match.capturedLength();
-
-            // Extract the line text around the match
-            int lineBegin = chunk.lastIndexOf('\n', matchPos) + 1;
-            int lineEnd = chunk.indexOf('\n', matchPos);
-            if (lineEnd < 0) lineEnd = chunk.length();
-            result.lineText = chunk.mid(lineBegin, lineEnd - lineBegin);
-
-            emit largeFileSearchResult(result);
-            totalHits++;
-        }
-
-        // Count newlines only in non-overlapping portion
-        qint64 countEnd = qMin(offset + CHUNK_SIZE, fileSize);
-        for (qint64 i = offset; i < countEnd; ++i) {
-            if (data[i] == '\n') lineNum++;
-        }
-
-        int pct = static_cast<int>(offset * 100 / fileSize);
-        emit largeFileSearchProgress(pct);
-
-        offset += CHUNK_SIZE; // advance by CHUNK_SIZE, not chunkEnd
-    }
-
-    file.unmap(data);
-    file.close();
-    emit largeFileSearchFinished(totalHits);
 }

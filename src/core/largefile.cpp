@@ -8,6 +8,25 @@
 #include <sys/mman.h>
 #endif
 
+namespace {
+
+// The encoding a byte-order mark names; UTF-8 when there is none.
+QString encodingFromBom(const uchar *data, qint64 size)
+{
+    if (size >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF) {
+        return "UTF-8-BOM";
+    }
+    if (size >= 2 && data[0] == 0xFF && data[1] == 0xFE) {
+        return "UTF-16LE";
+    }
+    if (size >= 2 && data[0] == 0xFE && data[1] == 0xFF) {
+        return "UTF-16BE";
+    }
+    return "UTF-8";
+}
+
+} // namespace
+
 LargeFileReader::LargeFileReader(QObject *parent)
     : QObject(parent)
 {
@@ -39,23 +58,7 @@ bool LargeFileReader::open(const QString &filePath)
         return false;
     }
 
-    // Detect encoding from BOM
-    if (m_fileSize >= 3 &&
-        m_mappedData[0] == 0xEF &&
-        m_mappedData[1] == 0xBB &&
-        m_mappedData[2] == 0xBF) {
-        m_encoding = "UTF-8-BOM";
-    } else if (m_fileSize >= 2 &&
-               m_mappedData[0] == 0xFF &&
-               m_mappedData[1] == 0xFE) {
-        m_encoding = "UTF-16LE";
-    } else if (m_fileSize >= 2 &&
-               m_mappedData[0] == 0xFE &&
-               m_mappedData[1] == 0xFF) {
-        m_encoding = "UTF-16BE";
-    } else {
-        m_encoding = "UTF-8";
-    }
+    m_encoding = encodingFromBom(m_mappedData, m_fileSize);
 
     // Quick initial estimate of line count (assume ~80 bytes per line)
     m_totalLines = m_fileSize / 80;

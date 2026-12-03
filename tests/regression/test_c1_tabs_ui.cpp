@@ -543,6 +543,7 @@ void TestC1TabsUi::markdownPreviewFollowsPane2TabChange()
     QVERIFY(showActive(mw));
     Editor *alpha = nullptr, *beta = nullptr, *gamma = nullptr;
     QVERIFY(markdownSplit(mw, dir, &alpha, &beta, &gamma));
+    mw.findChild<MarkdownModeController *>()->outlineAction()->setChecked(true);  // off by default
     QVERIFY(MarkdownModeController::isMarkdown(gamma));
     secondPane(mw)->setCurrentWidget(gamma);
     QTRY_VERIFY(gamma->hasFocus());
@@ -564,6 +565,7 @@ void TestC1TabsUi::markdownPanelsFollowFocusBetweenPanes()
     QVERIFY(showActive(mw));
     Editor *alpha = nullptr, *beta = nullptr, *gamma = nullptr;
     QVERIFY(markdownSplit(mw, dir, &alpha, &beta, &gamma));
+    mw.findChild<MarkdownModeController *>()->outlineAction()->setChecked(true);  // off by default
     QAction *toggle = markdownToggle(mw);
     QVERIFY(toggle);
     toggle->trigger();  // beta, focused in pane 2: side by side

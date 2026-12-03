@@ -1,0 +1,7 @@
+utf8bom open=1 open?=1 size=21 encoding=UTF-8-BOM indexed=1 lines=3 first=[6c696e65206f6e65]
+utf16le open=1 open?=1 size=8 encoding=UTF-16LE indexed=1 lines=2 first=[efbfbdefbfbd6c006900]
+utf16be open=1 open?=1 size=8 encoding=UTF-16BE indexed=1 lines=2 first=[efbfbdefbfbd006c006900]
+plain open=1 open?=1 size=11 encoding=UTF-8 indexed=1 lines=3 first=[706c61696e]
+short open=1 open?=1 size=2 encoding=UTF-8 indexed=1 lines=1 first=[efbfbdefbfbd]
+empty open=0 open?=0 size=0 encoding=UTF-8 indexed=0 lines=0 first=[]
+missing open=0 open?=0

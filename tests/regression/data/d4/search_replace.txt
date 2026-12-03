@@ -1,0 +1,150 @@
+== o -> 0 | plain case=0 word=0 wrap=1 back=0
+text: Hell0 w0rld\nhell0 W0rld f00_bar\nf00.bar f00..\r\nالكتابُ w0rd\nend Hell0
+range 0-69: Hell0 w0rld\nhell0 W0rld f00_bar\nf00.bar f00..\r\nالكتابُ w0rd\nend Hell0
+list 0-69: 4+1=0,7+1=0,16+1=0,19+1=0,25+1=0,26+1=0,33+1=0,34+1=0,41+1=0,42+1=0,56+1=0,68+1=0
+count 0-69: 12
+range 6-30: w0rld\nhell0 W0rld f00_ba
+list 6-30: 7+1=0,16+1=0,19+1=0,25+1=0,26+1=0
+count 6-30: 5
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ell0
+list 13-17: 16+1=0
+count 13-17: 1
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+== Hello -> Bye | plain case=1 word=0 wrap=1 back=0
+text: Bye world\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Bye
+range 0-69: Bye world\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Bye
+list 0-69: 0+5=Bye,64+5=Bye
+count 0-69: 2
+range 6-30: world\nhello World foo_ba
+list 6-30: 
+count 6-30: 0
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=Bye,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+== foo -> F | plain case=0 word=1 wrap=1 back=0
+text: Hello world\nhello World foo_bar\nF.bar F..\r\nالكتابُ word\nend Hello
+range 0-69: Hello world\nhello World foo_bar\nF.bar F..\r\nالكتابُ word\nend Hello
+list 0-69: 32+3=F,40+3=F
+count 0-69: 2
+range 6-30: world\nhello World foo_ba
+list 6-30: 
+count 6-30: 0
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+== \n -> \t| | ext case=0 word=0 wrap=1 back=0
+text: Hello world\t|hello World foo_bar\t|foo.bar foo..\r\t|الكتابُ word\t|end Hello
+range 0-69: Hello world\t|hello World foo_bar\t|foo.bar foo..\r\t|الكتابُ word\t|end Hello
+list 0-69: 11+1=\t|,31+1=\t|,46+1=\t|,59+1=\t|
+count 0-69: 4
+range 6-30: world\t|hello World foo_ba
+list 6-30: 11+1=\t|
+count 6-30: 1
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+== (\w)(o) -> $2${1}\1$&$$\n\q | regex case=0 word=0 wrap=1 back=0
+text: Helolllo$\nq owwwo$\nqrld\nhelolllo$\nq oWWWo$\nqrld offfo$\nqo_bar\nofffo$\nqo.bar offfo$\nqo..\r\nالكتابُ owwwo$\nqrd\nend Helolllo$\nq
+range 0-69: Helolllo$\nq owwwo$\nqrld\nhelolllo$\nq oWWWo$\nqrld offfo$\nqo_bar\nofffo$\nqo.bar offfo$\nqo..\r\nالكتابُ owwwo$\nqrd\nend Helolllo$\nq
+list 0-69: 3+2=olllo$\nq,6+2=owwwo$\nq,15+2=olllo$\nq,18+2=oWWWo$\nq,24+2=offfo$\nq,32+2=offfo$\nq,40+2=offfo$\nq,55+2=owwwo$\nq,67+2=olllo$\nq
+count 0-69: 9
+range 6-30: owwwo$\nqrld\nhelolllo$\nq oWWWo$\nqrld offfo$\nqo_ba
+list 6-30: 6+2=owwwo$\nq,15+2=olllo$\nq,18+2=oWWWo$\nq,24+2=offfo$\nq
+count 6-30: 4
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: elolllo$\nq
+list 13-17: 15+2=olllo$\nq
+count 13-17: 1
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+== ^ -> > | regex case=0 word=0 wrap=1 back=0
+text: >Hello world\n>hello World foo_bar\n>foo.bar foo..\r\n>الكتابُ word\n>end Hello
+range 0-69: >Hello world\n>hello World foo_bar\n>foo.bar foo..\r\n>الكتابُ word\n>end Hello
+list 0-69: 0+0=>,12+0=>,32+0=>,47+0=>,60+0=>
+count 0-69: 5
+range 6-30: world\n>hello World foo_ba
+list 6-30: 12+0=>
+count 6-30: 1
+range 12-12: >
+list 12-12: 12+0=>
+count 12-12: 1
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=>,-1-2=none,3-2=none,60-999=none
+== (?<=a)|(?=b) -> X | regex case=0 word=0 wrap=1 back=0
+text: Hello world\nhello World foo_XbaXr\nfoo.XbaXr foo..\r\nالكتابُ word\nend Hello
+range 0-69: Hello world\nhello World foo_XbaXr\nfoo.XbaXr foo..\r\nالكتابُ word\nend Hello
+list 0-69: 28+0=X,30+0=X,36+0=X,38+0=X
+count 0-69: 4
+range 6-30: world\nhello World foo_XbaX
+list 6-30: 28+0=X,30+0=X
+count 6-30: 2
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+== w(or)ld -> [$1|${10}|$0] | regex case=1 word=0 wrap=1 back=0
+text: Hello [or||world]\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Hello
+range 0-69: Hello [or||world]\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Hello
+list 0-69: 6+5=[or||world]
+count 0-69: 1
+range 6-30: [or||world]\nhello World foo_ba
+list 6-30: 6+5=[or||world]
+count 6-30: 1
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=none,0-1=none,4-6=none,6-11=[or||world],7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+== [ -> x | regex case=0 word=0 wrap=1 back=0
+text: Hello world\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Hello
+range 0-69: Hello world\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Hello
+list 0-69: 
+count 0-69: 0
+range 6-30: world\nhello World foo_ba
+list 6-30: 
+count 6-30: 0
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
+==  -> x | plain case=0 word=0 wrap=1 back=0
+text: Hello world\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Hello
+range 0-69: Hello world\nhello World foo_bar\nfoo.bar foo..\r\nالكتابُ word\nend Hello
+list 0-69: 
+count 0-69: 0
+range 6-30: world\nhello World foo_ba
+list 6-30: 
+count 6-30: 0
+range 12-12: 
+list 12-12: 
+count 12-12: 0
+range 13-17: ello
+list 13-17: 
+count 13-17: 0
+at: 0-5=none,0-1=none,4-6=none,6-11=none,7-9=none,12-12=none,-1-2=none,3-2=none,60-999=none
