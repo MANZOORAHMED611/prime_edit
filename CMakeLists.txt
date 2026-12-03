@@ -123,6 +123,7 @@ set(UI_SOURCES
     src/ui/terminalwidget.cpp
     src/ui/completionpopup.cpp
     src/ui/theme.cpp
+    src/ui/theme_presets.cpp
     src/ui/themeeditor.cpp
     src/ui/markdownpreview.cpp
     src/ui/markdownmode.cpp
