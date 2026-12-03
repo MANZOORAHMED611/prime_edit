@@ -54,40 +54,40 @@ void MainWindow::evaluateSelection()
     const EvalEndpoint endpoint = LLMEvaluator::loadEndpoint();
     if (!approveEvaluationTarget(this, endpoint)) return;
 
-    m_evalOriginalText = selectedText;
-    m_evalRange = e->selectionRange();
-    m_evalRangeText = e->textInRange(m_evalRange.first, m_evalRange.second);
+    m_eval.originalText = selectedText;
+    m_eval.range = e->selectionRange();
+    m_eval.rangeText = e->textInRange(m_eval.range.first, m_eval.range.second);
     // QWidget emits destroyed() before QPointer clears, so the handler
-    // must not read m_evalEditor; one connection, to the current target.
-    m_evalEditor = e;
-    disconnect(m_evalEditorClosed);
-    m_evalEditorClosed = connect(e, &QObject::destroyed, this, [this]() {
-        m_evalEditor = nullptr;
+    // must not read m_eval.editor; one connection, to the current target.
+    m_eval.editor = e;
+    disconnect(m_eval.editorClosed);
+    m_eval.editorClosed = connect(e, &QObject::destroyed, this, [this]() {
+        m_eval.editor = nullptr;
         m_evaluator->cancel();
     });
 
-    if (!m_evalResult) {
-        m_evalResult = new EvalResultWidget(e);
-        connect(m_evalResult, &EvalResultWidget::accepted,
+    if (!m_eval.result) {
+        m_eval.result = new EvalResultWidget(e);
+        connect(m_eval.result, &EvalResultWidget::accepted,
                 this, &MainWindow::onEvalAccepted);
-        connect(m_evalResult, &EvalResultWidget::rejected,
+        connect(m_eval.result, &EvalResultWidget::rejected,
                 this, &MainWindow::onEvalRejected);
     } else {
-        m_evalResult->setParent(e);
+        m_eval.result->setParent(e);
     }
 
     const QRect selRect = e->caretRect();
-    m_evalResult->move(selRect.left(), selRect.bottom() + 10);
-    m_evalResult->resize(e->width() - selRect.left() - 20, 250);
-    m_evalResult->showLoading();
+    m_eval.result->move(selRect.left(), selRect.bottom() + 10);
+    m_eval.result->resize(e->width() - selRect.left() - 20, 250);
+    m_eval.result->showLoading();
     m_evaluator->evaluate(selectedText, endpoint);
 }
 
 void MainWindow::onEvalResult(const QString &result)
 {
     // The evaluated editor closed: the result belongs to no open tab.
-    if (!m_evalEditor || !m_evalResult) return;
-    m_evalResult->showResult(m_evalOriginalText, result);
+    if (!m_eval.editor || !m_eval.result) return;
+    m_eval.result->showResult(m_eval.originalText, result);
 }
 
 // The result replaces the evaluated range in the evaluated editor, wherever
@@ -95,20 +95,20 @@ void MainWindow::onEvalResult(const QString &result)
 // meanwhile, the result is not applied.
 void MainWindow::onEvalAccepted(const QString &result)
 {
-    Editor *e = m_evalEditor;
-    const auto [start, end] = m_evalRange;
-    if (e && e->textInRange(start, end) == m_evalRangeText)
+    Editor *e = m_eval.editor;
+    const auto [start, end] = m_eval.range;
+    if (e && e->textInRange(start, end) == m_eval.rangeText)
         e->replaceRange(start, end, result, false);
     else if (e)
         statusBar()->showMessage(tr("The evaluated text changed; result not applied"), 5000);
-    m_evalEditor = nullptr;
-    if (m_evalResult) m_evalResult->hide();
+    m_eval.editor = nullptr;
+    if (m_eval.result) m_eval.result->hide();
 }
 
 void MainWindow::onEvalRejected()
 {
-    m_evalEditor = nullptr;
-    if (m_evalResult) m_evalResult->hide();
+    m_eval.editor = nullptr;
+    if (m_eval.result) m_eval.result->hide();
     m_evaluator->cancel();
 }
 

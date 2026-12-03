@@ -198,6 +198,8 @@ set(HEADERS
     src/ui/transformscope.h
     src/ui/mainwindow.h
     src/ui/mainwindow_actions.h
+    src/ui/mainwindow_eval.h
+    src/ui/mainwindow_remote.h
     src/ui/tabwidget.h
     src/ui/editor.h
     src/ui/editorids.h

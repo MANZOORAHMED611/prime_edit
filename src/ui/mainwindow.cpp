@@ -64,7 +64,7 @@ MainWindow::~MainWindow()
     m_editorAPI = nullptr;
     // The editors die in ~QWidget, after this object is no longer a
     // MainWindow: their destroyed() must not reach the evaluation handler.
-    disconnect(m_evalEditorClosed);
+    disconnect(m_eval.editorClosed);
 }
 
 void MainWindow::setupUi()
@@ -93,7 +93,7 @@ void MainWindow::setupUi()
             this, &MainWindow::onEvalResult);
     connect(m_evaluator, &LLMEvaluator::errorOccurred,
             this, [this](const QString &err) {
-        if (m_evalResult) m_evalResult->hide();
+        if (m_eval.result) m_eval.result->hide();
         statusBar()->showMessage(tr("Evaluation error: %1").arg(err), 5000);
     });
 
